@@ -24,6 +24,8 @@ public static class SecretKeyExtensions
         public T Validate<T>(IEnumerable<KeySizes> legalKeyBitSizes)
             where T : SecretKey
         {
+            ArgumentNullException.ThrowIfNull(secretKey);
+
             // CA2208 does not treat a C# 14 extension-block receiver as a parameter, but
             // `secretKey` is precisely the argument being validated, so naming it is correct.
 #pragma warning disable CA2208

@@ -89,5 +89,17 @@ public sealed class DefaultRegistrationTests : BaseTests
         Assert.Same(providerMock.Object, provider);
     }
 
+    [Fact]
+    public void AddSecretsLibrary_WhenServiceCollectionIsNull_ThrowsArgumentNullException()
+    {
+        IServiceCollection serviceCollection = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            serviceCollection.AddSecretsLibrary()
+        );
+
+        Assert.Equal("serviceCollection", exception.ParamName);
+    }
+
     #endregion
 }

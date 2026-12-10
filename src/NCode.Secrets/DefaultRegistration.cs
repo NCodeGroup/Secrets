@@ -69,6 +69,8 @@ public static class DefaultRegistration
         /// </remarks>
         public IServiceBuilder<SecretsLibrary> AddSecretsLibrary()
         {
+            ArgumentNullException.ThrowIfNull(serviceCollection);
+
             var builder = serviceCollection.NewBuilder<SecretsLibrary>();
 
             serviceCollection.AddLiveCollections();

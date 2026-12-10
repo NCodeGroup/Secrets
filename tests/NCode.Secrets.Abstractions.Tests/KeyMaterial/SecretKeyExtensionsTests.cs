@@ -46,6 +46,18 @@ public class SecretKeyExtensionsTests
         Assert.Equal("secretKey", exception.ParamName);
     }
 
+    [Fact]
+    public void Validate_WhenSecretKeyIsNull_ThrowsArgumentNullException()
+    {
+        SecretKey secretKey = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            secretKey.Validate<TestSecretKey>(LegalSizes)
+        );
+
+        Assert.Equal("secretKey", exception.ParamName);
+    }
+
     #endregion
 
     private sealed class OtherSecretKey : SecretKey
