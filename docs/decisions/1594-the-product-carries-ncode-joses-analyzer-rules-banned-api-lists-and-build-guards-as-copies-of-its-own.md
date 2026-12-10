@@ -7,9 +7,10 @@
 ## Context
 
 The key model builds in NCodeGroup/Jose under rules that NCodeGroup/Jose carries as copies of NCodeGroup/identity's
-([NCodeGroup/Jose ADR-1549][jose-1549], [ADR-1559][jose-1559] and [ADR-1589][jose-1589]): four analyzer rules,
-banned-API lists, an allowed-package check, a namespace check and the logging-generator, runtime-band and
-packing-folder guards, each proved by `build/Test-BuildGuards.ps1` (read at `v0.8.1` on 2026-12-10).
+([NCodeGroup/Jose ADR-1549][jose-1549], [NCodeGroup/Jose ADR-1559][jose-1559] and
+[NCodeGroup/Jose ADR-1589][jose-1589]): four analyzer rules, banned-API lists, an allowed-package check, a namespace
+check and the logging-generator, runtime-band and packing-folder guards, each proved by `build/Test-BuildGuards.ps1`
+(read at `v0.8.1` on 2026-12-10).
 [NCodeGroup/Jose ADR-1592][jose-1592] decision 7 makes the rules both products follow copies of this repository's own,
 and its decision 2 lets NCode.Secrets reference the BCL, `Microsoft.Extensions.*` abstractions and NCode's foundation
 libraries, `NCode.Buffers`, `NCode.LiveCollections` and `NCode.Registration`, and no package of NCode.Jose. The key
@@ -65,8 +66,8 @@ NCodeGroup/Jose ADR-1592 decision 2.**
 ## References
 
 - [NCodeGroup/Jose ADR-1549][jose-1549] — the analyzer rules, the lists and the allowed-package check
-- [NCodeGroup/Jose ADR-1559][jose-1559] and [ADR-1589][jose-1589] — the logging-generator, runtime-band and
-  packing-folder guards, and the package descriptions
+- [NCodeGroup/Jose ADR-1559][jose-1559] and [NCodeGroup/Jose ADR-1589][jose-1589] — the logging-generator,
+  runtime-band and packing-folder guards, and the package descriptions
 - [NCodeGroup/Jose ADR-1592][jose-1592] — the key model as the product NCode.Secrets, and its direction
 - [ADR-1593](1593-the-key-models-code-arrives-as-a-copy-of-ncodegroup-jose-at-a-release-tag-and-its-history-stays-there.md)
   — the copy at `v0.8.1`
