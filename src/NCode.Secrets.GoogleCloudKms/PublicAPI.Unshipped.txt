@@ -1,0 +1,31 @@
+#nullable enable
+const NCode.Secrets.GoogleCloudKms.Options.GoogleCloudKmsRemoteKeyProviderOptions.DefaultSectionName = "SecretProtection:RemoteKeyProviders:GoogleCloudKms" -> string!
+NCode.Secrets.GoogleCloudKms.DefaultRegistration
+NCode.Secrets.GoogleCloudKms.DefaultRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!)
+NCode.Secrets.GoogleCloudKms.DefaultRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!).AddGoogleCloudKmsRemoteKeyProvider(Microsoft.Extensions.Configuration.IConfiguration! configuration) -> NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!
+NCode.Secrets.GoogleCloudKms.DefaultRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!).AddGoogleCloudKmsRemoteKeyProviderIfConfigured(Microsoft.Extensions.Configuration.IConfiguration! configuration) -> NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!
+NCode.Secrets.GoogleCloudKms.Facades.DefaultGoogleCloudKmsClientFactory
+NCode.Secrets.GoogleCloudKms.Facades.DefaultGoogleCloudKmsClientFactory.DefaultGoogleCloudKmsClientFactory() -> void
+NCode.Secrets.GoogleCloudKms.Facades.DefaultGoogleCloudKmsClientFactory.ExecuteAsync<TResult>(System.Func<Google.Cloud.Kms.V1.KeyManagementServiceClient!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<TResult>>! operation, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResult>
+NCode.Secrets.GoogleCloudKms.Facades.IGoogleCloudKmsClientFactory
+NCode.Secrets.GoogleCloudKms.Facades.IGoogleCloudKmsClientFactory.ExecuteAsync<TResult>(System.Func<Google.Cloud.Kms.V1.KeyManagementServiceClient!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<TResult>>! operation, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResult>
+NCode.Secrets.GoogleCloudKms.GoogleCloudKmsChecksum
+NCode.Secrets.GoogleCloudKms.GoogleCloudKmsKeyName
+NCode.Secrets.GoogleCloudKms.Options.GoogleCloudKmsRemoteKeyProviderOptions
+NCode.Secrets.GoogleCloudKms.Options.GoogleCloudKmsRemoteKeyProviderOptions.AllowedLocations.get -> System.Collections.Generic.List<string!>!
+NCode.Secrets.GoogleCloudKms.Options.GoogleCloudKmsRemoteKeyProviderOptions.AllowedLocations.set -> void
+NCode.Secrets.GoogleCloudKms.Options.GoogleCloudKmsRemoteKeyProviderOptions.GoogleCloudKmsRemoteKeyProviderOptions() -> void
+NCode.Secrets.GoogleCloudKms.Options.GoogleCloudKmsRemoteKeyProviderOptions.HardwareProtected.get -> bool
+NCode.Secrets.GoogleCloudKms.Options.GoogleCloudKmsRemoteKeyProviderOptions.HardwareProtected.set -> void
+NCode.Secrets.GoogleCloudKms.Options.GoogleCloudKmsRemoteKeyProviderOptions.KeyRing.get -> string?
+NCode.Secrets.GoogleCloudKms.Options.GoogleCloudKmsRemoteKeyProviderOptions.KeyRing.set -> void
+NCode.Secrets.GoogleCloudKms.Options.GoogleCloudKmsRemoteKeyProviderOptions.LabelPrefix.get -> string?
+NCode.Secrets.GoogleCloudKms.Options.GoogleCloudKmsRemoteKeyProviderOptions.LabelPrefix.set -> void
+static NCode.Secrets.GoogleCloudKms.DefaultRegistration.AddGoogleCloudKmsRemoteKeyProvider(this NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>! builder, Microsoft.Extensions.Configuration.IConfiguration! configuration) -> NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!
+static NCode.Secrets.GoogleCloudKms.DefaultRegistration.AddGoogleCloudKmsRemoteKeyProviderIfConfigured(this NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>! builder, Microsoft.Extensions.Configuration.IConfiguration! configuration) -> NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!
+static NCode.Secrets.GoogleCloudKms.GoogleCloudKmsChecksum.Compute(System.ReadOnlySpan<byte> data) -> long
+static NCode.Secrets.GoogleCloudKms.GoogleCloudKmsKeyName.GetCryptoKeyName(string! cryptoKeyVersionName) -> string!
+static NCode.Secrets.GoogleCloudKms.GoogleCloudKmsKeyName.GetLocation(string! name) -> string!
+static NCode.Secrets.GoogleCloudKms.GoogleCloudKmsKeyName.IsCryptoKeyName(string? value) -> bool
+static NCode.Secrets.GoogleCloudKms.GoogleCloudKmsKeyName.IsCryptoKeyVersionName(string? value) -> bool
+static NCode.Secrets.GoogleCloudKms.GoogleCloudKmsKeyName.IsKeyRingName(string? value) -> bool

@@ -29,7 +29,7 @@ Run from the repository root in PowerShell 7.6 or later.
 - Build: `dotnet build`
 - Test: `dotnet test`
 - Models: planning and re-planning run on Opus and every other stage on Sonnet, so start a coordinating command, such as `/run-issues`, on Sonnet (ADR-0097 in `docs/decisions/project-template/`).
-- Definition of Done: `./build/dod.ps1` (the full gate CI runs) or `./build/dod.ps1 -Fast` (Debug, no pack), and `dotnet csharpier format .` fixes its Format stage; it ends with `Definition of Done: PASSED`. Record a public API change with `./build/Update-PublicApi.ps1`
+- Gate: `./build/gate.ps1` (the full gate CI runs: the build guards' check, then the Definition of Done) or `./build/gate.ps1 -Fast` (Debug, no pack); `./build/dod.ps1` alone is the Definition of Done, and `dotnet csharpier format .` fixes its Format stage; it ends with `Definition of Done: PASSED`. Record a public API change with `./build/Update-PublicApi.ps1`
 
 ## Landing
 
@@ -43,7 +43,7 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
 - merge: auto
 - follow-ups: issues
 - follow-up-label: follow-up
-- gate: ./build/dod.ps1 -Fast
+- gate: ./build/gate.ps1 -Fast
 - protect: none
 - pr-format: none
 - review-bots: ncode-review
@@ -55,4 +55,7 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
 
 ## Conventions
 
-- (Add the project's conventions here, and any template rule this project overrides.)
+- The key model is the product NCode.Secrets, copied from NCodeGroup/Jose at `v0.8.1` (ADR-1593): no project references a package or project of NCode.Jose, NCode.Jwk, NCode.Jwt, NCode.Cose or NCode.Cwt (`RequireNCodeSecretsDirection`), and a record of NCodeGroup/Jose is cited as `NCodeGroup/Jose ADR-NNNN`, never as a bare number.
+- Every project builds under the analyzers `NCS0001`, `NCS0002`, `NCS0003` and `NCS0006` (`analyzers/NCode.Secrets.Analyzers`) and the banned-API lists `BannedSymbols.Encoding.txt` and `BannedSymbols.Buffers.txt`; a package takes a new dependency by adding its line to `build/NCode.Secrets.Boundary.targets`, and `build/Test-BuildGuards.ps1` proves each guard (ADR-1594).
+- The .NET release's packages stay on the target framework's band, one patch of it, pinned in `Directory.Packages.props` (ADR-1594).
+- Before 1.0.0 each package's whole public API stays in its `PublicAPI.Unshipped.txt`; `./build/Update-PublicApi.ps1` records a change.
