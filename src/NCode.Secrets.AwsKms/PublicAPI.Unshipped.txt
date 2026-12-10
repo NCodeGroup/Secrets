@@ -1,0 +1,33 @@
+#nullable enable
+const NCode.Secrets.AwsKms.Facades.AwsKmsClientConfiguration.MaxErrorRetry = 3 -> int
+const NCode.Secrets.AwsKms.Options.AwsKmsRemoteKeyProviderOptions.DefaultSectionName = "SecretProtection:RemoteKeyProviders:AwsKms" -> string!
+NCode.Secrets.AwsKms.AwsKmsKeyArn
+NCode.Secrets.AwsKms.DefaultRegistration
+NCode.Secrets.AwsKms.DefaultRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!)
+NCode.Secrets.AwsKms.DefaultRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!).AddAwsKmsRemoteKeyProvider(Microsoft.Extensions.Configuration.IConfiguration! configuration) -> NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!
+NCode.Secrets.AwsKms.DefaultRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!).AddAwsKmsRemoteKeyProviderIfConfigured(Microsoft.Extensions.Configuration.IConfiguration! configuration) -> NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!
+NCode.Secrets.AwsKms.Facades.AwsKmsClientConfiguration
+NCode.Secrets.AwsKms.Facades.DefaultAwsKmsClientFactory
+NCode.Secrets.AwsKms.Facades.DefaultAwsKmsClientFactory.DefaultAwsKmsClientFactory() -> void
+NCode.Secrets.AwsKms.Facades.DefaultAwsKmsClientFactory.Dispose() -> void
+NCode.Secrets.AwsKms.Facades.DefaultAwsKmsClientFactory.ExecuteAsync<TResult>(string! region, System.Func<Amazon.KeyManagementService.IAmazonKeyManagementService!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<TResult>>! operation, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResult>
+NCode.Secrets.AwsKms.Facades.DefaultAwsKmsClientFactory.ExecuteWithoutRetryAsync<TResult>(string! region, System.Func<Amazon.KeyManagementService.IAmazonKeyManagementService!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<TResult>>! operation, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResult>
+NCode.Secrets.AwsKms.Facades.IAwsKmsClientFactory
+NCode.Secrets.AwsKms.Facades.IAwsKmsClientFactory.ExecuteAsync<TResult>(string! region, System.Func<Amazon.KeyManagementService.IAmazonKeyManagementService!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<TResult>>! operation, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResult>
+NCode.Secrets.AwsKms.Facades.IAwsKmsClientFactory.ExecuteWithoutRetryAsync<TResult>(string! region, System.Func<Amazon.KeyManagementService.IAmazonKeyManagementService!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<TResult>>! operation, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResult>
+NCode.Secrets.AwsKms.Options.AwsKmsRemoteKeyProviderOptions
+NCode.Secrets.AwsKms.Options.AwsKmsRemoteKeyProviderOptions.AllowedRegions.get -> System.Collections.Generic.List<string!>!
+NCode.Secrets.AwsKms.Options.AwsKmsRemoteKeyProviderOptions.AllowedRegions.set -> void
+NCode.Secrets.AwsKms.Options.AwsKmsRemoteKeyProviderOptions.AwsKmsRemoteKeyProviderOptions() -> void
+NCode.Secrets.AwsKms.Options.AwsKmsRemoteKeyProviderOptions.PendingWindowInDays.get -> int
+NCode.Secrets.AwsKms.Options.AwsKmsRemoteKeyProviderOptions.PendingWindowInDays.set -> void
+NCode.Secrets.AwsKms.Options.AwsKmsRemoteKeyProviderOptions.Region.get -> string?
+NCode.Secrets.AwsKms.Options.AwsKmsRemoteKeyProviderOptions.Region.set -> void
+NCode.Secrets.AwsKms.Options.AwsKmsRemoteKeyProviderOptions.TagPrefix.get -> string?
+NCode.Secrets.AwsKms.Options.AwsKmsRemoteKeyProviderOptions.TagPrefix.set -> void
+static NCode.Secrets.AwsKms.AwsKmsKeyArn.GetRegion(string! keyArn) -> string!
+static NCode.Secrets.AwsKms.AwsKmsKeyArn.IsValid(string? value) -> bool
+static NCode.Secrets.AwsKms.DefaultRegistration.AddAwsKmsRemoteKeyProvider(this NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>! builder, Microsoft.Extensions.Configuration.IConfiguration! configuration) -> NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!
+static NCode.Secrets.AwsKms.DefaultRegistration.AddAwsKmsRemoteKeyProviderIfConfigured(this NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>! builder, Microsoft.Extensions.Configuration.IConfiguration! configuration) -> NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!
+static NCode.Secrets.AwsKms.Facades.AwsKmsClientConfiguration.Create(string! region) -> Amazon.KeyManagementService.AmazonKeyManagementServiceConfig!
+static NCode.Secrets.AwsKms.Facades.AwsKmsClientConfiguration.CreateWithoutRetry(string! region) -> Amazon.KeyManagementService.AmazonKeyManagementServiceConfig!
