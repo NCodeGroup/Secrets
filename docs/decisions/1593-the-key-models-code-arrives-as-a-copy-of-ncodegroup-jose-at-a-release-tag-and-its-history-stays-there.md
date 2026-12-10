@@ -45,6 +45,10 @@ names of NCodeGroup/Jose ADR-1592 decision 1, and their history before it stays 
    there is `NCode.Secrets` here, and a `src/NCode.Jose.Secrets/…` path in its References is that folder at `v0.8.1`.
    This repository's own records take numbers from 1593, above every record of NCodeGroup/Jose at the tag, so a bare
    citation the copy misses names no other record here.
+   A moved record that describes a key's JSON Web Key form, such as ADR-1560 decisions 1, 2 and 7 and ADR-1561
+   decision 4 with `JwkKeyType`, `TryGetByJwkKeyType` and the `jwk` import format, is the tag's text from before
+   NCodeGroup/Jose ADR-1592 decisions 3 and 4 moved that form to NCode.Jose: the key model has none, and the
+   status line of each such record names NCodeGroup/Jose ADR-1592 as its amendment.
 
 ## Options considered
 
