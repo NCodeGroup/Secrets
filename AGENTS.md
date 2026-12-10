@@ -40,7 +40,7 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
 - changelog: CHANGELOG.md
 - pre-release: untracked
 - draft: yes
-- merge: person
+- merge: auto
 - follow-ups: issues
 - follow-up-label: follow-up
 - gate: ./build/dod.ps1 -Fast
@@ -49,7 +49,7 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
 - review-bots: ncode-review
 - max-review-rounds: 3
 - board: none
-- planning: none
+- planning: NCodeGroup/planning
 - prelude: none
 - template-feedback: NCodeGroup/project-template
 
