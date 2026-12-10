@@ -1,0 +1,42 @@
+#nullable enable
+abstract NCode.Secrets.KeyTypes.AsymmetricSecretKeyTypeDescriptor.CreatePrivateKeyFromPkcs8(NCode.Secrets.Keys.KeyMetadata metadata, System.ReadOnlySpan<byte> pkcs8) -> NCode.Secrets.Keys.SecretKey!
+abstract NCode.Secrets.KeyTypes.AsymmetricSecretKeyTypeDescriptor.CreatePublicKeyFromSpki(NCode.Secrets.Keys.KeyMetadata metadata, System.ReadOnlySpan<byte> subjectPublicKeyInfo) -> NCode.Secrets.Keys.SecretKey!
+abstract NCode.Secrets.KeyTypes.AsymmetricSecretKeyTypeDescriptor.ImportPublicKeyPem(string! pem) -> (byte[]! SubjectPublicKeyInfo, int KeySizeBits)
+abstract NCode.Secrets.KeyTypes.AsymmetricSecretKeyTypeDescriptor.TryGetCertificateKeySizeBits(System.Security.Cryptography.X509Certificates.X509Certificate2! certificate, out int keySizeBits) -> bool
+abstract NCode.Secrets.KeyTypes.SecretKeyTypeDescriptor.DeserializeKeyMaterial(NCode.Secrets.Keys.KeyMetadata metadata, string! secretEncoding, System.ReadOnlySpan<byte> keyMaterial) -> NCode.Secrets.Keys.SecretKey!
+abstract NCode.Secrets.KeyTypes.SecretKeyTypeDescriptor.GenerateKeyMaterial<TWriter>(NCode.Secrets.KeyMaterial.SecretKeyGenerationParameters! parameters, ref TWriter keyMaterial) -> NCode.Secrets.KeyMaterial.GeneratedSecretKeyMaterial!
+abstract NCode.Secrets.KeyTypes.SecretKeyTypeDescriptor.KeyClrType.get -> System.Type!
+abstract NCode.Secrets.KeyTypes.SecretKeyTypeDescriptor.KeyType.get -> string!
+abstract NCode.Secrets.KeyTypes.SecretKeyTypeDescriptor.ValidateGeneration(NCode.Secrets.KeyMaterial.SecretKeyGenerationParameters! parameters) -> string?
+NCode.Secrets.DefaultRegistration
+NCode.Secrets.DefaultRegistration.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!)
+NCode.Secrets.DefaultRegistration.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).AddSecretsLibrary() -> NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!
+NCode.Secrets.KeyTypes.AkpSecretKeyTypeDescriptor
+NCode.Secrets.KeyTypes.AkpSecretKeyTypeDescriptor.AkpSecretKeyTypeDescriptor(NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector! secretKeyMaterialProtector) -> void
+NCode.Secrets.KeyTypes.AkpSecretKeyTypeDescriptor.DeserializeKeyMaterial(NCode.Secrets.Keys.KeyMetadata metadata, string! secretEncoding, System.ReadOnlySpan<byte> keyMaterial) -> NCode.Secrets.Keys.SecretKey!
+NCode.Secrets.KeyTypes.AkpSecretKeyTypeDescriptor.ExportPublicKey(NCode.Secrets.Keys.SecretKey! secretKey) -> NCode.Secrets.KeyMaterial.ExportedPublicKey?
+NCode.Secrets.KeyTypes.AkpSecretKeyTypeDescriptor.GenerateKeyMaterial<TWriter>(NCode.Secrets.KeyMaterial.SecretKeyGenerationParameters! parameters, ref TWriter keyMaterial) -> NCode.Secrets.KeyMaterial.GeneratedSecretKeyMaterial!
+NCode.Secrets.KeyTypes.AkpSecretKeyTypeDescriptor.ImportPublicKeyMaterial<TWriter>(NCode.Secrets.KeyMaterial.SecretKeyImportParameters! parameters, ref TWriter keyMaterial) -> NCode.Secrets.KeyMaterial.ImportedSecretKeyMaterial!
+NCode.Secrets.KeyTypes.AkpSecretKeyTypeDescriptor.IsAsymmetric.get -> bool
+NCode.Secrets.KeyTypes.AkpSecretKeyTypeDescriptor.KeyClrType.get -> System.Type!
+NCode.Secrets.KeyTypes.AkpSecretKeyTypeDescriptor.KeyType.get -> string!
+NCode.Secrets.KeyTypes.AkpSecretKeyTypeDescriptor.PublicKeyImportFormats.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+NCode.Secrets.KeyTypes.AkpSecretKeyTypeDescriptor.SupportsPublicKeyExport.get -> bool
+NCode.Secrets.KeyTypes.AkpSecretKeyTypeDescriptor.ValidateGeneration(NCode.Secrets.KeyMaterial.SecretKeyGenerationParameters! parameters) -> string?
+NCode.Secrets.KeyTypes.AsymmetricSecretKeyTypeDescriptor
+NCode.Secrets.KeyTypes.AsymmetricSecretKeyTypeDescriptor.AsymmetricSecretKeyTypeDescriptor(NCode.Secrets.KeyMaterial.ISecretKeyFactory! secretKeyFactory) -> void
+NCode.Secrets.KeyTypes.AsymmetricSecretKeyTypeDescriptor.SecretKeyFactory.get -> NCode.Secrets.KeyMaterial.ISecretKeyFactory!
+NCode.Secrets.KeyTypes.SecretKeyTypeDescriptor
+NCode.Secrets.KeyTypes.SecretKeyTypeDescriptor.IsAsymmetric.get -> bool
+NCode.Secrets.KeyTypes.SecretKeyTypeDescriptor.SecretKeyTypeDescriptor() -> void
+override NCode.Secrets.KeyTypes.AsymmetricSecretKeyTypeDescriptor.DeserializeKeyMaterial(NCode.Secrets.Keys.KeyMetadata metadata, string! secretEncoding, System.ReadOnlySpan<byte> keyMaterial) -> NCode.Secrets.Keys.SecretKey!
+override NCode.Secrets.KeyTypes.AsymmetricSecretKeyTypeDescriptor.ExportPublicKey(NCode.Secrets.Keys.SecretKey! secretKey) -> NCode.Secrets.KeyMaterial.ExportedPublicKey?
+override NCode.Secrets.KeyTypes.AsymmetricSecretKeyTypeDescriptor.ImportPublicKeyMaterial<TWriter>(NCode.Secrets.KeyMaterial.SecretKeyImportParameters! parameters, ref TWriter keyMaterial) -> NCode.Secrets.KeyMaterial.ImportedSecretKeyMaterial!
+override NCode.Secrets.KeyTypes.AsymmetricSecretKeyTypeDescriptor.PublicKeyImportFormats.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+static NCode.Secrets.DefaultRegistration.AddSecretsLibrary(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection) -> NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!
+static NCode.Secrets.KeyTypes.SecretKeyTypeDescriptor.ExportPkcs8<TWriter>(System.Security.Cryptography.AsymmetricAlgorithm! algorithm, ref TWriter keyMaterial) -> NCode.Secrets.KeyMaterial.GeneratedSecretKeyMaterial!
+static NCode.Secrets.KeyTypes.SecretKeyTypeDescriptor.RejectCurveIfPresent(NCode.Secrets.KeyMaterial.SecretKeyGenerationParameters! parameters) -> string?
+virtual NCode.Secrets.KeyTypes.SecretKeyTypeDescriptor.ExportPublicKey(NCode.Secrets.Keys.SecretKey! secretKey) -> NCode.Secrets.KeyMaterial.ExportedPublicKey?
+virtual NCode.Secrets.KeyTypes.SecretKeyTypeDescriptor.ImportPublicKeyMaterial<TWriter>(NCode.Secrets.KeyMaterial.SecretKeyImportParameters! parameters, ref TWriter keyMaterial) -> NCode.Secrets.KeyMaterial.ImportedSecretKeyMaterial!
+virtual NCode.Secrets.KeyTypes.SecretKeyTypeDescriptor.PublicKeyImportFormats.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+virtual NCode.Secrets.KeyTypes.SecretKeyTypeDescriptor.SupportsPublicKeyExport.get -> bool
