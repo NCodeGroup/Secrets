@@ -31,11 +31,90 @@ dotnet add package NCode.Secrets
 
 ## Quick start
 
-<!-- The shortest code that uses NCode.Secrets: what to register or create, and the first call. -->
+`AddSecretsLibrary()` registers the key model. This program registers it, creates an RSA key through
+`ISecretKeyFactory` and prints the key's public half. The key's private material stays encrypted in memory.
+
+```csharp
+using System.Security.Cryptography;
+using Microsoft.Extensions.DependencyInjection;
+using NCode.Secrets;
+using NCode.Secrets.KeyMaterial;
+using NCode.Secrets.Keys;
+
+var services = new ServiceCollection();
+services.AddSecretsLibrary();
+
+using var provider = services.BuildServiceProvider();
+var factory = provider.GetRequiredService<ISecretKeyFactory>();
+
+using var rsa = RSA.Create(2048);
+var key = factory.CreateRsa(new KeyMetadata { KeyId = "signing-2026", Use = "sig" }, rsa);
+
+Console.WriteLine($"{key.Metadata.KeyId}: {key.KeySizeBits}-bit {key.KeyType}");
+Console.WriteLine(key.ExportSubjectPublicKeyInfoPem());
+```
 
 ## Usage
 
-<!-- The library's main tasks, one ### section each, with a short example. -->
+### Import a key
+
+`ISecretKeyFactory` creates a key from key material you already hold: `CreateRsaPem`, `CreateEccPem` and `CreateAkpPem`
+take a PEM private key, `CreateRsaPkcs8`, `CreateEccPkcs8` and `CreateAkpPkcs8` take PKCS#8, `Create` takes a
+certificate or a certificate chain, and `CreateSymmetric` takes a symmetric key. `CreateRsaSpki`, `CreateEccSpki` and
+`CreateAkpSpki` take only a public key, which makes a key that verifies and never signs.
+
+```csharp
+var key = factory.CreateRsaPem(
+    new KeyMetadata { KeyId = "partner-2026", Use = "sig" },
+    File.ReadAllText("partner-private-key.pem"));
+```
+
+### Give a key a lifetime
+
+A key signs and encrypts only in its active window, from `ActivatesWhen` to `RetiresWhen`, and verifies and decrypts
+until `ExpiresWhen`, so a retired key still verifies what it signed
+([ADR-1579](docs/decisions/1579-a-key-signs-and-encrypts-only-in-its-active-window-and-verifies-and-decrypts-only-in-its-validity-window.md)).
+
+```csharp
+var metadata = new KeyMetadata
+{
+    KeyId = "signing-2027",
+    Use = "sig",
+    ActivatesWhen = DateTimeOffset.UtcNow.AddDays(30),
+    RetiresWhen = DateTimeOffset.UtcNow.AddDays(395),
+    ExpiresWhen = DateTimeOffset.UtcNow.AddDays(425),
+};
+```
+
+### Keep a key in a key management service
+
+Each provider package registers its remote key provider on the builder that `AddSecretsLibrary()` returns, and binds
+its section of `SecretProtection:RemoteKeyProviders` strictly, validated when the host starts:
+`AddAwsKmsRemoteKeyProvider` for `NCode.Secrets.AwsKms`, `AddAzureKeyVaultRemoteKeyProvider` for
+`NCode.Secrets.AzureKeyVault` and `AddGoogleCloudKmsRemoteKeyProvider` for `NCode.Secrets.GoogleCloudKms`. Each
+provider takes its credentials from its SDK's default credential chain, never from configuration.
+
+```csharp
+services
+    .AddSecretsLibrary()
+    .AddAwsKmsRemoteKeyProvider(configuration);
+```
+
+```json
+{
+  "SecretProtection": {
+    "RemoteKeyProviders": {
+      "AwsKms": { "Region": "us-west-2", "TagPrefix": "my-app" }
+    }
+  }
+}
+```
+
+`IRemoteKeyResolver` reads, creates and proves the keys a provider holds, and a remote key signs or decrypts through
+its service while its public half verifies locally
+([ADR-1568](docs/decisions/1568-a-remote-key-provider-is-described-by-data-and-reads-signs-and-decrypts-by-key-identifier.md),
+[ADR-1575](docs/decisions/1575-a-remote-key-is-an-rsa-or-ecc-key-that-holds-its-public-half-acts-only-as-its-rows-kind-and-has-every-result-checked-locally.md)).
+Each package's readme lists its options.
 
 ## Development
 
