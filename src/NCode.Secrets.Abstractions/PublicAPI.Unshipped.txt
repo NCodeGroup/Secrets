@@ -1,0 +1,480 @@
+#nullable enable
+~override NCode.Secrets.Keys.KeyMetadata.Equals(object obj) -> bool
+~override NCode.Secrets.Keys.KeyMetadata.ToString() -> string
+~override NCode.Secrets.RemoteKeys.RemoteKeyAlgorithmSelector.Equals(object obj) -> bool
+~override NCode.Secrets.RemoteKeys.RemoteKeyAlgorithmSelector.ToString() -> string
+~override NCode.Secrets.RemoteKeys.RemoteKeyReference.Equals(object obj) -> bool
+abstract NCode.Secrets.Keys.AkpSecretKey.ExportMLDsa() -> System.Security.Cryptography.MLDsa!
+abstract NCode.Secrets.Keys.AkpSecretKey.HasPrivateKey.get -> bool
+abstract NCode.Secrets.Keys.AsymmetricSecretKey.ExportSubjectPublicKeyInfo<TWriter>(ref TWriter destination) -> void
+abstract NCode.Secrets.Keys.EccSecretKey.ExportECDiffieHellman() -> System.Security.Cryptography.ECDiffieHellman!
+abstract NCode.Secrets.Keys.EccSecretKey.ExportECDsa() -> System.Security.Cryptography.ECDsa!
+abstract NCode.Secrets.Keys.RsaSecretKey.ExportRSA() -> System.Security.Cryptography.RSA!
+abstract NCode.Secrets.Keys.SecretKey.KeySizeBits.get -> int
+abstract NCode.Secrets.Keys.SecretKey.KeyType.get -> string!
+abstract NCode.Secrets.Keys.SecretKey.Metadata.get -> NCode.Secrets.Keys.KeyMetadata
+abstract NCode.Secrets.Keys.SymmetricSecretKey.ExportPrivateKey<TWriter>(ref TWriter destination) -> void
+abstract NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm.<Clone>$() -> NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm!
+abstract NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm.Use.get -> string!
+const NCode.Secrets.KeyMaterial.SecretKeyImportFormats.Certificate = "certificate" -> string!
+const NCode.Secrets.KeyMaterial.SecretKeyImportFormats.Pem = "pem" -> string!
+const NCode.Secrets.Keys.AkpSecretKey.TypeName = "akp" -> string!
+const NCode.Secrets.Keys.EccSecretKey.Oid = "1.2.840.10045.2.1" -> string!
+const NCode.Secrets.Keys.RsaSecretKey.Oid = "1.2.840.113549.1.1.1" -> string!
+const NCode.Secrets.RemoteKeys.RemoteKeyProviderNames.AwsKms = "aws-kms" -> string!
+const NCode.Secrets.RemoteKeys.RemoteKeyProviderNames.AzureKeyVault = "azure-key-vault" -> string!
+const NCode.Secrets.RemoteKeys.RemoteKeyProviderNames.GoogleCloudKms = "google-cloud-kms" -> string!
+const NCode.Secrets.SecretEncodings.Pkcs8 = "pkcs8" -> string!
+const NCode.Secrets.SecretEncodings.Remote = "remote" -> string!
+const NCode.Secrets.SecretEncodings.Spki = "spki" -> string!
+const NCode.Secrets.SecretEncodings.SymmetricRaw = "symmetric_raw" -> string!
+const NCode.Secrets.SecretEncodings.Verifier = "verifier" -> string!
+const NCode.Secrets.SecretEncodings.X509 = "x509" -> string!
+const NCode.Secrets.SecretKeyTypes.Akp = "akp" -> string!
+const NCode.Secrets.SecretKeyTypes.Ecc = "ecc" -> string!
+const NCode.Secrets.SecretKeyTypes.Rsa = "rsa" -> string!
+const NCode.Secrets.SecretKeyTypes.Symmetric = "symmetric" -> string!
+const NCode.Secrets.SecretKeyUses.Encryption = "enc" -> string!
+const NCode.Secrets.SecretKeyUses.Signature = "sig" -> string!
+NCode.Secrets.Collections.ISecretKeyCollection
+NCode.Secrets.Collections.ISecretKeyCollection.TryGetByKeyId(string! keyId, out NCode.Secrets.Keys.SecretKey! secretKey) -> bool
+NCode.Secrets.Collections.ISecretKeyCollectionFactory
+NCode.Secrets.Collections.ISecretKeyCollectionFactory.Create(System.Collections.Generic.IEnumerable<NCode.Secrets.Keys.SecretKey!>! items) -> NCode.Secrets.Collections.ISecretKeyCollection!
+NCode.Secrets.Collections.ISecretKeyCollectionProvider
+NCode.Secrets.Collections.ISecretKeyCollectionProviderFactory
+NCode.Secrets.Collections.ISecretKeyCollectionProviderFactory.Create(NCode.LiveCollections.ICollectionDataSource<NCode.Secrets.Keys.SecretKey!>! dataSource, bool owns) -> NCode.Secrets.Collections.ISecretKeyCollectionProvider!
+NCode.Secrets.Collections.ISecretKeyCollectionProviderFactory.Create(System.Collections.Generic.IEnumerable<NCode.LiveCollections.ICollectionDataSource<NCode.Secrets.Keys.SecretKey!>!>! dataSources, bool owns) -> NCode.Secrets.Collections.ISecretKeyCollectionProvider!
+NCode.Secrets.Collections.ISecretKeyCollectionProviderFactory.CreateStatic(System.Collections.Generic.IEnumerable<NCode.Secrets.Keys.SecretKey!>! secretKeys) -> NCode.Secrets.Collections.ISecretKeyCollectionProvider!
+NCode.Secrets.Collections.SecretKeyExpiresWhenComparer
+NCode.Secrets.Collections.SecretKeyExpiresWhenComparer.Compare(NCode.Secrets.Keys.SecretKey? x, NCode.Secrets.Keys.SecretKey? y) -> int
+NCode.Secrets.Collections.SecretKeyExpiresWhenComparer.SecretKeyExpiresWhenComparer() -> void
+NCode.Secrets.KeyMaterial.ExportedPublicKey
+NCode.Secrets.KeyMaterial.ExportedPublicKey.ExportedPublicKey() -> void
+NCode.Secrets.KeyMaterial.ExportedPublicKey.Pem.get -> string!
+NCode.Secrets.KeyMaterial.ExportedPublicKey.Pem.init -> void
+NCode.Secrets.KeyMaterial.ExportedPublicKey.SubjectPublicKeyInfo.get -> System.ReadOnlyMemory<byte>
+NCode.Secrets.KeyMaterial.ExportedPublicKey.SubjectPublicKeyInfo.init -> void
+NCode.Secrets.KeyMaterial.GeneratedSecretKeyMaterial
+NCode.Secrets.KeyMaterial.GeneratedSecretKeyMaterial.Dispose() -> void
+NCode.Secrets.KeyMaterial.GeneratedSecretKeyMaterial.GeneratedSecretKeyMaterial() -> void
+NCode.Secrets.KeyMaterial.GeneratedSecretKeyMaterial.KeySizeBits.get -> int
+NCode.Secrets.KeyMaterial.GeneratedSecretKeyMaterial.KeySizeBits.init -> void
+NCode.Secrets.KeyMaterial.GeneratedSecretKeyMaterial.PublicKey.get -> string?
+NCode.Secrets.KeyMaterial.GeneratedSecretKeyMaterial.PublicKey.init -> void
+NCode.Secrets.KeyMaterial.GeneratedSecretKeyMaterial.SecretEncoding.get -> string!
+NCode.Secrets.KeyMaterial.GeneratedSecretKeyMaterial.SecretEncoding.init -> void
+NCode.Secrets.KeyMaterial.GeneratedSecretKeyMaterial.SecretMaterial.get -> NCode.Buffers.Secret<char>?
+NCode.Secrets.KeyMaterial.GeneratedSecretKeyMaterial.SecretMaterial.init -> void
+NCode.Secrets.KeyMaterial.ImportedSecretKeyMaterial
+NCode.Secrets.KeyMaterial.ImportedSecretKeyMaterial.ImportedSecretKeyMaterial() -> void
+NCode.Secrets.KeyMaterial.ImportedSecretKeyMaterial.KeySizeBits.get -> int
+NCode.Secrets.KeyMaterial.ImportedSecretKeyMaterial.KeySizeBits.init -> void
+NCode.Secrets.KeyMaterial.ImportedSecretKeyMaterial.SecretEncoding.get -> string!
+NCode.Secrets.KeyMaterial.ImportedSecretKeyMaterial.SecretEncoding.init -> void
+NCode.Secrets.KeyMaterial.ISecretKeyFactory
+NCode.Secrets.KeyMaterial.ISecretKeyFactory.Create(NCode.Secrets.Keys.KeyMetadata metadata, System.Security.Cryptography.X509Certificates.X509Certificate2! certificate) -> NCode.Secrets.Keys.AsymmetricSecretKey!
+NCode.Secrets.KeyMaterial.ISecretKeyFactory.Create(NCode.Secrets.Keys.KeyMetadata metadata, System.Security.Cryptography.X509Certificates.X509Certificate2Collection! certificates) -> NCode.Secrets.Keys.AsymmetricSecretKey!
+NCode.Secrets.KeyMaterial.ISecretKeyFactory.CreateAkp(NCode.Secrets.Keys.KeyMetadata metadata, System.Security.Cryptography.MLDsa! key, System.Security.Cryptography.X509Certificates.X509Certificate2? certificate = null) -> NCode.Secrets.Keys.AkpSecretKey!
+NCode.Secrets.KeyMaterial.ISecretKeyFactory.CreateAkpPem(NCode.Secrets.Keys.KeyMetadata metadata, System.ReadOnlySpan<char> chars, System.Security.Cryptography.X509Certificates.X509Certificate2? certificate = null) -> NCode.Secrets.Keys.AkpSecretKey!
+NCode.Secrets.KeyMaterial.ISecretKeyFactory.CreateAkpPkcs8(NCode.Secrets.Keys.KeyMetadata metadata, System.ReadOnlySpan<byte> bytes, System.Security.Cryptography.X509Certificates.X509Certificate2? certificate = null) -> NCode.Secrets.Keys.AkpSecretKey!
+NCode.Secrets.KeyMaterial.ISecretKeyFactory.CreateAkpPublicKey(NCode.Secrets.Keys.KeyMetadata metadata, System.Security.Cryptography.MLDsa! publicKey, System.Security.Cryptography.X509Certificates.X509Certificate2? certificate = null) -> NCode.Secrets.Keys.AkpSecretKey!
+NCode.Secrets.KeyMaterial.ISecretKeyFactory.CreateAkpSpki(NCode.Secrets.Keys.KeyMetadata metadata, System.ReadOnlySpan<byte> bytes, System.Security.Cryptography.X509Certificates.X509Certificate2? certificate = null) -> NCode.Secrets.Keys.AkpSecretKey!
+NCode.Secrets.KeyMaterial.ISecretKeyFactory.CreateEcc(NCode.Secrets.Keys.KeyMetadata metadata, System.Security.Cryptography.ECAlgorithm! key, System.Security.Cryptography.X509Certificates.X509Certificate2? certificate = null) -> NCode.Secrets.Keys.EccSecretKey!
+NCode.Secrets.KeyMaterial.ISecretKeyFactory.CreateEccPem(NCode.Secrets.Keys.KeyMetadata metadata, System.ReadOnlySpan<char> chars, System.Security.Cryptography.X509Certificates.X509Certificate2? certificate = null) -> NCode.Secrets.Keys.EccSecretKey!
+NCode.Secrets.KeyMaterial.ISecretKeyFactory.CreateEccPkcs8(NCode.Secrets.Keys.KeyMetadata metadata, System.ReadOnlySpan<byte> bytes, System.Security.Cryptography.X509Certificates.X509Certificate2? certificate = null) -> NCode.Secrets.Keys.EccSecretKey!
+NCode.Secrets.KeyMaterial.ISecretKeyFactory.CreateEccPublicKey(NCode.Secrets.Keys.KeyMetadata metadata, System.Security.Cryptography.ECAlgorithm! publicKey, System.Security.Cryptography.X509Certificates.X509Certificate2? certificate = null) -> NCode.Secrets.Keys.EccSecretKey!
+NCode.Secrets.KeyMaterial.ISecretKeyFactory.CreateEccRemote(NCode.Secrets.Keys.KeyMetadata metadata, System.ReadOnlySpan<byte> subjectPublicKeyInfo, NCode.Secrets.RemoteKeys.RemoteKeyBinding! binding) -> NCode.Secrets.Keys.EccSecretKey!
+NCode.Secrets.KeyMaterial.ISecretKeyFactory.CreateEccSpki(NCode.Secrets.Keys.KeyMetadata metadata, System.ReadOnlySpan<byte> bytes, System.Security.Cryptography.X509Certificates.X509Certificate2? certificate = null) -> NCode.Secrets.Keys.EccSecretKey!
+NCode.Secrets.KeyMaterial.ISecretKeyFactory.CreateRsa(NCode.Secrets.Keys.KeyMetadata metadata, System.Security.Cryptography.RSA! key, System.Security.Cryptography.X509Certificates.X509Certificate2? certificate = null) -> NCode.Secrets.Keys.RsaSecretKey!
+NCode.Secrets.KeyMaterial.ISecretKeyFactory.CreateRsaPem(NCode.Secrets.Keys.KeyMetadata metadata, System.ReadOnlySpan<char> chars, System.Security.Cryptography.X509Certificates.X509Certificate2? certificate = null) -> NCode.Secrets.Keys.RsaSecretKey!
+NCode.Secrets.KeyMaterial.ISecretKeyFactory.CreateRsaPkcs8(NCode.Secrets.Keys.KeyMetadata metadata, System.ReadOnlySpan<byte> bytes, System.Security.Cryptography.X509Certificates.X509Certificate2? certificate = null) -> NCode.Secrets.Keys.RsaSecretKey!
+NCode.Secrets.KeyMaterial.ISecretKeyFactory.CreateRsaPublicKey(NCode.Secrets.Keys.KeyMetadata metadata, System.Security.Cryptography.RSA! publicKey, System.Security.Cryptography.X509Certificates.X509Certificate2? certificate = null) -> NCode.Secrets.Keys.RsaSecretKey!
+NCode.Secrets.KeyMaterial.ISecretKeyFactory.CreateRsaRemote(NCode.Secrets.Keys.KeyMetadata metadata, System.ReadOnlySpan<byte> subjectPublicKeyInfo, NCode.Secrets.RemoteKeys.RemoteKeyBinding! binding) -> NCode.Secrets.Keys.RsaSecretKey!
+NCode.Secrets.KeyMaterial.ISecretKeyFactory.CreateRsaSpki(NCode.Secrets.Keys.KeyMetadata metadata, System.ReadOnlySpan<byte> bytes, System.Security.Cryptography.X509Certificates.X509Certificate2? certificate = null) -> NCode.Secrets.Keys.RsaSecretKey!
+NCode.Secrets.KeyMaterial.ISecretKeyFactory.CreateSymmetric(NCode.Secrets.Keys.KeyMetadata metadata, System.ReadOnlySpan<byte> bytes) -> NCode.Secrets.Keys.SymmetricSecretKey!
+NCode.Secrets.KeyMaterial.ISecretKeyFactory.CreateSymmetric(NCode.Secrets.Keys.KeyMetadata metadata, System.ReadOnlySpan<char> password) -> NCode.Secrets.Keys.SymmetricSecretKey!
+NCode.Secrets.KeyMaterial.ISecretKeyFactory.Empty.get -> NCode.Secrets.Keys.SecretKey!
+NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector
+NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector.GetPlaintextLength(int protectedLength) -> int
+NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector.GetProtectedLength(int plaintextLength) -> int
+NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector.Protect(System.ReadOnlySpan<byte> plaintext, System.Span<byte> destination) -> int
+NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector.Unprotect(System.ReadOnlySpan<byte> protectedData, System.Span<byte> destination) -> int
+NCode.Secrets.KeyMaterial.KeySizesUtility
+NCode.Secrets.KeyMaterial.SecretKeyExtensions
+NCode.Secrets.KeyMaterial.SecretKeyExtensions.extension(NCode.Secrets.Keys.SecretKey!)
+NCode.Secrets.KeyMaterial.SecretKeyExtensions.extension(NCode.Secrets.Keys.SecretKey!).Validate<T>(System.Collections.Generic.IEnumerable<System.Security.Cryptography.KeySizes!>! legalKeyBitSizes) -> T!
+NCode.Secrets.KeyMaterial.SecretKeyGenerationParameters
+NCode.Secrets.KeyMaterial.SecretKeyGenerationParameters.Curve.get -> string?
+NCode.Secrets.KeyMaterial.SecretKeyGenerationParameters.Curve.init -> void
+NCode.Secrets.KeyMaterial.SecretKeyGenerationParameters.KeySizeBits.get -> int
+NCode.Secrets.KeyMaterial.SecretKeyGenerationParameters.KeySizeBits.init -> void
+NCode.Secrets.KeyMaterial.SecretKeyGenerationParameters.SecretKeyGenerationParameters() -> void
+NCode.Secrets.KeyMaterial.SecretKeyImportFormats
+NCode.Secrets.KeyMaterial.SecretKeyImportParameters
+NCode.Secrets.KeyMaterial.SecretKeyImportParameters.Format.get -> string!
+NCode.Secrets.KeyMaterial.SecretKeyImportParameters.Format.init -> void
+NCode.Secrets.KeyMaterial.SecretKeyImportParameters.KeyMaterial.get -> string!
+NCode.Secrets.KeyMaterial.SecretKeyImportParameters.KeyMaterial.init -> void
+NCode.Secrets.KeyMaterial.SecretKeyImportParameters.SecretKeyImportParameters() -> void
+NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions
+NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.extension(NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector!)
+NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.extension(NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector!).Protect(System.ReadOnlySpan<byte> plaintext) -> System.ReadOnlyMemory<byte>
+NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.extension(NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector!).RentUnprotected(System.ReadOnlySpan<byte> protectedData, out System.ReadOnlySpan<byte> plaintext) -> System.IDisposable!
+NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.extension(NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector!).Unprotect<TWriter>(System.ReadOnlySpan<byte> protectedData, ref TWriter destination) -> void
+NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.extension(NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector!).UnprotectPkcs8PrivateKey<T>(System.ReadOnlySpan<byte> protectedPkcs8PrivateKey, System.Func<T!>! algorithmFactory) -> T!
+NCode.Secrets.Keys.AkpSecretKey
+NCode.Secrets.Keys.AkpSecretKey.AkpSecretKey(NCode.Secrets.Keys.KeyMetadata metadata, System.Security.Cryptography.MLDsaAlgorithm! algorithm, System.ReadOnlyMemory<byte> publicKey, System.ReadOnlyMemory<byte>? certificateRawData) -> void
+NCode.Secrets.Keys.AkpSecretKey.Algorithm.get -> System.Security.Cryptography.MLDsaAlgorithm!
+NCode.Secrets.Keys.AkpSecretKey.AlgorithmName.get -> string!
+NCode.Secrets.Keys.AkpSecretKey.ExportPublicKey<TWriter>(ref TWriter destination) -> void
+NCode.Secrets.Keys.AkpSecretKey.RawPublicKey.get -> System.ReadOnlyMemory<byte>
+NCode.Secrets.Keys.AsymmetricSecretKey
+NCode.Secrets.Keys.AsymmetricSecretKey.AsymmetricSecretKey(NCode.Secrets.Keys.KeyMetadata metadata, int keySizeBits, System.ReadOnlyMemory<byte>? certificateRawData, System.Collections.Generic.IReadOnlyList<System.ReadOnlyMemory<byte>>? issuerCertificatesRawData = null) -> void
+NCode.Secrets.Keys.AsymmetricSecretKey.CertificateRawData.get -> System.ReadOnlyMemory<byte>?
+NCode.Secrets.Keys.AsymmetricSecretKey.ExportCertificate() -> System.Security.Cryptography.X509Certificates.X509Certificate2?
+NCode.Secrets.Keys.AsymmetricSecretKey.ExportIssuerCertificates() -> System.Security.Cryptography.X509Certificates.X509Certificate2Collection!
+NCode.Secrets.Keys.AsymmetricSecretKey.HasCertificate.get -> bool
+NCode.Secrets.Keys.AsymmetricSecretKey.IssuerCertificatesRawData.get -> System.Collections.Generic.IReadOnlyList<System.ReadOnlyMemory<byte>>!
+NCode.Secrets.Keys.EccSecretKey
+NCode.Secrets.Keys.EccSecretKey.EccSecretKey(NCode.Secrets.Keys.KeyMetadata metadata, string? curveName, int curveSizeBits, System.ReadOnlyMemory<byte>? certificateRawData, System.Collections.Generic.IReadOnlyList<System.ReadOnlyMemory<byte>>? issuerCertificatesRawData = null) -> void
+NCode.Secrets.Keys.IRemoteSecretKey
+NCode.Secrets.Keys.IRemoteSecretKey.Binding.get -> NCode.Secrets.RemoteKeys.RemoteKeyBinding!
+NCode.Secrets.Keys.IRemoteSecretKey.DecryptAsync(string! algorithm, System.ReadOnlyMemory<byte> ciphertext, System.Memory<byte> plaintext, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<int>
+NCode.Secrets.Keys.IRemoteSecretKey.DeriveSharedSecretAsync(string! algorithm, System.ReadOnlyMemory<byte> peerSubjectPublicKeyInfo, System.Memory<byte> sharedSecret, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<int>
+NCode.Secrets.Keys.IRemoteSecretKey.SignAsync(string! algorithm, System.ReadOnlyMemory<byte> signingInput, System.Memory<byte> signature, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<int>
+NCode.Secrets.Keys.KeyLifecycle
+NCode.Secrets.Keys.KeyMetadata
+NCode.Secrets.Keys.KeyMetadata.ActivatesWhen.get -> System.DateTimeOffset?
+NCode.Secrets.Keys.KeyMetadata.ActivatesWhen.init -> void
+NCode.Secrets.Keys.KeyMetadata.Algorithm.get -> string?
+NCode.Secrets.Keys.KeyMetadata.Algorithm.init -> void
+NCode.Secrets.Keys.KeyMetadata.Equals(NCode.Secrets.Keys.KeyMetadata other) -> bool
+NCode.Secrets.Keys.KeyMetadata.ExpiresWhen.get -> System.DateTimeOffset?
+NCode.Secrets.Keys.KeyMetadata.ExpiresWhen.init -> void
+NCode.Secrets.Keys.KeyMetadata.KeyId.get -> string?
+NCode.Secrets.Keys.KeyMetadata.KeyId.init -> void
+NCode.Secrets.Keys.KeyMetadata.KeyMetadata() -> void
+NCode.Secrets.Keys.KeyMetadata.RetiresWhen.get -> System.DateTimeOffset?
+NCode.Secrets.Keys.KeyMetadata.RetiresWhen.init -> void
+NCode.Secrets.Keys.KeyMetadata.Use.get -> string?
+NCode.Secrets.Keys.KeyMetadata.Use.init -> void
+NCode.Secrets.Keys.KeyMetadataExtensions
+NCode.Secrets.Keys.KeyMetadataExtensions.extension(NCode.Secrets.Keys.KeyMetadata)
+NCode.Secrets.Keys.KeyMetadataExtensions.extension(NCode.Secrets.Keys.KeyMetadata).IsActive(System.DateTimeOffset now) -> bool
+NCode.Secrets.Keys.KeyMetadataExtensions.extension(NCode.Secrets.Keys.KeyMetadata).IsExpired(System.DateTimeOffset now) -> bool
+NCode.Secrets.Keys.RsaSecretKey
+NCode.Secrets.Keys.RsaSecretKey.RsaSecretKey(NCode.Secrets.Keys.KeyMetadata metadata, int modulusSizeBits, System.ReadOnlyMemory<byte>? certificateRawData, System.Collections.Generic.IReadOnlyList<System.ReadOnlyMemory<byte>>? issuerCertificatesRawData = null) -> void
+NCode.Secrets.Keys.SecretKey
+NCode.Secrets.Keys.SecretKey.SecretKey() -> void
+NCode.Secrets.Keys.SymmetricSecretKey
+NCode.Secrets.Keys.SymmetricSecretKey.SymmetricSecretKey() -> void
+NCode.Secrets.KeyTypes.EccCurveDomain
+NCode.Secrets.KeyTypes.EccCurveDomain.A.get -> System.Numerics.BigInteger
+NCode.Secrets.KeyTypes.EccCurveDomain.A.init -> void
+NCode.Secrets.KeyTypes.EccCurveDomain.B.get -> System.Numerics.BigInteger
+NCode.Secrets.KeyTypes.EccCurveDomain.B.init -> void
+NCode.Secrets.KeyTypes.EccCurveDomain.ContainsPoint(System.ReadOnlySpan<byte> x, System.ReadOnlySpan<byte> y) -> bool
+NCode.Secrets.KeyTypes.EccCurveDomain.EccCurveDomain() -> void
+NCode.Secrets.KeyTypes.EccCurveDomain.FieldSizeBytes.get -> int
+NCode.Secrets.KeyTypes.EccCurveDomain.Prime.get -> System.Numerics.BigInteger
+NCode.Secrets.KeyTypes.EccCurveDomain.Prime.init -> void
+NCode.Secrets.KeyTypes.EccCurveSpecification
+NCode.Secrets.KeyTypes.EccCurveSpecification.Curve.get -> System.Security.Cryptography.ECCurve
+NCode.Secrets.KeyTypes.EccCurveSpecification.Curve.init -> void
+NCode.Secrets.KeyTypes.EccCurveSpecification.CurveName.get -> string!
+NCode.Secrets.KeyTypes.EccCurveSpecification.CurveName.init -> void
+NCode.Secrets.KeyTypes.EccCurveSpecification.CurveSizeBits.get -> int
+NCode.Secrets.KeyTypes.EccCurveSpecification.CurveSizeBits.init -> void
+NCode.Secrets.KeyTypes.EccCurveSpecification.Domain.get -> NCode.Secrets.KeyTypes.EccCurveDomain!
+NCode.Secrets.KeyTypes.EccCurveSpecification.Domain.init -> void
+NCode.Secrets.KeyTypes.EccCurveSpecification.EccCurveSpecification() -> void
+NCode.Secrets.KeyTypes.IEccCurveCatalog
+NCode.Secrets.KeyTypes.IEccCurveCatalog.Curves.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.KeyTypes.EccCurveSpecification!>!
+NCode.Secrets.KeyTypes.IEccCurveCatalog.GetByCurveSizeBits(int curveSizeBits) -> System.Collections.Generic.IReadOnlyList<NCode.Secrets.KeyTypes.EccCurveSpecification!>!
+NCode.Secrets.KeyTypes.IEccCurveCatalog.TryGetByCurve(System.Security.Cryptography.ECCurve curve, out NCode.Secrets.KeyTypes.EccCurveSpecification? specification) -> bool
+NCode.Secrets.KeyTypes.IEccCurveCatalog.TryGetByName(string! curveName, out NCode.Secrets.KeyTypes.EccCurveSpecification? specification) -> bool
+NCode.Secrets.KeyTypes.IRemoteSecretKeyTypeDescriptor
+NCode.Secrets.KeyTypes.IRemoteSecretKeyTypeDescriptor.CreateRemoteKey(NCode.Secrets.Keys.KeyMetadata metadata, System.ReadOnlySpan<byte> subjectPublicKeyInfo, NCode.Secrets.RemoteKeys.RemoteKeyBinding! binding) -> NCode.Secrets.Keys.SecretKey!
+NCode.Secrets.KeyTypes.ISecretKeyTypeCatalog
+NCode.Secrets.KeyTypes.ISecretKeyTypeCatalog.Descriptors.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.KeyTypes.ISecretKeyTypeDescriptor!>!
+NCode.Secrets.KeyTypes.ISecretKeyTypeCatalog.TryGet(string! keyType, out NCode.Secrets.KeyTypes.ISecretKeyTypeDescriptor? descriptor) -> bool
+NCode.Secrets.KeyTypes.ISecretKeyTypeDescriptor
+NCode.Secrets.KeyTypes.ISecretKeyTypeDescriptor.DeserializeKeyMaterial(NCode.Secrets.Keys.KeyMetadata metadata, string! secretEncoding, System.ReadOnlySpan<byte> keyMaterial) -> NCode.Secrets.Keys.SecretKey!
+NCode.Secrets.KeyTypes.ISecretKeyTypeDescriptor.ExportPublicKey(NCode.Secrets.Keys.SecretKey! secretKey) -> NCode.Secrets.KeyMaterial.ExportedPublicKey?
+NCode.Secrets.KeyTypes.ISecretKeyTypeDescriptor.GenerateKeyMaterial<TWriter>(NCode.Secrets.KeyMaterial.SecretKeyGenerationParameters! parameters, ref TWriter keyMaterial) -> NCode.Secrets.KeyMaterial.GeneratedSecretKeyMaterial!
+NCode.Secrets.KeyTypes.ISecretKeyTypeDescriptor.ImportPublicKeyMaterial<TWriter>(NCode.Secrets.KeyMaterial.SecretKeyImportParameters! parameters, ref TWriter keyMaterial) -> NCode.Secrets.KeyMaterial.ImportedSecretKeyMaterial!
+NCode.Secrets.KeyTypes.ISecretKeyTypeDescriptor.IsAsymmetric.get -> bool
+NCode.Secrets.KeyTypes.ISecretKeyTypeDescriptor.KeyClrType.get -> System.Type!
+NCode.Secrets.KeyTypes.ISecretKeyTypeDescriptor.KeyType.get -> string!
+NCode.Secrets.KeyTypes.ISecretKeyTypeDescriptor.PublicKeyImportFormats.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+NCode.Secrets.KeyTypes.ISecretKeyTypeDescriptor.SupportsPublicKeyExport.get -> bool
+NCode.Secrets.KeyTypes.ISecretKeyTypeDescriptor.ValidateGeneration(NCode.Secrets.KeyMaterial.SecretKeyGenerationParameters! parameters) -> string?
+NCode.Secrets.KeyTypes.SecretKeyTypeDescriptorExtensions
+NCode.Secrets.KeyTypes.SecretKeyTypeDescriptorExtensions.extension(NCode.Secrets.KeyTypes.ISecretKeyTypeDescriptor!)
+NCode.Secrets.KeyTypes.SecretKeyTypeDescriptorExtensions.extension(NCode.Secrets.KeyTypes.ISecretKeyTypeDescriptor!).ImportPublicKey(NCode.Secrets.Keys.KeyMetadata metadata, NCode.Secrets.KeyMaterial.SecretKeyImportParameters! parameters) -> NCode.Secrets.Keys.SecretKey!
+NCode.Secrets.RemoteKeys.IRemoteKeyDescriptorCatalog
+NCode.Secrets.RemoteKeys.IRemoteKeyDescriptorCatalog.Algorithms.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm!>!
+NCode.Secrets.RemoteKeys.IRemoteKeyDescriptorCatalog.Providers.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.RemoteKeys.RemoteKeyProviderDescriptor!>!
+NCode.Secrets.RemoteKeys.IRemoteKeyDescriptorCatalog.TryGetAlgorithm(NCode.Secrets.RemoteKeys.RemoteKeyAlgorithmSelector selector, out NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm? algorithm) -> bool
+NCode.Secrets.RemoteKeys.IRemoteKeyDescriptorSource
+NCode.Secrets.RemoteKeys.IRemoteKeyDescriptorSource.Algorithms.get -> System.Collections.Generic.IEnumerable<NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm!>!
+NCode.Secrets.RemoteKeys.IRemoteKeyDescriptorSource.Providers.get -> System.Collections.Generic.IEnumerable<NCode.Secrets.RemoteKeys.RemoteKeyProviderDescriptor!>!
+NCode.Secrets.RemoteKeys.IRemoteKeyProvider
+NCode.Secrets.RemoteKeys.IRemoteKeyProvider.CreateKeyAsync(NCode.Secrets.RemoteKeys.RemoteKeyCreationRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<NCode.Secrets.RemoteKeys.RemoteKeyCreationResult!>
+NCode.Secrets.RemoteKeys.IRemoteKeyProvider.DecryptAsync(NCode.Secrets.RemoteKeys.RemoteDecryptionRequest! request, System.Memory<byte> plaintext, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<int>
+NCode.Secrets.RemoteKeys.IRemoteKeyProvider.DeriveSharedSecretAsync(NCode.Secrets.RemoteKeys.RemoteKeyAgreementRequest! request, System.Memory<byte> sharedSecret, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<int>
+NCode.Secrets.RemoteKeys.IRemoteKeyProvider.DestroyKeyAsync(string! keyId, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+NCode.Secrets.RemoteKeys.IRemoteKeyProvider.GetPublicKeyAsync(NCode.Secrets.RemoteKeys.RemotePublicKeyRequest! request, System.Buffers.IBufferWriter<byte>! subjectPublicKeyInfo, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+NCode.Secrets.RemoteKeys.IRemoteKeyProvider.IsInLocation(string! keyId) -> bool
+NCode.Secrets.RemoteKeys.IRemoteKeyProvider.ListKeysAsync(NCode.Secrets.RemoteKeys.RemoteKeyListRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IAsyncEnumerable<NCode.Secrets.RemoteKeys.RemoteKeyListing!>!
+NCode.Secrets.RemoteKeys.IRemoteKeyProvider.Name.get -> string!
+NCode.Secrets.RemoteKeys.IRemoteKeyProvider.RetagKeyAsync(string! keyId, string! deployment, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+NCode.Secrets.RemoteKeys.IRemoteKeyProvider.SignAsync(NCode.Secrets.RemoteKeys.RemoteSignatureRequest! request, System.Memory<byte> signature, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<int>
+NCode.Secrets.RemoteKeys.IRemoteKeyProviderCatalog
+NCode.Secrets.RemoteKeys.IRemoteKeyProviderCatalog.TryGetProvider(string! name, out NCode.Secrets.RemoteKeys.IRemoteKeyProvider? provider) -> bool
+NCode.Secrets.RemoteKeys.IRemoteKeyResolver
+NCode.Secrets.RemoteKeys.IRemoteKeyResolver.CreateKey(NCode.Secrets.RemoteKeys.RemoteKeyBinding! binding, NCode.Secrets.Keys.KeyMetadata metadata, System.ReadOnlySpan<byte> subjectPublicKeyInfo) -> NCode.Secrets.Keys.SecretKey!
+NCode.Secrets.RemoteKeys.IRemoteKeyResolver.ReadKeyAsync(NCode.Secrets.RemoteKeys.RemoteKeyBinding! binding, NCode.Secrets.Keys.KeyMetadata metadata, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<NCode.Secrets.Keys.SecretKey!>
+NCode.Secrets.RemoteKeys.IRemoteKeyResolver.Resolve(NCode.Secrets.RemoteKeys.RemoteKeyAlgorithmSelector selector) -> NCode.Secrets.RemoteKeys.RemoteKeyResolution!
+NCode.Secrets.RemoteKeys.RemoteDecryptionAlgorithm
+NCode.Secrets.RemoteKeys.RemoteDecryptionAlgorithm.EncryptionAlgorithm.get -> string!
+NCode.Secrets.RemoteKeys.RemoteDecryptionAlgorithm.EncryptionAlgorithm.init -> void
+NCode.Secrets.RemoteKeys.RemoteDecryptionAlgorithm.Equals(NCode.Secrets.RemoteKeys.RemoteDecryptionAlgorithm? other) -> bool
+NCode.Secrets.RemoteKeys.RemoteDecryptionAlgorithm.RemoteDecryptionAlgorithm() -> void
+NCode.Secrets.RemoteKeys.RemoteDecryptionRequest
+NCode.Secrets.RemoteKeys.RemoteDecryptionRequest.Algorithm.get -> NCode.Secrets.RemoteKeys.RemoteDecryptionAlgorithm!
+NCode.Secrets.RemoteKeys.RemoteDecryptionRequest.Algorithm.init -> void
+NCode.Secrets.RemoteKeys.RemoteDecryptionRequest.Ciphertext.get -> System.ReadOnlyMemory<byte>
+NCode.Secrets.RemoteKeys.RemoteDecryptionRequest.Ciphertext.init -> void
+NCode.Secrets.RemoteKeys.RemoteDecryptionRequest.KeyId.get -> string!
+NCode.Secrets.RemoteKeys.RemoteDecryptionRequest.KeyId.init -> void
+NCode.Secrets.RemoteKeys.RemoteDecryptionRequest.RemoteDecryptionRequest() -> void
+NCode.Secrets.RemoteKeys.RemoteKeyAgreementAlgorithm
+NCode.Secrets.RemoteKeys.RemoteKeyAgreementAlgorithm.Equals(NCode.Secrets.RemoteKeys.RemoteKeyAgreementAlgorithm? other) -> bool
+NCode.Secrets.RemoteKeys.RemoteKeyAgreementAlgorithm.KeyAgreementAlgorithm.get -> string!
+NCode.Secrets.RemoteKeys.RemoteKeyAgreementAlgorithm.KeyAgreementAlgorithm.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyAgreementAlgorithm.RemoteKeyAgreementAlgorithm() -> void
+NCode.Secrets.RemoteKeys.RemoteKeyAgreementRequest
+NCode.Secrets.RemoteKeys.RemoteKeyAgreementRequest.Algorithm.get -> NCode.Secrets.RemoteKeys.RemoteKeyAgreementAlgorithm!
+NCode.Secrets.RemoteKeys.RemoteKeyAgreementRequest.Algorithm.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyAgreementRequest.KeyId.get -> string!
+NCode.Secrets.RemoteKeys.RemoteKeyAgreementRequest.KeyId.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyAgreementRequest.PeerSubjectPublicKeyInfo.get -> System.ReadOnlyMemory<byte>
+NCode.Secrets.RemoteKeys.RemoteKeyAgreementRequest.PeerSubjectPublicKeyInfo.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyAgreementRequest.RemoteKeyAgreementRequest() -> void
+NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm
+NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm.Algorithm.get -> string!
+NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm.Algorithm.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm.Curve.get -> string?
+NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm.Curve.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm.KeySizeBits.get -> int
+NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm.KeySizeBits.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm.KeySpec.get -> string!
+NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm.KeySpec.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm.Provider.get -> string!
+NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm.Provider.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm.RemoteKeyAlgorithm() -> void
+NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm.RemoteKeyAlgorithm(NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm! original) -> void
+NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm.SecretType.get -> string!
+NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm.SecretType.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm.Selector.get -> NCode.Secrets.RemoteKeys.RemoteKeyAlgorithmSelector
+NCode.Secrets.RemoteKeys.RemoteKeyAlgorithmSelector
+NCode.Secrets.RemoteKeys.RemoteKeyAlgorithmSelector.Algorithm.get -> string!
+NCode.Secrets.RemoteKeys.RemoteKeyAlgorithmSelector.Algorithm.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyAlgorithmSelector.Curve.get -> string?
+NCode.Secrets.RemoteKeys.RemoteKeyAlgorithmSelector.Curve.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyAlgorithmSelector.Equals(NCode.Secrets.RemoteKeys.RemoteKeyAlgorithmSelector other) -> bool
+NCode.Secrets.RemoteKeys.RemoteKeyAlgorithmSelector.KeySizeBits.get -> int
+NCode.Secrets.RemoteKeys.RemoteKeyAlgorithmSelector.KeySizeBits.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyAlgorithmSelector.Provider.get -> string!
+NCode.Secrets.RemoteKeys.RemoteKeyAlgorithmSelector.Provider.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyAlgorithmSelector.RemoteKeyAlgorithmSelector() -> void
+NCode.Secrets.RemoteKeys.RemoteKeyAlgorithmSelector.SecretType.get -> string!
+NCode.Secrets.RemoteKeys.RemoteKeyAlgorithmSelector.SecretType.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyBinding
+NCode.Secrets.RemoteKeys.RemoteKeyBinding.Algorithm.get -> NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm!
+NCode.Secrets.RemoteKeys.RemoteKeyBinding.Algorithm.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyBinding.Provider.get -> NCode.Secrets.RemoteKeys.IRemoteKeyProvider!
+NCode.Secrets.RemoteKeys.RemoteKeyBinding.Provider.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyBinding.Reference.get -> NCode.Secrets.RemoteKeys.RemoteKeyReference
+NCode.Secrets.RemoteKeys.RemoteKeyBinding.Reference.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyBinding.RemoteKeyBinding() -> void
+NCode.Secrets.RemoteKeys.RemoteKeyCreationRequest
+NCode.Secrets.RemoteKeys.RemoteKeyCreationRequest.Algorithm.get -> NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm!
+NCode.Secrets.RemoteKeys.RemoteKeyCreationRequest.Algorithm.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyCreationRequest.Deployment.get -> string!
+NCode.Secrets.RemoteKeys.RemoteKeyCreationRequest.Deployment.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyCreationRequest.GroupName.get -> string!
+NCode.Secrets.RemoteKeys.RemoteKeyCreationRequest.GroupName.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyCreationRequest.OwnerId.get -> string!
+NCode.Secrets.RemoteKeys.RemoteKeyCreationRequest.OwnerId.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyCreationRequest.RemoteKeyCreationRequest() -> void
+NCode.Secrets.RemoteKeys.RemoteKeyCreationRequest.SecretId.get -> string!
+NCode.Secrets.RemoteKeys.RemoteKeyCreationRequest.SecretId.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyCreationResult
+NCode.Secrets.RemoteKeys.RemoteKeyCreationResult.KeyId.get -> string!
+NCode.Secrets.RemoteKeys.RemoteKeyCreationResult.KeyId.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyCreationResult.RemoteKeyCreationResult() -> void
+NCode.Secrets.RemoteKeys.RemoteKeyDescriptorCatalogExtensions
+NCode.Secrets.RemoteKeys.RemoteKeyDescriptorCatalogExtensions.extension(NCode.Secrets.RemoteKeys.IRemoteKeyDescriptorCatalog!)
+NCode.Secrets.RemoteKeys.RemoteKeyDescriptorCatalogExtensions.extension(NCode.Secrets.RemoteKeys.IRemoteKeyDescriptorCatalog!).CreatesKeys(string! providerName) -> bool
+NCode.Secrets.RemoteKeys.RemoteKeyDescriptorCatalogExtensions.extension(NCode.Secrets.RemoteKeys.IRemoteKeyDescriptorCatalog!).ProvidersThatCreateKeys.get -> System.Collections.Generic.IEnumerable<NCode.Secrets.RemoteKeys.RemoteKeyProviderDescriptor!>!
+NCode.Secrets.RemoteKeys.RemoteKeyDescriptorCatalogExtensions.extension(NCode.Secrets.RemoteKeys.IRemoteKeyDescriptorCatalog!).TryGetProvider(string! providerName, out NCode.Secrets.RemoteKeys.RemoteKeyProviderDescriptor? descriptor) -> bool
+NCode.Secrets.RemoteKeys.RemoteKeyListing
+NCode.Secrets.RemoteKeys.RemoteKeyListing.CreatedWhen.get -> System.DateTimeOffset
+NCode.Secrets.RemoteKeys.RemoteKeyListing.CreatedWhen.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyListing.GroupName.get -> string!
+NCode.Secrets.RemoteKeys.RemoteKeyListing.GroupName.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyListing.KeyId.get -> string!
+NCode.Secrets.RemoteKeys.RemoteKeyListing.KeyId.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyListing.OwnerId.get -> string?
+NCode.Secrets.RemoteKeys.RemoteKeyListing.OwnerId.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyListing.RemoteKeyListing() -> void
+NCode.Secrets.RemoteKeys.RemoteKeyListing.SecretId.get -> string?
+NCode.Secrets.RemoteKeys.RemoteKeyListing.SecretId.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyListRequest
+NCode.Secrets.RemoteKeys.RemoteKeyListRequest.Deployment.get -> string!
+NCode.Secrets.RemoteKeys.RemoteKeyListRequest.Deployment.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyListRequest.RemoteKeyListRequest() -> void
+NCode.Secrets.RemoteKeys.RemoteKeyProviderDescriptor
+NCode.Secrets.RemoteKeys.RemoteKeyProviderDescriptor.CreatesKeys.get -> bool
+NCode.Secrets.RemoteKeys.RemoteKeyProviderDescriptor.CreatesKeys.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyProviderDescriptor.Name.get -> string!
+NCode.Secrets.RemoteKeys.RemoteKeyProviderDescriptor.Name.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyProviderDescriptor.RemoteKeyProviderDescriptor() -> void
+NCode.Secrets.RemoteKeys.RemoteKeyProviderNames
+NCode.Secrets.RemoteKeys.RemoteKeyReference
+NCode.Secrets.RemoteKeys.RemoteKeyReference.Equals(NCode.Secrets.RemoteKeys.RemoteKeyReference other) -> bool
+NCode.Secrets.RemoteKeys.RemoteKeyReference.KeyId.get -> string!
+NCode.Secrets.RemoteKeys.RemoteKeyReference.Provider.get -> string!
+NCode.Secrets.RemoteKeys.RemoteKeyReference.RemoteKeyReference() -> void
+NCode.Secrets.RemoteKeys.RemoteKeyReference.RemoteKeyReference(string! provider, string! keyId) -> void
+NCode.Secrets.RemoteKeys.RemoteKeyRefusals
+NCode.Secrets.RemoteKeys.RemoteKeyRefusedException
+NCode.Secrets.RemoteKeys.RemoteKeyRefusedException.RemoteKeyRefusedException() -> void
+NCode.Secrets.RemoteKeys.RemoteKeyRefusedException.RemoteKeyRefusedException(string! message, System.Exception! innerException) -> void
+NCode.Secrets.RemoteKeys.RemoteKeyRefusedException.RemoteKeyRefusedException(string! message) -> void
+NCode.Secrets.RemoteKeys.RemoteKeyResolution
+NCode.Secrets.RemoteKeys.RemoteKeyResolution.Algorithm.get -> NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm!
+NCode.Secrets.RemoteKeys.RemoteKeyResolution.Algorithm.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyResolution.Bind(string! keyId) -> NCode.Secrets.RemoteKeys.RemoteKeyBinding!
+NCode.Secrets.RemoteKeys.RemoteKeyResolution.Provider.get -> NCode.Secrets.RemoteKeys.IRemoteKeyProvider!
+NCode.Secrets.RemoteKeys.RemoteKeyResolution.Provider.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyResolution.RemoteKeyResolution() -> void
+NCode.Secrets.RemoteKeys.RemotePublicKeyRequest
+NCode.Secrets.RemoteKeys.RemotePublicKeyRequest.Algorithm.get -> NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm!
+NCode.Secrets.RemoteKeys.RemotePublicKeyRequest.Algorithm.init -> void
+NCode.Secrets.RemoteKeys.RemotePublicKeyRequest.KeyId.get -> string!
+NCode.Secrets.RemoteKeys.RemotePublicKeyRequest.KeyId.init -> void
+NCode.Secrets.RemoteKeys.RemotePublicKeyRequest.RemotePublicKeyRequest() -> void
+NCode.Secrets.RemoteKeys.RemoteSignatureRequest
+NCode.Secrets.RemoteKeys.RemoteSignatureRequest.Algorithm.get -> NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm!
+NCode.Secrets.RemoteKeys.RemoteSignatureRequest.Algorithm.init -> void
+NCode.Secrets.RemoteKeys.RemoteSignatureRequest.Data.get -> System.ReadOnlyMemory<byte>
+NCode.Secrets.RemoteKeys.RemoteSignatureRequest.Data.init -> void
+NCode.Secrets.RemoteKeys.RemoteSignatureRequest.KeyId.get -> string!
+NCode.Secrets.RemoteKeys.RemoteSignatureRequest.KeyId.init -> void
+NCode.Secrets.RemoteKeys.RemoteSignatureRequest.RemoteSignatureRequest() -> void
+NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm
+NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm.DigestAlgorithm.get -> System.Security.Cryptography.HashAlgorithmName?
+NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm.DigestAlgorithm.init -> void
+NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm.Equals(NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm? other) -> bool
+NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm.IsDerEncodedSignature.get -> bool
+NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm.IsDerEncodedSignature.init -> void
+NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm.RemoteSigningAlgorithm() -> void
+NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm.SigningAlgorithm.get -> string!
+NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm.SigningAlgorithm.init -> void
+NCode.Secrets.SecretEncodings
+NCode.Secrets.SecretKeyTypes
+NCode.Secrets.SecretKeyUses
+NCode.Secrets.SecretsLibrary
+NCode.Secrets.SecretsLibrary.SecretsLibrary() -> void
+override NCode.Secrets.Keys.AkpSecretKey.ExportSubjectPublicKeyInfo<TWriter>(ref TWriter destination) -> void
+override NCode.Secrets.Keys.AkpSecretKey.KeyType.get -> string!
+override NCode.Secrets.Keys.AsymmetricSecretKey.KeySizeBits.get -> int
+override NCode.Secrets.Keys.AsymmetricSecretKey.Metadata.get -> NCode.Secrets.Keys.KeyMetadata
+override NCode.Secrets.Keys.EccSecretKey.CurveName.get -> string?
+override NCode.Secrets.Keys.EccSecretKey.ExportSubjectPublicKeyInfo<TWriter>(ref TWriter destination) -> void
+override NCode.Secrets.Keys.EccSecretKey.KeyType.get -> string!
+override NCode.Secrets.Keys.KeyMetadata.GetHashCode() -> int
+override NCode.Secrets.Keys.RsaSecretKey.ExportSubjectPublicKeyInfo<TWriter>(ref TWriter destination) -> void
+override NCode.Secrets.Keys.RsaSecretKey.KeyType.get -> string!
+override NCode.Secrets.Keys.SecretKey.ToString() -> string!
+override NCode.Secrets.Keys.SymmetricSecretKey.KeyType.get -> string!
+override NCode.Secrets.RemoteKeys.RemoteDecryptionAlgorithm.<Clone>$() -> NCode.Secrets.RemoteKeys.RemoteDecryptionAlgorithm!
+override NCode.Secrets.RemoteKeys.RemoteDecryptionAlgorithm.Equals(object? obj) -> bool
+override NCode.Secrets.RemoteKeys.RemoteDecryptionAlgorithm.GetHashCode() -> int
+override NCode.Secrets.RemoteKeys.RemoteDecryptionAlgorithm.ToString() -> string!
+override NCode.Secrets.RemoteKeys.RemoteDecryptionAlgorithm.Use.get -> string!
+override NCode.Secrets.RemoteKeys.RemoteKeyAgreementAlgorithm.<Clone>$() -> NCode.Secrets.RemoteKeys.RemoteKeyAgreementAlgorithm!
+override NCode.Secrets.RemoteKeys.RemoteKeyAgreementAlgorithm.Equals(object? obj) -> bool
+override NCode.Secrets.RemoteKeys.RemoteKeyAgreementAlgorithm.GetHashCode() -> int
+override NCode.Secrets.RemoteKeys.RemoteKeyAgreementAlgorithm.ToString() -> string!
+override NCode.Secrets.RemoteKeys.RemoteKeyAgreementAlgorithm.Use.get -> string!
+override NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm.Equals(object? obj) -> bool
+override NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm.GetHashCode() -> int
+override NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm.ToString() -> string!
+override NCode.Secrets.RemoteKeys.RemoteKeyAlgorithmSelector.GetHashCode() -> int
+override NCode.Secrets.RemoteKeys.RemoteKeyReference.GetHashCode() -> int
+override NCode.Secrets.RemoteKeys.RemoteKeyReference.ToString() -> string!
+override NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm.<Clone>$() -> NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm!
+override NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm.Equals(object? obj) -> bool
+override NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm.GetHashCode() -> int
+override NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm.ToString() -> string!
+override NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm.Use.get -> string!
+override sealed NCode.Secrets.RemoteKeys.RemoteDecryptionAlgorithm.Equals(NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm? other) -> bool
+override sealed NCode.Secrets.RemoteKeys.RemoteKeyAgreementAlgorithm.Equals(NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm? other) -> bool
+override sealed NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm.Equals(NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm? other) -> bool
+static NCode.Secrets.Collections.SecretKeyExpiresWhenComparer.Singleton.get -> NCode.Secrets.Collections.SecretKeyExpiresWhenComparer!
+static NCode.Secrets.KeyMaterial.KeySizesUtility.IsLegalSize(System.Collections.Generic.IEnumerable<System.Security.Cryptography.KeySizes!>! legalSizes, int size) -> bool
+static NCode.Secrets.KeyMaterial.KeySizesUtility.IsLegalSize(System.Security.Cryptography.KeySizes! legalSize, int size) -> bool
+static NCode.Secrets.KeyMaterial.SecretKeyExtensions.Validate<T>(this NCode.Secrets.Keys.SecretKey! secretKey, System.Collections.Generic.IEnumerable<System.Security.Cryptography.KeySizes!>! legalKeyBitSizes) -> T!
+static NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.Protect(this NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector! protector, System.ReadOnlySpan<byte> plaintext) -> System.ReadOnlyMemory<byte>
+static NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.RentUnprotected(this NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector! protector, System.ReadOnlySpan<byte> protectedData, out System.ReadOnlySpan<byte> plaintext) -> System.IDisposable!
+static NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.Unprotect<TWriter>(this NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector! protector, System.ReadOnlySpan<byte> protectedData, ref TWriter destination) -> void
+static NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.UnprotectPkcs8PrivateKey<T>(this NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector! protector, System.ReadOnlySpan<byte> protectedPkcs8PrivateKey, System.Func<T!>! algorithmFactory) -> T!
+static NCode.Secrets.Keys.KeyLifecycle.IsActive(System.DateTimeOffset? activatesWhen, System.DateTimeOffset? retiresWhen, System.DateTimeOffset? expiresWhen, System.DateTimeOffset now) -> bool
+static NCode.Secrets.Keys.KeyLifecycle.IsExpired(System.DateTimeOffset? expiresWhen, System.DateTimeOffset now) -> bool
+static NCode.Secrets.Keys.KeyMetadata.operator !=(NCode.Secrets.Keys.KeyMetadata left, NCode.Secrets.Keys.KeyMetadata right) -> bool
+static NCode.Secrets.Keys.KeyMetadata.operator ==(NCode.Secrets.Keys.KeyMetadata left, NCode.Secrets.Keys.KeyMetadata right) -> bool
+static NCode.Secrets.Keys.KeyMetadataExtensions.IsActive(this NCode.Secrets.Keys.KeyMetadata metadata, System.DateTimeOffset now) -> bool
+static NCode.Secrets.Keys.KeyMetadataExtensions.IsExpired(this NCode.Secrets.Keys.KeyMetadata metadata, System.DateTimeOffset now) -> bool
+static NCode.Secrets.Keys.SecretKey.QuoteOrNull(string? value) -> string!
+static NCode.Secrets.KeyTypes.EccCurveDomain.FromCurve(System.Security.Cryptography.ECCurve curve) -> NCode.Secrets.KeyTypes.EccCurveDomain!
+static NCode.Secrets.KeyTypes.EccCurveDomain.FromHex(string! prime, string! a, string! b) -> NCode.Secrets.KeyTypes.EccCurveDomain!
+static NCode.Secrets.KeyTypes.EccCurveSpecification.IsSameNamedCurve(System.Security.Cryptography.ECCurve left, System.Security.Cryptography.ECCurve right) -> bool
+static NCode.Secrets.KeyTypes.EccCurveSpecification.P256.get -> NCode.Secrets.KeyTypes.EccCurveSpecification!
+static NCode.Secrets.KeyTypes.EccCurveSpecification.P384.get -> NCode.Secrets.KeyTypes.EccCurveSpecification!
+static NCode.Secrets.KeyTypes.EccCurveSpecification.P521.get -> NCode.Secrets.KeyTypes.EccCurveSpecification!
+static NCode.Secrets.KeyTypes.SecretKeyTypeDescriptorExtensions.ImportPublicKey(this NCode.Secrets.KeyTypes.ISecretKeyTypeDescriptor! descriptor, NCode.Secrets.Keys.KeyMetadata metadata, NCode.Secrets.KeyMaterial.SecretKeyImportParameters! parameters) -> NCode.Secrets.Keys.SecretKey!
+static NCode.Secrets.RemoteKeys.RemoteDecryptionAlgorithm.operator !=(NCode.Secrets.RemoteKeys.RemoteDecryptionAlgorithm? left, NCode.Secrets.RemoteKeys.RemoteDecryptionAlgorithm? right) -> bool
+static NCode.Secrets.RemoteKeys.RemoteDecryptionAlgorithm.operator ==(NCode.Secrets.RemoteKeys.RemoteDecryptionAlgorithm? left, NCode.Secrets.RemoteKeys.RemoteDecryptionAlgorithm? right) -> bool
+static NCode.Secrets.RemoteKeys.RemoteKeyAgreementAlgorithm.operator !=(NCode.Secrets.RemoteKeys.RemoteKeyAgreementAlgorithm? left, NCode.Secrets.RemoteKeys.RemoteKeyAgreementAlgorithm? right) -> bool
+static NCode.Secrets.RemoteKeys.RemoteKeyAgreementAlgorithm.operator ==(NCode.Secrets.RemoteKeys.RemoteKeyAgreementAlgorithm? left, NCode.Secrets.RemoteKeys.RemoteKeyAgreementAlgorithm? right) -> bool
+static NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm.operator !=(NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm? left, NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm? right) -> bool
+static NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm.operator ==(NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm? left, NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm? right) -> bool
+static NCode.Secrets.RemoteKeys.RemoteKeyAlgorithmSelector.operator !=(NCode.Secrets.RemoteKeys.RemoteKeyAlgorithmSelector left, NCode.Secrets.RemoteKeys.RemoteKeyAlgorithmSelector right) -> bool
+static NCode.Secrets.RemoteKeys.RemoteKeyAlgorithmSelector.operator ==(NCode.Secrets.RemoteKeys.RemoteKeyAlgorithmSelector left, NCode.Secrets.RemoteKeys.RemoteKeyAlgorithmSelector right) -> bool
+static NCode.Secrets.RemoteKeys.RemoteKeyDescriptorCatalogExtensions.CreatesKeys(this NCode.Secrets.RemoteKeys.IRemoteKeyDescriptorCatalog! catalog, string! providerName) -> bool
+static NCode.Secrets.RemoteKeys.RemoteKeyDescriptorCatalogExtensions.get_ProvidersThatCreateKeys(NCode.Secrets.RemoteKeys.IRemoteKeyDescriptorCatalog! catalog) -> System.Collections.Generic.IEnumerable<NCode.Secrets.RemoteKeys.RemoteKeyProviderDescriptor!>!
+static NCode.Secrets.RemoteKeys.RemoteKeyDescriptorCatalogExtensions.TryGetProvider(this NCode.Secrets.RemoteKeys.IRemoteKeyDescriptorCatalog! catalog, string! providerName, out NCode.Secrets.RemoteKeys.RemoteKeyProviderDescriptor? descriptor) -> bool
+static NCode.Secrets.RemoteKeys.RemoteKeyReference.IsValidProviderName(string? name) -> bool
+static NCode.Secrets.RemoteKeys.RemoteKeyReference.operator !=(NCode.Secrets.RemoteKeys.RemoteKeyReference left, NCode.Secrets.RemoteKeys.RemoteKeyReference right) -> bool
+static NCode.Secrets.RemoteKeys.RemoteKeyReference.operator ==(NCode.Secrets.RemoteKeys.RemoteKeyReference left, NCode.Secrets.RemoteKeys.RemoteKeyReference right) -> bool
+static NCode.Secrets.RemoteKeys.RemoteKeyReference.TryParse(string? value, out NCode.Secrets.RemoteKeys.RemoteKeyReference reference) -> bool
+static NCode.Secrets.RemoteKeys.RemoteKeyRefusals.CreatesNoKeys(string! providerName) -> string!
+static NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm.operator !=(NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm? left, NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm? right) -> bool
+static NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm.operator ==(NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm? left, NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm? right) -> bool
+static NCode.Secrets.SecretEncodings.IsPublic(string! secretEncoding) -> bool
+static NCode.Secrets.SecretEncodings.IsRemote(string! secretEncoding) -> bool
+static NCode.Secrets.SecretEncodings.IsUnprotected(string! secretEncoding) -> bool
+static NCode.Secrets.SecretEncodings.IsVerifier(string! secretEncoding) -> bool
+virtual NCode.Secrets.Keys.AsymmetricSecretKey.CurveName.get -> string?
+virtual NCode.Secrets.Keys.AsymmetricSecretKey.ExportSubjectPublicKeyInfoPem() -> string!
+virtual NCode.Secrets.Keys.EccSecretKey.GetECCurve() -> System.Security.Cryptography.ECCurve
+virtual NCode.Secrets.Keys.SecretKey.AppendMembers(System.Text.StringBuilder! builder) -> void
+virtual NCode.Secrets.Keys.SecretKey.KeyId.get -> string?
+virtual NCode.Secrets.Keys.SecretKey.KeySizeBytes.get -> int
+virtual NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm.EqualityContract.get -> System.Type!
+virtual NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm.Equals(NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm? other) -> bool
+virtual NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm.PrintMembers(System.Text.StringBuilder! builder) -> bool
