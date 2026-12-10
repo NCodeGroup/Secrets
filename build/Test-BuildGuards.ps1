@@ -106,7 +106,7 @@ try {
     Assert-Refuses 'a benchmark project on a band package of an earlier major is refused' $target 'benchmarks' @($notPackable, $net10, $logging6) 'ADR-1594'
     Assert-Passes 'a src project on the band passes' $target 'src' @($net10, '<ItemGroup><ReferencePath Include="x.dll" NuGetPackageId="Microsoft.Extensions.DependencyInjection.Abstractions" NuGetPackageVersion="10.0.15" /></ItemGroup>')
     Assert-Passes 'a dotnet/extensions package keeps its own minor' $target 'tests' @($notPackable, $net10, '<ItemGroup><ReferencePath Include="x.dll" NuGetPackageId="Microsoft.Extensions.TimeProvider.Testing" NuGetPackageVersion="10.11.1" /></ItemGroup>')
-    Assert-Passes 'a package outside the band may be of another major' $target 'src' @($net10, '<ItemGroup><ReferencePath Include="x.dll" NuGetPackageId="NCode.PropertyBag" NuGetPackageVersion="11.0.0" /></ItemGroup>')
+    Assert-Passes 'a package outside the band may be of another major' $target 'src' @($net10, '<ItemGroup><ReferencePath Include="x.dll" NuGetPackageId="NCode.Buffers" NuGetPackageVersion="11.0.0" /></ItemGroup>')
     Assert-Passes 'a reference that is no package passes' $target 'src' @($net10, '<ItemGroup><ReferencePath Include="x.dll" /></ItemGroup>')
     Assert-Passes 'a project that is not .NETCoreApp passes' $target 'analyzers' @($notPackable, '<PropertyGroup><TargetFrameworkIdentifier>.NETStandard</TargetFrameworkIdentifier><TargetFrameworkVersion>v2.0</TargetFrameworkVersion></PropertyGroup>', $diAbstractions11)
 
@@ -165,23 +165,23 @@ try {
     Assert-Refuses 'a test project that references an NCode.Cose package, in any case, is refused' $target 'tests' @($notPackable, $cosePackage) 'ADR-1594' 'Guard' 'NCode.Secrets.Tests'
     Assert-Passes 'a package that references its contracts, a foundation library and a name that only begins with NCode.Jose passes' $target 'src' @($keyModelReferences) 'NCode.Secrets'
 
-    $identityNamespace = New-GuardSource "namespace NCode.Identity.Json;`n"
+    $otherNamespace = New-GuardSource "namespace NCode.Other.Keys;`n"
     $prefixOnly = New-GuardSource "namespace NCode.SecretsExtras;`n"
-    $jsonNamespace = New-GuardSource "namespace NCode.Secrets.Json;`n"
+    $sampleNamespace = New-GuardSource "namespace NCode.Secrets.Sample;`n"
     $keysNamespace = New-GuardSource "namespace NCode.Secrets.Keys;`n"
     $blockNamespace = New-GuardSource "namespace NCode.Secrets.Tests.Algorithms`n{`n}`n"
-    $benchmarkNamespace = New-GuardSource "namespace NCode.Secrets.EdDsa.Benchmarks;`n"
-    $identityRoot = '<PropertyGroup><RootNamespace>NCode.Identity.Json</RootNamespace></PropertyGroup>'
+    $benchmarkNamespace = New-GuardSource "namespace NCode.Secrets.Benchmarks;`n"
+    $otherRoot = '<PropertyGroup><RootNamespace>NCode.Other.Keys</RootNamespace></PropertyGroup>'
     $secretsRoot = '<PropertyGroup><RootNamespace>NCode.Secrets</RootNamespace></PropertyGroup>'
     $target = 'RequireNCodeSecretsNamespaces'
-    Assert-Refuses 'a package that declares an NCode.Identity namespace is refused' $target 'src' @($identityNamespace) 'ADR-1594' 'Guard' 'NCode.Secrets.Json'
+    Assert-Refuses 'a package that declares a namespace of another product is refused' $target 'src' @($otherNamespace) 'ADR-1594' 'Guard' 'NCode.Secrets.Sample'
     Assert-Refuses 'a namespace that only begins with the package ID''s text is refused' $target 'src' @($prefixOnly) 'ADR-1594' 'Guard' 'NCode.Secrets'
-    Assert-Refuses 'a package whose root namespace is outside its package ID is refused' $target 'src' @($identityRoot, $jsonNamespace) 'ADR-1594' 'Guard' 'NCode.Secrets.Json'
-    Assert-Refuses 'a test project that declares an NCode.Identity namespace is refused' $target 'tests' @($notPackable, $identityNamespace) 'ADR-1594' 'Guard' 'NCode.Secrets.Json.Tests'
+    Assert-Refuses 'a package whose root namespace is outside its package ID is refused' $target 'src' @($otherRoot, $sampleNamespace) 'ADR-1594' 'Guard' 'NCode.Secrets.Sample'
+    Assert-Refuses 'a test project that declares a namespace of another product is refused' $target 'tests' @($notPackable, $otherNamespace) 'ADR-1594' 'Guard' 'NCode.Secrets.Sample.Tests'
     Assert-Passes 'an abstractions package declares namespaces under its ID without .Abstractions' $target 'src' @($secretsRoot, $keysNamespace) 'NCode.Secrets.Abstractions'
     Assert-Passes 'a test project declares block namespaces under its package ID' $target 'tests' @($notPackable, $blockNamespace) 'NCode.Secrets.Tests'
-    Assert-Passes 'the benchmark project declares namespaces under its name' $target 'benchmarks' @($notPackable, $benchmarkNamespace) 'NCode.Secrets.EdDsa.Benchmarks'
-    Assert-Passes 'the analyzer tests, whose sources hold other namespaces as test input, pass' $target 'tests' @($notPackable, $identityNamespace) 'NCode.Secrets.Analyzers.Tests'
+    Assert-Passes 'the benchmark project declares namespaces under its name' $target 'benchmarks' @($notPackable, $benchmarkNamespace) 'NCode.Secrets.Benchmarks'
+    Assert-Passes 'the analyzer tests, whose sources hold other namespaces as test input, pass' $target 'tests' @($notPackable, $otherNamespace) 'NCode.Secrets.Analyzers.Tests'
 }
 finally {
     if (Test-Path -LiteralPath $fixtureRoot) {
