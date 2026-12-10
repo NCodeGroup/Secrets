@@ -38,8 +38,11 @@ names of NCodeGroup/Jose ADR-1592 decision 1, and their history before it stays 
    NCodeGroup/Jose ADR-1592 decision 7 says: ADR-1540, ADR-1560, ADR-1561, ADR-1568, ADR-1569, ADR-1572, ADR-1574 to
    ADR-1579, ADR-1581, ADR-1582 and ADR-1590. In each, a link, a citation, a status line or an amends line that names a
    record staying in NCodeGroup/Jose names it as `NCodeGroup/Jose ADR-NNNN`, linked at `v0.8.1`; the rest is the tag's.
-   The records that decide both products stay there and are cited from here, such as ADR-1068 and ADR-1118, which a
-   key's JSON Web Key form shares, ADR-1553, ADR-1554, ADR-1557 and ADR-1567, which bind every package, and ADR-1592.
+   The records that decide both products stay there and are cited from here as `NCodeGroup/Jose ADR-NNNN`, such as
+   NCodeGroup/Jose ADR-1068 and NCodeGroup/Jose ADR-1118, which a key's JSON Web Key form shares, NCodeGroup/Jose
+   ADR-1553, NCodeGroup/Jose ADR-1554, NCodeGroup/Jose ADR-1557 and NCodeGroup/Jose ADR-1567, which bind every package,
+   and NCodeGroup/Jose ADR-1592. A moved record keeps the names and paths of the tag in its text: `NCode.Jose.Secrets`
+   there is `NCode.Secrets` here, and a `src/NCode.Jose.Secrets/…` path in its References is that folder at `v0.8.1`.
    This repository's own records take numbers from 1593, above every record of NCodeGroup/Jose at the tag, so a bare
    citation the copy misses names no other record here.
 
