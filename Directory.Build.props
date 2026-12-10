@@ -5,4 +5,25 @@
 
   <!-- This project's own settings. Anything set here overrides the template's. -->
   <PropertyGroup></PropertyGroup>
+
+  <!-- The repository's own analyzers run in every project but themselves and their tests: NCS0001, NCS0002, NCS0003 and
+       NCS0006 (ADR-1594). -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'NCode.Secrets.Analyzers' And '$(MSBuildProjectName)' != 'NCode.Secrets.Analyzers.Tests'">
+    <ProjectReference
+      Include="$(MSBuildThisFileDirectory)analyzers/NCode.Secrets.Analyzers/NCode.Secrets.Analyzers.csproj"
+      OutputItemType="Analyzer"
+      ReferenceOutputAssembly="false"
+      PrivateAssets="all"
+    />
+  </ItemGroup>
+
+  <!-- Banned APIs (RS0030) beside build/BannedSymbols.txt (ADR-1594): the lenient text encodings and the .NET Base64,
+       base64url and hexadecimal members in every project, tests included, and the bare buffer sources in every project
+       whose name does not end .Tests. -->
+  <ItemGroup>
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.Encoding.txt" />
+  </ItemGroup>
+  <ItemGroup Condition="!$(MSBuildProjectName.EndsWith('.Tests'))">
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.Buffers.txt" />
+  </ItemGroup>
 </Project>
