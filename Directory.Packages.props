@@ -18,5 +18,55 @@
     <PackageVersion Include="Nerdbank.GitVersioning" Version="3.10.94" />
   </ItemGroup>
 
-  <ItemGroup></ItemGroup>
+  <!-- NCode's foundation libraries, at the versions NCodeGroup/Jose v0.8.1 builds the key model with (ADR-1593):
+       NCode.Registration is the registration builder AddSecretsLibrary() returns. -->
+  <ItemGroup>
+    <PackageVersion Include="NCode.Buffers" Version="5.7.0" />
+    <PackageVersion Include="NCode.LiveCollections" Version="2.0.10" />
+    <PackageVersion Include="NCode.LiveCollections.Abstractions" Version="2.0.10" />
+    <PackageVersion Include="NCode.Registration" Version="0.1.1" />
+  </ItemGroup>
+
+  <!-- The .NET release's packages stay on the target framework's band, one patch of it, so a host runs one release's
+       assemblies; their major moves with the target framework, as one planned migration (ADR-1594). -->
+  <ItemGroup>
+    <PackageVersion Include="Microsoft.Extensions.Configuration" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.15" />
+    <PackageVersion
+      Include="Microsoft.Extensions.DependencyInjection.Abstractions"
+      Version="10.0.15"
+    />
+    <PackageVersion Include="Microsoft.Extensions.Logging" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.Extensions.Options" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="10.11.1" />
+  </ItemGroup>
+
+  <!-- The provider packages' service SDKs, each on build/NCode.Secrets.Boundary.targets' allowed list for its own
+       package (ADR-1594), and the annotations no package carries. -->
+  <ItemGroup>
+    <PackageVersion Include="AWSSDK.KeyManagementService" Version="4.1.1.2" />
+    <PackageVersion Include="AWSSDK.SecurityToken" Version="4.1.2" />
+    <PackageVersion Include="Azure.Identity" Version="1.21.0" />
+    <PackageVersion Include="Azure.Security.KeyVault.Keys" Version="4.10.2" />
+    <PackageVersion Include="Google.Cloud.Kms.V1" Version="3.28.0" />
+    <PackageVersion Include="JetBrains.Annotations" Version="2026.2.0" />
+  </ItemGroup>
+
+  <!-- The repository's own analyzers (analyzers/NCode.Secrets.Analyzers, ADR-1594) build against the Roslyn of the
+       oldest SDK global.json admits, so every build loads them; their tests compile snippets with it. -->
+  <ItemGroup>
+    <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.12.0" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.9.0" />
+  </ItemGroup>
+
+  <!-- The tests. -->
+  <ItemGroup>
+    <PackageVersion Include="coverlet.collector" Version="10.1.1" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageVersion Include="Moq" Version="4.21.0" />
+    <PackageVersion Include="xunit" Version="2.9.3" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />
+  </ItemGroup>
 </Project>
