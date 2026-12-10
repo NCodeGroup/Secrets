@@ -1,0 +1,27 @@
+# Written by Copier; never edit by hand. Change an answer with .template\Update-Project.ps1 -Data.
+_commit: v0.204.0
+_src_path: https://github.com/NCodeGroup/project-template.git
+author_name: NCode Group
+build_command: dotnet build
+claim_replies: false
+code_review: true
+conduct_contact: ''
+contributions: open
+coverage_gate: true
+csharp_format: true
+docs_url: ''
+license: Apache-2.0
+main_project: src/NCode.Secrets/NCode.Secrets.csproj
+nuget_package: true
+package_icon: NCodeGroup.png
+project_description: 'A .NET key model whose private key material stays encrypted
+    in memory: RSA, elliptic-curve, ML-DSA and symmetric keys, key types, key collections,
+    and keys held in AWS KMS, Azure Key Vault and Google Cloud KMS.'
+project_name: NCode.Secrets
+repository: NCodeGroup/Secrets
+stack: dotnet
+test_command: dotnet test
+uses_node: false
+workflow_tools:
+- claude
+- copilot
