@@ -85,10 +85,14 @@ public class WriteARemoteKeyProviderSamples
         );
     }
 
-    [Fact]
-    public async Task AddExampleKmsRemoteKeyProvider_WithAPaddedEndpoint_FailsValidation()
+    [Theory]
+    [InlineData(" https://kms.example.com")]
+    [InlineData("https://kms.example.com\n")]
+    public async Task AddExampleKmsRemoteKeyProvider_WithAPaddedEndpoint_FailsValidation(
+        string endpoint
+    )
     {
-        var configuration = CreateConfiguration(" https://kms.example.com");
+        var configuration = CreateConfiguration(endpoint);
         var services = new ServiceCollection();
         services.AddSecretsLibrary().AddExampleKmsRemoteKeyProvider(configuration);
         await using var provider = services.BuildServiceProvider();
