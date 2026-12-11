@@ -27,15 +27,31 @@ namespace NCode.Secrets.AzureKeyVault.Facades;
 [PublicAPI]
 public sealed class AzureDirectoryClients
 {
+    /// <summary>
+    /// Gets the credential that every client of the directory requests its tokens with.
+    /// </summary>
     private DefaultAzureCredential Credential { get; }
 
+    /// <summary>
+    /// Gets the clients for key version identifiers, by identifier.
+    /// </summary>
     private ConcurrentDictionary<string, CryptographyClient> Clients { get; } =
         new(StringComparer.Ordinal);
 
+    /// <summary>
+    /// Gets the clients for the keys of a vault, by vault URI.
+    /// </summary>
     private ConcurrentDictionary<Uri, KeyClient> KeyClients { get; } = new();
 
+    /// <summary>
+    /// Gets the clients for the keys of a vault that never retry a request, by vault URI.
+    /// </summary>
     private ConcurrentDictionary<Uri, KeyClient> KeyClientsWithoutRetry { get; } = new();
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="AzureDirectoryClients"/> class.
+    /// </summary>
+    /// <param name="credential">The credential that every client requests its tokens with.</param>
     private AzureDirectoryClients(DefaultAzureCredential credential)
     {
         Credential = credential;
@@ -126,6 +142,12 @@ public sealed class AzureDirectoryClients
             Credential
         );
 
+    /// <summary>
+    /// Creates a client for a key, with the retry settings of <see cref="AzureKeyVaultClientOptions"/>.
+    /// </summary>
+    /// <param name="keyId">The identifier of the key, with or without a version.</param>
+    /// <param name="credential">The credential that the client requests its tokens with.</param>
+    /// <returns>The <see cref="CryptographyClient"/> for the key.</returns>
     private static CryptographyClient CreateClient(string keyId, DefaultAzureCredential credential)
     {
         var keyUri = new Uri(keyId);

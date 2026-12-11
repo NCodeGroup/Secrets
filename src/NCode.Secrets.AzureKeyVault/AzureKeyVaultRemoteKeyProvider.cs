@@ -95,8 +95,15 @@ internal class AzureKeyVaultRemoteKeyProvider(
     /// <returns>The name of the tag.</returns>
     internal static string GetTagKey(string tagPrefix, string name) => $"{tagPrefix}-{name}";
 
+    /// <summary>
+    /// Gets the factory whose clients reach Azure Key Vault or Managed HSM with the deployment's own identity.
+    /// </summary>
     private IAzureKeyVaultClientFactory ClientFactory { get; } = clientFactory;
 
+    /// <summary>
+    /// Gets the options that name the vault, the tag prefix and whether the keys the provider creates are
+    /// hardware-protected.
+    /// </summary>
     private IOptions<AzureKeyVaultRemoteKeyProviderOptions> ProviderOptions { get; } = options;
 
     /// <inheritdoc />
@@ -759,6 +766,15 @@ internal class AzureKeyVaultRemoteKeyProvider(
         return options;
     }
 
+    /// <summary>
+    /// Gets the key operation that a key must allow to serve a row: signing for a signing row and unwrapping a key for
+    /// a decryption row.
+    /// </summary>
+    /// <param name="row">The algorithm row that the key serves.</param>
+    /// <returns>The <see cref="KeyOperation"/> that the key must allow.</returns>
+    /// <exception cref="ArgumentException">
+    /// Thrown when <paramref name="row"/> is not a signing or decryption row.
+    /// </exception>
     private static KeyOperation GetRequiredOperation(RemoteKeyAlgorithm row) =>
         row switch
         {
@@ -809,6 +825,14 @@ internal class AzureKeyVaultRemoteKeyProvider(
         options.Tags[GetTagKey(tagPrefix, DeploymentTagName)] = request.Deployment;
     }
 
+    /// <summary>
+    /// Creates an RSA key, or a new version of one, in the vault with the client that never retries, because a retried
+    /// creation could leave an extra key version behind.
+    /// </summary>
+    /// <param name="vaultUri">The URI of the vault that holds the key.</param>
+    /// <param name="createOptions">The name, size, operations and tags of the key to create.</param>
+    /// <param name="cancellationToken">The token that cancels the call.</param>
+    /// <returns>The key that the service created.</returns>
     private async ValueTask<KeyVaultKey> CreateRsaKeyAsync(
         Uri vaultUri,
         CreateRsaKeyOptions createOptions,
@@ -828,6 +852,14 @@ internal class AzureKeyVaultRemoteKeyProvider(
         return response.Value;
     }
 
+    /// <summary>
+    /// Creates an ECC key, or a new version of one, in the vault with the client that never retries, because a retried
+    /// creation could leave an extra key version behind.
+    /// </summary>
+    /// <param name="vaultUri">The URI of the vault that holds the key.</param>
+    /// <param name="createOptions">The name, curve, operations and tags of the key to create.</param>
+    /// <param name="cancellationToken">The token that cancels the call.</param>
+    /// <returns>The key that the service created.</returns>
     private async ValueTask<KeyVaultKey> CreateEcKeyAsync(
         Uri vaultUri,
         CreateEcKeyOptions createOptions,
@@ -847,6 +879,15 @@ internal class AzureKeyVaultRemoteKeyProvider(
         return response.Value;
     }
 
+    /// <summary>
+    /// Writes the <c>SubjectPublicKeyInfo</c> of the public key of a Key Vault key to the destination.
+    /// </summary>
+    /// <param name="key">The key whose public half is written.</param>
+    /// <param name="keyId">The identifier of the key, which the failure messages carry.</param>
+    /// <param name="destination">The writer that receives the <c>SubjectPublicKeyInfo</c> DER.</param>
+    /// <exception cref="CryptographicException">
+    /// Thrown when the key holds no public key, the public key cannot be read, or the key is not an RSA or an ECC key.
+    /// </exception>
     private static void WriteSubjectPublicKeyInfo(
         KeyVaultKey key,
         string keyId,
