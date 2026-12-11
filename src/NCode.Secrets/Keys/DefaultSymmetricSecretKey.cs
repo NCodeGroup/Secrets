@@ -16,7 +16,14 @@ internal class DefaultSymmetricSecretKey(
     ReadOnlyMemory<byte> protectedPrivateKey
 ) : SymmetricSecretKey
 {
+    /// <summary>
+    /// Gets the protector that unprotects the key when <see cref="ExportPrivateKey{TWriter}"/> is called.
+    /// </summary>
     private ISecretKeyMaterialProtector Protector { get; } = protector;
+
+    /// <summary>
+    /// Gets the symmetric key as protected bytes.
+    /// </summary>
     private ReadOnlyMemory<byte> ProtectedPrivateKey { get; } = protectedPrivateKey;
 
     /// <inheritdoc />

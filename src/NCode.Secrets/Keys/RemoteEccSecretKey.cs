@@ -22,6 +22,10 @@ internal sealed class RemoteEccSecretKey(
     RemoteKeyBinding binding
 ) : EccSecretKey(metadata, curveName, curveSizeBits, certificateRawData: null), IRemoteSecretKey
 {
+    /// <summary>
+    /// Gets the service's public key as a <c>SubjectPublicKeyInfo</c>, which <see cref="ExportECDsa"/> and
+    /// <see cref="ExportECDiffieHellman"/> import.
+    /// </summary>
     private ReadOnlyMemory<byte> SubjectPublicKeyInfo { get; } = subjectPublicKeyInfo;
 
     /// <inheritdoc />
