@@ -43,8 +43,9 @@ dotnet add package NCode.Secrets
 
 ## Quick start
 
-`AddSecretsLibrary()` registers the key model. This program registers it, creates an RSA key through
-`ISecretKeyFactory` and prints the key's public half. The key's private material stays encrypted in memory.
+`AddSecretsLibrary()` registers the key model. This program registers it, creates a post-quantum signing key,
+ML-DSA-65, through `ISecretKeyFactory`, signs and verifies with it, and prints the key's public half. The key's
+private material stays encrypted in memory.
 
 ```csharp
 using System.Security.Cryptography;
@@ -55,16 +56,37 @@ using NCode.Secrets.Keys;
 
 var services = new ServiceCollection();
 services.AddSecretsLibrary();
-
-using var provider = services.BuildServiceProvider();
+await using var provider = services.BuildServiceProvider();
 var factory = provider.GetRequiredService<ISecretKeyFactory>();
 
-using var rsa = RSA.Create(2048);
-var key = factory.CreateRsa(new KeyMetadata { KeyId = "signing-2026", Use = "sig" }, rsa);
+// Create a post-quantum signing key, ML-DSA-65. Its private material is encrypted in memory from here on.
+AkpSecretKey signingKey;
+using (var mlDsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa65))
+{
+    signingKey = factory.CreateAkp(
+        new KeyMetadata { KeyId = "signing-2027", Use = "sig" },
+        mlDsa
+    );
+}
 
-Console.WriteLine($"{key.Metadata.KeyId}: {key.KeySizeBits}-bit {key.KeyType}");
-Console.WriteLine(key.ExportSubjectPublicKeyInfoPem());
+// Sign and verify: the BCL key holds the plaintext only until it is disposed.
+var data = "Hello, NCode.Secrets"u8.ToArray();
+byte[] signature;
+bool valid;
+using (var signer = signingKey.ExportMLDsa())
+{
+    signature = signer.SignData(data);
+    valid = signer.VerifyData(data, signature);
+}
+
+Console.WriteLine(
+    $"{signingKey.Metadata.KeyId}: {signingKey.AlgorithmName}, valid: {valid}"
+);
+Console.WriteLine(signingKey.ExportSubjectPublicKeyInfoPem());
 ```
+
+ML-DSA runs on Linux with OpenSSL 3.5 or later and on Windows 11 24H2 or later and Windows Server 2025 with the
+November 2025 update; elsewhere `MLDsa.GenerateKey` throws a `PlatformNotSupportedException`.
 
 ## Usage
 
