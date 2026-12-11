@@ -97,7 +97,9 @@ no platform support for its algorithm; the local work with its public half does.
    ML-DSA or SLH-DSA signature is verified with the key's public half before it is used, and a decapsulated secret
    is authenticated by what it keys, since implicit rejection makes a wrong one look like any other. A proof of a
    remote ML-KEM key encapsulates a random secret to its public half with `MLKem` and checks that the service
-   decapsulates the same secret. This amends ADR-1575 decision 6.
+   decapsulates the same secret. These checks are NCode.Jose's, not this library's: its `SignatureAlgorithm.SignAsync`
+   verifies a remote signature and its `IRemoteKeyProver` proves a key (ADR-1578 decision 3), so this record decides
+   what they check for a post-quantum key, and NCodeGroup/Jose builds it. This amends ADR-1575 decision 6.
 8. **A missing algorithm refuses only the local work.** Neither the factory nor a remote key checks `IsSupported`.
    Reading, checking, storing, binding, loading, listing, retagging and destroying a remote post-quantum key, and
    its calls to the service, run on any platform. The work that runs the algorithm on the host, which is computing
@@ -159,8 +161,9 @@ no platform support for its algorithm; the local work with its public half does.
   sends the whole signing input to Google Cloud KMS.
 - `ISecretKeyFactory` gains three members, and `IRemoteSecretKey` and `IRemoteKeyProvider` one each, which a key or
   provider outside the product implements too.
-- A host that creates post-quantum keys in Google Cloud KMS sets `HardwareProtected` to `false`, and gets software
-  keys, since the service offers no other protection level for them.
+- A host that creates post-quantum keys in Google Cloud KMS sets `HardwareProtected` to `false`, which is one option
+  for every row of the provider, so its RSA and EC keys are software keys too, since the service offers no other
+  protection level for post-quantum keys.
 - AWS KMS refuses to create an ML-KEM key in a region without them, with an error of the service, which the caller
   sees as any failure of the service.
 - A decapsulated secret that its consumer doesn't authenticate can be a wrong one that looks valid.
