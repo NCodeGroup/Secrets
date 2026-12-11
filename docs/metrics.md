@@ -34,6 +34,8 @@ One row per instrument; an empty table means NCode.Secrets defines none.
 
 | Name | Type | Unit | Attributes and their values | Owner |
 | --- | --- | --- | --- | --- |
+| `ncode.secrets.remote_key.calls` | Counter | `{call}` | The [remote key call attributes](#remote-key-call-attributes) | `NCode.Secrets`, meter `NCode.Secrets` |
+| `ncode.secrets.remote_key.call.duration` | Histogram | `s` | The [remote key call attributes](#remote-key-call-attributes); bucket advice from 0.005 s to 10 s | `NCode.Secrets`, meter `NCode.Secrets` |
 
 ## Activity Sources and Spans
 
@@ -41,3 +43,22 @@ One row per span; an empty table means NCode.Secrets starts none.
 
 | Activity source | Span | Mirrors histogram | Attributes and their values | Owner |
 | --- | --- | --- | --- | --- |
+| `NCode.Secrets` | `ncode.secrets.remote_key.call`, of kind `Client`, with the status `Error` when the outcome is not `success` | `ncode.secrets.remote_key.call.duration` | The [remote key call attributes](#remote-key-call-attributes) | `NCode.Secrets` |
+
+## Remote Key Call Attributes
+
+Each call a remote key or `IRemoteKeyResolver` makes to a key management service carries these attributes on its
+count, its duration and its span, and no other
+([ADR-1599](decisions/1599-remote-key-calls-are-traced-and-measured-through-one-static-activity-source-and-meter-and-no-secret-reaches-telemetry.md)):
+
+| Attribute | Values |
+| --- | --- |
+| `ncode.secrets.remote_key.provider` | The name of the registered provider the key's binding names, such as `aws-kms`, `azure-key-vault` or `google-cloud-kms` |
+| `ncode.secrets.remote_key.operation` | `sign`, `decrypt`, `derive_shared_secret` or `get_public_key` |
+| `ncode.secrets.remote_key.algorithm` | The algorithm of the binding's row, such as `RS256`, `ES256`, `RSA-OAEP-256` or `ECDH-ES` |
+| `ncode.secrets.remote_key.outcome` | `success`; `refused` for a `RemoteKeyRefusedException`; `canceled` for an `OperationCanceledException`; `failure` for any other exception |
+| `error.type` | The exception's full type name, such as `System.IO.IOException`, when the outcome is not `success` |
+
+No attribute, span name or event carries key material, a key identifier, a signing input, a signature, a plaintext, a
+ciphertext, a shared secret or an exception's message. A host subscribes with `AddSource("NCode.Secrets")` and
+`AddMeter("NCode.Secrets")` in OpenTelemetry, or with an `ActivityListener` and a `MeterListener`.
