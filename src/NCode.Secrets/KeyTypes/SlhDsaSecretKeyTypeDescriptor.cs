@@ -11,7 +11,8 @@ using NCode.Secrets.Keys;
 
 namespace NCode.Secrets.KeyTypes;
 
-// See the note on SlhDsaSecretKey: .NET 10's SlhDsa type is [Experimental] (SYSLIB5006), but RFC 9909 fixes its PKCS#8 / SPKI DER.
+// See the note on SlhDsaSecretKey: .NET 10's SlhDsa type is [Experimental] (SYSLIB5006), but RFC 9909 fixes its
+// PKCS#8 / SPKI DER.
 // See ADR-1597.
 #pragma warning disable SYSLIB5006
 
@@ -102,7 +103,7 @@ public sealed class SlhDsaSecretKeyTypeDescriptor(
     /// </summary>
     private static string ExportBase64UrlSubjectPublicKeyInfo(SlhDsa key)
     {
-        var byteCount = 4096;
+        var byteCount = SubjectPublicKeyInfoExportBuffer.InitialSize;
         while (true)
         {
             using var _ = BufferFactory.Rent(byteCount, isSensitive: false, out Span<byte> span);
@@ -269,8 +270,9 @@ public sealed class SlhDsaSecretKeyTypeDescriptor(
     /// </summary>
     /// <param name="keyMaterial">The PEM text to read.</param>
     /// <returns>The DER-encoded <c>SubjectPublicKeyInfo</c> of the public key.</returns>
-    /// <exception cref="ArgumentException">The PEM is malformed or is not an SLH-DSA public key.</exception>
-    /// <exception cref="ArgumentException">The PEM label is not <c>PUBLIC KEY</c>.</exception>
+    /// <exception cref="ArgumentException">
+    /// The PEM is malformed, its label is not <c>PUBLIC KEY</c>, or it is not an SLH-DSA public key.
+    /// </exception>
     private static byte[] ParsePemPublicKey(string keyMaterial)
     {
         if (!PemEncoding.TryFind(keyMaterial, out var fields))

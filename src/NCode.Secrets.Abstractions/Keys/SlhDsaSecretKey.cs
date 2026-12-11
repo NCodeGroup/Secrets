@@ -54,6 +54,8 @@ public abstract class SlhDsaSecretKey(
     /// <summary>
     /// Writes the raw SLH-DSA public key bytes to the destination.
     /// </summary>
+    /// <param name="destination">The writer that receives the raw public key.</param>
+    /// <typeparam name="TWriter">The type of the writer.</typeparam>
     public void ExportPublicKey<TWriter>(ref TWriter destination)
         where TWriter : IBufferWriter<byte>, allows ref struct
     {

@@ -658,7 +658,8 @@ public interface ISecretKeyFactory
         X509Certificate2? certificate = null
     );
 
-    // .NET 10's SlhDsa type is [Experimental] (SYSLIB5006), but FIPS 205 fixes the algorithm and RFC 9909 its encodings.
+    // .NET 10's SlhDsa type is [Experimental] (SYSLIB5006), but FIPS 205 fixes the algorithm and RFC 9909 its
+    // encodings.
     // See ADR-1597.
 #pragma warning disable SYSLIB5006
 

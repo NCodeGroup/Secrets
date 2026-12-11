@@ -55,6 +55,8 @@ public abstract class MlKemSecretKey(
     /// <summary>
     /// Writes the raw ML-KEM encapsulation key bytes to the destination.
     /// </summary>
+    /// <param name="destination">The writer that receives the raw encapsulation key.</param>
+    /// <typeparam name="TWriter">The type of the writer.</typeparam>
     public void ExportPublicKey<TWriter>(ref TWriter destination)
         where TWriter : IBufferWriter<byte>, allows ref struct
     {
@@ -66,8 +68,8 @@ public abstract class MlKemSecretKey(
 
     /// <summary>
     /// Creates an <see cref="MLKem"/> instance from this key's material. A private key yields an instance that
-    /// decapsulates; a public-only key yields one that only encapsulates. The caller owns the returned instance and must
-    /// dispose it.
+    /// decapsulates; a public-only key yields one that only encapsulates. The caller owns the returned instance and
+    /// must dispose it.
     /// </summary>
     /// <returns>The newly created <see cref="MLKem"/> instance.</returns>
     public abstract MLKem ExportMLKem();

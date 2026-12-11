@@ -102,7 +102,7 @@ public sealed class MlKemSecretKeyTypeDescriptor(
     /// </summary>
     private static string ExportBase64UrlSubjectPublicKeyInfo(MLKem key)
     {
-        var byteCount = 4096;
+        var byteCount = SubjectPublicKeyInfoExportBuffer.InitialSize;
         while (true)
         {
             using var _ = BufferFactory.Rent(byteCount, isSensitive: false, out Span<byte> span);
@@ -272,8 +272,9 @@ public sealed class MlKemSecretKeyTypeDescriptor(
     /// </summary>
     /// <param name="keyMaterial">The PEM text to read.</param>
     /// <returns>The DER-encoded <c>SubjectPublicKeyInfo</c> of the public key.</returns>
-    /// <exception cref="ArgumentException">The PEM is malformed or is not an ML-KEM public key.</exception>
-    /// <exception cref="ArgumentException">The PEM label is not <c>PUBLIC KEY</c>.</exception>
+    /// <exception cref="ArgumentException">
+    /// The PEM is malformed, its label is not <c>PUBLIC KEY</c>, or it is not an ML-KEM public key.
+    /// </exception>
     private static byte[] ParsePemPublicKey(string keyMaterial)
     {
         if (!PemEncoding.TryFind(keyMaterial, out var fields))
