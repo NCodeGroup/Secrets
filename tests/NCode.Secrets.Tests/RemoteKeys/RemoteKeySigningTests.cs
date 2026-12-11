@@ -63,15 +63,6 @@ public class RemoteKeySigningTests : BaseTests
             Algorithm = algorithm,
         };
 
-    private static Dictionary<string, object?> CreateTelemetryTags(string outcome) =>
-        new()
-        {
-            ["ncode.secrets.remote_key.provider"] = "signing-telemetry-kms",
-            ["ncode.secrets.remote_key.operation"] = "sign",
-            ["ncode.secrets.remote_key.algorithm"] = "PS256",
-            ["ncode.secrets.remote_key.outcome"] = outcome,
-        };
-
     private static bool HasRequest(
         RemoteSignatureRequest request,
         RemoteSigningAlgorithm algorithm,
@@ -380,7 +371,35 @@ public class RemoteKeySigningTests : BaseTests
             CancellationToken.None
         );
 
-        recorder.AssertSingleCall(CreateTelemetryTags("success"), ActivityStatusCode.Unset);
+        var tags = recorder.CreateTags("sign", "PS256", "success");
+        recorder.AssertSingleCall(tags, ActivityStatusCode.Unset);
+    }
+
+    [Fact]
+    public async Task SignAsync_WhenRowHasNoDigest_RecordsTheCallWithTheSuccessOutcome()
+    {
+        Provider
+            .Setup(x =>
+                x.SignAsync(
+                    It.IsAny<RemoteSignatureRequest>(),
+                    It.IsAny<Memory<byte>>(),
+                    CancellationToken.None
+                )
+            )
+            .ReturnsAsync(3)
+            .Verifiable();
+        var binding = CreateTelemetryBinding(CreateRsaRow(digestAlgorithm: null));
+        using var recorder = new RemoteKeyTelemetryRecorder("signing-telemetry-kms");
+
+        await RemoteKeySigning.SignAsync(
+            binding,
+            SigningInput,
+            new byte[3],
+            CancellationToken.None
+        );
+
+        var tags = recorder.CreateTags("sign", "PS256", "success");
+        recorder.AssertSingleCall(tags, ActivityStatusCode.Unset);
     }
 
     [Fact]
@@ -408,7 +427,7 @@ public class RemoteKeySigningTests : BaseTests
             )
         );
 
-        var tags = CreateTelemetryTags("refused");
+        var tags = recorder.CreateTags("sign", "PS256", "refused");
         tags["error.type"] = "NCode.Secrets.RemoteKeys.RemoteKeyRefusedException";
         recorder.AssertSingleCall(tags, ActivityStatusCode.Error);
     }

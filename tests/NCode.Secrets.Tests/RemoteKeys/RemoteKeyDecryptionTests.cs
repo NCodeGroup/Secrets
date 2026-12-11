@@ -73,19 +73,6 @@ public class RemoteKeyDecryptionTests : BaseTests
             Algorithm = algorithm,
         };
 
-    private static Dictionary<string, object?> CreateTelemetryTags(
-        string operation,
-        string algorithm,
-        string outcome
-    ) =>
-        new()
-        {
-            ["ncode.secrets.remote_key.provider"] = "decryption-telemetry-kms",
-            ["ncode.secrets.remote_key.operation"] = operation,
-            ["ncode.secrets.remote_key.algorithm"] = algorithm,
-            ["ncode.secrets.remote_key.outcome"] = outcome,
-        };
-
     #region DecryptAsync Tests
 
     [Fact]
@@ -185,7 +172,7 @@ public class RemoteKeyDecryptionTests : BaseTests
             CancellationToken.None
         );
 
-        var tags = CreateTelemetryTags("decrypt", "RSA-OAEP-256", "success");
+        var tags = recorder.CreateTags("decrypt", "RSA-OAEP-256", "success");
         recorder.AssertSingleCall(tags, ActivityStatusCode.Unset);
     }
 
@@ -214,7 +201,7 @@ public class RemoteKeyDecryptionTests : BaseTests
             )
         );
 
-        var tags = CreateTelemetryTags("decrypt", "RSA-OAEP-256", "failure");
+        var tags = recorder.CreateTags("decrypt", "RSA-OAEP-256", "failure");
         tags["error.type"] = "System.Security.Cryptography.CryptographicException";
         recorder.AssertSingleCall(tags, ActivityStatusCode.Error);
     }
@@ -339,7 +326,7 @@ public class RemoteKeyDecryptionTests : BaseTests
             CancellationToken.None
         );
 
-        var tags = CreateTelemetryTags("derive_shared_secret", "ECDH-ES", "success");
+        var tags = recorder.CreateTags("derive_shared_secret", "ECDH-ES", "success");
         recorder.AssertSingleCall(tags, ActivityStatusCode.Unset);
     }
 
@@ -369,7 +356,7 @@ public class RemoteKeyDecryptionTests : BaseTests
             )
         );
 
-        var tags = CreateTelemetryTags("derive_shared_secret", "ECDH-ES", "canceled");
+        var tags = recorder.CreateTags("derive_shared_secret", "ECDH-ES", "canceled");
         tags["error.type"] = "System.OperationCanceledException";
         recorder.AssertSingleCall(tags, ActivityStatusCode.Error);
     }
@@ -399,7 +386,7 @@ public class RemoteKeyDecryptionTests : BaseTests
             )
         );
 
-        var tags = CreateTelemetryTags("derive_shared_secret", "ECDH-ES", "failure");
+        var tags = recorder.CreateTags("derive_shared_secret", "ECDH-ES", "failure");
         tags["error.type"] = "System.Threading.Tasks.TaskCanceledException";
         recorder.AssertSingleCall(tags, ActivityStatusCode.Error);
     }

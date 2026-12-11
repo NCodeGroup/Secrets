@@ -30,15 +30,6 @@ public class RemoteKeyOperationTests : BaseTests
             Algorithm = SigningRow,
         };
 
-    private static Dictionary<string, object?> CreateTags(string outcome) =>
-        new()
-        {
-            ["ncode.secrets.remote_key.provider"] = ProviderName,
-            ["ncode.secrets.remote_key.operation"] = "sign",
-            ["ncode.secrets.remote_key.algorithm"] = "PS256",
-            ["ncode.secrets.remote_key.outcome"] = outcome,
-        };
-
     #region Complete Tests
 
     [Fact]
@@ -49,7 +40,8 @@ public class RemoteKeyOperationTests : BaseTests
         var operation = RemoteKeyOperation.Start("sign", CreateBinding(ProviderName));
         operation.Complete();
 
-        recorder.AssertSingleCall(CreateTags("success"), ActivityStatusCode.Unset);
+        var tags = recorder.CreateTags("sign", "PS256", "success");
+        recorder.AssertSingleCall(tags, ActivityStatusCode.Unset);
     }
 
     [Fact]
@@ -97,7 +89,7 @@ public class RemoteKeyOperationTests : BaseTests
         var operation = RemoteKeyOperation.Start("sign", CreateBinding(ProviderName));
         operation.Fail(exception, CancellationToken.None);
 
-        var tags = CreateTags(outcome);
+        var tags = recorder.CreateTags("sign", "PS256", outcome);
         tags["error.type"] = exceptionType.FullName;
         recorder.AssertSingleCall(tags, ActivityStatusCode.Error);
     }
@@ -119,7 +111,7 @@ public class RemoteKeyOperationTests : BaseTests
         var operation = RemoteKeyOperation.Start("sign", CreateBinding(ProviderName));
         operation.Fail(exception, canceled);
 
-        var tags = CreateTags(outcome);
+        var tags = recorder.CreateTags("sign", "PS256", outcome);
         tags["error.type"] = exceptionType.FullName;
         recorder.AssertSingleCall(tags, ActivityStatusCode.Error);
     }
@@ -153,7 +145,8 @@ public class RemoteKeyOperationTests : BaseTests
         );
 
         Assert.Equal(42, result);
-        recorder.AssertSingleCall(CreateTags("success"), ActivityStatusCode.Unset);
+        var tags = recorder.CreateTags("sign", "PS256", "success");
+        recorder.AssertSingleCall(tags, ActivityStatusCode.Unset);
     }
 
     [Fact]
@@ -192,7 +185,7 @@ public class RemoteKeyOperationTests : BaseTests
         );
 
         Assert.Same(exception, thrown);
-        var tags = CreateTags("failure");
+        var tags = recorder.CreateTags("sign", "PS256", "failure");
         tags["error.type"] = "System.IO.IOException";
         recorder.AssertSingleCall(tags, ActivityStatusCode.Error);
     }
@@ -212,7 +205,7 @@ public class RemoteKeyOperationTests : BaseTests
             )
         );
 
-        var tags = CreateTags("canceled");
+        var tags = recorder.CreateTags("sign", "PS256", "canceled");
         tags["error.type"] = "System.OperationCanceledException";
         recorder.AssertSingleCall(tags, ActivityStatusCode.Error);
     }
@@ -231,7 +224,7 @@ public class RemoteKeyOperationTests : BaseTests
             )
         );
 
-        var tags = CreateTags("failure");
+        var tags = recorder.CreateTags("sign", "PS256", "failure");
         tags["error.type"] = "System.Threading.Tasks.TaskCanceledException";
         recorder.AssertSingleCall(tags, ActivityStatusCode.Error);
     }

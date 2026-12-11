@@ -15,7 +15,7 @@ internal sealed class RemoteKeyTelemetryRecorder : IDisposable
         Provider = provider;
         ActivityListener = new ActivityListener
         {
-            ShouldListenTo = source => source.Name == "NCode.Secrets",
+            ShouldListenTo = source => source.Name == SecretsTelemetry.ActivitySourceName,
             Sample = (ref _) => ActivitySamplingResult.AllDataAndRecorded,
             ActivityStopped = OnActivityStopped,
         };
@@ -24,7 +24,7 @@ internal sealed class RemoteKeyTelemetryRecorder : IDisposable
         {
             InstrumentPublished = (instrument, listener) =>
             {
-                if (instrument.Meter.Name == "NCode.Secrets")
+                if (instrument.Meter.Name == SecretsTelemetry.MeterName)
                     listener.EnableMeasurementEvents(instrument);
             },
         };
@@ -74,6 +74,21 @@ internal sealed class RemoteKeyTelemetryRecorder : IDisposable
                 return [.. RecordedMeasurements];
         }
     }
+
+    // Creates the tags of a call of the recorder's provider with the given operation, algorithm and outcome, to which a
+    // test adds error.type for an outcome other than success.
+    public Dictionary<string, object?> CreateTags(
+        string operation,
+        string algorithm,
+        string outcome
+    ) =>
+        new()
+        {
+            ["ncode.secrets.remote_key.provider"] = Provider,
+            ["ncode.secrets.remote_key.operation"] = operation,
+            ["ncode.secrets.remote_key.algorithm"] = algorithm,
+            ["ncode.secrets.remote_key.outcome"] = outcome,
+        };
 
     // Asserts that the recorder holds one span, one count and one duration, each tagged with exactly the given tags.
     public void AssertSingleCall(Dictionary<string, object?> tags, ActivityStatusCode status)

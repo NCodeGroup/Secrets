@@ -153,15 +153,6 @@ public class DefaultRemoteKeyResolverTests : BaseTests
             Algorithm = row,
         };
 
-    private static Dictionary<string, object?> CreateTelemetryTags(string outcome) =>
-        new()
-        {
-            ["ncode.secrets.remote_key.provider"] = "resolver-telemetry-kms",
-            ["ncode.secrets.remote_key.operation"] = "get_public_key",
-            ["ncode.secrets.remote_key.algorithm"] = "RS256",
-            ["ncode.secrets.remote_key.outcome"] = outcome,
-        };
-
     private Moq.Language.Flow.ISetup<IRemoteKeyProvider, ValueTask> SetupGetPublicKeyCall(
         RemoteKeyAlgorithm row
     ) =>
@@ -346,7 +337,8 @@ public class DefaultRemoteKeyResolverTests : BaseTests
 
         await Resolver.ReadKeyAsync(binding, new KeyMetadata(), CancellationToken.None);
 
-        recorder.AssertSingleCall(CreateTelemetryTags("success"), ActivityStatusCode.Unset);
+        var tags = recorder.CreateTags("get_public_key", "RS256", "success");
+        recorder.AssertSingleCall(tags, ActivityStatusCode.Unset);
     }
 
     [Fact]
@@ -360,7 +352,7 @@ public class DefaultRemoteKeyResolverTests : BaseTests
             await Resolver.ReadKeyAsync(binding, new KeyMetadata(), CancellationToken.None)
         );
 
-        var tags = CreateTelemetryTags("refused");
+        var tags = recorder.CreateTags("get_public_key", "RS256", "refused");
         tags["error.type"] = "NCode.Secrets.RemoteKeys.RemoteKeyRefusedException";
         recorder.AssertSingleCall(tags, ActivityStatusCode.Error);
     }
@@ -376,7 +368,7 @@ public class DefaultRemoteKeyResolverTests : BaseTests
             await Resolver.ReadKeyAsync(binding, new KeyMetadata(), CancellationToken.None)
         );
 
-        var tags = CreateTelemetryTags("failure");
+        var tags = recorder.CreateTags("get_public_key", "RS256", "failure");
         tags["error.type"] = "System.IO.IOException";
         recorder.AssertSingleCall(tags, ActivityStatusCode.Error);
     }
