@@ -765,6 +765,81 @@ internal class DefaultSecretKeyFactory(
         }
     }
 
+    // The labels of a PEM private key; a block with any other label, such as a certificate, is skipped.
+    private const string Pkcs8PemLabel = "PRIVATE KEY";
+    private const string EncryptedPkcs8PemLabel = "ENCRYPTED PRIVATE KEY";
+    private const string RsaPemLabel = "RSA PRIVATE KEY";
+    private const string EcPemLabel = "EC PRIVATE KEY";
+
+    /// <inheritdoc />
+    public AsymmetricSecretKey CreatePem(
+        KeyMetadata metadata,
+        ReadOnlySpan<char> chars,
+        X509Certificate2? certificate = null
+    )
+    {
+        var label = FindPrivateKeyPem(chars, out var base64Data);
+        switch (label)
+        {
+            case RsaPemLabel:
+                return CreateRsaPem(metadata, chars, certificate);
+            case EcPemLabel:
+                return CreateEccPem(metadata, chars, certificate);
+            case EncryptedPkcs8PemLabel:
+                throw new ArgumentException(
+                    "The PEM holds an encrypted private key, which CreateEncryptedPem imports with its password.",
+                    nameof(chars)
+                );
+        }
+
+        var base64 = chars[base64Data];
+        using var _ = BinaryTextEncoding.RentDecoded(
+            base64,
+            BinaryTextFormat.Base64,
+            isSensitive: true,
+            out Span<byte> pkcs8
+        );
+        return CreatePkcs8(metadata, pkcs8, certificate);
+    }
+
+    // Finds the one private key among the PEM's blocks, and returns its label and the range of its base64 text.
+    private static string FindPrivateKeyPem(ReadOnlySpan<char> chars, out Range base64Data)
+    {
+        string? privateKeyLabel = null;
+        base64Data = default;
+        var offset = 0;
+        while (PemEncoding.TryFind(chars[offset..], out var fields))
+        {
+            var block = chars[offset..];
+            string? label = block[fields.Label] switch
+            {
+                Pkcs8PemLabel => Pkcs8PemLabel,
+                EncryptedPkcs8PemLabel => EncryptedPkcs8PemLabel,
+                RsaPemLabel => RsaPemLabel,
+                EcPemLabel => EcPemLabel,
+                _ => null,
+            };
+            if (label is not null)
+            {
+                if (privateKeyLabel is not null)
+                    throw new ArgumentException(
+                        "The PEM holds more than one private key.",
+                        nameof(chars)
+                    );
+
+                privateKeyLabel = label;
+                var start = offset + fields.Base64Data.Start.Value;
+                var end = offset + fields.Base64Data.End.Value;
+                base64Data = start..end;
+            }
+
+            offset += fields.Location.End.Value;
+        }
+
+        return privateKeyLabel
+            ?? throw new ArgumentException("The PEM holds no private key.", nameof(chars));
+    }
+
     #endregion
 
     #region Remote
