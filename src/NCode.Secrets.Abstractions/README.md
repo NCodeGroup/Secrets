@@ -4,14 +4,15 @@
 [![CI](https://github.com/NCodeGroup/Secrets/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NCodeGroup/Secrets/actions/workflows/ci.yml?query=branch%3Amain) [![Target framework](https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2FNCodeGroup%2FSecrets%2Fmain%2Fsrc%2FNCode.Secrets.Abstractions%2FNCode.Secrets.Abstractions.csproj&query=%2F%2FTargetFramework%20%7C%20%2F%2FTargetFrameworks&label=target&logo=dotnet&color=512BD4)](https://www.nuget.org/packages/NCode.Secrets.Abstractions#supportedframeworks-body-tab) [![Documentation](https://img.shields.io/badge/docs-secrets.ncode.io-512BD4)](https://secrets.ncode.io/) [![License](https://img.shields.io/github/license/NCodeGroup/Secrets)](https://github.com/NCodeGroup/Secrets/blob/main/LICENSE.txt)
 <!-- /template:package-header -->
 
-The contracts of the NCode.Secrets key model: `SecretKey` and its kinds (`RsaSecretKey`, `EccSecretKey`,
-`SymmetricSecretKey`, `AkpSecretKey`, `MlKemSecretKey`, `SlhDsaSecretKey`), key generation and import parameters,
-`ISecretKeyFactory`, `ISecretKeyMaterialProtector`, which protects a key's private material in memory,
-`ISecretKeyCollection` and its providers, the key type and curve catalogs (`ISecretKeyTypeCatalog` and
-`IEccCurveCatalog`), the remote-key contracts (`IRemoteSecretKey`, `IRemoteKeyProvider`, `IRemoteKeyResolver` and their
-catalogs), and the `SecretsLibrary` marker. An `AkpSecretKey` holds a post-quantum ML-DSA key (FIPS 204), the AKP key
-type of RFC 9964, an `MlKemSecretKey` an ML-KEM key encapsulation key (FIPS 203), and an `SlhDsaSecretKey` an SLH-DSA
-stateless hash-based signature key (FIPS 205).
+The contracts of the NCode.Secrets key model, which holds post-quantum keys: post-quantum signatures with ML-DSA
+(FIPS 204) and SLH-DSA (FIPS 205), and post-quantum key exchange with ML-KEM (FIPS 203), beside RSA, elliptic-curve and
+symmetric keys. An `AkpSecretKey` holds an ML-DSA key, the `akp` key type of RFC 9964, an `SlhDsaSecretKey` an SLH-DSA
+stateless hash-based signature key, and an `MlKemSecretKey` an ML-KEM key encapsulation key. The package holds
+`SecretKey` and its kinds (`RsaSecretKey`, `EccSecretKey`, `SymmetricSecretKey`, `AkpSecretKey`, `MlKemSecretKey`,
+`SlhDsaSecretKey`), key generation and import parameters, `ISecretKeyFactory`, `ISecretKeyMaterialProtector`, which
+protects a key's private material in memory, `ISecretKeyCollection` and its providers, the key type and curve catalogs
+(`ISecretKeyTypeCatalog` and `IEccCurveCatalog`), the remote-key contracts (`IRemoteSecretKey`, `IRemoteKeyProvider`,
+`IRemoteKeyResolver` and their catalogs), and the `SecretsLibrary` marker.
 
 ## Registration
 
