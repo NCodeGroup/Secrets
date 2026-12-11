@@ -47,9 +47,10 @@ public class UseAwsKmsSamples
         );
         // end-snippet
 
+        var reference = binding.Reference.ToString();
         Assert.Equal(
             "aws-kms:arn:aws:kms:us-west-2:111122223333:key/1234abcd-12ab-34cd-56ef-1234567890ab",
-            binding.Reference.ToString()
+            reference
         );
         Assert.IsType<RemoteSigningAlgorithm>(binding.Algorithm);
     }

@@ -48,9 +48,10 @@ public class UseAzureKeyVaultSamples
         );
         // end-snippet
 
+        var reference = binding.Reference.ToString();
         Assert.Equal(
             "azure-key-vault:https://contoso.vault.azure.net/keys/my-app-signing-h/0123456789abcdef0123456789abcdef",
-            binding.Reference.ToString()
+            reference
         );
         Assert.IsType<RemoteSigningAlgorithm>(binding.Algorithm);
     }

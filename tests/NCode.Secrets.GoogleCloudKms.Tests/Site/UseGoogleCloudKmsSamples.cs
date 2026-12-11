@@ -48,9 +48,10 @@ public class UseGoogleCloudKmsSamples
         );
         // end-snippet
 
+        var reference = binding.Reference.ToString();
         Assert.Equal(
             "google-cloud-kms:projects/my-project/locations/us-central1/keyRings/my-key-ring/cryptoKeys/my-app-signing-h/cryptoKeyVersions/1",
-            binding.Reference.ToString()
+            reference
         );
         Assert.IsType<RemoteSigningAlgorithm>(binding.Algorithm);
     }
