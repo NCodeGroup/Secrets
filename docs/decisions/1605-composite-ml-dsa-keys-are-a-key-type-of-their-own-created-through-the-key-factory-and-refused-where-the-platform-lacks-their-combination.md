@@ -37,13 +37,15 @@ whose decision 7 leaves composite keys open. These forces shape them:
 - **The platform's refusal depends on the member.** For a combination the platform doesn't support, `GenerateKey`
   and `ImportCompositeMLDsaPublicKey` throw `PlatformNotSupportedException`, while `ImportPkcs8PrivateKey` throws
   `CryptographicException` for an Ed25519 combination and imports a brainpool combination that then signs, on Windows
-  and on Linux alike. Experiment run on 2026-12-11.
+  and on Linux alike. `ImportEncryptedPkcs8PrivateKey` throws the same `CryptographicException` for an Ed25519
+  combination as it does for a wrong password, and imports a brainpool combination too, on Windows. Experiment run on
+  2026-12-11.
 
 ## Decision
 
 **Composite ML-DSA is a key type of its own, a registered descriptor whose keys are created through
 `ISecretKeyFactory` as ML-KEM and SLH-DSA keys are, and the key model refuses a combination the platform doesn't
-support before the platform sees it.**
+support as soon as it reads the combination.**
 
 1. **A key type.** `SecretKeyTypes.CompositeMlDsa` (`composite-ml-dsa`) is a `CompositeMlDsaSecretKey`: an
    `AsymmetricSecretKey` with its `CompositeMLDsaAlgorithm` (`Algorithm`, `AlgorithmName`), its raw composite public
@@ -67,7 +69,12 @@ support before the platform sees it.**
    and only where `CompositeMLDsa.IsSupported` is true.
 7. **One refusal.** Before the key model generates, creates or imports a composite key, it checks
    `CompositeMLDsa.IsAlgorithmSupported` for the key's combination and throws `PlatformNotSupportedException` when it
-   is false, so a host sees the same refusal through every member.
+   is false, so a host sees the same refusal through every member that names or reads the combination: generation, a
+   `CompositeMLDsa` key, and a public key, PEM or PKCS#8 key whose algorithm identifier names it. An encrypted PKCS#8
+   key names its combination only once decrypted, and the BCL throws the `CryptographicException` of a wrong password
+   for a combination it can't import, such as an Ed25519 one, so the encrypted members and the detection of decision 6
+   pass that `CryptographicException` on, and refuse a key that decrypts as a combination the platform lacks, such as a
+   brainpool one, with `PlatformNotSupportedException`.
 8. **Suppressed where named.** Code that names `CompositeMLDsa` or `CompositeMLDsaAlgorithm` suppresses `SYSLIB5006`
    with a comment that points here; the product's own members take no `[Experimental]` attribute.
 9. **Not decided here.** A composite key in `Create(metadata, X509Certificate2)` or in a PKCS#12 file, a composite
