@@ -477,6 +477,50 @@ public interface ISecretKeyFactory
     );
 
     /// <summary>
+    /// Factory method to create an <see cref="AsymmetricSecretKey"/> from an encrypted <c>PKCS#8</c> private key
+    /// (<c>EncryptedPrivateKeyInfo</c>) of any family the model has a key type for, and its password. The key's
+    /// algorithm identifier is inside its ciphertext, so the key is decrypted as an <c>RSA</c>, an elliptic-curve and
+    /// then an <c>ML-DSA</c> key, where the platform supports <c>ML-DSA</c>, until one succeeds.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="bytes">The encrypted private key using <c>PKCS#8</c> encoding.</param>
+    /// <param name="password">The password that decrypts the private key.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="CryptographicException">The password does not decrypt the private key, or the key is of a
+    /// family the model has no key type for.</exception>
+    // See ADR-1596 decision 4.
+    AsymmetricSecretKey CreateEncryptedPkcs8(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        ReadOnlySpan<char> password,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
+    /// Factory method to create an <see cref="AsymmetricSecretKey"/> from an encrypted <c>PKCS#8</c> <c>PEM</c>
+    /// (<c>-----BEGIN ENCRYPTED PRIVATE KEY-----</c>) of any family the model has a key type for, and its password, as
+    /// <see cref="CreateEncryptedPkcs8"/> creates it from the <c>PEM</c>'s DER. Blocks with other labels, such as a
+    /// certificate, are skipped.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="chars">The encrypted private key using <c>PEM</c> encoding.</param>
+    /// <param name="password">The password that decrypts the private key.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="ArgumentException">The <c>PEM</c> holds no private key, more than one, or one that is not
+    /// encrypted, which <see cref="CreatePem"/> imports.</exception>
+    /// <exception cref="CryptographicException">The password does not decrypt the private key, or the key is of a
+    /// family the model has no key type for.</exception>
+    // See ADR-1596 decision 4.
+    AsymmetricSecretKey CreateEncryptedPem(
+        KeyMetadata metadata,
+        ReadOnlySpan<char> chars,
+        ReadOnlySpan<char> password,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
     /// Factory method to create an <see cref="RsaSecretKey"/> whose private half a key management service holds, from
     /// the key's stored <c>SubjectPublicKeyInfo</c> (SPKI) DER. The resulting key is an <see cref="IRemoteSecretKey"/>
     /// that verifies like any public <c>RSA</c> key and signs or decrypts through its <see cref="RemoteKeyBinding"/>.

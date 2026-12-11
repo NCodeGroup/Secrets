@@ -388,4 +388,119 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
 
         Assert.Equal("chars", exception.ParamName);
     }
+
+    [Fact]
+    public void CreateEncryptedPkcs8_FromAnRsaOrEllipticCurveKey_CreatesTheKeyOfItsFamily()
+    {
+        var factory = CreateSecretKeyFactory();
+        using var rsa = RSA.Create(2048);
+        using var ecdh = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+        var encryptedRsa = rsa.ExportEncryptedPkcs8PrivateKey(Password, Pbe);
+        var encryptedEcdh = ecdh.ExportEncryptedPkcs8PrivateKey(Password, Pbe);
+
+        var rsaKey = factory.CreateEncryptedPkcs8(new KeyMetadata(), encryptedRsa, Password);
+        var eccKey = factory.CreateEncryptedPkcs8(new KeyMetadata(), encryptedEcdh, Password);
+
+        var typedRsaKey = Assert.IsAssignableFrom<RsaSecretKey>(rsaKey);
+        using var exportedRsa = typedRsaKey.ExportRSA();
+        Assert.Equal(rsa.ExportSubjectPublicKeyInfo(), exportedRsa.ExportSubjectPublicKeyInfo());
+        var typedEccKey = Assert.IsAssignableFrom<EccSecretKey>(eccKey);
+        using var exportedEcdh = typedEccKey.ExportECDiffieHellman();
+        Assert.Equal(ecdh.ExportSubjectPublicKeyInfo(), exportedEcdh.ExportSubjectPublicKeyInfo());
+    }
+
+    [Fact]
+    public void CreateEncryptedPkcs8_FromAnMlDsaKey_CreatesAnAkpKey()
+    {
+        if (!MLDsa.IsSupported)
+            return;
+
+        var factory = CreateSecretKeyFactory();
+        using var mlDsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa65);
+        var encrypted = mlDsa.ExportEncryptedPkcs8PrivateKey(Password, Pbe);
+
+        var key = factory.CreateEncryptedPkcs8(new KeyMetadata(), encrypted, Password);
+
+        var akpKey = Assert.IsAssignableFrom<AkpSecretKey>(key);
+        Assert.Equal("ML-DSA-65", akpKey.AlgorithmName);
+    }
+
+    [Fact]
+    public void CreateEncryptedPkcs8_WithAWrongPassword_Throws()
+    {
+        var factory = CreateSecretKeyFactory();
+        using var ecdh = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+        var encrypted = ecdh.ExportEncryptedPkcs8PrivateKey(Password, Pbe);
+
+        Assert.ThrowsAny<CryptographicException>(() =>
+            factory.CreateEncryptedPkcs8(new KeyMetadata(), encrypted, "wrong password")
+        );
+    }
+
+    [Fact]
+    public void CreateEncryptedPem_FromEachFamily_CreatesTheKeyOfItsFamily()
+    {
+        var factory = CreateSecretKeyFactory();
+        using var rsa = RSA.Create(2048);
+        using var ecdh = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP384);
+        var rsaPem = rsa.ExportEncryptedPkcs8PrivateKeyPem(Password, Pbe);
+        var ecdhPem = ecdh.ExportEncryptedPkcs8PrivateKeyPem(Password, Pbe);
+
+        var rsaKey = factory.CreateEncryptedPem(new KeyMetadata(), rsaPem, Password);
+        var eccKey = factory.CreateEncryptedPem(new KeyMetadata(), ecdhPem, Password);
+
+        Assert.IsAssignableFrom<RsaSecretKey>(rsaKey);
+        var typedEccKey = Assert.IsAssignableFrom<EccSecretKey>(eccKey);
+        Assert.Equal("P-384", typedEccKey.CurveName);
+
+        if (!MLDsa.IsSupported)
+            return;
+
+        using var mlDsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa44);
+        var mlDsaPem = mlDsa.ExportEncryptedPkcs8PrivateKeyPem(Password, Pbe);
+
+        var akpKey = factory.CreateEncryptedPem(new KeyMetadata(), mlDsaPem, Password);
+
+        Assert.IsAssignableFrom<AkpSecretKey>(akpKey);
+    }
+
+    [Fact]
+    public void CreateEncryptedPem_WithAWrongPassword_Throws()
+    {
+        var factory = CreateSecretKeyFactory();
+        using var rsa = RSA.Create(2048);
+        var pem = rsa.ExportEncryptedPkcs8PrivateKeyPem(Password, Pbe);
+
+        Assert.ThrowsAny<CryptographicException>(() =>
+            factory.CreateEncryptedPem(new KeyMetadata(), pem, "wrong password")
+        );
+    }
+
+    [Fact]
+    public void CreateEncryptedPem_WithAnUnencryptedPrivateKey_Throws()
+    {
+        var factory = CreateSecretKeyFactory();
+        using var ecdh = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+        var pem = ecdh.ExportPkcs8PrivateKeyPem();
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            factory.CreateEncryptedPem(new KeyMetadata(), pem, Password)
+        );
+
+        Assert.Equal("chars", exception.ParamName);
+    }
+
+    [Fact]
+    public void CreateEncryptedPem_WithNoPrivateKey_Throws()
+    {
+        var factory = CreateSecretKeyFactory();
+        using var ecdh = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+        var pem = ecdh.ExportSubjectPublicKeyInfoPem();
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            factory.CreateEncryptedPem(new KeyMetadata(), pem, Password)
+        );
+
+        Assert.Equal("chars", exception.ParamName);
+    }
 }

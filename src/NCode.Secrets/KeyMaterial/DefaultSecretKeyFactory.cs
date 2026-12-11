@@ -840,6 +840,76 @@ internal class DefaultSecretKeyFactory(
             ?? throw new ArgumentException("The PEM holds no private key.", nameof(chars));
     }
 
+    /// <inheritdoc />
+    public AsymmetricSecretKey CreateEncryptedPkcs8(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        ReadOnlySpan<char> password,
+        X509Certificate2? certificate = null
+    )
+    {
+        // The algorithm identifier is inside the ciphertext, and the BCL decrypts a key only as the family it imports,
+        // so each family is tried in turn. See ADR-1596 decision 4.
+        try
+        {
+            return CreateRsaEncryptedPkcs8(metadata, bytes, password, certificate);
+        }
+        catch (CryptographicException)
+        {
+            // Not an RSA key, or the wrong password: the next family is tried.
+        }
+
+        try
+        {
+            return CreateEccEncryptedPkcs8(metadata, bytes, password, certificate);
+        }
+        catch (CryptographicException)
+        {
+            // Not an elliptic-curve key, or the wrong password: the next family is tried.
+        }
+
+        if (MLDsa.IsSupported)
+        {
+            try
+            {
+                return CreateAkpEncryptedPkcs8(metadata, bytes, password, certificate);
+            }
+            catch (CryptographicException)
+            {
+                // Not an ML-DSA key, or the wrong password: no family is left.
+            }
+        }
+
+        throw new CryptographicException(
+            "The password does not decrypt the private key, or the key is of a family the model has no key type for."
+        );
+    }
+
+    /// <inheritdoc />
+    public AsymmetricSecretKey CreateEncryptedPem(
+        KeyMetadata metadata,
+        ReadOnlySpan<char> chars,
+        ReadOnlySpan<char> password,
+        X509Certificate2? certificate = null
+    )
+    {
+        var label = FindPrivateKeyPem(chars, out var base64Data);
+        if (label != EncryptedPkcs8PemLabel)
+            throw new ArgumentException(
+                "The PEM holds a private key that is not encrypted, which CreatePem imports.",
+                nameof(chars)
+            );
+
+        var base64 = chars[base64Data];
+        using var _ = BinaryTextEncoding.RentDecoded(
+            base64,
+            BinaryTextFormat.Base64,
+            isSensitive: false,
+            out Span<byte> encryptedPkcs8
+        );
+        return CreateEncryptedPkcs8(metadata, encryptedPkcs8, password, certificate);
+    }
+
     #endregion
 
     #region Remote
