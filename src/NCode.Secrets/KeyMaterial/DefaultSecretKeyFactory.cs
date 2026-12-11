@@ -1215,6 +1215,40 @@ internal class DefaultSecretKeyFactory(
     }
 
     /// <inheritdoc />
+    public MlKemSecretKey CreateMlKemEncryptedPem(
+        KeyMetadata metadata,
+        ReadOnlySpan<char> chars,
+        ReadOnlySpan<char> password,
+        X509Certificate2? certificate = null
+    )
+    {
+        MLKem key;
+        try
+        {
+            key = MLKem.ImportFromEncryptedPem(chars, password);
+        }
+        catch (ArgumentException exception)
+        {
+            throw new ArgumentException(NotOneEncryptedPrivateKeyMessage, nameof(chars), exception);
+        }
+
+        using (key)
+            return CreateMlKem(metadata, key, certificate);
+    }
+
+    /// <inheritdoc />
+    public MlKemSecretKey CreateMlKemEncryptedPkcs8(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        ReadOnlySpan<char> password,
+        X509Certificate2? certificate = null
+    )
+    {
+        using var key = MLKem.ImportEncryptedPkcs8PrivateKey(password, bytes);
+        return CreateMlKem(metadata, key, certificate);
+    }
+
+    /// <inheritdoc />
     public MlKemSecretKey CreateMlKemSpki(
         KeyMetadata metadata,
         ReadOnlySpan<byte> bytes,
