@@ -8,6 +8,9 @@ namespace NCode.Secrets.Logging;
 /// </summary>
 internal static class EventIds
 {
+    /// <summary>
+    /// The first event id of the band that this package claims, from which each event id is an offset.
+    /// </summary>
     private const int Base = 1000;
 
     /// <summary>
