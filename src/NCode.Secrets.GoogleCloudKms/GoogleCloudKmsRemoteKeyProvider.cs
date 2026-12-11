@@ -174,11 +174,12 @@ internal class GoogleCloudKmsRemoteKeyProvider(
         var cryptoKeyName = $"{keyRing}/cryptoKeys/{GetCryptoKeyId(request)}";
 
         var version = await CreateVersionAsync(
-            cryptoKeyName,
-            request,
-            labelPrefix,
-            cancellationToken
-        );
+                cryptoKeyName,
+                request,
+                labelPrefix,
+                cancellationToken
+            )
+            .ConfigureAwait(false);
 
         var versionName = version.Name;
         var versionOfCryptoKey = false;
@@ -238,9 +239,10 @@ internal class GoogleCloudKmsRemoteKeyProvider(
             );
         }
 
-        await WaitUntilEnabledAsync(keyId, cancellationToken);
+        await WaitUntilEnabledAsync(keyId, cancellationToken).ConfigureAwait(false);
 
-        await ReadPublicKeyAsync(keyId, algorithm, subjectPublicKeyInfo, cancellationToken);
+        await ReadPublicKeyAsync(keyId, algorithm, subjectPublicKeyInfo, cancellationToken)
+            .ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -289,14 +291,16 @@ internal class GoogleCloudKmsRemoteKeyProvider(
             cancellationToken
         );
 
-        var response = await ClientFactory.ExecuteAsync(
-            (client, _) =>
-            {
-                var signTask = client.AsymmetricSignAsync(signRequest, callSettings);
-                return new ValueTask<AsymmetricSignResponse>(signTask);
-            },
-            cancellationToken
-        );
+        var response = await ClientFactory
+            .ExecuteAsync(
+                (client, _) =>
+                {
+                    var signTask = client.AsymmetricSignAsync(signRequest, callSettings);
+                    return new ValueTask<AsymmetricSignResponse>(signTask);
+                },
+                cancellationToken
+            )
+            .ConfigureAwait(false);
 
         var isRequestVerified = isDigest
             ? response.VerifiedDigestCrc32C
@@ -368,14 +372,19 @@ internal class GoogleCloudKmsRemoteKeyProvider(
         AsymmetricDecryptResponse response;
         try
         {
-            response = await ClientFactory.ExecuteAsync(
-                (client, _) =>
-                {
-                    var decryptTask = client.AsymmetricDecryptAsync(decryptRequest, callSettings);
-                    return new ValueTask<AsymmetricDecryptResponse>(decryptTask);
-                },
-                cancellationToken
-            );
+            response = await ClientFactory
+                .ExecuteAsync(
+                    (client, _) =>
+                    {
+                        var decryptTask = client.AsymmetricDecryptAsync(
+                            decryptRequest,
+                            callSettings
+                        );
+                        return new ValueTask<AsymmetricDecryptResponse>(decryptTask);
+                    },
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
         }
         catch (RpcException exception) when (exception.StatusCode == StatusCode.InvalidArgument)
         {
@@ -435,17 +444,19 @@ internal class GoogleCloudKmsRemoteKeyProvider(
 
         try
         {
-            await ClientFactory.ExecuteAsync(
-                (client, _) =>
-                {
-                    var destroyTask = client.DestroyCryptoKeyVersionAsync(
-                        destroyRequest,
-                        callSettings
-                    );
-                    return new ValueTask<CryptoKeyVersion>(destroyTask);
-                },
-                cancellationToken
-            );
+            await ClientFactory
+                .ExecuteAsync(
+                    (client, _) =>
+                    {
+                        var destroyTask = client.DestroyCryptoKeyVersionAsync(
+                            destroyRequest,
+                            callSettings
+                        );
+                        return new ValueTask<CryptoKeyVersion>(destroyTask);
+                    },
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
         }
         catch (RpcException exception)
             when (exception.StatusCode is StatusCode.NotFound or StatusCode.FailedPrecondition)
@@ -483,25 +494,31 @@ internal class GoogleCloudKmsRemoteKeyProvider(
 
         try
         {
-            await ClientFactory.ExecuteAsync(
-                async (client, _) =>
-                {
-                    // An update with the field mask 'labels' replaces the whole label map, so the other labels are read
-                    // first and written back.
-                    var getRequest = new GetCryptoKeyRequest { Name = cryptoKeyName };
-                    var cryptoKey = await client.GetCryptoKeyAsync(getRequest, callSettings);
-
-                    cryptoKey.Labels[deploymentLabelKey] = deployment;
-
-                    var updateRequest = new UpdateCryptoKeyRequest
+            await ClientFactory
+                .ExecuteAsync(
+                    async (client, _) =>
                     {
-                        CryptoKey = cryptoKey,
-                        UpdateMask = new FieldMask { Paths = { "labels" } },
-                    };
-                    return await client.UpdateCryptoKeyAsync(updateRequest, callSettings);
-                },
-                cancellationToken
-            );
+                        // An update with the field mask 'labels' replaces the whole label map, so the other labels are read
+                        // first and written back.
+                        var getRequest = new GetCryptoKeyRequest { Name = cryptoKeyName };
+                        var cryptoKey = await client
+                            .GetCryptoKeyAsync(getRequest, callSettings)
+                            .ConfigureAwait(false);
+
+                        cryptoKey.Labels[deploymentLabelKey] = deployment;
+
+                        var updateRequest = new UpdateCryptoKeyRequest
+                        {
+                            CryptoKey = cryptoKey,
+                            UpdateMask = new FieldMask { Paths = { "labels" } },
+                        };
+                        return await client
+                            .UpdateCryptoKeyAsync(updateRequest, callSettings)
+                            .ConfigureAwait(false);
+                    },
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
         }
         catch (RpcException exception) when (exception.StatusCode is StatusCode.NotFound)
         {
@@ -542,62 +559,72 @@ internal class GoogleCloudKmsRemoteKeyProvider(
             cancellationToken
         );
 
-        var cryptoKeys = await ClientFactory.ExecuteAsync(
-            async (client, _) =>
-            {
-                var result = new List<CryptoKey>();
-                var listCryptoKeysRequest = new ListCryptoKeysRequest { Parent = keyRing };
-                await foreach (
-                    var cryptoKey in client.ListCryptoKeysAsync(listCryptoKeysRequest, callSettings)
-                )
-                {
-                    if (
-                        cryptoKey.Labels.TryGetValue(deploymentLabelKey, out var deployment)
-                        && string.Equals(deployment, request.Deployment, StringComparison.Ordinal)
-                        && cryptoKey.Labels.TryGetValue(groupLabelKey, out var group)
-                        && !string.IsNullOrEmpty(group)
-                    )
-                    {
-                        result.Add(cryptoKey);
-                    }
-                }
-
-                return result;
-            },
-            cancellationToken
-        );
-
-        foreach (var cryptoKey in cryptoKeys)
-        {
-            var versions = await ClientFactory.ExecuteAsync(
+        var cryptoKeys = await ClientFactory
+            .ExecuteAsync(
                 async (client, _) =>
                 {
-                    var result = new List<CryptoKeyVersion>();
-                    var listVersionsRequest = new ListCryptoKeyVersionsRequest
-                    {
-                        Parent = cryptoKey.Name,
-                        Filter = "state=ENABLED",
-                    };
+                    var result = new List<CryptoKey>();
+                    var listCryptoKeysRequest = new ListCryptoKeysRequest { Parent = keyRing };
                     await foreach (
-                        var version in client.ListCryptoKeyVersionsAsync(
-                            listVersionsRequest,
-                            callSettings
-                        )
+                        var cryptoKey in client
+                            .ListCryptoKeysAsync(listCryptoKeysRequest, callSettings)
+                            .ConfigureAwait(false)
                     )
                     {
                         if (
-                            version.State == CryptoKeyVersion.Types.CryptoKeyVersionState.Enabled
-                            && version.CreateTime is not null
+                            cryptoKey.Labels.TryGetValue(deploymentLabelKey, out var deployment)
+                            && string.Equals(
+                                deployment,
+                                request.Deployment,
+                                StringComparison.Ordinal
+                            )
+                            && cryptoKey.Labels.TryGetValue(groupLabelKey, out var group)
+                            && !string.IsNullOrEmpty(group)
                         )
                         {
-                            result.Add(version);
+                            result.Add(cryptoKey);
                         }
                     }
 
                     return result;
                 },
                 cancellationToken
-            );
+            )
+            .ConfigureAwait(false);
+
+        foreach (var cryptoKey in cryptoKeys)
+        {
+            var versions = await ClientFactory
+                .ExecuteAsync(
+                    async (client, _) =>
+                    {
+                        var result = new List<CryptoKeyVersion>();
+                        var listVersionsRequest = new ListCryptoKeyVersionsRequest
+                        {
+                            Parent = cryptoKey.Name,
+                            Filter = "state=ENABLED",
+                        };
+                        await foreach (
+                            var version in client
+                                .ListCryptoKeyVersionsAsync(listVersionsRequest, callSettings)
+                                .ConfigureAwait(false)
+                        )
+                        {
+                            if (
+                                version.State
+                                    == CryptoKeyVersion.Types.CryptoKeyVersionState.Enabled
+                                && version.CreateTime is not null
+                            )
+                            {
+                                result.Add(version);
+                            }
+                        }
+
+                        return result;
+                    },
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
 
             foreach (var version in versions)
             {
@@ -681,7 +708,8 @@ internal class GoogleCloudKmsRemoteKeyProvider(
     {
         try
         {
-            return await TryCreateVersionAsync(cryptoKeyName, cancellationToken);
+            return await TryCreateVersionAsync(cryptoKeyName, cancellationToken)
+                .ConfigureAwait(false);
         }
         catch (RpcException exception) when (exception.StatusCode == StatusCode.NotFound)
         {
@@ -689,9 +717,9 @@ internal class GoogleCloudKmsRemoteKeyProvider(
             // every version that follows.
         }
 
-        await CreateCryptoKeyAsync(request, labelPrefix, cancellationToken);
+        await CreateCryptoKeyAsync(request, labelPrefix, cancellationToken).ConfigureAwait(false);
 
-        return await TryCreateVersionAsync(cryptoKeyName, cancellationToken);
+        return await TryCreateVersionAsync(cryptoKeyName, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -721,17 +749,19 @@ internal class GoogleCloudKmsRemoteKeyProvider(
             cancellationToken
         );
 
-        return await ClientFactory.ExecuteAsync(
-            (client, _) =>
-            {
-                var createVersionTask = client.CreateCryptoKeyVersionAsync(
-                    versionRequest,
-                    callSettings
-                );
-                return new ValueTask<CryptoKeyVersion>(createVersionTask);
-            },
-            cancellationToken
-        );
+        return await ClientFactory
+            .ExecuteAsync(
+                (client, _) =>
+                {
+                    var createVersionTask = client.CreateCryptoKeyVersionAsync(
+                        versionRequest,
+                        callSettings
+                    );
+                    return new ValueTask<CryptoKeyVersion>(createVersionTask);
+                },
+                cancellationToken
+            )
+            .ConfigureAwait(false);
     }
 
     /// <summary>
@@ -799,17 +829,19 @@ internal class GoogleCloudKmsRemoteKeyProvider(
 
         try
         {
-            await ClientFactory.ExecuteAsync(
-                (client, _) =>
-                {
-                    var createCryptoKeyTask = client.CreateCryptoKeyAsync(
-                        cryptoKeyRequest,
-                        callSettings
-                    );
-                    return new ValueTask<CryptoKey>(createCryptoKeyTask);
-                },
-                cancellationToken
-            );
+            await ClientFactory
+                .ExecuteAsync(
+                    (client, _) =>
+                    {
+                        var createCryptoKeyTask = client.CreateCryptoKeyAsync(
+                            cryptoKeyRequest,
+                            callSettings
+                        );
+                        return new ValueTask<CryptoKey>(createCryptoKeyTask);
+                    },
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
         }
         catch (RpcException exception) when (exception.StatusCode == StatusCode.AlreadyExists)
         {
@@ -845,14 +877,19 @@ internal class GoogleCloudKmsRemoteKeyProvider(
 
         while (true)
         {
-            var version = await ClientFactory.ExecuteAsync(
-                (client, _) =>
-                {
-                    var versionTask = client.GetCryptoKeyVersionAsync(versionRequest, callSettings);
-                    return new ValueTask<CryptoKeyVersion>(versionTask);
-                },
-                cancellationToken
-            );
+            var version = await ClientFactory
+                .ExecuteAsync(
+                    (client, _) =>
+                    {
+                        var versionTask = client.GetCryptoKeyVersionAsync(
+                            versionRequest,
+                            callSettings
+                        );
+                        return new ValueTask<CryptoKeyVersion>(versionTask);
+                    },
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
 
             switch (version.State)
             {
@@ -874,7 +911,7 @@ internal class GoogleCloudKmsRemoteKeyProvider(
 
             var delayTicks = Math.Min(nextDelay.Ticks, (PollTimeout - waited).Ticks);
             var delay = TimeSpan.FromTicks(delayTicks);
-            await Task.Delay(delay, TimeProvider, cancellationToken);
+            await Task.Delay(delay, TimeProvider, cancellationToken).ConfigureAwait(false);
 
             waited += delay;
             var nextDelayTicks = Math.Min(nextDelay.Ticks * 2, MaxPollDelay.Ticks);
@@ -913,14 +950,16 @@ internal class GoogleCloudKmsRemoteKeyProvider(
             cancellationToken
         );
 
-        var publicKey = await ClientFactory.ExecuteAsync(
-            (client, _) =>
-            {
-                var publicKeyTask = client.GetPublicKeyAsync(publicKeyRequest, callSettings);
-                return new ValueTask<PublicKey>(publicKeyTask);
-            },
-            cancellationToken
-        );
+        var publicKey = await ClientFactory
+            .ExecuteAsync(
+                (client, _) =>
+                {
+                    var publicKeyTask = client.GetPublicKeyAsync(publicKeyRequest, callSettings);
+                    return new ValueTask<PublicKey>(publicKeyTask);
+                },
+                cancellationToken
+            )
+            .ConfigureAwait(false);
 
         var pem = publicKey.Pem;
         var isPublicKeyVerified = false;
