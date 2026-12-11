@@ -851,6 +851,396 @@
       "api": [
         "NCode.Secrets.Collections.SecretKeyExpiresWhenComparer"
       ]
+    },
+    {
+      "id": "i-remote-key-descriptor-catalog",
+      "group": "ncode-secrets-abstractions",
+      "type": "IRemoteKeyDescriptorCatalog",
+      "member": null,
+      "signatures": [
+        "public interface IRemoteKeyDescriptorCatalog"
+      ],
+      "summary": "Lists the described providers and their rows, and finds a row with `TryGetAlgorithm`, without constructing a provider.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.IRemoteKeyDescriptorCatalog"
+      ]
+    },
+    {
+      "id": "i-remote-key-descriptor-source",
+      "group": "ncode-secrets-abstractions",
+      "type": "IRemoteKeyDescriptorSource",
+      "member": null,
+      "signatures": [
+        "public interface IRemoteKeyDescriptorSource"
+      ],
+      "summary": "Describes one or more providers and adds their rows. A provider registers one beside it.",
+      "page": "/guides/extend-the-model/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.IRemoteKeyDescriptorSource"
+      ]
+    },
+    {
+      "id": "i-remote-key-provider",
+      "group": "ncode-secrets-abstractions",
+      "type": "IRemoteKeyProvider",
+      "member": null,
+      "signatures": [
+        "public interface IRemoteKeyProvider"
+      ],
+      "summary": "Reaches one key management service: it creates, lists, retags and destroys keys, reads their public half, and signs, decrypts and agrees keys with them.",
+      "page": "/guides/extend-the-model/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.IRemoteKeyProvider"
+      ]
+    },
+    {
+      "id": "i-remote-key-provider-catalog",
+      "group": "ncode-secrets-abstractions",
+      "type": "IRemoteKeyProviderCatalog",
+      "member": null,
+      "signatures": [
+        "public interface IRemoteKeyProviderCatalog"
+      ],
+      "summary": "Finds a registered provider by its name, with `TryGetProvider`.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.IRemoteKeyProviderCatalog"
+      ]
+    },
+    {
+      "id": "i-remote-key-resolver",
+      "group": "ncode-secrets-abstractions",
+      "type": "IRemoteKeyResolver",
+      "member": null,
+      "signatures": [
+        "public interface IRemoteKeyResolver"
+      ],
+      "summary": "Finds a key's provider and row with `Resolve`, reads its public half with `ReadKeyAsync`, and makes the key from a public half with `CreateKey`.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.IRemoteKeyResolver"
+      ]
+    },
+    {
+      "id": "remote-decryption-algorithm",
+      "group": "ncode-secrets-abstractions",
+      "type": "RemoteDecryptionAlgorithm",
+      "member": null,
+      "signatures": [
+        "public sealed record RemoteDecryptionAlgorithm : RemoteKeyAlgorithm"
+      ],
+      "summary": "A row that maps a JOSE key management algorithm to the key a service creates and the decryption it performs.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.RemoteDecryptionAlgorithm"
+      ]
+    },
+    {
+      "id": "remote-decryption-request",
+      "group": "ncode-secrets-abstractions",
+      "type": "RemoteDecryptionRequest",
+      "member": null,
+      "signatures": [
+        "public sealed class RemoteDecryptionRequest"
+      ],
+      "summary": "One decryption for a provider to perform.",
+      "page": "/guides/extend-the-model/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.RemoteDecryptionRequest"
+      ]
+    },
+    {
+      "id": "remote-key-agreement-algorithm",
+      "group": "ncode-secrets-abstractions",
+      "type": "RemoteKeyAgreementAlgorithm",
+      "member": null,
+      "signatures": [
+        "public sealed record RemoteKeyAgreementAlgorithm : RemoteKeyAlgorithm"
+      ],
+      "summary": "A row that maps a JOSE key management algorithm to the key a service creates and the key agreement it performs.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.RemoteKeyAgreementAlgorithm"
+      ]
+    },
+    {
+      "id": "remote-key-agreement-request",
+      "group": "ncode-secrets-abstractions",
+      "type": "RemoteKeyAgreementRequest",
+      "member": null,
+      "signatures": [
+        "public sealed class RemoteKeyAgreementRequest"
+      ],
+      "summary": "One key agreement for a provider to perform.",
+      "page": "/guides/extend-the-model/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.RemoteKeyAgreementRequest"
+      ]
+    },
+    {
+      "id": "remote-key-algorithm",
+      "group": "ncode-secrets-abstractions",
+      "type": "RemoteKeyAlgorithm",
+      "member": null,
+      "signatures": [
+        "public abstract record RemoteKeyAlgorithm"
+      ],
+      "summary": "The base of a row: the provider, the JOSE algorithm, the key's type, size and curve, and the service's key specification.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm"
+      ]
+    },
+    {
+      "id": "remote-key-algorithm-selector",
+      "group": "ncode-secrets-abstractions",
+      "type": "RemoteKeyAlgorithmSelector",
+      "member": null,
+      "signatures": [
+        "public readonly record struct RemoteKeyAlgorithmSelector"
+      ],
+      "summary": "Selects a row by its provider, algorithm, key type, size and curve.",
+      "page": "/guides/extend-the-model/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.RemoteKeyAlgorithmSelector"
+      ]
+    },
+    {
+      "id": "remote-key-binding",
+      "group": "ncode-secrets-abstractions",
+      "type": "RemoteKeyBinding",
+      "member": null,
+      "signatures": [
+        "public sealed class RemoteKeyBinding"
+      ],
+      "summary": "Binds a remote key to its provider, its `RemoteKeyReference` and its row.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.RemoteKeyBinding"
+      ]
+    },
+    {
+      "id": "remote-key-creation-request",
+      "group": "ncode-secrets-abstractions",
+      "type": "RemoteKeyCreationRequest",
+      "member": null,
+      "signatures": [
+        "public sealed class RemoteKeyCreationRequest"
+      ],
+      "summary": "A key for a provider to create: its group, deployment, owner, secret and row.",
+      "page": "/guides/extend-the-model/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.RemoteKeyCreationRequest"
+      ]
+    },
+    {
+      "id": "remote-key-creation-result",
+      "group": "ncode-secrets-abstractions",
+      "type": "RemoteKeyCreationResult",
+      "member": null,
+      "signatures": [
+        "public sealed class RemoteKeyCreationResult"
+      ],
+      "summary": "The identifier that a provider returns for a key it created, as soon as the service names it.",
+      "page": "/guides/extend-the-model/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.RemoteKeyCreationResult"
+      ]
+    },
+    {
+      "id": "remote-key-descriptor-catalog-extensions",
+      "group": "ncode-secrets-abstractions",
+      "type": "RemoteKeyDescriptorCatalogExtensions",
+      "member": null,
+      "signatures": [
+        "public static class RemoteKeyDescriptorCatalogExtensions"
+      ],
+      "summary": "Adds `TryGetProvider` and `ProvidersThatCreateKeys` to the descriptor catalog.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.RemoteKeyDescriptorCatalogExtensions"
+      ]
+    },
+    {
+      "id": "remote-key-listing",
+      "group": "ncode-secrets-abstractions",
+      "type": "RemoteKeyListing",
+      "member": null,
+      "signatures": [
+        "public sealed class RemoteKeyListing"
+      ],
+      "summary": "One key that a provider lists: its id, group, creation time, owner and secret.",
+      "page": "/guides/extend-the-model/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.RemoteKeyListing"
+      ]
+    },
+    {
+      "id": "remote-key-list-request",
+      "group": "ncode-secrets-abstractions",
+      "type": "RemoteKeyListRequest",
+      "member": null,
+      "signatures": [
+        "public sealed class RemoteKeyListRequest"
+      ],
+      "summary": "The deployment whose keys a provider lists.",
+      "page": "/guides/extend-the-model/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.RemoteKeyListRequest"
+      ]
+    },
+    {
+      "id": "remote-key-provider-descriptor",
+      "group": "ncode-secrets-abstractions",
+      "type": "RemoteKeyProviderDescriptor",
+      "member": null,
+      "signatures": [
+        "public sealed class RemoteKeyProviderDescriptor"
+      ],
+      "summary": "Describes a provider by its `Name` and whether it `CreatesKeys`, without constructing it.",
+      "page": "/guides/extend-the-model/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.RemoteKeyProviderDescriptor"
+      ]
+    },
+    {
+      "id": "remote-key-provider-names",
+      "group": "ncode-secrets-abstractions",
+      "type": "RemoteKeyProviderNames",
+      "member": null,
+      "signatures": [
+        "public static class RemoteKeyProviderNames"
+      ],
+      "summary": "Names the providers that the library ships: `aws-kms`, `azure-key-vault` and `google-cloud-kms`.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.RemoteKeyProviderNames"
+      ]
+    },
+    {
+      "id": "remote-key-reference",
+      "group": "ncode-secrets-abstractions",
+      "type": "RemoteKeyReference",
+      "member": null,
+      "signatures": [
+        "public readonly record struct RemoteKeyReference"
+      ],
+      "summary": "Identifies a key in a service by its provider's name and the service's key id, written `{Provider}:{KeyId}`.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.RemoteKeyReference"
+      ]
+    },
+    {
+      "id": "remote-key-refusals",
+      "group": "ncode-secrets-abstractions",
+      "type": "RemoteKeyRefusals",
+      "member": null,
+      "signatures": [
+        "public static class RemoteKeyRefusals"
+      ],
+      "summary": "Words the reasons that a request for a remote key is refused, so that every consumer states them alike.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.RemoteKeyRefusals"
+      ]
+    },
+    {
+      "id": "remote-key-refused-exception",
+      "group": "ncode-secrets-abstractions",
+      "type": "RemoteKeyRefusedException",
+      "member": null,
+      "signatures": [
+        "public sealed class RemoteKeyRefusedException : Exception"
+      ],
+      "summary": "Thrown when a request for a remote key is refused: a key type that a service can't hold, a provider not registered or without the row, or a public half that doesn't match the row.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.RemoteKeyRefusedException"
+      ]
+    },
+    {
+      "id": "remote-key-resolution",
+      "group": "ncode-secrets-abstractions",
+      "type": "RemoteKeyResolution",
+      "member": null,
+      "signatures": [
+        "public sealed class RemoteKeyResolution"
+      ],
+      "summary": "The provider and the row that `Resolve` finds, which `Bind(keyId)` turns into a `RemoteKeyBinding`.",
+      "page": "/guides/extend-the-model/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.RemoteKeyResolution"
+      ]
+    },
+    {
+      "id": "remote-public-key-request",
+      "group": "ncode-secrets-abstractions",
+      "type": "RemotePublicKeyRequest",
+      "member": null,
+      "signatures": [
+        "public sealed class RemotePublicKeyRequest"
+      ],
+      "summary": "The key whose public half a provider reads, and the row the key must match.",
+      "page": "/guides/extend-the-model/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.RemotePublicKeyRequest"
+      ]
+    },
+    {
+      "id": "remote-signature-request",
+      "group": "ncode-secrets-abstractions",
+      "type": "RemoteSignatureRequest",
+      "member": null,
+      "signatures": [
+        "public sealed class RemoteSignatureRequest"
+      ],
+      "summary": "One signature for a provider to make: the key, the row and the data.",
+      "page": "/guides/extend-the-model/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.RemoteSignatureRequest"
+      ]
+    },
+    {
+      "id": "remote-signing-algorithm",
+      "group": "ncode-secrets-abstractions",
+      "type": "RemoteSigningAlgorithm",
+      "member": null,
+      "signatures": [
+        "public sealed record RemoteSigningAlgorithm : RemoteKeyAlgorithm"
+      ],
+      "summary": "A row that maps a JOSE signature algorithm to the key a service creates and how it signs: the service's signing algorithm, the digest and the signature's encoding.",
+      "page": "/guides/extend-the-model/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm"
+      ]
     }
   ]
 }
