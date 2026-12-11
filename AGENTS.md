@@ -1,6 +1,6 @@
 # NCode.Secrets
 
-A .NET key model whose private key material stays encrypted in memory: RSA, elliptic-curve, ML-DSA, ML-KEM, SLH-DSA and symmetric keys, key types, key collections, and keys held in AWS KMS, Azure Key Vault and Google Cloud KMS.
+Post-quantum keys for .NET: signatures with ML-DSA and SLH-DSA and key exchange with ML-KEM, beside RSA, elliptic-curve and symmetric keys, each with its private material encrypted in memory, and RSA and elliptic-curve keys held in AWS KMS, Azure Key Vault or Google Cloud KMS.
 
 Instructions for every coding agent in this repository. This file is an index: read each file it lists, in order, then the sections below. Where the project's instructions differ from the template's, the project's win. Claude Code reads this file through `CLAUDE.md` and imports each `@` file. GitHub Copilot reads it directly and loads every `.github/instructions/*.instructions.md` file on its own.
 
