@@ -103,10 +103,14 @@ no platform support for its algorithm; the local work with its public half does.
    is authenticated by what it keys, since implicit rejection makes a wrong one look like any other. A proof of a
    remote ML-KEM key encapsulates a random secret to its public half with `MLKem` and checks that the service
    decapsulates the same secret. These checks are NCode.Jose's, not this library's: its `SignatureAlgorithm.SignAsync`
-   verifies a remote signature and its `IRemoteKeyProver` proves a key (ADR-1578 decision 3), so this record decides
-   what they check for a post-quantum key, and NCodeGroup/Jose builds it. The prover selects the ML-KEM proof by the
-   row's kind, `RemoteKeyEncapsulationAlgorithm`, since the row's `Algorithm` names a parameter set and ADR-1578
-   decision 3 selects a proof by a registered signature or key-management algorithm. This amends ADR-1575 decision 6
+   verifies a remote ML-DSA signature and its `IRemoteKeyProver` proves a key (ADR-1578 decision 3), so this record
+   decides what they check for a post-quantum key, and NCodeGroup/Jose builds it. The prover selects the proof of an
+   SLH-DSA or ML-KEM row by the row's kind, since the row's `Algorithm` names a parameter set that no registered
+   signature or key-management algorithm names (ADR-1597 decision 7) and ADR-1578 decision 3 selects a proof by such
+   an algorithm: a `RemoteKeyEncapsulationAlgorithm` row has the ML-KEM proof above, and a `RemoteSigningAlgorithm` row
+   of an SLH-DSA key signs 32 random bytes through `IRemoteSecretKey.SignAsync` and verifies the signature with
+   `SlhDsa` on the public half. No `SignatureAlgorithm` verifies an SLH-DSA signature, so a caller that signs with a
+   remote SLH-DSA key verifies the signature with the public half before it uses it. This amends ADR-1575 decision 6
    and ADR-1578 decision 3.
 8. **A missing algorithm refuses only the local work.** Neither the factory nor a remote key checks `IsSupported`.
    Reading, checking, storing, binding, loading, listing, retagging and destroying a remote post-quantum key, and
