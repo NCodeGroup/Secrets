@@ -91,7 +91,8 @@ public class QuickStartSamples
         Console.WriteLine(
             $"{signingKey.Metadata.KeyId}: {signingKey.AlgorithmName}, valid: {valid}"
         );
-        Console.WriteLine(signingKey.ExportSubjectPublicKeyInfoPem());
+        var publicKeyPem = signingKey.ExportSubjectPublicKeyInfoPem();
+        Console.WriteLine(publicKeyPem);
         // end-snippet
 
         Assert.True(valid);

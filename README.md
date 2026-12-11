@@ -91,7 +91,8 @@ using (var signer = signingKey.ExportMLDsa())
 Console.WriteLine(
     $"{signingKey.Metadata.KeyId}: {signingKey.AlgorithmName}, valid: {valid}"
 );
-Console.WriteLine(signingKey.ExportSubjectPublicKeyInfoPem());
+var publicKeyPem = signingKey.ExportSubjectPublicKeyInfoPem();
+Console.WriteLine(publicKeyPem);
 ```
 
 ML-DSA runs on Linux with OpenSSL 3.5 or later and on Windows 11 24H2 or later and Windows Server 2025 with the
