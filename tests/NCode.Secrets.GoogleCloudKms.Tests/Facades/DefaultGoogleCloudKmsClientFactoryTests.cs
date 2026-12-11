@@ -20,7 +20,7 @@ public class DefaultGoogleCloudKmsClientFactoryTests : BaseTests
     [Fact]
     public async Task ExecuteAsync_TwoCalls_CreatesTheClientOnce()
     {
-        var client = CreateLooseMock<KeyManagementServiceClient>().Object;
+        var client = CreateStrictMock<KeyManagementServiceClient>().Object;
         var createCount = 0;
         var factory = new DefaultGoogleCloudKmsClientFactory(_ =>
         {
@@ -39,7 +39,7 @@ public class DefaultGoogleCloudKmsClientFactoryTests : BaseTests
     [Fact]
     public async Task ExecuteAsync_WhenCreatingTheClientFails_CreatesItAgainOnTheNextCall()
     {
-        var client = CreateLooseMock<KeyManagementServiceClient>().Object;
+        var client = CreateStrictMock<KeyManagementServiceClient>().Object;
         var failure = new InvalidOperationException("No credentials were found.");
         var createCount = 0;
         var factory = new DefaultGoogleCloudKmsClientFactory(_ =>
@@ -63,7 +63,7 @@ public class DefaultGoogleCloudKmsClientFactoryTests : BaseTests
     [Fact]
     public async Task ExecuteAsync_Operation_ReturnsItsResult()
     {
-        var client = CreateLooseMock<KeyManagementServiceClient>().Object;
+        var client = CreateStrictMock<KeyManagementServiceClient>().Object;
         var factory = new DefaultGoogleCloudKmsClientFactory(_ => ValueTask.FromResult(client));
 
         var result = await factory.ExecuteAsync(
