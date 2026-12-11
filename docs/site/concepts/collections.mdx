@@ -1,0 +1,57 @@
+---
+title: Collections and the current key
+description: How ISecretKeyCollection and ISecretKeyCollectionProvider hold keys, and how SecretKeyCriteria and the Match, GetActive, GetValid and TryGetCurrent filters choose among them.
+sidebar:
+  order: 5
+---
+
+A consumer of keys chooses among them: the key that signs now, the keys that verify, the key that a `kid` names. A
+collection holds the keys, and one set of criteria and filters chooses, so every consumer applies the same rule. This
+page names the collections, the criteria and the filters.
+
+## Collections
+
+`ISecretKeyCollection`, in the `NCode.Secrets.Collections` namespace, is a set of keys. `TryGetByKeyId` finds the key
+that a `KeyId` names. A collection enumerates its keys, so the filters below apply to it.
+
+`ISecretKeyCollectionProvider` supplies the current collection, the top-level one of an application. Its `Collection`
+is the collection as it stands now, and it notifies a consumer when the collection changes. The default provider
+aggregates every registered source of keys, such as the keys that configuration holds, so a reload that changes a source
+changes the collection. A consumer reads the `Collection` each time it needs a key rather than keeping one.
+
+## The criteria
+
+`SecretKeyCriteria` holds optional criteria:
+
+- `KeyId` and `KeyType`.
+- `Use` and `Algorithm`.
+- `RequirePrivateKey`.
+
+`Matches` is the one rule that every filter calls. Values compare ordinally. A key matches a `KeyId` or a `KeyType` only
+when it has that value. A key whose `Use` or `Algorithm` is unset matches any requested one, because RFC 7517 reads an
+absent value as any compatible one. `RequirePrivateKey` matches a symmetric key, an asymmetric key whose `HasPrivateKey`
+holds, and a remote key.
+
+## The filters
+
+The filters take any sequence of keys, such as an `ISecretKeyCollection`, and keep its order:
+
+- `Match` keeps the keys that match the criteria.
+- `GetActive` keeps the matches in their active window at `now`.
+- `GetValid` keeps the matches in their validity window at `now`.
+
+A signer takes from `GetActive`, and a verifier takes from `GetValid`.
+[Active and validity windows](/concepts/lifecycle/) defines the two windows.
+
+## The current key
+
+A rollover leaves more than one key active at an instant, and every host has to pick the same one. `TryGetCurrent`
+returns the active match whose `ActivatesWhen` is latest, where a key without one activated first. Of matches that
+activated at the same instant, it returns the first in the sequence. A successor so takes over at its activation, on
+every host, without waiting for its predecessor to retire.
+
+## Related
+
+- [Active and validity windows](/concepts/lifecycle/)
+- [The key model](/concepts/keys/)
+- [ADR-1595](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1595-every-asymmetric-key-says-whether-it-holds-its-private-half-and-a-collections-current-key-is-the-active-match-that-activated-last.md)
