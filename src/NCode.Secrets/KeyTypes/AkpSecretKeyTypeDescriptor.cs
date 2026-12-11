@@ -108,7 +108,7 @@ internal class AkpSecretKeyTypeDescriptor(ISecretKeyMaterialProtector secretKeyM
     /// <returns>The base64url-encoded <c>SubjectPublicKeyInfo</c> of the key.</returns>
     private static string ExportBase64UrlSubjectPublicKeyInfo(MLDsa key)
     {
-        var byteCount = 4096;
+        var byteCount = SubjectPublicKeyInfoExportBuffer.InitialSize;
         while (true)
         {
             using var _ = BufferFactory.Rent(byteCount, isSensitive: false, out Span<byte> span);
