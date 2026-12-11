@@ -217,8 +217,8 @@ public interface ISecretKeyFactory
     /// <param name="password">The password that decrypts the private key.</param>
     /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
     /// <returns>The newly created secret key.</returns>
-    /// <exception cref="CryptographicException">The password does not decrypt the private key, or the key is not an
-    /// <c>RSA</c> key.</exception>
+    /// <exception cref="CryptographicException">The password does not decrypt the private key, the key is not an
+    /// <c>RSA</c> key, or bytes follow the key.</exception>
     // See ADR-1596.
     RsaSecretKey CreateRsaEncryptedPkcs8(
         KeyMetadata metadata,
@@ -298,8 +298,8 @@ public interface ISecretKeyFactory
     /// <param name="password">The password that decrypts the private key.</param>
     /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
     /// <returns>The newly created secret key.</returns>
-    /// <exception cref="CryptographicException">The password does not decrypt the private key, or the key is not an
-    /// elliptic-curve key.</exception>
+    /// <exception cref="CryptographicException">The password does not decrypt the private key, the key is not an
+    /// elliptic-curve key, or bytes follow the key.</exception>
     // See ADR-1596.
     EccSecretKey CreateEccEncryptedPkcs8(
         KeyMetadata metadata,

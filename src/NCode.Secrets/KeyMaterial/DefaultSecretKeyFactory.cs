@@ -382,7 +382,11 @@ internal class DefaultSecretKeyFactory(
     {
         using var key = RSA.Create();
         key.ImportEncryptedPkcs8PrivateKey(password, bytes, out var bytesRead);
-        Debug.Assert(bytesRead == bytes.Length);
+        if (bytesRead != bytes.Length)
+            throw new CryptographicException(
+                "The encrypted PKCS#8 private key is followed by bytes it does not account for."
+            );
+
         return CreateRsa(metadata, key, certificate);
     }
 
@@ -517,7 +521,11 @@ internal class DefaultSecretKeyFactory(
     {
         using var key = ECDiffieHellman.Create();
         key.ImportEncryptedPkcs8PrivateKey(password, bytes, out var bytesRead);
-        Debug.Assert(bytesRead == bytes.Length);
+        if (bytesRead != bytes.Length)
+            throw new CryptographicException(
+                "The encrypted PKCS#8 private key is followed by bytes it does not account for."
+            );
+
         return CreateEcc(metadata, key, certificate);
     }
 

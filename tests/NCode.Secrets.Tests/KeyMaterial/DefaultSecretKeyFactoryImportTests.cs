@@ -88,6 +88,18 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
         );
     }
 
+    [Fact]
+    public void CreateRsaEncryptedPkcs8_WithBytesAfterTheKey_Throws()
+    {
+        var factory = CreateSecretKeyFactory();
+        using var rsa = RSA.Create(2048);
+        byte[] encrypted = [.. rsa.ExportEncryptedPkcs8PrivateKey(Password, Pbe), 0x00];
+
+        Assert.ThrowsAny<CryptographicException>(() =>
+            factory.CreateRsaEncryptedPkcs8(new KeyMetadata(), encrypted, Password)
+        );
+    }
+
     #endregion
 
     #region CreateEccEncryptedPem Tests
@@ -146,6 +158,18 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
         Assert.Equal("P-256", key.CurveName);
         using var exported = key.ExportECDiffieHellman();
         Assert.Equal(ecdh.ExportSubjectPublicKeyInfo(), exported.ExportSubjectPublicKeyInfo());
+    }
+
+    [Fact]
+    public void CreateEccEncryptedPkcs8_WithBytesAfterTheKey_Throws()
+    {
+        var factory = CreateSecretKeyFactory();
+        using var ecdh = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+        byte[] encrypted = [.. ecdh.ExportEncryptedPkcs8PrivateKey(Password, Pbe), 0x00];
+
+        Assert.ThrowsAny<CryptographicException>(() =>
+            factory.CreateEccEncryptedPkcs8(new KeyMetadata(), encrypted, Password)
+        );
     }
 
     #endregion
