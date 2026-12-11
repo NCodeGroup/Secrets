@@ -9,7 +9,8 @@ public abstract class BaseTests : IDisposable
 {
     private MockRepository MockRepository { get; } = new(MockBehavior.Strict);
 
-    private protected DefaultSecretKeyMaterialProtector SecretKeyMaterialProtector { get; } = new();
+    private protected DefaultSecretKeyMaterialProtector SecretKeyMaterialProtector { get; } =
+        new(new DefaultRandomNumberGenerator());
 
     public void Dispose()
     {

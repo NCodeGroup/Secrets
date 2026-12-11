@@ -172,7 +172,8 @@ public sealed class SecretKeyMaterialProtectionTests : IAsyncDisposable
         : ISecretKeyMaterialProtector,
             IDisposable
     {
-        private DefaultSecretKeyMaterialProtector Inner { get; } = new();
+        private DefaultSecretKeyMaterialProtector Inner { get; } =
+            new(new DefaultRandomNumberGenerator());
 
         public List<byte[]> Plaintexts { get; } = [];
         public List<byte[]> Protected { get; } = [];

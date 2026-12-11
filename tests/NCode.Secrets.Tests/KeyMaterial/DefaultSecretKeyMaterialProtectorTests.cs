@@ -17,6 +17,9 @@ public class DefaultSecretKeyMaterialProtectorTests
 
     private static byte[] CreatePlaintext() => RandomNumberGenerator.GetBytes(PlaintextLength);
 
+    private static DefaultSecretKeyMaterialProtector CreateProtector() =>
+        new(new DefaultRandomNumberGenerator());
+
     private static byte[] Protect(DefaultSecretKeyMaterialProtector protector, byte[] plaintext)
     {
         var protectedData = new byte[protector.GetProtectedLength(plaintext.Length)];
@@ -39,9 +42,23 @@ public class DefaultSecretKeyMaterialProtectorTests
     #region Protect Tests
 
     [Fact]
+    public void Protect_Always_TakesTheNonceFromTheRandomNumberGenerator()
+    {
+        using var protector = new DefaultSecretKeyMaterialProtector(
+            new FixedRandomNumberGenerator()
+        );
+        var plaintext = CreatePlaintext();
+
+        var protectedData = Protect(protector, plaintext);
+        var nonce = protectedData[..12];
+
+        Assert.All(nonce, value => Assert.Equal(FixedRandomNumberGenerator.Value, value));
+    }
+
+    [Fact]
     public void Protect_Always_IsTheNonceTheCiphertextAndTheTag()
     {
-        using var protector = new DefaultSecretKeyMaterialProtector();
+        using var protector = CreateProtector();
         var plaintext = CreatePlaintext();
 
         var protectedData = Protect(protector, plaintext);
@@ -54,7 +71,7 @@ public class DefaultSecretKeyMaterialProtectorTests
     [Fact]
     public void Protect_WhenCalledTwice_DrawsAFreshNonce()
     {
-        using var protector = new DefaultSecretKeyMaterialProtector();
+        using var protector = CreateProtector();
         var plaintext = CreatePlaintext();
 
         var first = Protect(protector, plaintext);
@@ -69,7 +86,7 @@ public class DefaultSecretKeyMaterialProtectorTests
     [Fact]
     public void Protect_WhenTheDestinationIsShort_Throws()
     {
-        using var protector = new DefaultSecretKeyMaterialProtector();
+        using var protector = CreateProtector();
         var plaintext = CreatePlaintext();
         var destination = new byte[plaintext.Length + OverheadBytes - 1];
 
@@ -83,7 +100,7 @@ public class DefaultSecretKeyMaterialProtectorTests
     [Fact]
     public void Protect_WhenDisposed_Throws()
     {
-        var protector = new DefaultSecretKeyMaterialProtector();
+        var protector = CreateProtector();
         var plaintext = CreatePlaintext();
         var destination = new byte[plaintext.Length + OverheadBytes];
         protector.Dispose();
@@ -94,7 +111,7 @@ public class DefaultSecretKeyMaterialProtectorTests
     [Fact]
     public void Protect_WhenThePlaintextIsEmpty_RoundTrips()
     {
-        using var protector = new DefaultSecretKeyMaterialProtector();
+        using var protector = CreateProtector();
         byte[] plaintext = [];
 
         var protectedData = Protect(protector, plaintext);
@@ -111,7 +128,7 @@ public class DefaultSecretKeyMaterialProtectorTests
     [Fact]
     public void GetProtectedLength_WhenNegative_Throws()
     {
-        using var protector = new DefaultSecretKeyMaterialProtector();
+        using var protector = CreateProtector();
 
         var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
             protector.GetProtectedLength(-1)
@@ -127,7 +144,7 @@ public class DefaultSecretKeyMaterialProtectorTests
     [Fact]
     public void GetPlaintextLength_WhenShorterThanTheNonceAndTag_ThrowsCryptographicException()
     {
-        using var protector = new DefaultSecretKeyMaterialProtector();
+        using var protector = CreateProtector();
 
         Assert.Throws<CryptographicException>(() =>
             protector.GetPlaintextLength(OverheadBytes - 1)
@@ -137,7 +154,7 @@ public class DefaultSecretKeyMaterialProtectorTests
     [Fact]
     public void GetPlaintextLength_WhenNegative_Throws()
     {
-        using var protector = new DefaultSecretKeyMaterialProtector();
+        using var protector = CreateProtector();
 
         var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
             protector.GetPlaintextLength(-1)
@@ -153,7 +170,7 @@ public class DefaultSecretKeyMaterialProtectorTests
     [Fact]
     public void Unprotect_WhenProtectedByTheSameInstance_RoundTrips()
     {
-        using var protector = new DefaultSecretKeyMaterialProtector();
+        using var protector = CreateProtector();
         var plaintext = CreatePlaintext();
         var protectedData = Protect(protector, plaintext);
 
@@ -165,8 +182,8 @@ public class DefaultSecretKeyMaterialProtectorTests
     [Fact]
     public void Unprotect_WhenProtectedByAnotherInstance_Throws()
     {
-        using var protector = new DefaultSecretKeyMaterialProtector();
-        using var other = new DefaultSecretKeyMaterialProtector();
+        using var protector = CreateProtector();
+        using var other = CreateProtector();
         var plaintext = CreatePlaintext();
         var protectedData = Protect(other, plaintext);
         var destination = new byte[plaintext.Length];
@@ -179,7 +196,7 @@ public class DefaultSecretKeyMaterialProtectorTests
     [Fact]
     public void Unprotect_WhenTheProtectedDataIsTampered_Throws()
     {
-        using var protector = new DefaultSecretKeyMaterialProtector();
+        using var protector = CreateProtector();
         var plaintext = CreatePlaintext();
         var protectedData = Protect(protector, plaintext);
         protectedData[20] ^= 0x01;
@@ -193,7 +210,7 @@ public class DefaultSecretKeyMaterialProtectorTests
     [Fact]
     public void Unprotect_WhenTheProtectedDataIsShorterThanTheNonceAndTag_Throws()
     {
-        using var protector = new DefaultSecretKeyMaterialProtector();
+        using var protector = CreateProtector();
         var protectedData = new byte[OverheadBytes - 1];
         var destination = new byte[PlaintextLength];
 
@@ -205,7 +222,7 @@ public class DefaultSecretKeyMaterialProtectorTests
     [Fact]
     public void Unprotect_WhenDisposed_Throws()
     {
-        var protector = new DefaultSecretKeyMaterialProtector();
+        var protector = CreateProtector();
         var plaintext = CreatePlaintext();
         var protectedData = Protect(protector, plaintext);
         var destination = new byte[plaintext.Length];
@@ -223,7 +240,7 @@ public class DefaultSecretKeyMaterialProtectorTests
     [Fact]
     public void Key_Always_IsHeldInASecretTheDebuggerShowsRedacted()
     {
-        using var protector = new DefaultSecretKeyMaterialProtector();
+        using var protector = CreateProtector();
 
         var key = protector.Key;
         var text = key.ToString();
@@ -240,7 +257,7 @@ public class DefaultSecretKeyMaterialProtectorTests
     [Fact]
     public void ToString_Always_PrintsOnlyTheTypeName()
     {
-        using var protector = new DefaultSecretKeyMaterialProtector();
+        using var protector = CreateProtector();
 
         var text = protector.ToString();
 
