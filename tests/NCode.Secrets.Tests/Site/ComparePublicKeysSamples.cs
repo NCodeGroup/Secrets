@@ -31,10 +31,15 @@ public class ComparePublicKeysSamples
 
         // The SHA-256 of the key's SubjectPublicKeyInfo, as an RFC 7469 pin holds it.
         Span<byte> pin = stackalloc byte[SHA256.HashSizeInBytes];
-        signingKey.TryComputeSubjectPublicKeyInfoHash(HashAlgorithmName.SHA256, pin, out _);
+        var hashed = signingKey.TryComputeSubjectPublicKeyInfoHash(
+            HashAlgorithmName.SHA256,
+            pin,
+            out _
+        );
         var pinned = pin.SequenceEqual(expectedPin);
         // end-snippet
 
+        Assert.True(hashed);
         Assert.True(samePublicKey);
         Assert.True(pinned);
     }

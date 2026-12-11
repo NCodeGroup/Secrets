@@ -24,7 +24,8 @@ SHA-256 of the key's SPKI, which is the value an RFC 7469 pin holds.
 
 - `HasPrivateKey` is `true` for a key made from private material, and `false` for a key made from a public key or from
   a certificate without its private key, and for a remote key, whose key management service holds its private half.
-  A key whose `HasPrivateKey` is `false` verifies and never signs.
+  A key made from a public key or from a certificate without its private key verifies and never signs, and a remote key
+  signs through its service.
 - `HasSamePublicKey` compares two keys' SPKI DER byte for byte, whatever holds their private halves, so a key and the
   public key a host publishes for it compare equal.
 - `TryComputeSubjectPublicKeyInfoHash` hashes the SPKI DER with the hash algorithm the caller passes, into a span the

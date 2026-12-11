@@ -19,8 +19,8 @@ The key model, its registration and the keys a host loads from configuration.
   [Collections and the current key](/concepts/collections/).
 - `NCode.Secrets.Configuration`: the options of a configured key, in
   [Load keys from configuration](/guides/load-keys-from-configuration/).
-- `NCode.Secrets.Keys`: `SecretKey`, its metadata and its kinds, in [The key model](/concepts/keys/) and
-  [Active and validity windows](/concepts/lifecycle/).
+- `NCode.Secrets.Keys`: `AsymmetricSecretKeyExtensions`, which compare public halves and hash them, in
+  [Compare and pin public keys](/guides/compare-public-keys/).
 - `NCode.Secrets.KeyTypes`: the key type descriptors and their bases, in [Key types](/concepts/key-types/).
 
 ## NCode.Secrets.Abstractions
@@ -33,11 +33,12 @@ The contracts of the key model, for code that creates, imports or holds a key wi
 - `NCode.Secrets.KeyMaterial`: `ISecretKeyFactory`, the generation and import parameters, and
   `ISecretKeyMaterialProtector`, in [Generate a key](/guides/generate-a-key/), [Import a key](/guides/import-a-key/)
   and [Private material in memory](/concepts/protected-material/).
-- `NCode.Secrets.Keys`: `SecretKey`, its metadata and its kinds, in [The key model](/concepts/keys/).
+- `NCode.Secrets.Keys`: `SecretKey`, its metadata, its kinds, `IRemoteSecretKey` and `KeyLifecycle`, in
+  [The key model](/concepts/keys/) and [Active and validity windows](/concepts/lifecycle/).
 - `NCode.Secrets.KeyTypes`: `ISecretKeyTypeDescriptor` and `ISecretKeyTypeCatalog`, in
   [Key types](/concepts/key-types/).
-- `NCode.Secrets.RemoteKeys`: `IRemoteSecretKey` and `IRemoteKeyResolver`, in
-  [Use a key management service](/guides/use-a-key-management-service/).
+- `NCode.Secrets.RemoteKeys`: `IRemoteKeyResolver`, `IRemoteKeyProvider` and the types that describe a remote key's
+  binding, in [Use a key management service](/guides/use-a-key-management-service/).
 
 ## NCode.Secrets.AwsKms
 

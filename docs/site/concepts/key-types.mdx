@@ -80,7 +80,7 @@ A key to generate resolves onto one curve, and a key type refuses a curve that d
   size asked for.
 - A symmetric key has no curve, and the type and size are all of its parameters.
 
-An `ecc` key on a curve that the catalog doesn't hold has no exported public key.
+An `ecc` key on a curve that the catalog doesn't hold has no `CurveName`, and still exports its public half.
 
 ## Related
 
