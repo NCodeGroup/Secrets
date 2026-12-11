@@ -45,33 +45,34 @@ The contracts of the key model, for code that creates, imports or holds a key wi
   [The key model](/concepts/keys/) and [Active and validity windows](/concepts/lifecycle/).
 - `NCode.Secrets.KeyTypes`: `ISecretKeyTypeDescriptor` and `ISecretKeyTypeCatalog`, in
   [Key types](/concepts/key-types/).
-- `NCode.Secrets.RemoteKeys`: `IRemoteKeyResolver`, `IRemoteKeyProvider` and the types that describe a remote key's
-  binding, in [Use a key management service](/guides/use-a-key-management-service/).
+- `NCode.Secrets.RemoteKeys`: `IRemoteKeyResolver` and the types that describe a remote key's binding, in
+  [Remote keys](/concepts/remote-keys/), and `IRemoteKeyProvider`, `IRemoteKeyDescriptorSource` and their rows and
+  requests, in [Write a remote key provider](/guides/write-a-remote-key-provider/).
 
 <ApiMap group="ncode-secrets-abstractions" />
 
 ## NCode.Secrets.AwsKms
 
-The remote key provider for AWS KMS, in [Use a key management service](/guides/use-a-key-management-service/). The
-namespace `NCode.Secrets.AwsKms` holds the registration methods and `AwsKmsKeyArn`. Its child namespace `Facades`
-holds the client factory that the provider calls through, and `Options` holds the provider's options.
+The remote key provider for AWS KMS, in [Use AWS KMS](/guides/use-aws-kms/). The namespace `NCode.Secrets.AwsKms`
+holds the registration methods and `AwsKmsKeyArn`. Its child namespace `Facades` holds the client factory that the
+provider calls through, and `Options` holds the provider's options.
 
 <ApiMap group="ncode-secrets-aws-kms" />
 
 ## NCode.Secrets.<wbr />AzureKeyVault
 
-The remote key provider for Azure Key Vault, in
-[Use a key management service](/guides/use-a-key-management-service/). The namespace `NCode.Secrets.AzureKeyVault`
-holds the registration methods and `AzureKeyVaultKeyId`. Its child namespace `Facades` holds the client factory
-that the provider calls through, and `Options` holds the provider's options.
+The remote key provider for Azure Key Vault and Managed HSM, in [Use Azure Key Vault](/guides/use-azure-key-vault/).
+The namespace `NCode.Secrets.AzureKeyVault` holds the registration methods and `AzureKeyVaultKeyId`. Its child
+namespace `Facades` holds the client factory that the provider calls through, and `Options` holds the provider's
+options.
 
 <ApiMap group="ncode-secrets-azure-key-vault" />
 
 ## NCode.Secrets.<wbr />GoogleCloudKms
 
-The remote key provider for Google Cloud KMS, in
-[Use a key management service](/guides/use-a-key-management-service/). The namespace `NCode.Secrets.GoogleCloudKms`
-holds the registration methods, `GoogleCloudKmsKeyName` and `GoogleCloudKmsChecksum`. Its child namespace `Facades`
-holds the client factory that the provider calls through, and `Options` holds the provider's options.
+The remote key provider for Google Cloud KMS, in [Use Google Cloud KMS](/guides/use-google-cloud-kms/). The namespace
+`NCode.Secrets.GoogleCloudKms` holds the registration methods, `GoogleCloudKmsKeyName` and `GoogleCloudKmsChecksum`.
+Its child namespace `Facades` holds the client factory that the provider calls through, and `Options` holds the
+provider's options.
 
 <ApiMap group="ncode-secrets-google-cloud-kms" />
