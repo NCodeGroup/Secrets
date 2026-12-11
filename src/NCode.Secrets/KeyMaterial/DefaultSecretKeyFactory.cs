@@ -778,13 +778,14 @@ internal class DefaultSecretKeyFactory(
         X509Certificate2? certificate = null
     )
     {
-        var label = FindPrivateKeyPem(chars, out var base64Data);
+        var label = FindPrivateKeyPem(chars, out var block, out var base64Data);
+        var privateKey = chars[block];
         switch (label)
         {
             case RsaPemLabel:
-                return CreateRsaPem(metadata, chars, certificate);
+                return CreateRsaPem(metadata, privateKey, certificate);
             case EcPemLabel:
-                return CreateEccPem(metadata, chars, certificate);
+                return CreateEccPem(metadata, privateKey, certificate);
             case EncryptedPkcs8PemLabel:
                 throw new ArgumentException(
                     "The PEM holds an encrypted private key, which CreateEncryptedPem imports with its password.",
@@ -802,16 +803,22 @@ internal class DefaultSecretKeyFactory(
         return CreatePkcs8(metadata, pkcs8, certificate);
     }
 
-    // Finds the one private key among the PEM's blocks, and returns its label and the range of its base64 text.
-    private static string FindPrivateKeyPem(ReadOnlySpan<char> chars, out Range base64Data)
+    // Finds the one private key among the PEM's blocks, and returns its label, the range of its block and the range
+    // of its base64 text.
+    private static string FindPrivateKeyPem(
+        ReadOnlySpan<char> chars,
+        out Range block,
+        out Range base64Data
+    )
     {
         string? privateKeyLabel = null;
+        block = default;
         base64Data = default;
         var offset = 0;
         while (PemEncoding.TryFind(chars[offset..], out var fields))
         {
-            var block = chars[offset..];
-            string? label = block[fields.Label] switch
+            var remaining = chars[offset..];
+            string? label = remaining[fields.Label] switch
             {
                 Pkcs8PemLabel => Pkcs8PemLabel,
                 EncryptedPkcs8PemLabel => EncryptedPkcs8PemLabel,
@@ -828,6 +835,9 @@ internal class DefaultSecretKeyFactory(
                     );
 
                 privateKeyLabel = label;
+                var blockStart = offset + fields.Location.Start.Value;
+                var blockEnd = offset + fields.Location.End.Value;
+                block = blockStart..blockEnd;
                 var start = offset + fields.Base64Data.Start.Value;
                 var end = offset + fields.Base64Data.End.Value;
                 base64Data = start..end;
@@ -893,7 +903,7 @@ internal class DefaultSecretKeyFactory(
         X509Certificate2? certificate = null
     )
     {
-        var label = FindPrivateKeyPem(chars, out var base64Data);
+        var label = FindPrivateKeyPem(chars, out _, out var base64Data);
         if (label != EncryptedPkcs8PemLabel)
             throw new ArgumentException(
                 "The PEM holds a private key that is not encrypted, which CreatePem imports.",
@@ -901,7 +911,7 @@ internal class DefaultSecretKeyFactory(
             );
 
         var base64 = chars[base64Data];
-        using var _ = BinaryTextEncoding.RentDecoded(
+        using var lease = BinaryTextEncoding.RentDecoded(
             base64,
             BinaryTextFormat.Base64,
             isSensitive: false,

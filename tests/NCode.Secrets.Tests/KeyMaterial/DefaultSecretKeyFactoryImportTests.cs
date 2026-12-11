@@ -390,6 +390,32 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
     }
 
     [Fact]
+    public void CreatePem_WithAnRsaPrivateKeyAndAPublicKey_CreatesTheRsaKey()
+    {
+        var factory = CreateSecretKeyFactory();
+        using var rsa = RSA.Create(2048);
+        var pem = rsa.ExportRSAPrivateKeyPem() + "\n" + rsa.ExportSubjectPublicKeyInfoPem();
+
+        var key = factory.CreatePem(new KeyMetadata(), pem);
+
+        var rsaKey = Assert.IsAssignableFrom<RsaSecretKey>(key);
+        Assert.True(rsaKey.HasPrivateKey);
+    }
+
+    [Fact]
+    public void CreatePem_WithAnEllipticCurvePrivateKeyAndAPublicKey_CreatesTheEccKey()
+    {
+        var factory = CreateSecretKeyFactory();
+        using var ecdh = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+        var pem = ecdh.ExportECPrivateKeyPem() + "\n" + ecdh.ExportSubjectPublicKeyInfoPem();
+
+        var key = factory.CreatePem(new KeyMetadata(), pem);
+
+        var eccKey = Assert.IsAssignableFrom<EccSecretKey>(key);
+        Assert.True(eccKey.HasPrivateKey);
+    }
+
+    [Fact]
     public void CreateEncryptedPkcs8_FromAnRsaOrEllipticCurveKey_CreatesTheKeyOfItsFamily()
     {
         var factory = CreateSecretKeyFactory();
