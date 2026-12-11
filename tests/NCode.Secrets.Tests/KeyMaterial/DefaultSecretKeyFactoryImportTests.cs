@@ -249,20 +249,32 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
     #region CreatePkcs8 Tests
 
     [Fact]
-    public void CreatePkcs8_FromAnRsaOrEllipticCurveKey_CreatesTheKeyOfItsFamily()
+    public void CreatePkcs8_FromAnRsaKey_CreatesAnRsaKey()
     {
         var factory = CreateSecretKeyFactory();
         using var rsa = RSA.Create(2048);
-        using var ecc = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
-        var rsaPkcs8 = rsa.ExportPkcs8PrivateKey();
-        var eccPkcs8 = ecc.ExportPkcs8PrivateKey();
+        var pkcs8 = rsa.ExportPkcs8PrivateKey();
 
-        var rsaKey = factory.CreatePkcs8(new KeyMetadata(), rsaPkcs8);
-        var eccKey = factory.CreatePkcs8(new KeyMetadata(), eccPkcs8);
+        var key = factory.CreatePkcs8(new KeyMetadata(), pkcs8);
 
-        Assert.IsAssignableFrom<RsaSecretKey>(rsaKey);
-        var eccSecretKey = Assert.IsAssignableFrom<EccSecretKey>(eccKey);
-        Assert.Equal("P-256", eccSecretKey.CurveName);
+        var rsaKey = Assert.IsAssignableFrom<RsaSecretKey>(key);
+        using var exported = rsaKey.ExportRSA();
+        Assert.Equal(rsa.ExportSubjectPublicKeyInfo(), exported.ExportSubjectPublicKeyInfo());
+    }
+
+    [Fact]
+    public void CreatePkcs8_FromAnEllipticCurveKey_CreatesAnEccKey()
+    {
+        var factory = CreateSecretKeyFactory();
+        using var ecdh = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+        var pkcs8 = ecdh.ExportPkcs8PrivateKey();
+
+        var key = factory.CreatePkcs8(new KeyMetadata(), pkcs8);
+
+        var eccKey = Assert.IsAssignableFrom<EccSecretKey>(key);
+        Assert.Equal("P-256", eccKey.CurveName);
+        using var exported = eccKey.ExportECDiffieHellman();
+        Assert.Equal(ecdh.ExportSubjectPublicKeyInfo(), exported.ExportSubjectPublicKeyInfo());
     }
 
     [Fact]
@@ -454,23 +466,31 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
     #region CreateEncryptedPkcs8 Tests
 
     [Fact]
-    public void CreateEncryptedPkcs8_FromAnRsaOrEllipticCurveKey_CreatesTheKeyOfItsFamily()
+    public void CreateEncryptedPkcs8_FromAnRsaKey_CreatesAnRsaKey()
     {
         var factory = CreateSecretKeyFactory();
         using var rsa = RSA.Create(2048);
+        var encrypted = rsa.ExportEncryptedPkcs8PrivateKey(Password, Pbe);
+
+        var key = factory.CreateEncryptedPkcs8(new KeyMetadata(), encrypted, Password);
+
+        var rsaKey = Assert.IsAssignableFrom<RsaSecretKey>(key);
+        using var exported = rsaKey.ExportRSA();
+        Assert.Equal(rsa.ExportSubjectPublicKeyInfo(), exported.ExportSubjectPublicKeyInfo());
+    }
+
+    [Fact]
+    public void CreateEncryptedPkcs8_FromAnEllipticCurveKey_CreatesAnEccKey()
+    {
+        var factory = CreateSecretKeyFactory();
         using var ecdh = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
-        var encryptedRsa = rsa.ExportEncryptedPkcs8PrivateKey(Password, Pbe);
-        var encryptedEcdh = ecdh.ExportEncryptedPkcs8PrivateKey(Password, Pbe);
+        var encrypted = ecdh.ExportEncryptedPkcs8PrivateKey(Password, Pbe);
 
-        var rsaKey = factory.CreateEncryptedPkcs8(new KeyMetadata(), encryptedRsa, Password);
-        var eccKey = factory.CreateEncryptedPkcs8(new KeyMetadata(), encryptedEcdh, Password);
+        var key = factory.CreateEncryptedPkcs8(new KeyMetadata(), encrypted, Password);
 
-        var typedRsaKey = Assert.IsAssignableFrom<RsaSecretKey>(rsaKey);
-        using var exportedRsa = typedRsaKey.ExportRSA();
-        Assert.Equal(rsa.ExportSubjectPublicKeyInfo(), exportedRsa.ExportSubjectPublicKeyInfo());
-        var typedEccKey = Assert.IsAssignableFrom<EccSecretKey>(eccKey);
-        using var exportedEcdh = typedEccKey.ExportECDiffieHellman();
-        Assert.Equal(ecdh.ExportSubjectPublicKeyInfo(), exportedEcdh.ExportSubjectPublicKeyInfo());
+        var eccKey = Assert.IsAssignableFrom<EccSecretKey>(key);
+        using var exported = eccKey.ExportECDiffieHellman();
+        Assert.Equal(ecdh.ExportSubjectPublicKeyInfo(), exported.ExportSubjectPublicKeyInfo());
     }
 
     [Fact]
@@ -506,30 +526,48 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
     #region CreateEncryptedPem Tests
 
     [Fact]
-    public void CreateEncryptedPem_FromEachFamily_CreatesTheKeyOfItsFamily()
+    public void CreateEncryptedPem_FromAnRsaKey_CreatesAnRsaKey()
     {
         var factory = CreateSecretKeyFactory();
         using var rsa = RSA.Create(2048);
+        var pem = rsa.ExportEncryptedPkcs8PrivateKeyPem(Password, Pbe);
+
+        var key = factory.CreateEncryptedPem(new KeyMetadata(), pem, Password);
+
+        var rsaKey = Assert.IsAssignableFrom<RsaSecretKey>(key);
+        using var exported = rsaKey.ExportRSA();
+        Assert.Equal(rsa.ExportSubjectPublicKeyInfo(), exported.ExportSubjectPublicKeyInfo());
+    }
+
+    [Fact]
+    public void CreateEncryptedPem_FromAnEllipticCurveKey_CreatesAnEccKey()
+    {
+        var factory = CreateSecretKeyFactory();
         using var ecdh = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP384);
-        var rsaPem = rsa.ExportEncryptedPkcs8PrivateKeyPem(Password, Pbe);
-        var ecdhPem = ecdh.ExportEncryptedPkcs8PrivateKeyPem(Password, Pbe);
+        var pem = ecdh.ExportEncryptedPkcs8PrivateKeyPem(Password, Pbe);
 
-        var rsaKey = factory.CreateEncryptedPem(new KeyMetadata(), rsaPem, Password);
-        var eccKey = factory.CreateEncryptedPem(new KeyMetadata(), ecdhPem, Password);
+        var key = factory.CreateEncryptedPem(new KeyMetadata(), pem, Password);
 
-        Assert.IsAssignableFrom<RsaSecretKey>(rsaKey);
-        var typedEccKey = Assert.IsAssignableFrom<EccSecretKey>(eccKey);
-        Assert.Equal("P-384", typedEccKey.CurveName);
+        var eccKey = Assert.IsAssignableFrom<EccSecretKey>(key);
+        Assert.Equal("P-384", eccKey.CurveName);
+        using var exported = eccKey.ExportECDiffieHellman();
+        Assert.Equal(ecdh.ExportSubjectPublicKeyInfo(), exported.ExportSubjectPublicKeyInfo());
+    }
 
+    [Fact]
+    public void CreateEncryptedPem_FromAnMlDsaKey_CreatesAnAkpKey()
+    {
         if (!MLDsa.IsSupported)
             return;
 
+        var factory = CreateSecretKeyFactory();
         using var mlDsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa44);
-        var mlDsaPem = mlDsa.ExportEncryptedPkcs8PrivateKeyPem(Password, Pbe);
+        var pem = mlDsa.ExportEncryptedPkcs8PrivateKeyPem(Password, Pbe);
 
-        var akpKey = factory.CreateEncryptedPem(new KeyMetadata(), mlDsaPem, Password);
+        var key = factory.CreateEncryptedPem(new KeyMetadata(), pem, Password);
 
-        Assert.IsAssignableFrom<AkpSecretKey>(akpKey);
+        var akpKey = Assert.IsAssignableFrom<AkpSecretKey>(key);
+        Assert.Equal("ML-DSA-44", akpKey.AlgorithmName);
     }
 
     [Fact]
