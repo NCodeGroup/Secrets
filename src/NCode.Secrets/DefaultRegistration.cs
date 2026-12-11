@@ -79,6 +79,12 @@ public static class DefaultRegistration
             // without the host having registered it first; AddLogging is idempotent.
             serviceCollection.AddLogging();
 
+            // Key material and nonces are generated through one seam, so a test can control them.
+            serviceCollection.TryAddSingleton<
+                IRandomNumberGenerator,
+                DefaultRandomNumberGenerator
+            >();
+
             // A key's private material is protected in memory under a key made once per process; a protector the
             // host registers first is kept (ADR-1540).
             serviceCollection.TryAddSingleton<
