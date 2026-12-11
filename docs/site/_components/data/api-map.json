@@ -1,6 +1,252 @@
 {
   "$schema": "https://raw.githubusercontent.com/NCodeGroup/docs/main/schema/api-map.schema.json",
   "$comment": "The API map ApiMap draws on /reference/api-map/: add a group, then its entries.",
-  "groups": [],
-  "entries": []
+  "groups": [
+    {
+      "id": "ncode-secrets",
+      "title": "NCode.Secrets"
+    }
+  ],
+  "entries": [
+    {
+      "id": "secret-key-collection-extensions",
+      "group": "ncode-secrets",
+      "type": "SecretKeyCollectionExtensions",
+      "member": null,
+      "signatures": [
+        "public static class SecretKeyCollectionExtensions"
+      ],
+      "summary": "Chooses keys from a sequence by a `SecretKeyCriteria` and each key's windows at an instant, with `Match`, `GetActive`, `GetValid` and `TryGetCurrent`.",
+      "page": "/concepts/collections/",
+      "package": "NCode.Secrets",
+      "api": [
+        "NCode.Secrets.Collections.SecretKeyCollectionExtensions"
+      ]
+    },
+    {
+      "id": "secret-key-criteria-extensions",
+      "group": "ncode-secrets",
+      "type": "SecretKeyCriteriaExtensions",
+      "member": null,
+      "signatures": [
+        "public static class SecretKeyCriteriaExtensions"
+      ],
+      "summary": "Adds `Matches(criteria)` to a key: the one rule that decides whether a key meets a `SecretKeyCriteria`.",
+      "page": "/concepts/collections/",
+      "package": "NCode.Secrets",
+      "api": [
+        "NCode.Secrets.Collections.SecretKeyCriteriaExtensions"
+      ]
+    },
+    {
+      "id": "configured-remote-key-options",
+      "group": "ncode-secrets",
+      "type": "ConfiguredRemoteKeyOptions",
+      "member": null,
+      "signatures": [
+        "public sealed class ConfiguredRemoteKeyOptions"
+      ],
+      "summary": "A configured entry's reference to a key that a key management service holds, with the key type, size and curve that choose the provider's row.",
+      "page": "/guides/load-keys-from-configuration/",
+      "package": "NCode.Secrets",
+      "api": [
+        "NCode.Secrets.Configuration.ConfiguredRemoteKeyOptions"
+      ]
+    },
+    {
+      "id": "configured-secret-key-options",
+      "group": "ncode-secrets",
+      "type": "ConfiguredSecretKeyOptions",
+      "member": null,
+      "signatures": [
+        "public sealed class ConfiguredSecretKeyOptions"
+      ],
+      "summary": "One key entry of the configuration: the key's metadata and exactly one source of its material, `PemFile`, `Pkcs12File`, `SymmetricKey` or `RemoteKey`.",
+      "page": "/guides/load-keys-from-configuration/",
+      "package": "NCode.Secrets",
+      "api": [
+        "NCode.Secrets.Configuration.ConfiguredSecretKeyOptions"
+      ]
+    },
+    {
+      "id": "configured-secret-keys-options",
+      "group": "ncode-secrets",
+      "type": "ConfiguredSecretKeysOptions",
+      "member": null,
+      "signatures": [
+        "public sealed class ConfiguredSecretKeysOptions"
+      ],
+      "summary": "The key entries a host lists in the `SecretProtection:Keys` section of its configuration.",
+      "page": "/guides/load-keys-from-configuration/",
+      "package": "NCode.Secrets",
+      "api": [
+        "NCode.Secrets.Configuration.ConfiguredSecretKeysOptions"
+      ]
+    },
+    {
+      "id": "configured-secret-keys-registration",
+      "group": "ncode-secrets",
+      "type": "ConfiguredSecretKeysRegistration",
+      "member": null,
+      "signatures": [
+        "public static class ConfiguredSecretKeysRegistration"
+      ],
+      "summary": "Adds `AddConfiguredSecretKeys(configuration)` to the builder that `AddSecretsLibrary()` returns, which loads the keys listed in configuration and reloads them when it changes.",
+      "page": "/guides/load-keys-from-configuration/",
+      "package": "NCode.Secrets",
+      "api": [
+        "NCode.Secrets.ConfiguredSecretKeysRegistration"
+      ]
+    },
+    {
+      "id": "default-registration",
+      "group": "ncode-secrets",
+      "type": "DefaultRegistration",
+      "member": null,
+      "signatures": [
+        "public static class DefaultRegistration"
+      ],
+      "summary": "Adds `AddSecretsLibrary()` to an `IServiceCollection`: it registers the key model and returns the builder that the other registrations extend.",
+      "page": "/start/quick-start/",
+      "package": "NCode.Secrets",
+      "api": [
+        "NCode.Secrets.DefaultRegistration"
+      ]
+    },
+    {
+      "id": "asymmetric-secret-key-extensions",
+      "group": "ncode-secrets",
+      "type": "AsymmetricSecretKeyExtensions",
+      "member": null,
+      "signatures": [
+        "public static class AsymmetricSecretKeyExtensions"
+      ],
+      "summary": "Adds `HasSamePublicKey`, which compares the public halves of two keys, and `TryComputeSubjectPublicKeyInfoHash`, which hashes a key's public half for a pin.",
+      "page": "/guides/compare-public-keys/",
+      "package": "NCode.Secrets",
+      "api": [
+        "NCode.Secrets.Keys.AsymmetricSecretKeyExtensions"
+      ]
+    },
+    {
+      "id": "akp-secret-key-type-descriptor",
+      "group": "ncode-secrets",
+      "type": "AkpSecretKeyTypeDescriptor",
+      "member": null,
+      "signatures": [
+        "public sealed class AkpSecretKeyTypeDescriptor : ISecretKeyTypeDescriptor"
+      ],
+      "summary": "The built-in descriptor of the `akp` key type, ML-DSA keys: it generates them, imports their public keys and reads their stored material.",
+      "page": "/concepts/key-types/",
+      "package": "NCode.Secrets",
+      "api": [
+        "NCode.Secrets.KeyTypes.AkpSecretKeyTypeDescriptor"
+      ]
+    },
+    {
+      "id": "asymmetric-secret-key-type-descriptor",
+      "group": "ncode-secrets",
+      "type": "AsymmetricSecretKeyTypeDescriptor",
+      "member": null,
+      "signatures": [
+        "public abstract class AsymmetricSecretKeyTypeDescriptor : SecretKeyTypeDescriptor"
+      ],
+      "summary": "A base for the descriptor of an asymmetric key type, which takes an `ISecretKeyFactory` and supplies the import of a PEM or a certificate and the read of PKCS#8, `SubjectPublicKeyInfo` and X.509 material.",
+      "page": "/guides/extend-the-model/",
+      "package": "NCode.Secrets",
+      "api": [
+        "NCode.Secrets.KeyTypes.AsymmetricSecretKeyTypeDescriptor"
+      ]
+    },
+    {
+      "id": "ml-kem-secret-key-type-descriptor",
+      "group": "ncode-secrets",
+      "type": "MlKemSecretKeyTypeDescriptor",
+      "member": null,
+      "signatures": [
+        "public sealed class MlKemSecretKeyTypeDescriptor : ISecretKeyTypeDescriptor"
+      ],
+      "summary": "The built-in descriptor of the `ml-kem` key type: it generates ML-KEM keys, imports their public keys and reads their stored material.",
+      "page": "/concepts/key-types/",
+      "package": "NCode.Secrets",
+      "api": [
+        "NCode.Secrets.KeyTypes.MlKemSecretKeyTypeDescriptor"
+      ]
+    },
+    {
+      "id": "secret-key-generation-extensions",
+      "group": "ncode-secrets",
+      "type": "SecretKeyGenerationExtensions",
+      "member": null,
+      "signatures": [
+        "public static class SecretKeyGenerationExtensions"
+      ],
+      "summary": "Adds `GenerateKey(metadata, parameters)` to a descriptor: it checks the parameters, generates the material and returns the new key.",
+      "page": "/guides/generate-a-key/",
+      "package": "NCode.Secrets",
+      "api": [
+        "NCode.Secrets.KeyTypes.SecretKeyGenerationExtensions"
+      ]
+    },
+    {
+      "id": "secret-key-type-catalog-extensions",
+      "group": "ncode-secrets",
+      "type": "SecretKeyTypeCatalogExtensions",
+      "member": null,
+      "signatures": [
+        "public static class SecretKeyTypeCatalogExtensions"
+      ],
+      "summary": "Adds `GenerateKey(keyType, metadata, parameters)` to the catalog, which generates a key of any registered key type.",
+      "page": "/guides/generate-a-key/",
+      "package": "NCode.Secrets",
+      "api": [
+        "NCode.Secrets.KeyTypes.SecretKeyTypeCatalogExtensions"
+      ]
+    },
+    {
+      "id": "secret-key-type-descriptor",
+      "group": "ncode-secrets",
+      "type": "SecretKeyTypeDescriptor",
+      "member": null,
+      "signatures": [
+        "public abstract class SecretKeyTypeDescriptor : ISecretKeyTypeDescriptor"
+      ],
+      "summary": "A base for a key type's descriptor that takes no dependencies, for a key type that builds its own `SecretKey`.",
+      "page": "/guides/extend-the-model/",
+      "package": "NCode.Secrets",
+      "api": [
+        "NCode.Secrets.KeyTypes.SecretKeyTypeDescriptor"
+      ]
+    },
+    {
+      "id": "slh-dsa-secret-key-type-descriptor",
+      "group": "ncode-secrets",
+      "type": "SlhDsaSecretKeyTypeDescriptor",
+      "member": null,
+      "signatures": [
+        "public sealed class SlhDsaSecretKeyTypeDescriptor : ISecretKeyTypeDescriptor"
+      ],
+      "summary": "The built-in descriptor of the `slh-dsa` key type: it generates SLH-DSA keys, imports their public keys and reads their stored material.",
+      "page": "/concepts/key-types/",
+      "package": "NCode.Secrets",
+      "api": [
+        "NCode.Secrets.KeyTypes.SlhDsaSecretKeyTypeDescriptor"
+      ]
+    },
+    {
+      "id": "secrets-telemetry",
+      "group": "ncode-secrets",
+      "type": "SecretsTelemetry",
+      "member": null,
+      "signatures": [
+        "public static class SecretsTelemetry"
+      ],
+      "summary": "Names the activity source and the meter, both `NCode.Secrets`, through which the calls to a key management service are traced and measured.",
+      "page": "/guides/trace-remote-key-calls/",
+      "package": "NCode.Secrets",
+      "api": [
+        "NCode.Secrets.SecretsTelemetry"
+      ]
+    }
+  ]
 }
