@@ -7,8 +7,9 @@ using JetBrains.Annotations;
 
 namespace NCode.Secrets.Keys;
 
-// .NET 10's SlhDsa type is [Experimental] (SYSLIB5006) as a whole, but FIPS 205 fixes the algorithm and RFC 9909 its
-// SubjectPublicKeyInfo and PKCS#8 encodings. See ADR-1597.
+// .NET 10's SlhDsa and SlhDsaAlgorithm types are [Experimental] (SYSLIB5006) as a whole, but FIPS 205 fixes the
+// algorithm and RFC 9909 its PKCS#8 and SubjectPublicKeyInfo encodings (ADR-1597). The type names them throughout, so
+// the suppression spans the type and ends after it; remove it once .NET drops the attribute.
 #pragma warning disable SYSLIB5006
 
 /// <summary>
@@ -82,3 +83,4 @@ public abstract class SlhDsaSecretKey(
         destination.Advance(subjectPublicKeyInfo.Length);
     }
 }
+#pragma warning restore SYSLIB5006
