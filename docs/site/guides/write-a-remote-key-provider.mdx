@@ -1,0 +1,142 @@
+---
+title: Write a remote key provider
+description: Reach a key management service of your own with one provider and one descriptor source, register them with options bound and validated as the built-in providers do, and test the provider through the resolver.
+sidebar:
+  order: 10
+---
+
+import { Pitfalls } from '@ncodegroup/docs/components';
+
+Your keys live in a key management service that no NCode.Secrets package reaches, such as an on-premises hardware
+security module behind a service of your own. One `IRemoteKeyProvider` and one `IRemoteKeyDescriptorSource` reach it,
+and with them its keys resolve, read and sign through the key model as the built-in providers' do, traced and
+measured, with no change to the library. [Remote keys](/concepts/remote-keys/) explains how a provider, its rows and the
+resolver fit together.
+
+The samples build `example-kms`, a provider that reads the public half of a key and signs with it through the service.
+The service is `ExampleKmsService`, a stand-in that holds one P-256 key, so the samples run without a real one.
+
+## The provider
+
+`ExampleKmsProvider` implements the two members its service offers: `GetPublicKeyAsync` and `SignAsync`.
+
+```cs snippet=SiteRemoteKeyProvider
+```
+
+The rest of the provider is in the second part of the class, in
+[the sample's file](https://github.com/NCodeGroup/Secrets/blob/main/tests/NCode.Secrets.Tests/Site/ExampleKmsProvider.Unsupported.cs).
+Each member of `IRemoteKeyProvider`, and when it is called:
+
+- `Name`: the provider's name, which a `RemoteKeyReference` and each row name, and by which the resolver finds it.
+- `GetPublicKeyAsync`: when the resolver reads a key, to write its DER `SubjectPublicKeyInfo` and to check that the key
+  suits the request's row. It throws a `CryptographicException` for a key whose usage, specification or algorithms
+  don't match the row.
+- `SignAsync`, `DecryptAsync` and `DeriveSharedSecretAsync`: when a remote key signs, decrypts or agrees keys, to write
+  the result into the caller's buffer and return its length.
+- `CreateKeyAsync`: when a host creates a key in the service. It makes one call that is never retried and returns the
+  key's identifier as soon as the service names it.
+- `ListKeysAsync`, `RetagKeyAsync` and `IsInLocation`: when a host's own job lists, moves or reclaims the keys it
+  created. `IsInLocation` reads only the identifier and the options, and never calls the service.
+- `DestroyKeyAsync`: when a host destroys a key. It completes for a key that is missing or already destroyed.
+
+`example-kms` creates no keys, so its members that create, list, retag and destroy keys throw an
+`InvalidOperationException`. Its service neither decrypts nor agrees keys, so `DecryptAsync` and
+`DeriveSharedSecretAsync` throw a `NotSupportedException`, and `IsInLocation` returns `false`.
+
+## The source and its rows
+
+`ExampleKmsDescriptors` describes the provider, which creates no keys, and its one row: `ES256` with a P-256 key.
+
+```cs snippet=SiteRemoteKeyDescriptors
+```
+
+A source's `Providers` are `RemoteKeyProviderDescriptor`s, each with its `Name` and whether it `CreatesKeys`, and its
+`Algorithms` are rows of three kinds. Every row has its `Provider`, its JOSE `Algorithm`, the key's `SecretType`,
+`KeySizeBits` and `Curve`, and `KeySpec`, the service's own name for such a key:
+
+- A `RemoteSigningAlgorithm` signs. `SigningAlgorithm` is the service's name for the signature. With a
+  `DigestAlgorithm`, the key hashes the data and the provider signs the hash; without one, the provider signs the data.
+  With `IsDerEncodedSignature`, the key converts the DER signature the service returns to the fixed-size form.
+- A `RemoteDecryptionAlgorithm` decrypts a content key. `EncryptionAlgorithm` is the service's name for the
+  decryption.
+- A `RemoteKeyAgreementAlgorithm` agrees a shared secret. `KeyAgreementAlgorithm` is the service's name for the
+  agreement.
+
+## Register it
+
+A provider package registers its provider, its source and its options in one method that extends the builder
+`AddSecretsLibrary()` returns, as the built-in packages' `Add<Vendor>RemoteKeyProvider` methods do. Its options bind
+strictly from `SecretProtection:RemoteKeyProviders:<Name>`, so an unknown setting is an error:
+
+```cs snippet=SiteRemoteKeyProviderOptions
+```
+
+A validator checks them, and the host runs it as it starts, so a wrong setting stops the start with a message that
+names it:
+
+```cs snippet=SiteRemoteKeyProviderOptionsValidator
+```
+
+The method registers the validator, the client, the provider and the source with `TryAdd`, so a second call adds none
+of them again, and a test that registers its own client first keeps it:
+
+```cs snippet=SiteRemoteKeyProviderRegistration
+```
+
+The rules a provider and its registration follow:
+
+- A provider's name is lowercase letters and digits in groups separated by single hyphens, such as `example-kms`.
+- Each registered provider has a source that describes it, and each described provider is registered, under one name
+  each. Otherwise the provider catalog, and the resolver that reads it, throw an `InvalidOperationException` when they
+  are first resolved.
+- A provider's constructor does no I/O, reads no options value and creates no client, so resolving the catalogs never
+  reaches the service.
+- A member whose service lacks the operation throws a `NotSupportedException`, and no row selects it. A member the
+  provider's configuration rules out, such as creating keys without a location, throws an `InvalidOperationException`.
+
+## Test it
+
+A test registers the provider as a host does and reaches it through the resolver, so it checks the rows, the read of
+the public half and the signature together. `CreateConfiguration` builds an in-memory configuration that holds the
+`Endpoint` setting.
+
+```cs snippet=SiteTestRemoteKeyProvider
+```
+
+The registration test beside it gives an `http` endpoint and checks that reading the options throws an
+`OptionsValidationException` that names the setting.
+
+## Traces and metrics
+
+A provider gets the library's traces and metrics with no code of its own: each call a remote key or the resolver makes
+through it is a span, a count and a duration, tagged with the provider's name, as
+[Trace and measure remote key calls](/guides/trace-remote-key-calls/) describes.
+
+## Pitfalls
+
+<Pitfalls>
+
+- **Registering a provider without its source.**
+  - *You write* the `IRemoteKeyProvider` registration alone.
+  - *What happens:* the provider catalog throws an `InvalidOperationException` that says no
+    `IRemoteKeyDescriptorSource` describes the provider.
+  - *Write instead:* register a source whose `Providers` names the provider, with a row for each algorithm it serves.
+- **Creating the service's client in the constructor.**
+  - *You write* a constructor that reads the options and connects to the service.
+  - *What happens:* each resolution of the provider catalog constructs the provider, so code that only looks up a
+    provider reaches the service, and fails while the service is down.
+  - *Write instead:* create the client on the first call that needs it, and validate the options at the start.
+- **Throwing `InvalidOperationException` for an operation the service lacks.**
+  - *You write* `throw new InvalidOperationException()` in `DecryptAsync` of a service that never decrypts.
+  - *What happens:* a caller can't tell a service that lacks the operation from a provider that is set up wrong.
+  - *Write instead:* throw a `NotSupportedException`, and describe no decryption row.
+
+</Pitfalls>
+
+## Related
+
+- [Remote keys](/concepts/remote-keys/)
+- [Use a key management service](/guides/use-a-key-management-service/)
+- [Extend the key model](/guides/extend-the-model/)
+- [ADR-1568](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1568-a-remote-key-provider-is-described-by-data-and-reads-signs-and-decrypts-by-key-identifier.md)
+- [ADR-1578](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1578-one-resolver-reads-every-remote-key-one-prover-proves-it-and-one-exception-refuses-it.md)
