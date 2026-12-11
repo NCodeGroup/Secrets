@@ -14,7 +14,7 @@ namespace NCode.Secrets.RemoteKeys;
 public sealed class RemoteKeyCreationResult
 {
     /// <summary>
-    /// Gets the key management service's identifier for the key, which the server stores in a
+    /// Gets the key management service's identifier for the key, which the caller stores in a
     /// <see cref="RemoteKeyReference"/>.
     /// </summary>
     public required string KeyId { get; init; }
