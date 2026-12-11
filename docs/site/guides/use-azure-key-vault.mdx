@@ -1,0 +1,112 @@
+---
+title: Use Azure Key Vault
+description: Add the Azure Key Vault and Managed HSM provider, register it from configuration, grant its identity the key permissions of the calls it makes, and pick a key's row from the algorithms Key Vault serves.
+sidebar:
+  order: 8
+---
+
+import { Pitfalls } from '@ncodegroup/docs/components';
+
+Your keys live in Azure Key Vault or Managed HSM, and the application signs with them and unwraps content keys with
+them without ever holding a private half. `NCode.Secrets.AzureKeyVault` is the provider that reaches Key Vault: it
+creates keys there, reads their public halves, signs and unwraps through them, and disables them.
+[Remote keys](/concepts/remote-keys/) explains how a provider, its rows and the resolver fit together.
+
+## Add the package
+
+```sh
+dotnet add package NCode.Secrets.AzureKeyVault
+```
+
+## Register the provider
+
+The sample registers the key model and the provider, then finds the provider's `ES256` row on `P-256` and binds a key
+that Key Vault holds by the identifier of its version. `AddAzureKeyVaultRemoteKeyProvider` binds the
+`SecretProtection:RemoteKeyProviders:AzureKeyVault` section of the configuration strictly, so an unknown setting is an
+error, and the host validates it as it starts.
+
+```cs snippet=SiteUseAzureKeyVault
+```
+
+From the binding, `ReadKeyAsync` on `IRemoteKeyResolver` reads the key's public half from Key Vault and returns a key
+whose `SignAsync` signs through the service. `AddAzureKeyVaultRemoteKeyProviderIfConfigured` registers the provider
+only when its section exists. The provider takes its credentials from `DefaultAzureCredential`, such as a managed
+identity, never from configuration, and creates no client before its first call to the service.
+
+## Options
+
+- `VaultUri`: the Key Vault or Managed HSM in which the provider creates and lists keys, an HTTPS address such as
+  `https://contoso.vault.azure.net`. Without it, the provider creates and lists no keys, and still reads, signs with,
+  unwraps with and disables keys in the vault each key's identifier names.
+- `TagPrefix`: the prefix of the tags the provider writes on the keys it creates, which names the application that
+  owns them. It is required when `VaultUri` is set: 1 to 32 lowercase letters and digits in groups separated by single
+  hyphens, beginning with a letter, such as `my-app`.
+- `HardwareProtected`: whether the keys the provider creates are protected by a hardware security module. The default
+  is `true`.
+
+## Permissions
+
+The host's identity needs only the key permissions of the calls its provider makes, and only for the members it uses
+([ADR-1576](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1576-each-remote-key-provider-creates-its-rows-keys-with-the-matching-usage-and-needs-only-the-permissions-of-its-calls.md)):
+
+- `create` to create a key;
+- `get`, `sign` and `unwrapKey` to use a key;
+- `list` to list keys and their versions;
+- `update` to disable a key version, which is how the provider destroys it, and to retag it.
+
+No call deletes or purges a key, so the identity needs neither permission, and a role that grants them, such as Key
+Vault Crypto Officer, grants more than the provider uses.
+
+## Algorithms
+
+Each row signs the digest of the signing input. Key Vault names its signature algorithms as the JOSE algorithms, and
+returns an ECDSA signature in the fixed-size form. Key Vault agrees no keys, so the provider has no `ECDH-ES` row.
+
+| Algorithm | Key | Operation |
+| --- | --- | --- |
+| `RS256`, `RS384`, `RS512` | RSA, 2048, 3072 or 4096 bits | Sign, PKCS #1 v1.5 |
+| `PS256`, `PS384`, `PS512` | RSA, 2048, 3072 or 4096 bits | Sign, PSS |
+| `ES256` | `P-256` | Sign |
+| `ES384` | `P-384` | Sign |
+| `ES512` | `P-521` | Sign |
+| `RSA-OAEP`, `RSA-OAEP-256` | RSA, 2048, 3072 or 4096 bits | Unwrap a content key |
+
+## The keys it creates
+
+Each key the provider creates is a new version of the Key Vault key named after its group, with the suffix `-h` for a
+hardware-protected key and `-s` for a software-protected one, so a change of `HardwareProtected` starts new keys rather
+than mixing the two in one. A signing key is created with the operations `Sign` and `Verify`, and a decryption key with
+`UnwrapKey` alone. The provider tags each version `<TagPrefix>-owner`, `<TagPrefix>-secret`, `<TagPrefix>-algorithm`,
+`<TagPrefix>-group` and `<TagPrefix>-deployment`. It lists only the enabled versions of the vault's keys whose tags
+carry a group and the deployment asked for.
+
+Key Vault deletes whole keys only, so destroying a key disables its version, which an operator can enable again. The
+provider never deletes or purges a key.
+
+## Pitfalls
+
+<Pitfalls>
+
+- **Encrypting to a Key Vault key with `ECDH-ES`.**
+  - *You write* a key agreement against a Key Vault key.
+  - *What happens:* the provider has no `ECDH-ES` row, so the resolver refuses the selector with a
+    `RemoteKeyRefusedException`.
+  - *Write instead:* encrypt to the key with one of its `RSA-OAEP` rows.
+- **Expecting a destroyed key to be gone.**
+  - *You write* a cleanup that destroys a key and expects the vault to drop it.
+  - *What happens:* the version is disabled and stays in the vault, where an operator can enable it again.
+  - *Write instead:* let an operator delete and purge the key, if it must go.
+- **Setting `VaultUri` to a vault's name or an `http` address.**
+  - *You write* `contoso` or `http://contoso.vault.azure.net`.
+  - *What happens:* the options fail validation, and the host does not start.
+  - *Write instead:* the vault's HTTPS address, such as `https://contoso.vault.azure.net`.
+
+</Pitfalls>
+
+## Related
+
+- [Use a key management service](/guides/use-a-key-management-service/)
+- [Remote keys](/concepts/remote-keys/)
+- [Trace and measure remote key calls](/guides/trace-remote-key-calls/)
+- [ADR-1574](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1574-a-remote-key-provider-names-the-keys-it-creates-under-a-prefix-the-host-configures.md)
+- [ADR-1577](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1577-a-remote-key-provider-lists-only-its-configured-locations-keys-retags-a-key-by-its-identifier-and-destroys-keys-recoverably.md)
