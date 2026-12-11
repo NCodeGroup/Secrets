@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Buffers;
 using NCode.Secrets.KeyMaterial;
@@ -71,5 +72,68 @@ public sealed class ImportAKeySamples : IAsyncLifetime
 
         Assert.IsAssignableFrom<RsaSecretKey>(partnerKey);
         Assert.True(partnerKey.HasPrivateKey);
+    }
+
+    [Fact]
+    public void SiteImportPkcs12Sample_Runs()
+    {
+        var factory = Provider.GetRequiredService<ISecretKeyFactory>();
+        var path = Path.Combine(Folder.FullName, "partner-2027.pfx");
+        char[] password = ['c', 'o', 'r', 'r', 'e', 'c', 't', '-', 'h', 'o', 'r', 's', 'e'];
+
+        // A certificate authority and the partner's certificate it issued, saved together as a PKCS#12 file.
+        using var authorityKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var authorityRequest = new CertificateRequest(
+            "CN=Partner CA",
+            authorityKey,
+            HashAlgorithmName.SHA256
+        );
+        authorityRequest.CertificateExtensions.Add(
+            new X509BasicConstraintsExtension(true, false, 0, true)
+        );
+        using var authority = authorityRequest.CreateSelfSigned(
+            DateTimeOffset.UtcNow.AddDays(-1),
+            DateTimeOffset.UtcNow.AddYears(2)
+        );
+        using var leafKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var leafRequest = new CertificateRequest(
+            "CN=partner-2027",
+            leafKey,
+            HashAlgorithmName.SHA256
+        );
+        using var leafPublic = leafRequest.Create(
+            authority,
+            DateTimeOffset.UtcNow.AddDays(-1),
+            DateTimeOffset.UtcNow.AddYears(1),
+            [1, 2, 3, 4]
+        );
+        using var leaf = leafPublic.CopyWithPrivateKey(leafKey);
+        using var authorityPublic = X509CertificateLoader.LoadCertificate(authority.RawData);
+        var file = new X509Certificate2Collection { authorityPublic, leaf }.Export(
+            X509ContentType.Pkcs12,
+            new string(password)
+        );
+        Assert.NotNull(file);
+        File.WriteAllBytes(path, file);
+
+        // begin-snippet: SiteImportPkcs12
+        var pfx = File.ReadAllBytes(path);
+        var partnerKey = factory.CreatePkcs12(
+            new KeyMetadata { KeyId = "partner-2027", Use = "sig" },
+            pfx,
+            password
+        );
+
+        // Clear the password once the key is imported, as for an encrypted PEM.
+        Array.Clear(password);
+        // end-snippet
+
+        Assert.IsAssignableFrom<EccSecretKey>(partnerKey);
+        Assert.True(partnerKey.HasPrivateKey);
+        Assert.Equal(leaf.RawData, partnerKey.CertificateRawData?.ToArray());
+        var issuer = Assert.Single(partnerKey.IssuerCertificatesRawData);
+        Assert.Equal(authority.RawData, issuer.ToArray());
+        Assert.Equal("partner-2027", partnerKey.KeyId);
+        Assert.Equal(new DateTimeOffset(leaf.NotAfter), partnerKey.Metadata.ExpiresWhen);
     }
 }
