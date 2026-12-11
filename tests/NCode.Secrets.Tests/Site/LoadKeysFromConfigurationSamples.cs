@@ -7,7 +7,7 @@ using Microsoft.Extensions.Hosting;
 using NCode.Buffers;
 using NCode.Secrets.Collections;
 
-namespace NCode.Secrets.Site;
+namespace NCode.Secrets.Tests.Site;
 
 // The sample of docs/site/guides/load-keys-from-configuration.mdx. The test project copies Site/appsettings.json to its
 // output folder, where the host reads it, and the key file the configuration names is read from the application's base

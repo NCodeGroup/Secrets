@@ -7,9 +7,10 @@ using System.Security.Cryptography.X509Certificates;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Buffers;
 using NCode.Secrets.KeyMaterial;
+using NCode.Secrets.Keys;
 using NCode.Secrets.KeyTypes;
 
-namespace NCode.Secrets.Keys;
+namespace NCode.Secrets.Tests.Keys;
 
 // ML-KEM's PKCS#8, SubjectPublicKeyInfo and PEM members are [Experimental] (SYSLIB5006).
 // See ADR-1597: a test of the algorithm runs where the platform supports it, and a refusal test asserts

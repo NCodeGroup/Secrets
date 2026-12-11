@@ -1,7 +1,9 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-namespace NCode.Secrets.RemoteKeys;
+using NCode.Secrets.RemoteKeys;
+
+namespace NCode.Secrets.Tests.RemoteKeys;
 
 // See ADR-1568.
 public class DefaultRemoteKeyProviderCatalogTests : BaseTests

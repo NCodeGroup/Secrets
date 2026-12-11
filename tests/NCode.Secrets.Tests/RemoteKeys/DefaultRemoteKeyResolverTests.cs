@@ -7,8 +7,9 @@ using System.Security.Cryptography;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 using NCode.Secrets.KeyTypes;
+using NCode.Secrets.RemoteKeys;
 
-namespace NCode.Secrets.RemoteKeys;
+namespace NCode.Secrets.Tests.RemoteKeys;
 
 // See ADR-1578 decisions 1 and 2.
 public class DefaultRemoteKeyResolverTests : BaseTests

@@ -1,7 +1,9 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-namespace NCode.Secrets.Keys;
+using NCode.Secrets.Keys;
+
+namespace NCode.Secrets.Tests.Keys;
 
 public class EmptySecretKeyTests
 {

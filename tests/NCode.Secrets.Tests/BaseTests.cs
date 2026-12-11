@@ -3,7 +3,7 @@
 
 using NCode.Secrets.KeyMaterial;
 
-namespace NCode.Secrets;
+namespace NCode.Secrets.Tests;
 
 public abstract class BaseTests : IDisposable
 {

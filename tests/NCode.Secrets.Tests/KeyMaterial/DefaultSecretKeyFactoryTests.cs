@@ -5,11 +5,12 @@ using System.Buffers;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using NCode.Buffers;
+using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 using NCode.Secrets.KeyTypes;
 using NCode.Secrets.RemoteKeys;
 
-namespace NCode.Secrets.KeyMaterial;
+namespace NCode.Secrets.Tests.KeyMaterial;
 
 public class DefaultSecretKeyFactoryTests : BaseTests
 {

@@ -4,9 +4,10 @@
 using System.Security.Cryptography;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
+using NCode.Secrets.KeyTypes;
 using NCode.Secrets.RemoteKeys;
 
-namespace NCode.Secrets.KeyTypes;
+namespace NCode.Secrets.Tests.KeyTypes;
 
 // See NCodeGroup/Jose ADR-1068.
 public class EccSecretKeyTypeDescriptorTests : BaseTests

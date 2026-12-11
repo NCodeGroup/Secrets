@@ -4,7 +4,7 @@
 using System.Buffers;
 using NCode.Secrets.RemoteKeys;
 
-namespace NCode.Secrets.Site;
+namespace NCode.Secrets.Tests.Site;
 
 // begin-snippet: SiteRemoteKeyProvider
 // The provider of a key management service that no package of the library reaches. It reads a key's public half and

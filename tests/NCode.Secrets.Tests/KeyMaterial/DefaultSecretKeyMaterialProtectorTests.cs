@@ -5,8 +5,9 @@ using System.Diagnostics;
 using System.Reflection;
 using System.Security.Cryptography;
 using NCode.Buffers;
+using NCode.Secrets.KeyMaterial;
 
-namespace NCode.Secrets.KeyMaterial;
+namespace NCode.Secrets.Tests.KeyMaterial;
 
 // See ADR-1540.
 public class DefaultSecretKeyMaterialProtectorTests

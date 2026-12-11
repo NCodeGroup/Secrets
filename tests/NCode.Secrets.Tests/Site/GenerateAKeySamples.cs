@@ -6,7 +6,7 @@ using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 using NCode.Secrets.KeyTypes;
 
-namespace NCode.Secrets.Site;
+namespace NCode.Secrets.Tests.Site;
 
 // The sample of docs/site/guides/generate-a-key.mdx.
 public class GenerateAKeySamples

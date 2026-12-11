@@ -3,7 +3,7 @@
 
 using System.Security.Cryptography;
 
-namespace NCode.Secrets.Site;
+namespace NCode.Secrets.Tests.Site;
 
 // The stand-in for the key management service: one P-256 key whose private half stays in it.
 public sealed class ExampleKmsService : IDisposable

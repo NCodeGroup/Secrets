@@ -5,12 +5,13 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Options;
+using NCode.Secrets.Configuration;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.KeyTypes;
 using NCode.Secrets.Logging;
 using NCode.Secrets.RemoteKeys;
 
-namespace NCode.Secrets.Configuration;
+namespace NCode.Secrets.Tests.Configuration;
 
 // See ADR-1598 decisions 1 and 5.
 public class ConfiguredSecretKeyDataSourceTests : BaseTests

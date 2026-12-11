@@ -6,8 +6,9 @@ using System.Security.Cryptography.X509Certificates;
 using NCode.Buffers;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
+using NCode.Secrets.KeyTypes;
 
-namespace NCode.Secrets.KeyTypes;
+namespace NCode.Secrets.Tests.KeyTypes;
 
 // See ADR-1560 (public-key import).
 public class AsymmetricSecretKeyImportExportTests : BaseTests

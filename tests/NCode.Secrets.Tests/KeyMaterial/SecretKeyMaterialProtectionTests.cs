@@ -4,10 +4,11 @@
 using System.Security.Cryptography;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Buffers;
+using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 using NCode.Secrets.KeyTypes;
 
-namespace NCode.Secrets.KeyMaterial;
+namespace NCode.Secrets.Tests.KeyMaterial;
 
 // ML-DSA's, ML-KEM's and SLH-DSA's PKCS#8 and SubjectPublicKeyInfo members are [Experimental] (SYSLIB5006) (ADR-1597).
 // The suppression spans the test class, which names [Experimental] post-quantum members throughout, and ends after it.
