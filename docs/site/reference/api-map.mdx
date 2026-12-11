@@ -1,9 +1,66 @@
 ---
 title: API map
-description: Every public type and member, with its signature, what it does and the page that explains it.
+description: The namespaces of each NCode.Secrets package and the page that explains each.
+sidebar:
+  order: 1
 ---
 
-{/* Add a group and its entries to _components/data/api-map.json, as section 7 of the toolchain's CONTRACT.md says, then import ApiMap from '@ncodegroup/docs/components' and draw the group under a heading of its own: <ApiMap group="id" /> */}
+This page lists the public namespaces of each NCode.Secrets package, with the page that explains each. A map of every
+type and member, with its signature, is to come.
 
-This page lists every public type and member of Secrets, grouped by what they are for. Its groups and entries are
-in `_components/data/api-map.json`.
+## NCode.Secrets
+
+The key model, its registration and the keys a host loads from configuration.
+
+- `NCode.Secrets`: `AddSecretsLibrary()` and `AddConfiguredSecretKeys()`, in [Quick start](/start/quick-start/) and
+  [Load keys from configuration](/guides/load-keys-from-configuration/), and `SecretsTelemetry`, in
+  [Trace and measure remote key calls](/guides/trace-remote-key-calls/).
+- `NCode.Secrets.Collections`: key collections and the criteria that pick the current key, in
+  [Collections and the current key](/concepts/collections/).
+- `NCode.Secrets.Configuration`: the options of a configured key, in
+  [Load keys from configuration](/guides/load-keys-from-configuration/).
+- `NCode.Secrets.Keys`: `SecretKey`, its metadata and its kinds, in [The key model](/concepts/keys/) and
+  [Active and validity windows](/concepts/lifecycle/).
+- `NCode.Secrets.KeyTypes`: the key type descriptors and their bases, in [Key types](/concepts/key-types/).
+
+## NCode.Secrets.Abstractions
+
+The contracts of the key model, for code that creates, imports or holds a key without a dependency on the model.
+
+- `NCode.Secrets`: `SecretKeyTypes`, `SecretKeyUses` and `SecretEncodings`, in [The key model](/concepts/keys/).
+- `NCode.Secrets.Collections`: `ISecretKeyCollection` and `ISecretKeyCollectionProvider`, in
+  [Collections and the current key](/concepts/collections/).
+- `NCode.Secrets.KeyMaterial`: `ISecretKeyFactory`, the generation and import parameters, and
+  `ISecretKeyMaterialProtector`, in [Generate a key](/guides/generate-a-key/), [Import a key](/guides/import-a-key/)
+  and [Private material in memory](/concepts/protected-material/).
+- `NCode.Secrets.Keys`: `SecretKey`, its metadata and its kinds, in [The key model](/concepts/keys/).
+- `NCode.Secrets.KeyTypes`: `ISecretKeyTypeDescriptor` and `ISecretKeyTypeCatalog`, in
+  [Key types](/concepts/key-types/).
+- `NCode.Secrets.RemoteKeys`: `IRemoteSecretKey` and `IRemoteKeyResolver`, in
+  [Use a key management service](/guides/use-a-key-management-service/).
+
+## NCode.Secrets.AwsKms
+
+The remote key provider for AWS KMS, in [Use a key management service](/guides/use-a-key-management-service/).
+
+- `NCode.Secrets.AwsKms`: the registration and the provider.
+- `NCode.Secrets.AwsKms.Facades`: the client the provider calls.
+- `NCode.Secrets.AwsKms.Options`: the provider's options.
+
+## NCode.Secrets.AzureKeyVault
+
+The remote key provider for Azure Key Vault, in
+[Use a key management service](/guides/use-a-key-management-service/).
+
+- `NCode.Secrets.AzureKeyVault`: the registration and the provider.
+- `NCode.Secrets.AzureKeyVault.Facades`: the client the provider calls.
+- `NCode.Secrets.AzureKeyVault.Options`: the provider's options.
+
+## NCode.Secrets.GoogleCloudKms
+
+The remote key provider for Google Cloud KMS, in
+[Use a key management service](/guides/use-a-key-management-service/).
+
+- `NCode.Secrets.GoogleCloudKms`: the registration and the provider.
+- `NCode.Secrets.GoogleCloudKms.Facades`: the client the provider calls.
+- `NCode.Secrets.GoogleCloudKms.Options`: the provider's options.
