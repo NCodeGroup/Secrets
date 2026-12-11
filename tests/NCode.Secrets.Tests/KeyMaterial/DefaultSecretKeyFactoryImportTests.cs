@@ -40,7 +40,9 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
         );
 
     // A PKCS#8 private key whose algorithm identifier is id-alg-ml-kem-768 (RFC 9935) and whose key is empty: where the
-    // platform lacks ML-KEM, the BCL refuses it before it reads the key.
+    // platform lacks ML-KEM, the BCL refuses it before it reads the key. DER assembled by hand, not by a tool: a
+    // PrivateKeyInfo (RFC 5208) of version 0, the algorithm 2.16.840.1.101.3.4.4.2 without parameters, and an empty
+    // OCTET STRING as its private key.
     private static byte[] MlKemPkcs8WithoutAKey { get; } =
         BinaryTextEncoding.DecodeToArray(
             "3012020100300B06096086480165030404020400",
@@ -48,7 +50,9 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
         );
 
     // A PKCS#8 private key whose algorithm identifier is id-slh-dsa-sha2-128s (RFC 9909) and whose key is empty: where
-    // the platform lacks SLH-DSA, the BCL refuses it before it reads the key.
+    // the platform lacks SLH-DSA, the BCL refuses it before it reads the key. DER assembled by hand, not by a tool: a
+    // PrivateKeyInfo (RFC 5208) of version 0, the algorithm 2.16.840.1.101.3.4.3.20 without parameters, and an empty
+    // OCTET STRING as its private key.
     private static byte[] SlhDsaPkcs8WithoutAKey { get; } =
         BinaryTextEncoding.DecodeToArray(
             "3012020100300B06096086480165030403140400",

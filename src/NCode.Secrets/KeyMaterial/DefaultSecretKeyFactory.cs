@@ -1091,25 +1091,13 @@ internal class DefaultSecretKeyFactory(
                 return CreateAkp(metadata, mlDsa, certificate);
         }
 
-        var mlKemKey = TryCreateMlKemEncryptedPkcs8(
-            metadata,
-            bytes,
-            password,
-            certificate,
-            failures
-        );
-        if (mlKemKey is not null)
-            return mlKemKey;
+        using var mlKem = TryImportMLKemEncryptedPkcs8(bytes, password, failures);
+        if (mlKem is not null)
+            return CreateMlKem(metadata, mlKem, certificate);
 
-        var slhDsaKey = TryCreateSlhDsaEncryptedPkcs8(
-            metadata,
-            bytes,
-            password,
-            certificate,
-            failures
-        );
-        if (slhDsaKey is not null)
-            return slhDsaKey;
+        using var slhDsa = TryImportSlhDsaEncryptedPkcs8(bytes, password, failures);
+        if (slhDsa is not null)
+            return CreateSlhDsa(metadata, slhDsa, certificate);
 
         var innerException = new AggregateException(failures);
         throw new CryptographicException(
@@ -1305,40 +1293,32 @@ internal class DefaultSecretKeyFactory(
 
     /// <summary>
     /// Decrypts an encrypted <c>PKCS#8</c> private key as an <c>ML-KEM</c> key, where the platform supports
-    /// <c>ML-KEM</c>, and creates its secret key.
+    /// <c>ML-KEM</c>.
     /// </summary>
-    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
     /// <param name="bytes">The encrypted private key using <c>PKCS#8</c> encoding.</param>
     /// <param name="password">The password that decrypts the private key.</param>
-    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
     /// <param name="failures">The failures of the families tried so far, which a failed decryption adds to.</param>
-    /// <returns>The secret key, or <see langword="null"/> when the platform does not support <c>ML-KEM</c> or the
-    /// private key doesn't decrypt as one.</returns>
+    /// <returns>The <c>ML-KEM</c> key, or <see langword="null"/> when the platform does not support <c>ML-KEM</c> or
+    /// the private key doesn't decrypt as one.</returns>
     // See ADR-1600 decision 3.
-    private MlKemSecretKey? TryCreateMlKemEncryptedPkcs8(
-        KeyMetadata metadata,
+    private static MLKem? TryImportMLKemEncryptedPkcs8(
         ReadOnlySpan<byte> bytes,
         ReadOnlySpan<char> password,
-        X509Certificate2? certificate,
         List<CryptographicException> failures
     )
     {
         if (!MLKem.IsSupported)
             return null;
 
-        MLKem key;
         try
         {
-            key = MLKem.ImportEncryptedPkcs8PrivateKey(password, bytes);
+            return MLKem.ImportEncryptedPkcs8PrivateKey(password, bytes);
         }
         catch (CryptographicException exception)
         {
             failures.Add(exception);
             return null;
         }
-
-        using (key)
-            return CreateMlKem(metadata, key, certificate);
     }
 
     /// <inheritdoc />
@@ -1486,40 +1466,32 @@ internal class DefaultSecretKeyFactory(
 
     /// <summary>
     /// Decrypts an encrypted <c>PKCS#8</c> private key as an <c>SLH-DSA</c> key, where the platform supports
-    /// <c>SLH-DSA</c>, and creates its secret key.
+    /// <c>SLH-DSA</c>.
     /// </summary>
-    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
     /// <param name="bytes">The encrypted private key using <c>PKCS#8</c> encoding.</param>
     /// <param name="password">The password that decrypts the private key.</param>
-    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
     /// <param name="failures">The failures of the families tried so far, which a failed decryption adds to.</param>
-    /// <returns>The secret key, or <see langword="null"/> when the platform does not support <c>SLH-DSA</c> or the
-    /// private key doesn't decrypt as one.</returns>
+    /// <returns>The <c>SLH-DSA</c> key, or <see langword="null"/> when the platform does not support <c>SLH-DSA</c> or
+    /// the private key doesn't decrypt as one.</returns>
     // See ADR-1600 decision 3.
-    private SlhDsaSecretKey? TryCreateSlhDsaEncryptedPkcs8(
-        KeyMetadata metadata,
+    private static SlhDsa? TryImportSlhDsaEncryptedPkcs8(
         ReadOnlySpan<byte> bytes,
         ReadOnlySpan<char> password,
-        X509Certificate2? certificate,
         List<CryptographicException> failures
     )
     {
         if (!SlhDsa.IsSupported)
             return null;
 
-        SlhDsa key;
         try
         {
-            key = SlhDsa.ImportEncryptedPkcs8PrivateKey(password, bytes);
+            return SlhDsa.ImportEncryptedPkcs8PrivateKey(password, bytes);
         }
         catch (CryptographicException exception)
         {
             failures.Add(exception);
             return null;
         }
-
-        using (key)
-            return CreateSlhDsa(metadata, key, certificate);
     }
 
     /// <inheritdoc />
