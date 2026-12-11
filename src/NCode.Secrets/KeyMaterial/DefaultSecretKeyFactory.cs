@@ -23,18 +23,52 @@ internal class DefaultSecretKeyFactory(
     IEccCurveCatalog eccCurveCatalog
 ) : ISecretKeyFactory
 {
-    // The algorithm identifiers of the families the model has key types for: rsaEncryption (RFC 8017),
-    // id-ecPublicKey (RFC 5480) and id-ml-dsa-44, -65 and -87 (RFC 9881). See ADR-1596 decision 3.
+    /// <summary>
+    /// The algorithm identifier of an <c>RSA</c> key in <c>PKCS#8</c>, <c>rsaEncryption</c> (RFC 8017, appendix A.1),
+    /// by which <see cref="CreatePkcs8"/> reads a key's family. See ADR-1596 decision 3.
+    /// </summary>
     private const string RsaEncryptionOid = "1.2.840.113549.1.1.1";
+
+    /// <summary>
+    /// The algorithm identifier of an elliptic-curve key in <c>PKCS#8</c>, <c>id-ecPublicKey</c> (RFC 5480, section
+    /// 2.1.1).
+    /// </summary>
     private const string EcPublicKeyOid = "1.2.840.10045.2.1";
+
+    /// <summary>
+    /// The algorithm identifier of an <c>ML-DSA-44</c> key in <c>PKCS#8</c>, <c>id-ml-dsa-44</c> (RFC 9881).
+    /// </summary>
     private const string MlDsa44Oid = "2.16.840.1.101.3.4.3.17";
+
+    /// <summary>
+    /// The algorithm identifier of an <c>ML-DSA-65</c> key in <c>PKCS#8</c>, <c>id-ml-dsa-65</c> (RFC 9881).
+    /// </summary>
     private const string MlDsa65Oid = "2.16.840.1.101.3.4.3.18";
+
+    /// <summary>
+    /// The algorithm identifier of an <c>ML-DSA-87</c> key in <c>PKCS#8</c>, <c>id-ml-dsa-87</c> (RFC 9881).
+    /// </summary>
     private const string MlDsa87Oid = "2.16.840.1.101.3.4.3.19";
 
-    // The labels of a PEM private key; a block with any other label, such as a certificate, is skipped.
+    /// <summary>
+    /// The <c>PEM</c> label of an unencrypted <c>PKCS#8</c> private key of any family. A block whose label is none of
+    /// the four private-key labels, such as a certificate, is skipped.
+    /// </summary>
     private const string Pkcs8PemLabel = "PRIVATE KEY";
+
+    /// <summary>
+    /// The <c>PEM</c> label of an encrypted <c>PKCS#8</c> private key of any family.
+    /// </summary>
     private const string EncryptedPkcs8PemLabel = "ENCRYPTED PRIVATE KEY";
+
+    /// <summary>
+    /// The <c>PEM</c> label of a <c>PKCS#1</c> <c>RSA</c> private key.
+    /// </summary>
     private const string RsaPemLabel = "RSA PRIVATE KEY";
+
+    /// <summary>
+    /// The <c>PEM</c> label of a SEC 1 elliptic-curve private key.
+    /// </summary>
     private const string EcPemLabel = "EC PRIVATE KEY";
 
     /// <summary>
@@ -44,8 +78,12 @@ internal class DefaultSecretKeyFactory(
     private const string NotOneEncryptedPrivateKeyMessage =
         "The PEM holds no encrypted private key, or more than one.";
 
-    // Exportable lets the private key be exported as PKCS#8 on Windows, and EphemeralKeySet keeps it out of the
-    // platform's key store, which macOS refuses. See ADR-1596 decision 5.
+    /// <summary>
+    /// Gets the flags <see cref="CreatePkcs12"/> loads a <c>PKCS#12</c> file with:
+    /// <see cref="X509KeyStorageFlags.Exportable"/>, so the private key exports as <c>PKCS#8</c> on Windows, and
+    /// <see cref="X509KeyStorageFlags.EphemeralKeySet"/>, which keeps it out of the platform's key store, except on
+    /// macOS, which refuses that flag. See ADR-1596 decision 5.
+    /// </summary>
     private static X509KeyStorageFlags Pkcs12KeyStorageFlags =>
         OperatingSystem.IsMacOS()
             ? X509KeyStorageFlags.Exportable
@@ -847,8 +885,14 @@ internal class DefaultSecretKeyFactory(
         };
     }
 
-    // Reads the OID of a PKCS#8 PrivateKeyInfo's algorithm identifier (RFC 5208): a SEQUENCE of a version and an
-    // AlgorithmIdentifier SEQUENCE whose first element is the OID. The family's own import checks the rest.
+    /// <summary>
+    /// Reads the object identifier of a <c>PKCS#8</c> <c>PrivateKeyInfo</c>'s algorithm identifier (RFC 5208): a
+    /// <c>SEQUENCE</c> of a version and an <c>AlgorithmIdentifier</c> <c>SEQUENCE</c> whose first element is the object
+    /// identifier. The family's own import checks the rest of the key.
+    /// </summary>
+    /// <param name="pkcs8">The private key using <c>PKCS#8</c> encoding.</param>
+    /// <returns>The algorithm's object identifier, in dotted-decimal form.</returns>
+    /// <exception cref="CryptographicException">The fields read are not a valid encoding.</exception>
     private static string ReadPkcs8Algorithm(ReadOnlySpan<byte> pkcs8)
     {
         try
@@ -924,8 +968,18 @@ internal class DefaultSecretKeyFactory(
         return CreatePkcs8(metadata, pkcs8, certificate);
     }
 
-    // Finds the one private key among the PEM's blocks, and returns its label, the range of its block and the range
-    // of its base64 text.
+    /// <summary>
+    /// Finds the one private key among a <c>PEM</c>'s blocks, skipping each block with another label, such as a
+    /// certificate or a public key.
+    /// </summary>
+    /// <param name="chars">The <c>PEM</c> to search.</param>
+    /// <param name="block">The range of the private key's whole block, as offsets into
+    /// <paramref name="chars"/>.</param>
+    /// <param name="base64Data">The range of the private key's base64 text, as offsets into
+    /// <paramref name="chars"/>.</param>
+    /// <returns>The private key's label: <see cref="Pkcs8PemLabel"/>, <see cref="EncryptedPkcs8PemLabel"/>,
+    /// <see cref="RsaPemLabel"/> or <see cref="EcPemLabel"/>.</returns>
+    /// <exception cref="ArgumentException">The <c>PEM</c> holds no private key, or more than one.</exception>
     private static string FindPrivateKeyPem(
         ReadOnlySpan<char> chars,
         out Range block,
