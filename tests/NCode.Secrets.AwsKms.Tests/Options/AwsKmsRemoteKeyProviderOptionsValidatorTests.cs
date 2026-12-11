@@ -134,6 +134,29 @@ public class AwsKmsRemoteKeyProviderOptionsValidatorTests
     }
 
     [Fact]
+    public void Validate_NullAllowedRegions_FailsNamingTheKey()
+    {
+        var validator = CreateValidator();
+
+        var result = validator.Validate(
+            null,
+            new AwsKmsRemoteKeyProviderOptions
+            {
+                TagPrefix = "my-app",
+                Region = "us-west-2",
+                AllowedRegions = null!,
+            }
+        );
+
+        Assert.True(result.Failed);
+        var failure = Assert.Single(result.Failures);
+        Assert.Equal(
+            "SecretProtection:RemoteKeyProviders:AwsKms:AllowedRegions must not be null.",
+            failure
+        );
+    }
+
+    [Fact]
     public void Validate_NoRegionWithAllowedRegions_Succeeds()
     {
         var validator = CreateValidator();
