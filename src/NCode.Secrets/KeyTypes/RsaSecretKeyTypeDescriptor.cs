@@ -27,6 +27,11 @@ internal sealed class RsaSecretKeyTypeDescriptor(ISecretKeyFactory secretKeyFact
     public override string? ValidateGeneration(SecretKeyGenerationParameters parameters) =>
         RejectCurveIfPresent(parameters) ?? ValidateKeySizeBits(parameters.KeySizeBits);
 
+    /// <summary>
+    /// Validates that an RSA key size is a multiple of 8 between 2048 and 16384 bits.
+    /// </summary>
+    /// <param name="keySizeBits">The requested key size, in bits.</param>
+    /// <returns>A rejection reason when the key size is invalid; otherwise <c>null</c>.</returns>
     private static string? ValidateKeySizeBits(int keySizeBits) =>
         keySizeBits < 2048 || keySizeBits > 16384 || keySizeBits % 8 != 0
             ? $"The RSA key size '{keySizeBits}' bits is invalid; expected a multiple of 8 "

@@ -71,6 +71,13 @@ public abstract class SecretKeyTypeDescriptor : ISecretKeyTypeDescriptor
     /// asking the writer for a larger span until the export succeeds, and exports the public half as
     /// <c>SubjectPublicKeyInfo</c>.
     /// </summary>
+    /// <typeparam name="TWriter">The type of the buffer writer that receives the <c>PKCS#8</c> private key.</typeparam>
+    /// <param name="algorithm">The asymmetric algorithm whose private key is exported.</param>
+    /// <param name="keyMaterial">The writer that receives the <c>PKCS#8</c> private key.</param>
+    /// <returns>
+    /// The generated key material, which describes the <c>PKCS#8</c> encoding, carries the algorithm's key size, and
+    /// holds the base64url-encoded <c>SubjectPublicKeyInfo</c> as its public key.
+    /// </returns>
     protected static GeneratedSecretKeyMaterial ExportPkcs8<TWriter>(
         AsymmetricAlgorithm algorithm,
         ref TWriter keyMaterial
@@ -101,6 +108,8 @@ public abstract class SecretKeyTypeDescriptor : ISecretKeyTypeDescriptor
     /// Exports the <c>SubjectPublicKeyInfo</c> of the specified asymmetric algorithm into a rented buffer, growing the
     /// buffer until the export succeeds, and returns it base64url-encoded.
     /// </summary>
+    /// <param name="algorithm">The asymmetric algorithm whose <c>SubjectPublicKeyInfo</c> is exported.</param>
+    /// <returns>The base64url-encoded <c>SubjectPublicKeyInfo</c> of the algorithm.</returns>
     private static string ExportBase64UrlSubjectPublicKeyInfo(AsymmetricAlgorithm algorithm)
     {
         var byteCount = 1024;
@@ -123,6 +132,8 @@ public abstract class SecretKeyTypeDescriptor : ISecretKeyTypeDescriptor
     /// Returns a rejection reason when a curve is requested for a key type that does not use elliptic curves, or
     /// <c>null</c> when no curve was requested.
     /// </summary>
+    /// <param name="parameters">The generation parameters to check for a curve.</param>
+    /// <returns>A rejection reason when <paramref name="parameters"/> specify a curve; otherwise <c>null</c>.</returns>
     protected static string? RejectCurveIfPresent(SecretKeyGenerationParameters parameters) =>
         parameters.Curve is not null
             ? "The 'curve' parameter is only valid for elliptic-curve (ecc) secrets."
