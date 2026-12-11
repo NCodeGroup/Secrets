@@ -70,6 +70,13 @@ internal class GoogleCloudKmsRemoteKeyProvider(
     internal const string DeploymentLabelName = "deployment";
 
     /// <summary>
+    /// The message of the <see cref="ArgumentException"/> for a key identifier that is not the name of a Cloud KMS
+    /// crypto key version.
+    /// </summary>
+    private const string NotCryptoKeyVersionNameMessage =
+        "The key identifier is not the name of a Cloud KMS crypto key version.";
+
+    /// <summary>
     /// Gets the key of a label: the configured label prefix, a hyphen and the label's name, such as
     /// <c>my-app-group</c>.
     /// </summary>
@@ -194,13 +201,7 @@ internal class GoogleCloudKmsRemoteKeyProvider(
         ArgumentNullException.ThrowIfNull(subjectPublicKeyInfo);
 
         var keyId = request.KeyId;
-        if (!GoogleCloudKmsKeyName.IsCryptoKeyVersionName(keyId))
-        {
-            throw new ArgumentException(
-                "The key identifier is not the name of a Cloud KMS crypto key version.",
-                nameof(request)
-            );
-        }
+        ThrowIfNotCryptoKeyVersionName(keyId, nameof(request));
 
         var row = request.Algorithm;
         if (!KeySpecs.TryGetValue(row.KeySpec, out var algorithm))
@@ -239,13 +240,7 @@ internal class GoogleCloudKmsRemoteKeyProvider(
         ArgumentNullException.ThrowIfNull(request);
 
         var keyId = request.KeyId;
-        if (!GoogleCloudKmsKeyName.IsCryptoKeyVersionName(keyId))
-        {
-            throw new ArgumentException(
-                "The key identifier is not the name of a Cloud KMS crypto key version.",
-                nameof(request)
-            );
-        }
+        ThrowIfNotCryptoKeyVersionName(keyId, nameof(request));
 
         var data = request.Data;
         var checksum = GoogleCloudKmsChecksum.Compute(data.Span);
@@ -331,13 +326,7 @@ internal class GoogleCloudKmsRemoteKeyProvider(
         ArgumentNullException.ThrowIfNull(request);
 
         var keyId = request.KeyId;
-        if (!GoogleCloudKmsKeyName.IsCryptoKeyVersionName(keyId))
-        {
-            throw new ArgumentException(
-                "The key identifier is not the name of a Cloud KMS crypto key version.",
-                nameof(request)
-            );
-        }
+        ThrowIfNotCryptoKeyVersionName(keyId, nameof(request));
 
         var ciphertext = ByteString.CopyFrom(request.Ciphertext.Span);
         var decryptRequest = new AsymmetricDecryptRequest
@@ -412,13 +401,7 @@ internal class GoogleCloudKmsRemoteKeyProvider(
     {
         ArgumentNullException.ThrowIfNull(keyId);
 
-        if (!GoogleCloudKmsKeyName.IsCryptoKeyVersionName(keyId))
-        {
-            throw new ArgumentException(
-                "The key identifier is not the name of a Cloud KMS crypto key version.",
-                nameof(keyId)
-            );
-        }
+        ThrowIfNotCryptoKeyVersionName(keyId, nameof(keyId));
 
         var destroyRequest = new DestroyCryptoKeyVersionRequest { Name = keyId };
         var callSettings = CreateCallSettings(
@@ -464,13 +447,7 @@ internal class GoogleCloudKmsRemoteKeyProvider(
         ArgumentNullException.ThrowIfNull(keyId);
         ArgumentNullException.ThrowIfNull(deployment);
 
-        if (!GoogleCloudKmsKeyName.IsCryptoKeyVersionName(keyId))
-        {
-            throw new ArgumentException(
-                "The key identifier is not the name of a Cloud KMS crypto key version.",
-                nameof(keyId)
-            );
-        }
+        ThrowIfNotCryptoKeyVersionName(keyId, nameof(keyId));
 
         var cryptoKeyName = GoogleCloudKmsKeyName.GetCryptoKeyName(keyId);
         var labelPrefix = GetLabelPrefix();
@@ -913,6 +890,21 @@ internal class GoogleCloudKmsRemoteKeyProvider(
                 $"Google Cloud KMS key version '{versionName}' reported a public key that is not valid base64 text.",
                 exception
             );
+        }
+    }
+
+    /// <summary>
+    /// Throws when a key identifier is not the name of a Cloud KMS crypto key version.
+    /// </summary>
+    /// <param name="keyId">The key identifier.</param>
+    /// <param name="paramName">The name of the parameter that carries the key identifier, which the exception
+    /// names.</param>
+    /// <exception cref="ArgumentException">The key identifier is not the name of a crypto key version.</exception>
+    private static void ThrowIfNotCryptoKeyVersionName(string keyId, string paramName)
+    {
+        if (!GoogleCloudKmsKeyName.IsCryptoKeyVersionName(keyId))
+        {
+            throw new ArgumentException(NotCryptoKeyVersionNameMessage, paramName);
         }
     }
 
