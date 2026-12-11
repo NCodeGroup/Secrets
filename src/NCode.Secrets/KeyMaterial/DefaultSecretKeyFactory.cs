@@ -739,7 +739,7 @@ internal class DefaultSecretKeyFactory(
         ArgumentNullException.ThrowIfNull(key);
 
         var protectedPkcs8PrivateKey = ExportProtectedPkcs8PrivateKey(key);
-        var publicKey = ExportMLDsaPublicKey(key);
+        var publicKey = key.ExportMLDsaPublicKey();
         var certificateRawData = certificate?.Export(X509ContentType.Cert);
         return new DefaultAkpSecretKey(
             Protector,
@@ -760,7 +760,7 @@ internal class DefaultSecretKeyFactory(
     {
         ArgumentNullException.ThrowIfNull(publicKey);
 
-        var rawPublicKey = ExportMLDsaPublicKey(publicKey);
+        var rawPublicKey = publicKey.ExportMLDsaPublicKey();
         var certificateRawData = certificate?.Export(X509ContentType.Cert);
         return new PublicAkpSecretKey(
             metadata,
@@ -895,13 +895,6 @@ internal class DefaultSecretKeyFactory(
     }
 
 #pragma warning restore SYSLIB5006
-
-    private static byte[] ExportMLDsaPublicKey(MLDsa key)
-    {
-        var publicKey = new byte[key.Algorithm.PublicKeySizeInBytes];
-        key.ExportMLDsaPublicKey(publicKey);
-        return publicKey;
-    }
 
     #endregion
 

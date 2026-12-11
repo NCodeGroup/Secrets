@@ -162,7 +162,7 @@ public sealed class AkpSecretKeyTypeDescriptor(
             case SecretEncodings.Pkcs8:
             {
                 using var key = MLDsa.ImportPkcs8PrivateKey(keyMaterial);
-                var publicKey = ExportPublicKey(key);
+                var publicKey = key.ExportMLDsaPublicKey();
                 var protectedKeyMaterial = Protector.Protect(keyMaterial);
                 return new DefaultAkpSecretKey(
                     Protector,
@@ -177,7 +177,7 @@ public sealed class AkpSecretKeyTypeDescriptor(
             case SecretEncodings.Spki:
             {
                 using var key = MLDsa.ImportSubjectPublicKeyInfo(keyMaterial);
-                var publicKey = ExportPublicKey(key);
+                var publicKey = key.ExportMLDsaPublicKey();
                 return new PublicAkpSecretKey(
                     metadata,
                     key.Algorithm,
@@ -209,13 +209,6 @@ public sealed class AkpSecretKeyTypeDescriptor(
             SubjectPublicKeyInfo = subjectPublicKeyInfo.WrittenMemory,
             Pem = akp.ExportSubjectPublicKeyInfoPem(),
         };
-    }
-
-    private static byte[] ExportPublicKey(MLDsa key)
-    {
-        var publicKey = new byte[key.Algorithm.PublicKeySizeInBytes];
-        key.ExportMLDsaPublicKey(publicKey);
-        return publicKey;
     }
 
     private static bool TryResolveAlgorithm(
