@@ -78,7 +78,8 @@ identifier, for a caller that doesn't know it
 ([ADR-1596](docs/decisions/1596-a-protected-key-is-imported-through-the-key-factory-and-its-family-is-read-from-its-pem-label-or-pkcs8-algorithm.md)).
 
 ```csharp
-var password = Environment.GetEnvironmentVariable("PARTNER_KEY_PASSWORD");
+// Hold the password in a char[] and clear it afterwards: a string can't be cleared.
+char[] password = passwordSource.Read();
 
 var partnerKey = factory.CreateEncryptedPem(
     new KeyMetadata { KeyId = "partner-2026", Use = "sig" },
@@ -89,6 +90,8 @@ var clientKey = factory.CreatePkcs12(
     new KeyMetadata { Use = "sig" },
     File.ReadAllBytes("client.pfx"),
     password);
+
+Array.Clear(password);
 ```
 
 ### Give a key a lifetime
