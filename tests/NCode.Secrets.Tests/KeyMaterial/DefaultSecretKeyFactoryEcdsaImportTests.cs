@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Formats.Asn1;
 using System.Security.Cryptography;
 using NCode.Secrets.Keys;
 using NCode.Secrets.KeyTypes;
@@ -116,6 +117,112 @@ public class DefaultSecretKeyFactoryEcdsaImportTests : BaseTests
         var encrypted = ecdsa.ExportEncryptedPkcs8PrivateKey(Password, Pbe);
 
         var key = factory.CreateEncryptedPkcs8(new KeyMetadata(), encrypted, Password);
+
+        var eccKey = Assert.IsAssignableFrom<EccSecretKey>(key);
+        AssertHoldsTheKey(ecdsa, eccKey, curveName);
+    }
+
+    #endregion
+
+    // The ECDsa key's unencrypted PKCS#8 with the attribute Windows writes into its encrypted export: a key usage
+    // (2.5.29.15, RFC 5280) of digitalSignature alone, in the PrivateKeyInfo's attributes (RFC 5208).
+    private static byte[] ExportPkcs8WithASigningKeyUsage(ECDsa ecdsa)
+    {
+        var pkcs8 = ecdsa.ExportPkcs8PrivateKey();
+        var privateKeyInfo = new AsnReader(pkcs8, AsnEncodingRules.DER).ReadSequence();
+        var writer = new AsnWriter(AsnEncodingRules.DER);
+        using (writer.PushSequence())
+        {
+            while (privateKeyInfo.HasData)
+            {
+                var field = privateKeyInfo.ReadEncodedValue();
+                writer.WriteEncodedValue(field.Span);
+            }
+
+            using (writer.PushSetOf(new Asn1Tag(TagClass.ContextSpecific, 0)))
+            using (writer.PushSequence())
+            {
+                writer.WriteObjectIdentifier("2.5.29.15");
+                using (writer.PushSetOf())
+                    writer.WriteBitString([0x80], unusedBitCount: 7);
+            }
+        }
+        return writer.Encode();
+    }
+
+    #region CreateEccPkcs8 Tests
+
+    [Theory]
+    [InlineData("P-256")]
+    [InlineData("P-384")]
+    [InlineData("P-521")]
+    public void CreateEccPkcs8_WithASigningKeyUsage_RoundTripsTheKey(string curveName)
+    {
+        var factory = CreateSecretKeyFactory();
+        using var ecdsa = CreateEcdsa(curveName);
+        var pkcs8 = ExportPkcs8WithASigningKeyUsage(ecdsa);
+
+        var key = factory.CreateEccPkcs8(new KeyMetadata(), pkcs8);
+
+        AssertHoldsTheKey(ecdsa, key, curveName);
+    }
+
+    #endregion
+
+    #region CreateEccPem Tests
+
+    [Theory]
+    [InlineData("P-256")]
+    [InlineData("P-384")]
+    [InlineData("P-521")]
+    public void CreateEccPem_WithASigningKeyUsage_RoundTripsTheKey(string curveName)
+    {
+        var factory = CreateSecretKeyFactory();
+        using var ecdsa = CreateEcdsa(curveName);
+        var pkcs8 = ExportPkcs8WithASigningKeyUsage(ecdsa);
+        var pem = PemEncoding.WriteString("PRIVATE KEY", pkcs8);
+
+        var key = factory.CreateEccPem(new KeyMetadata(), pem);
+
+        AssertHoldsTheKey(ecdsa, key, curveName);
+    }
+
+    #endregion
+
+    #region CreatePkcs8 Tests
+
+    [Theory]
+    [InlineData("P-256")]
+    [InlineData("P-384")]
+    [InlineData("P-521")]
+    public void CreatePkcs8_WithASigningKeyUsage_CreatesAnEccKey(string curveName)
+    {
+        var factory = CreateSecretKeyFactory();
+        using var ecdsa = CreateEcdsa(curveName);
+        var pkcs8 = ExportPkcs8WithASigningKeyUsage(ecdsa);
+
+        var key = factory.CreatePkcs8(new KeyMetadata(), pkcs8);
+
+        var eccKey = Assert.IsAssignableFrom<EccSecretKey>(key);
+        AssertHoldsTheKey(ecdsa, eccKey, curveName);
+    }
+
+    #endregion
+
+    #region CreatePem Tests
+
+    [Theory]
+    [InlineData("P-256")]
+    [InlineData("P-384")]
+    [InlineData("P-521")]
+    public void CreatePem_WithASigningKeyUsage_CreatesAnEccKey(string curveName)
+    {
+        var factory = CreateSecretKeyFactory();
+        using var ecdsa = CreateEcdsa(curveName);
+        var pkcs8 = ExportPkcs8WithASigningKeyUsage(ecdsa);
+        var pem = PemEncoding.WriteString("PRIVATE KEY", pkcs8);
+
+        var key = factory.CreatePem(new KeyMetadata(), pem);
 
         var eccKey = Assert.IsAssignableFrom<EccSecretKey>(key);
         AssertHoldsTheKey(ecdsa, eccKey, curveName);
