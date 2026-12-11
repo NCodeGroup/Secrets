@@ -24,6 +24,27 @@ internal class DefaultSecretKeyFactory(
     IEccCurveCatalog eccCurveCatalog
 ) : ISecretKeyFactory
 {
+    // The algorithm identifiers of the families the model has key types for: rsaEncryption (RFC 8017),
+    // id-ecPublicKey (RFC 5480) and id-ml-dsa-44, -65 and -87 (RFC 9881). See ADR-1596 decision 3.
+    private const string RsaEncryptionOid = "1.2.840.113549.1.1.1";
+    private const string EcPublicKeyOid = "1.2.840.10045.2.1";
+    private const string MlDsa44Oid = "2.16.840.1.101.3.4.3.17";
+    private const string MlDsa65Oid = "2.16.840.1.101.3.4.3.18";
+    private const string MlDsa87Oid = "2.16.840.1.101.3.4.3.19";
+
+    // The labels of a PEM private key; a block with any other label, such as a certificate, is skipped.
+    private const string Pkcs8PemLabel = "PRIVATE KEY";
+    private const string EncryptedPkcs8PemLabel = "ENCRYPTED PRIVATE KEY";
+    private const string RsaPemLabel = "RSA PRIVATE KEY";
+    private const string EcPemLabel = "EC PRIVATE KEY";
+
+    // Exportable lets the private key be exported as PKCS#8 on Windows, and EphemeralKeySet keeps it out of the
+    // platform's key store, which macOS refuses. See ADR-1596 decision 5.
+    private static X509KeyStorageFlags Pkcs12KeyStorageFlags =>
+        OperatingSystem.IsMacOS()
+            ? X509KeyStorageFlags.Exportable
+            : X509KeyStorageFlags.Exportable | X509KeyStorageFlags.EphemeralKeySet;
+
     private ISecretKeyMaterialProtector Protector { get; } = secretKeyMaterialProtector;
 
     private IEccCurveCatalog EccCurveCatalog { get; } = eccCurveCatalog;
@@ -141,13 +162,6 @@ internal class DefaultSecretKeyFactory(
                 certificate.Dispose();
         }
     }
-
-    // Exportable lets the private key be exported as PKCS#8 on Windows, and EphemeralKeySet keeps it out of the
-    // platform's key store, which macOS refuses. See ADR-1596 decision 5.
-    private static X509KeyStorageFlags Pkcs12KeyStorageFlags =>
-        OperatingSystem.IsMacOS()
-            ? X509KeyStorageFlags.Exportable
-            : X509KeyStorageFlags.Exportable | X509KeyStorageFlags.EphemeralKeySet;
 
     private AsymmetricSecretKey Create(
         KeyMetadata metadata,
@@ -693,14 +707,6 @@ internal class DefaultSecretKeyFactory(
 
     #region Family Detection
 
-    // The algorithm identifiers of the families the model has key types for: rsaEncryption (RFC 8017),
-    // id-ecPublicKey (RFC 5480) and id-ml-dsa-44, -65 and -87 (RFC 9881). See ADR-1596 decision 3.
-    private const string RsaEncryptionOid = "1.2.840.113549.1.1.1";
-    private const string EcPublicKeyOid = "1.2.840.10045.2.1";
-    private const string MlDsa44Oid = "2.16.840.1.101.3.4.3.17";
-    private const string MlDsa65Oid = "2.16.840.1.101.3.4.3.18";
-    private const string MlDsa87Oid = "2.16.840.1.101.3.4.3.19";
-
     /// <inheritdoc />
     public AsymmetricSecretKey CreatePkcs8(
         KeyMetadata metadata,
@@ -764,12 +770,6 @@ internal class DefaultSecretKeyFactory(
             );
         }
     }
-
-    // The labels of a PEM private key; a block with any other label, such as a certificate, is skipped.
-    private const string Pkcs8PemLabel = "PRIVATE KEY";
-    private const string EncryptedPkcs8PemLabel = "ENCRYPTED PRIVATE KEY";
-    private const string RsaPemLabel = "RSA PRIVATE KEY";
-    private const string EcPemLabel = "EC PRIVATE KEY";
 
     /// <inheritdoc />
     public AsymmetricSecretKey CreatePem(
