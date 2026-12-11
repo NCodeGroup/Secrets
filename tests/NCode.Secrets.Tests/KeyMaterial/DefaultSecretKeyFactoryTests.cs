@@ -601,6 +601,30 @@ public class DefaultSecretKeyFactoryTests : BaseTests
     }
 
     [Fact]
+    public void Create_FromCertificateCollectionWithANonExportableKey_ThrowsOnWindows()
+    {
+        // Windows refuses to export a private key loaded without the Exportable flag.
+        if (!OperatingSystem.IsWindows())
+            return;
+
+        var factory = CreateSecretKeyFactory();
+        using var leafKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var (leaf, issuer) = CreateIssuedCertificate(leafKey);
+        using var _ = leaf;
+        using var __ = issuer;
+        var pfx = leaf.Export(X509ContentType.Pkcs12, "password");
+        using var nonExportable = X509CertificateLoader.LoadPkcs12(
+            pfx,
+            "password",
+            X509KeyStorageFlags.EphemeralKeySet
+        );
+
+        Assert.ThrowsAny<CryptographicException>(() =>
+            factory.Create(new KeyMetadata(), [issuer, nonExportable])
+        );
+    }
+
+    [Fact]
     public void Create_FromASingleCertificate_HasNoIssuers()
     {
         var factory = CreateSecretKeyFactory();

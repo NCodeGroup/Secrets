@@ -59,11 +59,18 @@ public interface ISecretKeyFactory
     /// from a PKCS#12 file: the one certificate with a private key is the key's own certificate, and the others are the
     /// certificates of the authorities that issued it (<see cref="AsymmetricSecretKey.IssuerCertificatesRawData"/>).
     /// </summary>
+    /// <remarks>
+    /// The private key is exported as <c>PKCS#8</c>, and Windows exports only a key loaded with
+    /// <see cref="X509KeyStorageFlags.Exportable"/>: load the collection with that flag, or call
+    /// <see cref="CreatePkcs12"/>, which loads a <c>PKCS#12</c> file that way.
+    /// </remarks>
     /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
     /// <param name="certificates">The key's certificate, with its private key, and its issuers' certificates.</param>
     /// <returns>The newly created <see cref="AsymmetricSecretKey"/> instance.</returns>
     /// <exception cref="ArgumentException">The collection does not hold exactly one certificate with a private
     /// key.</exception>
+    /// <exception cref="CryptographicException">The private key can't be exported, such as one loaded on Windows
+    /// without <see cref="X509KeyStorageFlags.Exportable"/>.</exception>
     // See ADR-1581 decision 2.
     AsymmetricSecretKey Create(KeyMetadata metadata, X509Certificate2Collection certificates);
 
