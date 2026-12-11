@@ -111,9 +111,9 @@ decisions 2 and 3, whose detection reads one more key type.
 - A wrong password, or a key of a family without a key type, runs the key derivation up to six times where the
   platform supports every algorithm.
 - Each test takes the supported branch where `CompositeMLDsa.IsAlgorithmSupported` is true for its combination and
-  asserts the refusal where it is false, as it is for the Ed25519, Ed448 and brainpool combinations on Windows and
-  Linux: `PlatformNotSupportedException`, except for an encrypted Ed25519 or Ed448 key where the platform supports
-  some combinations, whose `CryptographicException` decision 7 passes on.
+  asserts the refusal where it is false, as for the combinations Context lists as unsupported on 2026-12-11:
+  `PlatformNotSupportedException`, except for an encrypted Ed25519 or Ed448 key where the platform supports some
+  combinations, whose `CryptographicException` decision 7 passes on.
 - The story that builds the key type is a sub-issue of [epic #41](https://github.com/NCodeGroup/Secrets/issues/41).
 - Smell: a composite key built from its internal classes or descriptor where the factory would do, or a call into
   `CompositeMLDsa` that skips the support check.
