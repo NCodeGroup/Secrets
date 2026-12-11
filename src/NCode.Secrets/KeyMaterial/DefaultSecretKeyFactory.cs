@@ -624,7 +624,7 @@ internal class DefaultSecretKeyFactory(
         X509Certificate2? certificate = null
     )
     {
-        using var key = ECDiffieHellman.Create();
+        using var key = CreateEccImportKey();
         key.ImportFromPem(chars);
         return CreateEcc(metadata, key, certificate);
     }
@@ -636,7 +636,7 @@ internal class DefaultSecretKeyFactory(
         X509Certificate2? certificate = null
     )
     {
-        using var key = ECDiffieHellman.Create();
+        using var key = CreateEccImportKey();
         key.ImportPkcs8PrivateKey(bytes, out var bytesRead);
         ThrowIfBytesRemain(bytesRead, bytes.Length, "PKCS#8 private key");
 
