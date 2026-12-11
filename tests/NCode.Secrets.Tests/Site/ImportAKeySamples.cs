@@ -136,4 +136,34 @@ public sealed class ImportAKeySamples : IAsyncLifetime
         Assert.Equal("partner-2027", partnerKey.KeyId);
         Assert.Equal(new DateTimeOffset(leaf.NotAfter), partnerKey.Metadata.ExpiresWhen);
     }
+
+    [Fact]
+    public void SiteImportCertificateSample_Runs()
+    {
+        var factory = Provider.GetRequiredService<ISecretKeyFactory>();
+        var path = Path.Combine(Folder.FullName, "partner-2027.cer");
+        using var rsa = RSA.Create(2048);
+        var request = new CertificateRequest(
+            "CN=partner-2027",
+            rsa,
+            HashAlgorithmName.SHA256,
+            RSASignaturePadding.Pkcs1
+        );
+        using var issued = request.CreateSelfSigned(
+            DateTimeOffset.UtcNow.AddDays(-1),
+            DateTimeOffset.UtcNow.AddYears(1)
+        );
+        File.WriteAllBytes(path, issued.Export(X509ContentType.Cert));
+
+        // begin-snippet: SiteImportCertificate
+        using var certificate = X509CertificateLoader.LoadCertificateFromFile(path);
+        var partnerKey = factory.Create(new KeyMetadata { Use = "sig" }, certificate);
+        // end-snippet
+
+        Assert.IsAssignableFrom<RsaSecretKey>(partnerKey);
+        Assert.False(partnerKey.HasPrivateKey);
+        Assert.True(partnerKey.HasCertificate);
+        Assert.Equal(certificate.Thumbprint, partnerKey.KeyId);
+        Assert.Equal(new DateTimeOffset(certificate.NotAfter), partnerKey.Metadata.ExpiresWhen);
+    }
 }
