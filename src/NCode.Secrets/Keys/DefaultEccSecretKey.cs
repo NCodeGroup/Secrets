@@ -27,6 +27,9 @@ internal class DefaultEccSecretKey(
     private ReadOnlyMemory<byte> ProtectedPkcs8PrivateKey { get; } = protectedPkcs8PrivateKey;
 
     /// <inheritdoc />
+    public override bool HasPrivateKey => true;
+
+    /// <inheritdoc />
     public override ECDsa ExportECDsa() =>
         Protector.UnprotectPkcs8PrivateKey(ProtectedPkcs8PrivateKey.Span, ECDsa.Create);
 

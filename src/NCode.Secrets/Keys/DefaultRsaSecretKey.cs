@@ -23,6 +23,9 @@ internal class DefaultRsaSecretKey(
     private ReadOnlyMemory<byte> ProtectedPkcs8PrivateKey { get; } = protectedPkcs8PrivateKey;
 
     /// <inheritdoc />
+    public override bool HasPrivateKey => true;
+
+    /// <inheritdoc />
     public override RSA ExportRSA() =>
         Protector.UnprotectPkcs8PrivateKey(ProtectedPkcs8PrivateKey.Span, RSA.Create);
 }

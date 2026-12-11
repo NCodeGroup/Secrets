@@ -5,7 +5,7 @@
 ~override NCode.Secrets.RemoteKeys.RemoteKeyAlgorithmSelector.ToString() -> string
 ~override NCode.Secrets.RemoteKeys.RemoteKeyReference.Equals(object obj) -> bool
 abstract NCode.Secrets.Keys.AkpSecretKey.ExportMLDsa() -> System.Security.Cryptography.MLDsa!
-abstract NCode.Secrets.Keys.AkpSecretKey.HasPrivateKey.get -> bool
+abstract NCode.Secrets.Keys.AsymmetricSecretKey.HasPrivateKey.get -> bool
 abstract NCode.Secrets.Keys.AsymmetricSecretKey.ExportSubjectPublicKeyInfo<TWriter>(ref TWriter destination) -> void
 abstract NCode.Secrets.Keys.EccSecretKey.ExportECDiffieHellman() -> System.Security.Cryptography.ECDiffieHellman!
 abstract NCode.Secrets.Keys.EccSecretKey.ExportECDsa() -> System.Security.Cryptography.ECDsa!

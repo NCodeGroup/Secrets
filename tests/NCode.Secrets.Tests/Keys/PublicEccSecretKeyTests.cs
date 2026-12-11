@@ -52,6 +52,8 @@ public class PublicEccSecretKeyTests
     {
         public int ExportCount { get; private set; }
 
+        public override bool HasPrivateKey => true;
+
         public override ECDsa ExportECDsa()
         {
             ExportCount++;

@@ -28,6 +28,9 @@ internal sealed class RemoteEccSecretKey(
     public RemoteKeyBinding Binding { get; } = binding;
 
     /// <inheritdoc />
+    public override bool HasPrivateKey => false;
+
+    /// <inheritdoc />
     public override ECDsa ExportECDsa()
     {
         var ecdsa = ECDsa.Create();
