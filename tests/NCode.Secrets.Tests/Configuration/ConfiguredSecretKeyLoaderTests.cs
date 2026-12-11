@@ -154,10 +154,10 @@ public class ConfiguredSecretKeyLoaderTests : BaseTests
             HashAlgorithmName.SHA256,
             RSASignaturePadding.Pkcs1
         );
-        using var certificate = request.CreateSelfSigned(
-            DateTimeOffset.UtcNow.AddDays(-1),
-            DateTimeOffset.UtcNow.AddDays(1)
-        );
+        var now = DateTimeOffset.UtcNow;
+        var notBefore = now.AddDays(-1);
+        var notAfter = now.AddDays(1);
+        using var certificate = request.CreateSelfSigned(notBefore, notAfter);
         var pfx = certificate.Export(X509ContentType.Pkcs12, Password);
         var path = WriteFile("rsa.pfx", pfx);
         var entry = new ConfiguredSecretKeyOptions
