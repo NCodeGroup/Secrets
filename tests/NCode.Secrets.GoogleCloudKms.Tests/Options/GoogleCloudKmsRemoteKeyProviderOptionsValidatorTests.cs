@@ -60,6 +60,7 @@ public class GoogleCloudKmsRemoteKeyProviderOptionsValidatorTests
 
         Assert.True(result.Failed);
         Assert.Contains("KeyRing", result.FailureMessage);
+        Assert.Contains($"It is '{keyRing}'.", result.FailureMessage);
     }
 
     [Fact]
@@ -98,6 +99,7 @@ public class GoogleCloudKmsRemoteKeyProviderOptionsValidatorTests
         Assert.True(result.Failed);
         Assert.Contains("KeyRing", result.FailureMessage);
         Assert.Contains("europe-west1, us-central1", result.FailureMessage);
+        Assert.Contains("Its location is 'us-east1'.", result.FailureMessage);
     }
 
     [Fact]
@@ -201,6 +203,7 @@ public class GoogleCloudKmsRemoteKeyProviderOptionsValidatorTests
 
         Assert.True(result.Failed);
         Assert.Contains("LabelPrefix", result.FailureMessage);
+        Assert.Contains($"It is '{labelPrefix}'.", result.FailureMessage);
     }
 
     [Fact]

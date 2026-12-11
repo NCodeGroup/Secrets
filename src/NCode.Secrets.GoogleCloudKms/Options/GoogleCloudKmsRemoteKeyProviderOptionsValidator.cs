@@ -40,7 +40,7 @@ internal sealed partial class GoogleCloudKmsRemoteKeyProviderOptionsValidator
             {
                 failures ??= [];
                 failures.Add(
-                    "SecretProtection:RemoteKeyProviders:GoogleCloudKms:KeyRing must be the resource name of a Cloud KMS key ring, such as projects/my-project/locations/us-central1/keyRings/my-key-ring."
+                    $"SecretProtection:RemoteKeyProviders:GoogleCloudKms:KeyRing must be the resource name of a Cloud KMS key ring, such as projects/my-project/locations/us-central1/keyRings/my-key-ring. It is '{options.KeyRing}'."
                 );
             }
             else if (options.AllowedLocations.Count > 0)
@@ -51,7 +51,7 @@ internal sealed partial class GoogleCloudKmsRemoteKeyProviderOptionsValidator
                     var allowedLocationsText = string.Join(", ", options.AllowedLocations);
                     failures ??= [];
                     failures.Add(
-                        $"SecretProtection:RemoteKeyProviders:GoogleCloudKms:KeyRing must be in one of the allowed Cloud KMS locations: {allowedLocationsText}."
+                        $"SecretProtection:RemoteKeyProviders:GoogleCloudKms:KeyRing must be in one of the allowed Cloud KMS locations: {allowedLocationsText}. Its location is '{location}'."
                     );
                 }
             }
@@ -75,7 +75,7 @@ internal sealed partial class GoogleCloudKmsRemoteKeyProviderOptionsValidator
         {
             failures ??= [];
             failures.Add(
-                $"SecretProtection:RemoteKeyProviders:GoogleCloudKms:LabelPrefix must be 1 to {MaximumLabelPrefixLength} lowercase letters and digits in groups separated by single hyphens, beginning with a letter, such as my-app."
+                $"SecretProtection:RemoteKeyProviders:GoogleCloudKms:LabelPrefix must be 1 to {MaximumLabelPrefixLength} lowercase letters and digits in groups separated by single hyphens, beginning with a letter, such as my-app. It is '{options.LabelPrefix}'."
             );
         }
 
