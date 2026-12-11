@@ -36,7 +36,7 @@ public sealed class DefaultGoogleCloudKmsClientFactory : IGoogleCloudKmsClientFa
 
     /// <summary>
     /// Initializes a new instance of the <see cref="DefaultGoogleCloudKmsClientFactory"/> class that creates its client
-    /// with the specified function.
+    /// with the specified function. Exists so tests can supply the client.
     /// </summary>
     /// <param name="createClient">Creates the client the first time a call needs it.</param>
     internal DefaultGoogleCloudKmsClientFactory(
