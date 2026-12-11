@@ -35,6 +35,9 @@ internal sealed class ConfiguredSecretKeysOptionsValidator
             : ValidateOptionsResult.Fail(failures);
     }
 
+    /// <summary>
+    /// Adds a failure for each rule that one entry breaks, and records the entry's key id as taken.
+    /// </summary>
     private static void ValidateEntry(
         ConfiguredSecretKeyOptions entry,
         string path,
@@ -80,6 +83,9 @@ internal sealed class ConfiguredSecretKeysOptionsValidator
         }
     }
 
+    /// <summary>
+    /// Adds a failure for each part of a remote key entry that is missing or not valid.
+    /// </summary>
     private static void ValidateRemoteKey(
         ConfiguredSecretKeyOptions entry,
         ConfiguredRemoteKeyOptions remoteKey,

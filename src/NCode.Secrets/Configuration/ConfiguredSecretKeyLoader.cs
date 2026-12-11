@@ -68,6 +68,9 @@ internal sealed class ConfiguredSecretKeyLoader(
         return keys;
     }
 
+    /// <summary>
+    /// Maps an exception to the fixed reason a refusal names, which never quotes the exception's text.
+    /// </summary>
     private static string GetReason(Exception exception) =>
         exception switch
         {
@@ -81,6 +84,9 @@ internal sealed class ConfiguredSecretKeyLoader(
             _ => "it cannot be loaded",
         };
 
+    /// <summary>
+    /// Loads one entry into a secret key from the one source of key material that the entry sets.
+    /// </summary>
     private async ValueTask<SecretKey> LoadEntryAsync(
         ConfiguredSecretKeyOptions entry,
         CancellationToken cancellationToken
@@ -111,12 +117,18 @@ internal sealed class ConfiguredSecretKeyLoader(
         throw new InvalidOperationException("The entry sets no source of key material.");
     }
 
+    /// <summary>
+    /// Reads the bytes of a file, resolving a relative path against the application's base directory.
+    /// </summary>
     private static byte[] ReadFile(string path)
     {
         var fullPath = Path.GetFullPath(path, AppContext.BaseDirectory);
         return File.ReadAllBytes(fullPath);
     }
 
+    /// <summary>
+    /// Creates an asymmetric key from a PEM file, decrypting it when a password is set.
+    /// </summary>
     private AsymmetricSecretKey LoadPemFile(KeyMetadata metadata, string path, string? password)
     {
         var bytes = ReadFile(path);
@@ -138,6 +150,9 @@ internal sealed class ConfiguredSecretKeyLoader(
         }
     }
 
+    /// <summary>
+    /// Creates an asymmetric key from a PKCS#12 file, opening it with the password when one is set.
+    /// </summary>
     private AsymmetricSecretKey LoadPkcs12File(KeyMetadata metadata, string path, string? password)
     {
         var bytes = ReadFile(path);
@@ -151,6 +166,9 @@ internal sealed class ConfiguredSecretKeyLoader(
         }
     }
 
+    /// <summary>
+    /// Creates a symmetric key from base64url text of its material.
+    /// </summary>
     private SymmetricSecretKey LoadSymmetricKey(KeyMetadata metadata, string symmetricKey)
     {
         using var _ = BinaryTextEncoding.RentDecoded(
@@ -162,6 +180,9 @@ internal sealed class ConfiguredSecretKeyLoader(
         return SecretKeyFactory.CreateSymmetric(metadata, bytes);
     }
 
+    /// <summary>
+    /// Reads a key that a key management service holds, through the resolver that serves the reference's provider.
+    /// </summary>
     private async ValueTask<SecretKey> LoadRemoteKeyAsync(
         KeyMetadata metadata,
         ConfiguredRemoteKeyOptions remoteKey,
