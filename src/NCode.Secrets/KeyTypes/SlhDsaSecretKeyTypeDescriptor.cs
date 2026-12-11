@@ -77,6 +77,9 @@ internal class SlhDsaSecretKeyTypeDescriptor(ISecretKeyMaterialProtector secretK
     /// Exports the <c>PKCS#8</c> private key of the specified key to the destination, asking the writer for a larger
     /// span until the export succeeds.
     /// </summary>
+    /// <typeparam name="TWriter">The type of the buffer writer that receives the private key.</typeparam>
+    /// <param name="key">The key whose private key is exported.</param>
+    /// <param name="destination">The writer that receives the <c>PKCS#8</c> private key.</param>
     private static void ExportPkcs8PrivateKey<TWriter>(SlhDsa key, ref TWriter destination)
         where TWriter : IBufferWriter<byte>, allows ref struct
     {
@@ -98,6 +101,8 @@ internal class SlhDsaSecretKeyTypeDescriptor(ISecretKeyMaterialProtector secretK
     /// Exports the <c>SubjectPublicKeyInfo</c> of the specified key into a rented buffer, growing the buffer until the
     /// export succeeds, and returns it base64url-encoded.
     /// </summary>
+    /// <param name="key">The key whose <c>SubjectPublicKeyInfo</c> is exported.</param>
+    /// <returns>The base64url-encoded <c>SubjectPublicKeyInfo</c> of the key.</returns>
     private static string ExportBase64UrlSubjectPublicKeyInfo(SlhDsa key)
     {
         var byteCount = SubjectPublicKeyInfoExportBuffer.InitialSize;
