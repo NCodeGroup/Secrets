@@ -41,6 +41,36 @@ internal static class RemoteKeySigning
                 $"The remote key is bound to the '{binding.Algorithm.Algorithm}' row, which does not sign."
             );
 
+        // Each call to the service is traced and measured (ADR-1599).
+        var operation = RemoteKeyOperation.Start(RemoteKeyTelemetry.SignOperation, binding);
+        try
+        {
+            var written = await SignInputAsync(
+                binding,
+                algorithm,
+                signingInput,
+                signature,
+                cancellationToken
+            );
+            operation.Complete();
+            return written;
+        }
+        catch (Exception exception)
+        {
+            operation.Fail(exception);
+            throw;
+        }
+    }
+
+    // Signs the digest of the input when the row has a digest algorithm, and the input itself otherwise.
+    private static async ValueTask<int> SignInputAsync(
+        RemoteKeyBinding binding,
+        RemoteSigningAlgorithm algorithm,
+        ReadOnlyMemory<byte> signingInput,
+        Memory<byte> signature,
+        CancellationToken cancellationToken
+    )
+    {
         if (algorithm.DigestAlgorithm is not { } digestAlgorithm)
             return await SignDataAsync(
                 binding,
