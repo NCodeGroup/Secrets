@@ -5,7 +5,7 @@ using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Xunit;
 
-namespace NCode.Secrets.Analyzers;
+namespace NCode.Secrets.Analyzers.Tests;
 
 public class AsyncMethodShapeAnalyzerTests
 {

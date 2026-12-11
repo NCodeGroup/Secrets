@@ -7,10 +7,9 @@ using JetBrains.Annotations;
 
 namespace NCode.Secrets.Keys;
 
-// ML-DSA PKCS#8 / SubjectPublicKeyInfo DER container formats are marked [Experimental] (SYSLIB5006) in .NET 10, but
-// their encoding is fixed by the published RFC 9881 (ML-DSA X.509 / PKCS#8 algorithm identifiers) and consumed by
-// RFC 9964 (ML-DSA for JOSE). The suppression is the deliberate, documented decision in NCodeGroup/Jose ADR-1118.
-#pragma warning disable SYSLIB5006
+// ML-DSA's PKCS#8, SubjectPublicKeyInfo and PEM members are [Experimental] (SYSLIB5006) in .NET 10, but RFC 9881 fixes
+// their encoding (NCodeGroup/Jose ADR-1118 and ADR-1590). Each member that calls one suppresses SYSLIB5006 around
+// itself; remove the suppressions once .NET drops the attribute.
 
 /// <summary>
 /// Represents an <c>AKP</c> (Algorithm Key Pair) secret key backing a post-quantum <c>ML-DSA</c> (FIPS 204 / RFC 9964)
@@ -31,23 +30,34 @@ public abstract class AkpSecretKey(
     ReadOnlyMemory<byte>? certificateRawData
 ) : AsymmetricSecretKey(metadata, algorithm.PublicKeySizeInBytes * 8, certificateRawData)
 {
-    /// <summary>The <see cref="SecretKey.KeyType"/> value for an AKP key.</summary>
+    /// <summary>
+    /// The <see cref="SecretKey.KeyType"/> value for an AKP key.
+    /// </summary>
     public const string TypeName = SecretKeyTypes.Akp;
 
     /// <inheritdoc />
     public override string KeyType => TypeName;
 
-    /// <summary>Gets the ML-DSA parameter set this key uses.</summary>
+    /// <summary>
+    /// Gets the ML-DSA parameter set this key uses.
+    /// </summary>
     public MLDsaAlgorithm Algorithm { get; } = algorithm;
 
-    /// <summary>Gets the JOSE <c>alg</c> / JWK <c>alg</c> identifier of the key (for example
-    /// <c>ML-DSA-65</c>).</summary>
+    /// <summary>
+    /// Gets the JOSE <c>alg</c> / JWK <c>alg</c> identifier of the key (for example <c>ML-DSA-65</c>).
+    /// </summary>
     public string AlgorithmName => Algorithm.Name;
 
-    /// <summary>Gets the raw ML-DSA public key as read-only memory (the JWK <c>pub</c> material).</summary>
+    /// <summary>
+    /// Gets the raw ML-DSA public key as read-only memory (the JWK <c>pub</c> material).
+    /// </summary>
     protected ReadOnlyMemory<byte> RawPublicKey { get; } = publicKey;
 
-    /// <summary>Writes the raw ML-DSA public key bytes to the destination (the JWK <c>pub</c> material).</summary>
+    /// <summary>
+    /// Writes the raw ML-DSA public key bytes to the destination (the JWK <c>pub</c> material).
+    /// </summary>
+    /// <typeparam name="TWriter">The type of the buffer writer that receives the bytes.</typeparam>
+    /// <param name="destination">The buffer writer that receives the raw public key bytes.</param>
     public void ExportPublicKey<TWriter>(ref TWriter destination)
         where TWriter : IBufferWriter<byte>, allows ref struct
     {
@@ -64,13 +74,19 @@ public abstract class AkpSecretKey(
     /// <returns>The newly created <see cref="MLDsa"/> instance.</returns>
     public abstract MLDsa ExportMLDsa();
 
+#pragma warning disable SYSLIB5006 // See the note above the type.
     /// <inheritdoc />
     public override void ExportSubjectPublicKeyInfo<TWriter>(ref TWriter destination)
     {
         using var key = MLDsa.ImportMLDsaPublicKey(Algorithm, RawPublicKey.Span);
-        var subjectPublicKeyInfo = key.ExportSubjectPublicKeyInfo();
-        var span = destination.GetSpan(subjectPublicKeyInfo.Length);
-        subjectPublicKeyInfo.CopyTo(span);
-        destination.Advance(subjectPublicKeyInfo.Length);
+        WriteSubjectPublicKeyInfo(
+            key,
+            static (source, span) =>
+                source.TryExportSubjectPublicKeyInfo(span, out var bytesWritten)
+                    ? bytesWritten
+                    : null,
+            ref destination
+        );
     }
+#pragma warning restore SYSLIB5006
 }

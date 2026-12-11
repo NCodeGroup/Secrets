@@ -3,7 +3,7 @@
 
 using Microsoft.Extensions.DependencyInjection;
 
-namespace NCode.Secrets.Site;
+namespace NCode.Secrets.Tests.Site;
 
 // What the site's samples share, outside their regions.
 internal static class SiteSamples

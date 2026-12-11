@@ -7,7 +7,7 @@ using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 using NCode.Secrets.KeyTypes;
 
-namespace NCode.Secrets.Site;
+namespace NCode.Secrets.Tests.Site;
 
 // The samples of docs/site/guides/extend-the-model.mdx.
 public class ExtendTheModelSamples

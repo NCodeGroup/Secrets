@@ -15,20 +15,38 @@ namespace NCode.Secrets.GoogleCloudKms;
 [PublicAPI]
 public static partial class GoogleCloudKmsKeyName
 {
+    /// <summary>
+    /// The path segment that precedes the crypto key version number in a crypto key version resource name.
+    /// </summary>
     private const string CryptoKeyVersionsSegment = "/cryptoKeyVersions/";
 
+    /// <summary>
+    /// The path segment that precedes the location in a resource name.
+    /// </summary>
     private const string LocationsSegment = "/locations/";
 
+    /// <summary>
+    /// Gets the regular expression that matches the resource name of a key ring.
+    /// </summary>
+    /// <returns>The regular expression that matches the resource name of a key ring.</returns>
     // '\z' rather than '$', which also matches before a trailing newline, and '[0-9]' rather than '\d', which accepts
     // any Unicode digit.
     [GeneratedRegex(@"^projects/[a-z0-9.:-]+/locations/[a-z0-9-]+/keyRings/[A-Za-z0-9_-]{1,63}\z")]
     private static partial Regex KeyRingPattern();
 
+    /// <summary>
+    /// Gets the regular expression that matches the resource name of a crypto key, without a version.
+    /// </summary>
+    /// <returns>The regular expression that matches the resource name of a crypto key.</returns>
     [GeneratedRegex(
         @"^projects/[a-z0-9.:-]+/locations/[a-z0-9-]+/keyRings/[A-Za-z0-9_-]{1,63}/cryptoKeys/[A-Za-z0-9_-]{1,63}\z"
     )]
     private static partial Regex CryptoKeyPattern();
 
+    /// <summary>
+    /// Gets the regular expression that matches the resource name of a crypto key version.
+    /// </summary>
+    /// <returns>The regular expression that matches the resource name of a crypto key version.</returns>
     [GeneratedRegex(
         @"^projects/[a-z0-9.:-]+/locations/[a-z0-9-]+/keyRings/[A-Za-z0-9_-]{1,63}/cryptoKeys/[A-Za-z0-9_-]{1,63}/cryptoKeyVersions/[0-9]{1,19}\z"
     )]

@@ -4,11 +4,12 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using NCode.Secrets.Configuration;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.KeyTypes;
 using NCode.Secrets.RemoteKeys;
 
-namespace NCode.Secrets.Configuration;
+namespace NCode.Secrets.Tests.Configuration;
 
 // See ADR-1598 decision 5.
 public class ConfiguredSecretKeysStartupTests : BaseTests

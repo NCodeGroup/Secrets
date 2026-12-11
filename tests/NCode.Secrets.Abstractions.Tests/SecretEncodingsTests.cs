@@ -1,7 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-namespace NCode.Secrets;
+namespace NCode.Secrets.Tests;
 
 public class SecretEncodingsTests
 {
@@ -47,7 +47,9 @@ public class SecretEncodingsTests
     [Fact]
     public void IsPublic_Null_ThrowsArgumentNullException()
     {
-        Assert.Throws<ArgumentNullException>(() => SecretEncodings.IsPublic(null!));
+        var exception = Assert.Throws<ArgumentNullException>(() => SecretEncodings.IsPublic(null!));
+
+        Assert.Equal("secretEncoding", exception.ParamName);
     }
 
     #endregion
@@ -80,7 +82,11 @@ public class SecretEncodingsTests
     [Fact]
     public void IsVerifier_Null_ThrowsArgumentNullException()
     {
-        Assert.Throws<ArgumentNullException>(() => SecretEncodings.IsVerifier(null!));
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            SecretEncodings.IsVerifier(null!)
+        );
+
+        Assert.Equal("secretEncoding", exception.ParamName);
     }
 
     #endregion
@@ -109,7 +115,9 @@ public class SecretEncodingsTests
     [Fact]
     public void IsRemote_Null_ThrowsArgumentNullException()
     {
-        Assert.Throws<ArgumentNullException>(() => SecretEncodings.IsRemote(null!));
+        var exception = Assert.Throws<ArgumentNullException>(() => SecretEncodings.IsRemote(null!));
+
+        Assert.Equal("secretEncoding", exception.ParamName);
     }
 
     [Fact]
@@ -140,7 +148,11 @@ public class SecretEncodingsTests
     [Fact]
     public void IsUnprotected_Null_ThrowsArgumentNullException()
     {
-        Assert.Throws<ArgumentNullException>(() => SecretEncodings.IsUnprotected(null!));
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            SecretEncodings.IsUnprotected(null!)
+        );
+
+        Assert.Equal("secretEncoding", exception.ParamName);
     }
 
     #endregion

@@ -3,9 +3,10 @@
 
 using System.Security.Cryptography;
 using NCode.Secrets.KeyMaterial;
+using NCode.Secrets.Keys;
 using NCode.Secrets.KeyTypes;
 
-namespace NCode.Secrets.Keys;
+namespace NCode.Secrets.Tests.Keys;
 
 public class DefaultEccSecretKeyTests : BaseTests
 {

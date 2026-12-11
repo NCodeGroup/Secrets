@@ -14,6 +14,9 @@ internal class DefaultSecretKeyCollectionProviderFactory(
     ISecretKeyCollectionFactory secretKeyCollectionFactory
 ) : ISecretKeyCollectionProviderFactory
 {
+    /// <summary>
+    /// Gets the factory that the created providers use to create their <see cref="ISecretKeyCollection"/> instances.
+    /// </summary>
     private ISecretKeyCollectionFactory SecretKeyCollectionFactory { get; } =
         secretKeyCollectionFactory;
 

@@ -13,7 +13,7 @@ namespace NCode.Secrets.Collections;
 /// <see cref="DateTimeOffset.MaxValue"/>.
 /// </summary>
 [PublicAPI]
-public class SecretKeyExpiresWhenComparer : IComparer<SecretKey>
+public sealed class SecretKeyExpiresWhenComparer : IComparer<SecretKey>
 {
     /// <summary>
     /// Gets a singleton instance of <see cref="SecretKeyExpiresWhenComparer"/>.

@@ -17,6 +17,9 @@ public class AzureKeyVaultKeyIdTests
 
     private const string ShortVersionId = KeyId + "/0123456789abcdef0123456789abcde";
 
+    private const string UpperCaseKeyId =
+        "https://CONTOSO.VAULT.AZURE.NET/KEYS/NCODE-IDENTITY-ROOT";
+
     #region IsKeyId Tests
 
     [Fact]
@@ -200,10 +203,15 @@ public class AzureKeyVaultKeyIdTests
     [Fact]
     public void IsVersionOf_ReferenceWithoutVersion_AcceptsAnyVersionOfTheKey()
     {
-        var result = AzureKeyVaultKeyId.IsVersionOf(
-            KeyVersionId,
-            KeyId.ToUpperInvariant().Replace("HTTPS", "https")
-        );
+        var result = AzureKeyVaultKeyId.IsVersionOf(KeyVersionId, KeyId);
+
+        Assert.True(result);
+    }
+
+    [Fact]
+    public void IsVersionOf_ReferenceInAnotherCase_AcceptsTheVersion()
+    {
+        var result = AzureKeyVaultKeyId.IsVersionOf(KeyVersionId, UpperCaseKeyId);
 
         Assert.True(result);
     }

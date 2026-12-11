@@ -60,6 +60,7 @@ public class GoogleCloudKmsRemoteKeyProviderOptionsValidatorTests
 
         Assert.True(result.Failed);
         Assert.Contains("KeyRing", result.FailureMessage);
+        Assert.Contains($"It is '{keyRing}'.", result.FailureMessage);
     }
 
     [Fact]
@@ -98,6 +99,7 @@ public class GoogleCloudKmsRemoteKeyProviderOptionsValidatorTests
         Assert.True(result.Failed);
         Assert.Contains("KeyRing", result.FailureMessage);
         Assert.Contains("europe-west1, us-central1", result.FailureMessage);
+        Assert.Contains("Its location is 'us-east1'.", result.FailureMessage);
     }
 
     [Fact]
@@ -134,6 +136,29 @@ public class GoogleCloudKmsRemoteKeyProviderOptionsValidatorTests
         );
 
         Assert.True(result.Succeeded);
+    }
+
+    [Fact]
+    public void Validate_NullAllowedLocations_FailsNamingTheKey()
+    {
+        var validator = CreateValidator();
+
+        var result = validator.Validate(
+            null,
+            new GoogleCloudKmsRemoteKeyProviderOptions
+            {
+                KeyRing = "projects/my-project/locations/us-central1/keyRings/ncode-identity",
+                LabelPrefix = "my-app",
+                AllowedLocations = null!,
+            }
+        );
+
+        Assert.True(result.Failed);
+        var failure = Assert.Single(result.Failures);
+        Assert.Equal(
+            "SecretProtection:RemoteKeyProviders:GoogleCloudKms:AllowedLocations must not be null.",
+            failure
+        );
     }
 
     [Theory]
@@ -201,6 +226,7 @@ public class GoogleCloudKmsRemoteKeyProviderOptionsValidatorTests
 
         Assert.True(result.Failed);
         Assert.Contains("LabelPrefix", result.FailureMessage);
+        Assert.Contains($"It is '{labelPrefix}'.", result.FailureMessage);
     }
 
     [Fact]
@@ -216,7 +242,8 @@ public class GoogleCloudKmsRemoteKeyProviderOptionsValidatorTests
     {
         var validator = CreateValidator();
 
-        Assert.Throws<ArgumentNullException>(() => validator.Validate(null, null!));
+        var exception = Assert.Throws<ArgumentNullException>(() => validator.Validate(null, null!));
+        Assert.Equal("options", exception.ParamName);
     }
 
     #endregion

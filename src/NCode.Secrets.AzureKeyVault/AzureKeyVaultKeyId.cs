@@ -15,6 +15,11 @@ namespace NCode.Secrets.AzureKeyVault;
 [PublicAPI]
 public static partial class AzureKeyVaultKeyId
 {
+    /// <summary>
+    /// Gets the regular expression that the identifier of a key must match: the HTTPS address of a vault or managed
+    /// HSM, <c>/keys/</c>, the key name, and optionally <c>/</c> and a 32-character version.
+    /// </summary>
+    /// <returns>The generated <see cref="Regex"/> for the identifier of a key, with or without a version.</returns>
     // '\z' rather than '$', which also matches before a trailing newline; the patterns accept ASCII letters and digits
     // only.
     [GeneratedRegex(
@@ -22,6 +27,11 @@ public static partial class AzureKeyVaultKeyId
     )]
     private static partial Regex KeyPattern();
 
+    /// <summary>
+    /// Gets the regular expression that the identifier of a key version must match: the same as the identifier of a
+    /// key, with the 32-character version required.
+    /// </summary>
+    /// <returns>The generated <see cref="Regex"/> for the identifier of a key version.</returns>
     [GeneratedRegex(
         @"^https://[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+/keys/[A-Za-z0-9-]{1,127}/[A-Za-z0-9]{32}\z"
     )]
@@ -44,25 +54,6 @@ public static partial class AzureKeyVaultKeyId
     /// <see langword="false"/>.</returns>
     public static bool IsKeyVersionId([NotNullWhen(true)] string? value) =>
         value is not null && KeyVersionPattern().IsMatch(value);
-
-    /// <summary>
-    /// Determines whether the host of a key identifier ends with one of the suffixes, compared without regard to case.
-    /// </summary>
-    /// <param name="keyId">The identifier of a key, with or without a version.</param>
-    /// <param name="hostSuffixes">The host suffixes, each starting with a dot.</param>
-    /// <returns>
-    /// <see langword="true"/> if the identifier has a host that ends with a suffix; otherwise, <see langword="false"/>.
-    /// </returns>
-    public static bool IsOnHostEndingWith(string keyId, IEnumerable<string> hostSuffixes)
-    {
-        if (!Uri.TryCreate(keyId, UriKind.Absolute, out var uri))
-            return false;
-
-        var host = uri.Host;
-        return hostSuffixes.Any(suffix =>
-            host.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)
-        );
-    }
 
     /// <summary>
     /// Gets the identifier of a key without its version: a key version identifier loses its last segment, and an

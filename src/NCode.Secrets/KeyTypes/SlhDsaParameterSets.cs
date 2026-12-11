@@ -6,7 +6,9 @@ using System.Security.Cryptography;
 
 namespace NCode.Secrets.KeyTypes;
 
-// .NET 10's SlhDsaAlgorithm is [Experimental] (SYSLIB5006); FIPS 205 fixes its parameter sets. See ADR-1597.
+// .NET 10's SlhDsa and SlhDsaAlgorithm types are [Experimental] (SYSLIB5006) as a whole, but FIPS 205 fixes the
+// algorithm and RFC 9909 its PKCS#8 and SubjectPublicKeyInfo encodings (ADR-1597). The type names them throughout, so
+// the suppression spans the type and ends after it; remove it once .NET drops the attribute.
 #pragma warning disable SYSLIB5006
 
 /// <summary>
@@ -40,6 +42,12 @@ internal static class SlhDsaParameterSets
     /// <summary>
     /// Resolves a parameter set by its name (for example <c>SLH-DSA-SHA2-128s</c>).
     /// </summary>
+    /// <param name="name">The parameter-set name to look up, compared case-sensitively.</param>
+    /// <param name="algorithm">The matching parameter set when found; otherwise <see langword="null"/>.</param>
+    /// <returns>
+    /// <see langword="true"/> when <paramref name="name"/> names a supported parameter set; otherwise
+    /// <see langword="false"/>.
+    /// </returns>
     public static bool TryGetByName(
         string? name,
         [NotNullWhen(true)] out SlhDsaAlgorithm? algorithm
@@ -58,3 +66,4 @@ internal static class SlhDsaParameterSets
         return false;
     }
 }
+#pragma warning restore SYSLIB5006

@@ -14,10 +14,24 @@ namespace NCode.Secrets.GoogleCloudKms;
 // See ADR-1568 decision 8.
 internal static class GoogleCloudKmsCallSettings
 {
+    /// <summary>
+    /// The number of attempts, the first call included, that a call in <see cref="Retrying"/> makes before it fails.
+    /// </summary>
     private const int RetryingMaxAttempts = 4;
+
+    /// <summary>
+    /// The factor by which the delay before a retry grows after each failed attempt.
+    /// </summary>
     private const double BackoffMultiplier = 2.0;
 
+    /// <summary>
+    /// Gets the delay before the first retry of a call in <see cref="Retrying"/>.
+    /// </summary>
     private static TimeSpan InitialBackoff { get; } = TimeSpan.FromMilliseconds(200);
+
+    /// <summary>
+    /// Gets the longest delay before any retry of a call in <see cref="Retrying"/>.
+    /// </summary>
     private static TimeSpan MaxBackoff { get; } = TimeSpan.FromSeconds(4);
 
     /// <summary>

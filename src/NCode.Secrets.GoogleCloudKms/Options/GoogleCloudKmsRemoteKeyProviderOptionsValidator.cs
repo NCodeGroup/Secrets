@@ -18,8 +18,16 @@ namespace NCode.Secrets.GoogleCloudKms.Options;
 internal sealed partial class GoogleCloudKmsRemoteKeyProviderOptionsValidator
     : IValidateOptions<GoogleCloudKmsRemoteKeyProviderOptions>
 {
+    /// <summary>
+    /// The greatest number of characters that a label prefix may have.
+    /// </summary>
     private const int MaximumLabelPrefixLength = 32;
 
+    /// <summary>
+    /// Matches a label prefix made of lowercase letters and digits in groups separated by single hyphens, beginning
+    /// with a letter.
+    /// </summary>
+    /// <returns>The regular expression.</returns>
     // '\z' rather than '$', which also matches before a trailing newline.
     [GeneratedRegex(@"^[a-z][a-z0-9]*(-[a-z0-9]+)*\z")]
     private static partial Regex LabelPrefixPattern();
@@ -34,16 +42,25 @@ internal sealed partial class GoogleCloudKmsRemoteKeyProviderOptionsValidator
 
         List<string>? failures = null;
 
+        // A configure callback can set the list to null, which binding never does.
+        if (options.AllowedLocations is null)
+        {
+            failures ??= [];
+            failures.Add(
+                "SecretProtection:RemoteKeyProviders:GoogleCloudKms:AllowedLocations must not be null."
+            );
+        }
+
         if (!string.IsNullOrEmpty(options.KeyRing))
         {
             if (!GoogleCloudKmsKeyName.IsKeyRingName(options.KeyRing))
             {
                 failures ??= [];
                 failures.Add(
-                    "SecretProtection:RemoteKeyProviders:GoogleCloudKms:KeyRing must be the resource name of a Cloud KMS key ring, such as projects/my-project/locations/us-central1/keyRings/my-key-ring."
+                    $"SecretProtection:RemoteKeyProviders:GoogleCloudKms:KeyRing must be the resource name of a Cloud KMS key ring, such as projects/my-project/locations/us-central1/keyRings/my-key-ring. It is '{options.KeyRing}'."
                 );
             }
-            else if (options.AllowedLocations.Count > 0)
+            else if (options.AllowedLocations is { Count: > 0 })
             {
                 var location = GoogleCloudKmsKeyName.GetLocation(options.KeyRing);
                 if (!options.AllowedLocations.Contains(location, StringComparer.Ordinal))
@@ -51,7 +68,7 @@ internal sealed partial class GoogleCloudKmsRemoteKeyProviderOptionsValidator
                     var allowedLocationsText = string.Join(", ", options.AllowedLocations);
                     failures ??= [];
                     failures.Add(
-                        $"SecretProtection:RemoteKeyProviders:GoogleCloudKms:KeyRing must be in one of the allowed Cloud KMS locations: {allowedLocationsText}."
+                        $"SecretProtection:RemoteKeyProviders:GoogleCloudKms:KeyRing must be in one of the allowed Cloud KMS locations: {allowedLocationsText}. Its location is '{location}'."
                     );
                 }
             }
@@ -75,7 +92,7 @@ internal sealed partial class GoogleCloudKmsRemoteKeyProviderOptionsValidator
         {
             failures ??= [];
             failures.Add(
-                $"SecretProtection:RemoteKeyProviders:GoogleCloudKms:LabelPrefix must be 1 to {MaximumLabelPrefixLength} lowercase letters and digits in groups separated by single hyphens, beginning with a letter, such as my-app."
+                $"SecretProtection:RemoteKeyProviders:GoogleCloudKms:LabelPrefix must be 1 to {MaximumLabelPrefixLength} lowercase letters and digits in groups separated by single hyphens, beginning with a letter, such as my-app. It is '{options.LabelPrefix}'."
             );
         }
 

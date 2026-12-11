@@ -49,15 +49,19 @@ internal sealed class DefaultSecretKeyMaterialProtector : ISecretKeyMaterialProt
     private bool IsDisposed { get; set; }
 
     /// <summary>
+    /// Gets the generator of the key and of the nonce that begins each protected value.
+    /// </summary>
+    private IRandomNumberGenerator Generator { get; }
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="DefaultSecretKeyMaterialProtector"/> class with a random key.
     /// </summary>
-    public DefaultSecretKeyMaterialProtector()
+    /// <param name="randomNumberGenerator">Generates the key and the nonce that begins each protected value.</param>
+    public DefaultSecretKeyMaterialProtector(IRandomNumberGenerator randomNumberGenerator)
     {
-        using var lease = BufferFactory.RentRandom(
-            KeySizeBytes,
-            isSensitive: true,
-            out Span<byte> key
-        );
+        Generator = randomNumberGenerator;
+        using var lease = BufferFactory.Rent(KeySizeBytes, isSensitive: true, out Span<byte> key);
+        Generator.Fill(key);
         Key = Secret.Create<byte>(key);
     }
 
@@ -93,7 +97,7 @@ internal sealed class DefaultSecretKeyMaterialProtector : ISecretKeyMaterialProt
         var ciphertext = destination.Slice(NonceSizeBytes, plaintext.Length);
         var tag = destination.Slice(NonceSizeBytes + plaintext.Length, TagSizeBytes);
 
-        RandomNumberGenerator.Fill(nonce);
+        Generator.Fill(nonce);
 
         using var aesGcm = CreateAesGcm();
         aesGcm.Encrypt(nonce, plaintext, ciphertext, tag);

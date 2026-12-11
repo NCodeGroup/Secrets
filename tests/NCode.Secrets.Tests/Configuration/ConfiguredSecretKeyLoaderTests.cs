@@ -5,12 +5,13 @@ using System.Collections.Immutable;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using NCode.Buffers;
+using NCode.Secrets.Configuration;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 using NCode.Secrets.KeyTypes;
 using NCode.Secrets.RemoteKeys;
 
-namespace NCode.Secrets.Configuration;
+namespace NCode.Secrets.Tests.Configuration;
 
 // See ADR-1598 decisions 2 and 4.
 public class ConfiguredSecretKeyLoaderTests : BaseTests

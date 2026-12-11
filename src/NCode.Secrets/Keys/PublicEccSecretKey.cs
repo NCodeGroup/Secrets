@@ -8,8 +8,8 @@ namespace NCode.Secrets.Keys;
 /// <summary>
 /// Provides an <see cref="EccSecretKey"/> that holds only the <b>public</b> half of an elliptic-curve key (as a
 /// <c>SubjectPublicKeyInfo</c>). It can verify <c>ECDSA</c> signatures but not produce them or derive shared secrets;
-/// it is used for keys a relying party registers for verification (for example a client's <c>private_key_jwt</c> / JAR
-/// key resolved from its JWKS). The public key is not secret, so it is stored unprotected.
+/// it holds a key that a host only verifies signatures with, such as a partner's public key. The public key is not
+/// secret, so it is stored unprotected.
 /// </summary>
 internal sealed class PublicEccSecretKey(
     KeyMetadata metadata,
@@ -19,6 +19,9 @@ internal sealed class PublicEccSecretKey(
     ReadOnlyMemory<byte>? certificateRawData
 ) : EccSecretKey(metadata, curveName, curveSizeBits, certificateRawData)
 {
+    /// <summary>
+    /// Gets the <c>SubjectPublicKeyInfo</c> DER of the public key, which is not secret and is stored unprotected.
+    /// </summary>
     private ReadOnlyMemory<byte> SubjectPublicKeyInfo { get; } = subjectPublicKeyInfo;
 
     /// <inheritdoc />

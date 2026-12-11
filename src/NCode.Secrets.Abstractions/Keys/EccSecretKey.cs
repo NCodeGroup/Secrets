@@ -30,6 +30,9 @@ public abstract class EccSecretKey(
     /// </summary>
     public const string Oid = "1.2.840.10045.2.1";
 
+    /// <summary>
+    /// The <see cref="ECCurve"/> read from the key material, boxed, or <see langword="null"/> until it is first read.
+    /// </summary>
     // A boxed ECCurve: the reference is published atomically with Interlocked, and the box is never mutated.
     private object? _curve;
 

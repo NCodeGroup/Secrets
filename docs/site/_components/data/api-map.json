@@ -145,21 +145,6 @@
       ]
     },
     {
-      "id": "akp-secret-key-type-descriptor",
-      "group": "ncode-secrets",
-      "type": "AkpSecretKeyTypeDescriptor",
-      "member": null,
-      "signatures": [
-        "public sealed class AkpSecretKeyTypeDescriptor : ISecretKeyTypeDescriptor"
-      ],
-      "summary": "The built-in descriptor of the `akp` key type, ML-DSA keys: it generates them, imports their public keys and reads their stored material.",
-      "page": "/concepts/key-types/",
-      "package": "NCode.Secrets",
-      "api": [
-        "NCode.Secrets.KeyTypes.AkpSecretKeyTypeDescriptor"
-      ]
-    },
-    {
       "id": "asymmetric-secret-key-type-descriptor",
       "group": "ncode-secrets",
       "type": "AsymmetricSecretKeyTypeDescriptor",
@@ -172,21 +157,6 @@
       "package": "NCode.Secrets",
       "api": [
         "NCode.Secrets.KeyTypes.AsymmetricSecretKeyTypeDescriptor"
-      ]
-    },
-    {
-      "id": "ml-kem-secret-key-type-descriptor",
-      "group": "ncode-secrets",
-      "type": "MlKemSecretKeyTypeDescriptor",
-      "member": null,
-      "signatures": [
-        "public sealed class MlKemSecretKeyTypeDescriptor : ISecretKeyTypeDescriptor"
-      ],
-      "summary": "The built-in descriptor of the `ml-kem` key type: it generates ML-KEM keys, imports their public keys and reads their stored material.",
-      "page": "/concepts/key-types/",
-      "package": "NCode.Secrets",
-      "api": [
-        "NCode.Secrets.KeyTypes.MlKemSecretKeyTypeDescriptor"
       ]
     },
     {
@@ -232,21 +202,6 @@
       "package": "NCode.Secrets",
       "api": [
         "NCode.Secrets.KeyTypes.SecretKeyTypeDescriptor"
-      ]
-    },
-    {
-      "id": "slh-dsa-secret-key-type-descriptor",
-      "group": "ncode-secrets",
-      "type": "SlhDsaSecretKeyTypeDescriptor",
-      "member": null,
-      "signatures": [
-        "public sealed class SlhDsaSecretKeyTypeDescriptor : ISecretKeyTypeDescriptor"
-      ],
-      "summary": "The built-in descriptor of the `slh-dsa` key type: it generates SLH-DSA keys, imports their public keys and reads their stored material.",
-      "page": "/concepts/key-types/",
-      "package": "NCode.Secrets",
-      "api": [
-        "NCode.Secrets.KeyTypes.SlhDsaSecretKeyTypeDescriptor"
       ]
     },
     {
@@ -855,7 +810,7 @@
       "type": "SecretKeyExpiresWhenComparer",
       "member": null,
       "signatures": [
-        "public class SecretKeyExpiresWhenComparer : IComparer<SecretKey>"
+        "public sealed class SecretKeyExpiresWhenComparer : IComparer<SecretKey>"
       ],
       "summary": "Orders keys by `ExpiresWhen`, the latest first, and counts a key without one as never expiring.",
       "page": "/concepts/collections/",

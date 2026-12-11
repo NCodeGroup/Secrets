@@ -19,6 +19,8 @@ project_description: 'Post-quantum keys for .NET: signatures with ML-DSA and SLH
     with its private material encrypted in memory, and RSA and elliptic-curve keys
     held in AWS KMS, Azure Key Vault or Google Cloud KMS.'
 project_name: NCode.Secrets
+project_owned_files:
+- .github/workflows/ci.yml
 repository: NCodeGroup/Secrets
 stack: dotnet
 test_command: dotnet test

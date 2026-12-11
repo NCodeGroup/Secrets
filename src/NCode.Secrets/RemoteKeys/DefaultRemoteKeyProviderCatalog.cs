@@ -21,6 +21,9 @@ internal sealed class DefaultRemoteKeyProviderCatalog(
     IRemoteKeyDescriptorCatalog descriptorCatalog
 ) : IRemoteKeyProviderCatalog
 {
+    /// <summary>
+    /// Gets the registered remote key providers by their names, which <see cref="TryGetProvider"/> looks up.
+    /// </summary>
     private FrozenDictionary<string, IRemoteKeyProvider> ProvidersByName { get; } =
         IndexProviders(providers, descriptorCatalog);
 
@@ -28,6 +31,15 @@ internal sealed class DefaultRemoteKeyProviderCatalog(
     public bool TryGetProvider(string name, [NotNullWhen(true)] out IRemoteKeyProvider? provider) =>
         ProvidersByName.TryGetValue(name, out provider);
 
+    /// <summary>
+    /// Indexes the registered providers by name after it checks that each provider has a valid name, is registered
+    /// once and is described by the descriptor catalog, and that every described provider is registered.
+    /// </summary>
+    /// <param name="providers">The registered remote key providers.</param>
+    /// <param name="descriptorCatalog">The catalog of described remote key providers.</param>
+    /// <returns>The providers by their names.</returns>
+    /// <exception cref="InvalidOperationException">A provider name is invalid or registered twice, a provider has no
+    /// descriptor, or a descriptor has no provider.</exception>
     private static FrozenDictionary<string, IRemoteKeyProvider> IndexProviders(
         IEnumerable<IRemoteKeyProvider> providers,
         IRemoteKeyDescriptorCatalog descriptorCatalog

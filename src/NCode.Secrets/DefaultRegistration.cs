@@ -19,8 +19,8 @@ namespace NCode.Secrets;
 /// </summary>
 /// <remarks>
 /// <para>
-/// This class is the entry point for configuring the NCode.Secrets key model, which holds the secret keys that the JOSE,
-/// JWT, COSE and CWT libraries sign, encrypt and agree with.
+/// This class is the entry point for configuring the NCode.Secrets key model, which holds the secret keys that a host
+/// signs, encrypts and agrees keys with.
 /// </para>
 /// </remarks>
 [PublicAPI]
@@ -32,9 +32,8 @@ public static class DefaultRegistration
         /// <summary>
         /// Registers the services of the NCode.Secrets key model.
         /// </summary>
-        /// <returns>The <see cref="IServiceBuilder{T}"/> for <see cref="SecretsLibrary"/>, which
-        /// <c>AddJoseLibrary</c> and the remote key providers' registrations, such as
-        /// <c>AddAwsKmsRemoteKeyProvider</c>, extend.</returns>
+        /// <returns>The <see cref="IServiceBuilder{T}"/> for <see cref="SecretsLibrary"/>, which the remote key
+        /// providers' registrations, such as <c>AddAwsKmsRemoteKeyProvider</c>, extend.</returns>
         /// <remarks>
         /// <para>
         /// This method registers the following services:
@@ -78,6 +77,12 @@ public static class DefaultRegistration
             // The key-type descriptors log through ILogger<T>, so the library registers logging itself and composes
             // without the host having registered it first; AddLogging is idempotent.
             serviceCollection.AddLogging();
+
+            // Key material and nonces are generated through one seam, so a test can control them.
+            serviceCollection.TryAddSingleton<
+                IRandomNumberGenerator,
+                DefaultRandomNumberGenerator
+            >();
 
             // A key's private material is protected in memory under a key made once per process; a protector the
             // host registers first is kept (ADR-1540).

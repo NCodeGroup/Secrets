@@ -3,10 +3,11 @@
 
 using System.Formats.Asn1;
 using System.Security.Cryptography;
+using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 using NCode.Secrets.KeyTypes;
 
-namespace NCode.Secrets.KeyMaterial;
+namespace NCode.Secrets.Tests.KeyMaterial;
 
 // The imports of an elliptic-curve key that ECDsa exported, whose PKCS#8 can name a signing-only key usage (ADR-1602).
 public class DefaultSecretKeyFactoryEcdsaImportTests : BaseTests

@@ -71,9 +71,39 @@ internal class AwsKmsRemoteKeyProvider(
     /// </summary>
     internal const string DeploymentTagName = "deployment";
 
+    /// <summary>
+    /// The number of keys that a call to list keys asks for in a page.
+    /// </summary>
     // ListKeys returns at most 1,000 keys and ListResourceTags at most 50 tags per page, the service's maximum.
     private const int ListKeysPageSize = 1000;
+
+    /// <summary>
+    /// The number of tags that a call to list the tags of a key asks for in a page.
+    /// </summary>
     private const int ListResourceTagsPageSize = 50;
+
+    /// <summary>
+    /// The message of the <see cref="ArgumentException"/> for a key identifier that is not the ARN of a KMS key.
+    /// </summary>
+    private const string NotKeyArnMessage = "The key identifier is not the ARN of a KMS key.";
+
+    /// <summary>
+    /// The message of the <see cref="InvalidOperationException"/> for a call that needs the configured region when it
+    /// is not set.
+    /// </summary>
+    private const string RegionNotSetMessage =
+        $"{AwsKmsRemoteKeyProviderOptions.DefaultSectionName}:Region is not set.";
+
+    /// <summary>
+    /// The message of the <see cref="ArgumentException"/> for a mapping row that is not of a kind the provider holds.
+    /// </summary>
+    private const string NotARowKindMessage =
+        "The mapping row is not a signing, decryption or key agreement row.";
+
+    /// <summary>
+    /// The error code of the service's refusal of a call that the deployment's credentials may not make.
+    /// </summary>
+    private const string AccessDeniedErrorCode = "AccessDeniedException";
 
     /// <summary>
     /// Gets the key of a tag: the configured tag prefix, a colon and the tag's name, such as <c>my-app:owner</c>.
@@ -83,8 +113,14 @@ internal class AwsKmsRemoteKeyProvider(
     /// <returns>The key of the tag.</returns>
     internal static string GetTagKey(string tagPrefix, string name) => $"{tagPrefix}:{name}";
 
+    /// <summary>
+    /// Gets the factory of the clients that reach the service, one for each region.
+    /// </summary>
     private IAwsKmsClientFactory ClientFactory { get; } = clientFactory;
 
+    /// <summary>
+    /// Gets the options of the provider, such as the configured region, tag prefix and pending deletion window.
+    /// </summary>
     private IOptions<AwsKmsRemoteKeyProviderOptions> ProviderOptions { get; } = options;
 
     /// <inheritdoc />
@@ -107,9 +143,7 @@ internal class AwsKmsRemoteKeyProvider(
         var region = ProviderOptions.Value.Region;
         if (string.IsNullOrEmpty(region))
         {
-            throw new InvalidOperationException(
-                "SecretProtection:RemoteKeyProviders:AwsKms:Region is not set."
-            );
+            throw new InvalidOperationException(RegionNotSetMessage);
         }
 
         var tagPrefix = GetTagPrefix();
@@ -191,10 +225,7 @@ internal class AwsKmsRemoteKeyProvider(
         var keyId = request.KeyId;
         if (!AwsKmsKeyArn.IsValid(keyId))
         {
-            throw new ArgumentException(
-                "The key identifier is not the ARN of a KMS key.",
-                nameof(request)
-            );
+            throw new ArgumentException(NotKeyArnMessage, nameof(request));
         }
 
         var row = request.Algorithm;
@@ -246,10 +277,7 @@ internal class AwsKmsRemoteKeyProvider(
                 publicKey.KeyAgreementAlgorithms,
                 agreement.KeyAgreementAlgorithm
             ),
-            _ => throw new ArgumentException(
-                "The mapping row is not a signing, decryption or key agreement row.",
-                nameof(request)
-            ),
+            _ => throw new ArgumentException(NotARowKindMessage, nameof(request)),
         };
 
         if (supported is null || !supported.Contains(serviceAlgorithm, StringComparer.Ordinal))
@@ -292,26 +320,14 @@ internal class AwsKmsRemoteKeyProvider(
         var keyId = request.KeyId;
         if (!AwsKmsKeyArn.IsValid(keyId))
         {
-            throw new ArgumentException(
-                "The key identifier is not the ARN of a KMS key.",
-                nameof(request)
-            );
+            throw new ArgumentException(NotKeyArnMessage, nameof(request));
         }
 
         var row = request.Algorithm;
         var region = AwsKmsKeyArn.GetRegion(keyId);
 
         // The SDK takes the message as a stream, so an array-backed input is wrapped without a copy.
-        MemoryStream message;
-        if (MemoryMarshal.TryGetArray(request.Data, out var segment) && segment.Array is { } array)
-        {
-            message = new MemoryStream(array, segment.Offset, segment.Count, writable: false);
-        }
-        else
-        {
-            var data = request.Data.ToArray();
-            message = new MemoryStream(data);
-        }
+        using var message = CreateReadOnlyStream(request.Data);
 
         // A row that names no digest has the service receive the whole signing input.
         var signRequest = new SignRequest
@@ -321,8 +337,6 @@ internal class AwsKmsRemoteKeyProvider(
             MessageType = row.DigestAlgorithm is null ? MessageType.RAW : MessageType.DIGEST,
             SigningAlgorithm = SigningAlgorithmSpec.FindValue(row.SigningAlgorithm),
         };
-
-        using var messageToDispose = message;
 
         var response = await ClientFactory.ExecuteAsync(
             region,
@@ -387,10 +401,7 @@ internal class AwsKmsRemoteKeyProvider(
         var keyId = request.KeyId;
         if (!AwsKmsKeyArn.IsValid(keyId))
         {
-            throw new ArgumentException(
-                "The key identifier is not the ARN of a KMS key.",
-                nameof(request)
-            );
+            throw new ArgumentException(NotKeyArnMessage, nameof(request));
         }
 
         var row = request.Algorithm;
@@ -480,10 +491,7 @@ internal class AwsKmsRemoteKeyProvider(
         var keyId = request.KeyId;
         if (!AwsKmsKeyArn.IsValid(keyId))
         {
-            throw new ArgumentException(
-                "The key identifier is not the ARN of a KMS key.",
-                nameof(request)
-            );
+            throw new ArgumentException(NotKeyArnMessage, nameof(request));
         }
 
         var row = request.Algorithm;
@@ -552,6 +560,14 @@ internal class AwsKmsRemoteKeyProvider(
         }
     }
 
+    /// <summary>
+    /// Wraps bytes in a read-only stream for the SDK, without a copy when the bytes are backed by an array.
+    /// </summary>
+    /// <param name="data">The bytes to wrap.</param>
+    /// <returns>
+    /// A stream over <paramref name="data"/>: read-only and sharing its array when it has one, otherwise a stream over
+    /// a copy of it.
+    /// </returns>
     private static MemoryStream CreateReadOnlyStream(ReadOnlyMemory<byte> data)
     {
         if (MemoryMarshal.TryGetArray(data, out var segment) && segment.Array is { } array)
@@ -563,6 +579,16 @@ internal class AwsKmsRemoteKeyProvider(
         return new MemoryStream(copy);
     }
 
+    /// <summary>
+    /// Copies the bytes of a stream that the service returned into a caller's buffer.
+    /// </summary>
+    /// <param name="source">The stream that the service returned, or <see langword="null"/> when it is missing.</param>
+    /// <param name="destination">The buffer to copy the bytes into.</param>
+    /// <param name="subject">The description of the value, which opens the message of a failure.</param>
+    /// <returns>The number of bytes copied.</returns>
+    /// <exception cref="CryptographicException">
+    /// Thrown when <paramref name="source"/> is <see langword="null"/> or does not fit in <paramref name="destination"/>.
+    /// </exception>
     private static int CopyResult(MemoryStream? source, Memory<byte> destination, string subject)
     {
         if (source is null)
@@ -581,6 +607,13 @@ internal class AwsKmsRemoteKeyProvider(
         return length;
     }
 
+    /// <summary>
+    /// Overwrites the buffer behind a stream with zeros, so a plaintext or a shared secret does not outlive its use.
+    /// </summary>
+    /// <param name="stream">
+    /// The stream to clear, or <see langword="null"/> for none. A stream whose buffer cannot be exposed is left as it
+    /// is.
+    /// </param>
     private static void ZeroStream(MemoryStream? stream)
     {
         if (stream is not null && stream.TryGetBuffer(out var buffer))
@@ -590,28 +623,38 @@ internal class AwsKmsRemoteKeyProvider(
         }
     }
 
+    /// <summary>
+    /// Gets the usage that the service requires of a KMS key for a mapping row.
+    /// </summary>
+    /// <param name="row">The mapping row.</param>
+    /// <returns>The key usage of the row: signing, decryption or key agreement.</returns>
+    /// <exception cref="ArgumentException">
+    /// Thrown when <paramref name="row"/> is not a signing, decryption or key agreement row.
+    /// </exception>
     private static KeyUsageType GetKeyUsage(RemoteKeyAlgorithm row) =>
         row switch
         {
             RemoteSigningAlgorithm => KeyUsageType.SIGN_VERIFY,
             RemoteDecryptionAlgorithm => KeyUsageType.ENCRYPT_DECRYPT,
             RemoteKeyAgreementAlgorithm => KeyUsageType.KEY_AGREEMENT,
-            _ => throw new ArgumentException(
-                "The mapping row is not a signing, decryption or key agreement row.",
-                nameof(row)
-            ),
+            _ => throw new ArgumentException(NotARowKindMessage, nameof(row)),
         };
 
+    /// <summary>
+    /// Gets the name of the kind of a mapping row, for the message of a failure.
+    /// </summary>
+    /// <param name="row">The mapping row.</param>
+    /// <returns>The kind of the row: <c>signing</c>, <c>decryption</c> or <c>key agreement</c>.</returns>
+    /// <exception cref="ArgumentException">
+    /// Thrown when <paramref name="row"/> is not a signing, decryption or key agreement row.
+    /// </exception>
     private static string GetKindName(RemoteKeyAlgorithm row) =>
         row switch
         {
             RemoteSigningAlgorithm => "signing",
             RemoteDecryptionAlgorithm => "decryption",
             RemoteKeyAgreementAlgorithm => "key agreement",
-            _ => throw new ArgumentException(
-                "The mapping row is not a signing, decryption or key agreement row.",
-                nameof(row)
-            ),
+            _ => throw new ArgumentException(NotARowKindMessage, nameof(row)),
         };
 
     /// <inheritdoc />
@@ -624,10 +667,7 @@ internal class AwsKmsRemoteKeyProvider(
 
         if (!AwsKmsKeyArn.IsValid(keyId))
         {
-            throw new ArgumentException(
-                "The key identifier is not the ARN of a KMS key.",
-                nameof(keyId)
-            );
+            throw new ArgumentException(NotKeyArnMessage, nameof(keyId));
         }
 
         var region = AwsKmsKeyArn.GetRegion(keyId);
@@ -663,6 +703,13 @@ internal class AwsKmsRemoteKeyProvider(
         }
     }
 
+    /// <summary>
+    /// Determines whether a KMS key is already scheduled for deletion, by describing the key in its region.
+    /// </summary>
+    /// <param name="region">The region that holds the key.</param>
+    /// <param name="keyId">The ARN of the KMS key.</param>
+    /// <param name="cancellationToken">The token that cancels the call.</param>
+    /// <returns><see langword="true"/> when the key is pending deletion; otherwise, <see langword="false"/>.</returns>
     private async ValueTask<bool> IsPendingDeletionAsync(
         string region,
         string keyId,
@@ -702,10 +749,7 @@ internal class AwsKmsRemoteKeyProvider(
 
         if (!AwsKmsKeyArn.IsValid(keyId))
         {
-            throw new ArgumentException(
-                "The key identifier is not the ARN of a KMS key.",
-                nameof(keyId)
-            );
+            throw new ArgumentException(NotKeyArnMessage, nameof(keyId));
         }
 
         var tagPrefix = GetTagPrefix();
@@ -767,9 +811,7 @@ internal class AwsKmsRemoteKeyProvider(
         var region = ProviderOptions.Value.Region;
         if (string.IsNullOrEmpty(region))
         {
-            throw new InvalidOperationException(
-                "SecretProtection:RemoteKeyProviders:AwsKms:Region is not set."
-            );
+            throw new InvalidOperationException(RegionNotSetMessage);
         }
 
         var tagPrefix = GetTagPrefix();
@@ -883,7 +925,7 @@ internal class AwsKmsRemoteKeyProvider(
         catch (AmazonKeyManagementServiceException exception)
             when (string.Equals(
                     exception.ErrorCode,
-                    "AccessDeniedException",
+                    AccessDeniedErrorCode,
                     StringComparison.Ordinal
                 )
             )
@@ -891,7 +933,7 @@ internal class AwsKmsRemoteKeyProvider(
             return null;
         }
 
-        var tags = tagsResponse.Tags ?? [];
+        var tags = tagsResponse.Tags ?? (IReadOnlyCollection<Tag>)[];
         var groupTagKey = GetTagKey(tagPrefix, GroupTagName);
         var groupName = FindTag(tags, groupTagKey);
         if (string.IsNullOrEmpty(groupName))
@@ -940,6 +982,12 @@ internal class AwsKmsRemoteKeyProvider(
         };
     }
 
-    private static string? FindTag(List<Tag> tags, string key) =>
+    /// <summary>
+    /// Finds the value of the tag with a key in the tags of a KMS key.
+    /// </summary>
+    /// <param name="tags">The tags of the KMS key.</param>
+    /// <param name="key">The key of the tag to find, compared ordinally.</param>
+    /// <returns>The value of the first tag with the key, or <see langword="null"/> when there is none.</returns>
+    private static string? FindTag(IReadOnlyCollection<Tag> tags, string key) =>
         tags.FirstOrDefault(x => string.Equals(x.TagKey, key, StringComparison.Ordinal))?.TagValue;
 }

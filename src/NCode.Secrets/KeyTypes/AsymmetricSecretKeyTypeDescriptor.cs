@@ -81,6 +81,18 @@ public abstract class AsymmetricSecretKeyTypeDescriptor(ISecretKeyFactory secret
         };
     }
 
+    /// <summary>
+    /// Imports public key material from a PEM document by its label: a <c>CERTIFICATE</c> is imported as a
+    /// certificate, and a <c>PUBLIC KEY</c> is parsed by <see cref="ImportPublicKeyPem"/> and imported as
+    /// <c>SPKI</c>.
+    /// </summary>
+    /// <typeparam name="TWriter">The type of the buffer writer that receives the imported key material.</typeparam>
+    /// <param name="keyMaterial">The PEM document to import.</param>
+    /// <param name="destination">The writer that receives the imported key material.</param>
+    /// <returns>The encoding and key size of the key material written to <paramref name="destination"/>.</returns>
+    /// <exception cref="ArgumentException">
+    /// The PEM is malformed, or its label is neither <c>PUBLIC KEY</c> nor <c>CERTIFICATE</c>.
+    /// </exception>
     private ImportedSecretKeyMaterial ImportPem<TWriter>(
         string keyMaterial,
         ref TWriter destination
@@ -107,6 +119,17 @@ public abstract class AsymmetricSecretKeyTypeDescriptor(ISecretKeyFactory secret
         return Spki(subjectPublicKeyInfo, keySizeBits, ref destination);
     }
 
+    /// <summary>
+    /// Loads a certificate and writes its DER-encoded public certificate to the destination as <c>X.509</c> key
+    /// material, provided its public key belongs to this descriptor's key family.
+    /// </summary>
+    /// <typeparam name="TWriter">The type of the buffer writer that receives the imported key material.</typeparam>
+    /// <param name="keyMaterial">The certificate, as PEM or base64-encoded DER.</param>
+    /// <param name="destination">The writer that receives the certificate's DER bytes.</param>
+    /// <returns>The encoding and key size of the key material written to <paramref name="destination"/>.</returns>
+    /// <exception cref="ArgumentException">
+    /// The certificate is malformed, or its public key is not of this descriptor's key type.
+    /// </exception>
     private ImportedSecretKeyMaterial ImportCertificate<TWriter>(
         string keyMaterial,
         ref TWriter destination
@@ -133,6 +156,11 @@ public abstract class AsymmetricSecretKeyTypeDescriptor(ISecretKeyFactory secret
     /// Writes the <c>SubjectPublicKeyInfo</c> bytes to the destination, advancing the writer, and describes the
     /// imported key material as <c>SPKI</c> with the specified key size.
     /// </summary>
+    /// <typeparam name="TWriter">The type of the buffer writer that receives the SPKI bytes.</typeparam>
+    /// <param name="subjectPublicKeyInfo">The DER-encoded <c>SubjectPublicKeyInfo</c> to write.</param>
+    /// <param name="keySizeBits">The size of the key, in bits.</param>
+    /// <param name="destination">The writer that receives the <c>SubjectPublicKeyInfo</c>.</param>
+    /// <returns>The <c>SPKI</c> encoding and the key size of the key material that was written.</returns>
     private static ImportedSecretKeyMaterial Spki<TWriter>(
         ReadOnlySpan<byte> subjectPublicKeyInfo,
         int keySizeBits,
@@ -151,6 +179,9 @@ public abstract class AsymmetricSecretKeyTypeDescriptor(ISecretKeyFactory secret
     /// <summary>
     /// Writes the source bytes to the destination and advances the writer by the number of bytes written.
     /// </summary>
+    /// <typeparam name="TWriter">The type of the buffer writer that receives the bytes.</typeparam>
+    /// <param name="source">The bytes to write.</param>
+    /// <param name="destination">The writer that receives the bytes.</param>
     private static void Write<TWriter>(ReadOnlySpan<byte> source, ref TWriter destination)
         where TWriter : IBufferWriter<byte>, allows ref struct
     {
@@ -159,6 +190,12 @@ public abstract class AsymmetricSecretKeyTypeDescriptor(ISecretKeyFactory secret
         destination.Advance(source.Length);
     }
 
+    /// <summary>
+    /// Builds the runtime <see cref="SecretKey"/> from the DER bytes of a stored <c>X.509</c> certificate.
+    /// </summary>
+    /// <param name="metadata">The metadata of the key.</param>
+    /// <param name="keyMaterial">The DER-encoded certificate.</param>
+    /// <returns>The <see cref="AsymmetricSecretKey"/> that the key factory creates from the certificate.</returns>
     private AsymmetricSecretKey DeserializeCertificate(
         KeyMetadata metadata,
         ReadOnlySpan<byte> keyMaterial
@@ -168,6 +205,13 @@ public abstract class AsymmetricSecretKeyTypeDescriptor(ISecretKeyFactory secret
         return SecretKeyFactory.Create(metadata, certificate);
     }
 
+    /// <summary>
+    /// Loads a certificate from PEM text when it contains a <c>-----BEGIN</c> marker, and otherwise from base64-encoded
+    /// DER.
+    /// </summary>
+    /// <param name="keyMaterial">The certificate, as PEM or base64-encoded DER.</param>
+    /// <returns>The loaded certificate, which the caller disposes.</returns>
+    /// <exception cref="ArgumentException">The certificate material is malformed.</exception>
     private static X509Certificate2 LoadCertificate(string keyMaterial)
     {
         try
@@ -198,6 +242,8 @@ public abstract class AsymmetricSecretKeyTypeDescriptor(ISecretKeyFactory secret
     /// Imports a family-specific <c>PUBLIC KEY</c> PEM into <c>SubjectPublicKeyInfo</c> (SPKI) DER and the key size in
     /// bits.
     /// </summary>
+    /// <param name="pem">The <c>PUBLIC KEY</c> PEM document to import.</param>
+    /// <returns>The DER-encoded <c>SubjectPublicKeyInfo</c> and the size of the key, in bits.</returns>
     protected abstract (byte[] SubjectPublicKeyInfo, int KeySizeBits) ImportPublicKeyPem(
         string pem
     );
@@ -206,6 +252,13 @@ public abstract class AsymmetricSecretKeyTypeDescriptor(ISecretKeyFactory secret
     /// Returns the key size in bits when the certificate's public key matches this descriptor's family; otherwise
     /// returns <c>false</c>.
     /// </summary>
+    /// <param name="certificate">The certificate whose public key is inspected.</param>
+    /// <param name="keySizeBits">
+    /// When this method returns <c>true</c>, the size of the certificate's public key, in bits.
+    /// </param>
+    /// <returns>
+    /// <c>true</c> when the certificate's public key matches this descriptor's family; otherwise <c>false</c>.
+    /// </returns>
     protected abstract bool TryGetCertificateKeySizeBits(
         X509Certificate2 certificate,
         out int keySizeBits
@@ -214,6 +267,9 @@ public abstract class AsymmetricSecretKeyTypeDescriptor(ISecretKeyFactory secret
     /// <summary>
     /// Builds the runtime <see cref="SecretKey"/> from a private <c>PKCS#8</c> key.
     /// </summary>
+    /// <param name="metadata">The metadata of the key.</param>
+    /// <param name="pkcs8">The DER-encoded <c>PKCS#8</c> private key.</param>
+    /// <returns>The runtime <see cref="SecretKey"/> for the private key.</returns>
     protected abstract SecretKey CreatePrivateKeyFromPkcs8(
         KeyMetadata metadata,
         ReadOnlySpan<byte> pkcs8
@@ -222,6 +278,9 @@ public abstract class AsymmetricSecretKeyTypeDescriptor(ISecretKeyFactory secret
     /// <summary>
     /// Builds the runtime verify-only <see cref="SecretKey"/> from a public <c>SubjectPublicKeyInfo</c> (SPKI) key.
     /// </summary>
+    /// <param name="metadata">The metadata of the key.</param>
+    /// <param name="subjectPublicKeyInfo">The DER-encoded <c>SubjectPublicKeyInfo</c> of the public key.</param>
+    /// <returns>The runtime verify-only <see cref="SecretKey"/> for the public key.</returns>
     protected abstract SecretKey CreatePublicKeyFromSpki(
         KeyMetadata metadata,
         ReadOnlySpan<byte> subjectPublicKeyInfo

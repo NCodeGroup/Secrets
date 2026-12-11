@@ -36,11 +36,20 @@ internal sealed class GoogleCloudKmsRemoteKeyDescriptors(
     IOptions<GoogleCloudKmsRemoteKeyProviderOptions> options
 ) : IRemoteKeyDescriptorSource
 {
-    private IOptions<GoogleCloudKmsRemoteKeyProviderOptions> Options { get; } = options;
-
+    /// <summary>
+    /// Gets the sizes in bits of the RSA keys that the provider creates.
+    /// </summary>
     private static int[] RsaKeySizesBits { get; } = [2048, 3072, 4096];
 
+    /// <summary>
+    /// Gets the rows of every algorithm that the provider describes, created once because they never change.
+    /// </summary>
     private static IReadOnlyList<RemoteKeyAlgorithm> Rows { get; } = CreateRows();
+
+    /// <summary>
+    /// Gets the provider options, whose key ring decides whether the provider creates keys.
+    /// </summary>
+    private IOptions<GoogleCloudKmsRemoteKeyProviderOptions> Options { get; } = options;
 
     /// <inheritdoc />
     public IEnumerable<RemoteKeyProviderDescriptor> Providers =>
@@ -55,9 +64,17 @@ internal sealed class GoogleCloudKmsRemoteKeyDescriptors(
     /// <inheritdoc />
     public IEnumerable<RemoteKeyAlgorithm> Algorithms => Rows;
 
+    /// <summary>
+    /// Creates the rows of every algorithm that the provider describes: the signing rows of the RSA and ECC keys, then
+    /// the decryption rows of the RSA keys.
+    /// </summary>
+    /// <returns>The rows, in that order.</returns>
     private static List<RemoteKeyAlgorithm> CreateRows()
     {
-        var rows = new List<RemoteKeyAlgorithm>();
+        // The RS256, PS256, RSA-OAEP and RSA-OAEP-256 rows of each size, and the RS512, PS512, ES256, ES384 and
+        // RSA-OAEP-512 rows.
+        var capacity = 4 * RsaKeySizesBits.Length + 5;
+        var rows = new List<RemoteKeyAlgorithm>(capacity);
 
         foreach (var keySizeBits in RsaKeySizesBits)
         {
@@ -143,6 +160,14 @@ internal sealed class GoogleCloudKmsRemoteKeyDescriptors(
         return rows;
     }
 
+    /// <summary>
+    /// Creates the row of an RSA decryption algorithm, whose Cloud KMS algorithm is both its key specification and its
+    /// encryption algorithm.
+    /// </summary>
+    /// <param name="algorithm">The JOSE content key decryption algorithm, such as <c>RSA-OAEP-256</c>.</param>
+    /// <param name="keySizeBits">The size in bits of the RSA key.</param>
+    /// <param name="keySpec">The name of the Cloud KMS crypto key version algorithm.</param>
+    /// <returns>The decryption row.</returns>
     private static RemoteDecryptionAlgorithm CreateDecryptionRow(
         string algorithm,
         int keySizeBits,
@@ -158,6 +183,15 @@ internal sealed class GoogleCloudKmsRemoteKeyDescriptors(
             EncryptionAlgorithm = keySpec,
         };
 
+    /// <summary>
+    /// Creates the row of an RSA signing algorithm, whose Cloud KMS algorithm is both its key specification and its
+    /// signing algorithm.
+    /// </summary>
+    /// <param name="algorithm">The JOSE signing algorithm, such as <c>PS256</c>.</param>
+    /// <param name="keySizeBits">The size in bits of the RSA key.</param>
+    /// <param name="keySpec">The name of the Cloud KMS crypto key version algorithm.</param>
+    /// <param name="digest">The digest that the service signs.</param>
+    /// <returns>The signing row.</returns>
     private static RemoteSigningAlgorithm CreateRsaRow(
         string algorithm,
         int keySizeBits,
@@ -175,6 +209,15 @@ internal sealed class GoogleCloudKmsRemoteKeyDescriptors(
             DigestAlgorithm = digest,
         };
 
+    /// <summary>
+    /// Creates the row of an ECDSA signing algorithm, whose Cloud KMS algorithm is both its key specification and its
+    /// signing algorithm, and whose signature the service returns DER encoded.
+    /// </summary>
+    /// <param name="algorithm">The JOSE signing algorithm, such as <c>ES256</c>.</param>
+    /// <param name="curve">The curve of the key.</param>
+    /// <param name="keySpec">The name of the Cloud KMS crypto key version algorithm.</param>
+    /// <param name="digest">The digest that the service signs.</param>
+    /// <returns>The signing row.</returns>
     private static RemoteSigningAlgorithm CreateEccRow(
         string algorithm,
         EccCurveSpecification curve,

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Buffers;
+using System.Net;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using Azure;
@@ -80,6 +81,20 @@ internal class AzureKeyVaultRemoteKeyProvider(
     internal const string DeploymentTagName = "deployment";
 
     /// <summary>
+    /// The message of the <see cref="ArgumentException"/> for a key identifier that is not that of a Key Vault key
+    /// version.
+    /// </summary>
+    private const string NotKeyVersionIdMessage =
+        "The key identifier is not that of a Key Vault key version.";
+
+    /// <summary>
+    /// The number of bytes a <c>SubjectPublicKeyInfo</c> export first asks the writer for before it doubles the request.
+    /// </summary>
+    // The key model's keys write their SubjectPublicKeyInfo with the same loop and size (AsymmetricSecretKey); this
+    // assembly can't reach that helper, which isn't public.
+    private const int SubjectPublicKeyInfoInitialSizeHint = 512;
+
+    /// <summary>
     /// Gets the name of a tag: the configured tag prefix, a hyphen and the tag's own name, such as <c>my-app-owner</c>.
     /// </summary>
     /// <param name="tagPrefix">The configured tag prefix.</param>
@@ -87,8 +102,15 @@ internal class AzureKeyVaultRemoteKeyProvider(
     /// <returns>The name of the tag.</returns>
     internal static string GetTagKey(string tagPrefix, string name) => $"{tagPrefix}-{name}";
 
+    /// <summary>
+    /// Gets the factory whose clients reach Azure Key Vault or Managed HSM with the deployment's own identity.
+    /// </summary>
     private IAzureKeyVaultClientFactory ClientFactory { get; } = clientFactory;
 
+    /// <summary>
+    /// Gets the options that name the vault, the tag prefix and whether the keys the provider creates are
+    /// hardware-protected.
+    /// </summary>
     private IOptions<AzureKeyVaultRemoteKeyProviderOptions> ProviderOptions { get; } = options;
 
     /// <inheritdoc />
@@ -193,10 +215,7 @@ internal class AzureKeyVaultRemoteKeyProvider(
         var keyId = request.KeyId;
         if (!AzureKeyVaultKeyId.IsKeyVersionId(keyId))
         {
-            throw new ArgumentException(
-                "The key identifier is not that of a Key Vault key version.",
-                nameof(request)
-            );
+            throw new ArgumentException(NotKeyVersionIdMessage, nameof(request));
         }
 
         var keyUri = new Uri(keyId);
@@ -233,8 +252,7 @@ internal class AzureKeyVaultRemoteKeyProvider(
             );
         }
 
-        var publicKeyInfo = ExportSubjectPublicKeyInfo(key, keyId);
-        subjectPublicKeyInfo.Write(publicKeyInfo);
+        WriteSubjectPublicKeyInfo(key, keyId, subjectPublicKeyInfo);
     }
 
     /// <inheritdoc />
@@ -259,10 +277,7 @@ internal class AzureKeyVaultRemoteKeyProvider(
         var keyId = request.KeyId;
         if (!AzureKeyVaultKeyId.IsKeyVersionId(keyId))
         {
-            throw new ArgumentException(
-                "The key identifier is not that of a Key Vault key version.",
-                nameof(request)
-            );
+            throw new ArgumentException(NotKeyVersionIdMessage, nameof(request));
         }
 
         var row = request.Algorithm;
@@ -339,10 +354,7 @@ internal class AzureKeyVaultRemoteKeyProvider(
         var keyId = request.KeyId;
         if (!AzureKeyVaultKeyId.IsKeyVersionId(keyId))
         {
-            throw new ArgumentException(
-                "The key identifier is not that of a Key Vault key version.",
-                nameof(request)
-            );
+            throw new ArgumentException(NotKeyVersionIdMessage, nameof(request));
         }
 
         var row = request.Algorithm;
@@ -364,7 +376,8 @@ internal class AzureKeyVaultRemoteKeyProvider(
                 cancellationToken
             );
         }
-        catch (RequestFailedException exception) when (exception.Status == 400)
+        catch (RequestFailedException exception)
+            when (exception.Status == (int)HttpStatusCode.BadRequest)
         {
             throw new CryptographicException(
                 $"Azure Key Vault key '{keyId}' refused the ciphertext.",
@@ -431,10 +444,7 @@ internal class AzureKeyVaultRemoteKeyProvider(
 
         if (!AzureKeyVaultKeyId.IsKeyVersionId(keyId))
         {
-            throw new ArgumentException(
-                "The key identifier is not that of a Key Vault key version.",
-                nameof(keyId)
-            );
+            throw new ArgumentException(NotKeyVersionIdMessage, nameof(keyId));
         }
 
         // The key lives in the vault that its identifier names, which stays right when the configured vault changes.
@@ -459,7 +469,8 @@ internal class AzureKeyVaultRemoteKeyProvider(
                 cancellationToken
             );
         }
-        catch (RequestFailedException exception) when (exception.Status == 404)
+        catch (RequestFailedException exception)
+            when (exception.Status == (int)HttpStatusCode.NotFound)
         {
             // The key version is already deleted.
         }
@@ -483,10 +494,7 @@ internal class AzureKeyVaultRemoteKeyProvider(
 
         if (!AzureKeyVaultKeyId.IsKeyVersionId(keyId))
         {
-            throw new ArgumentException(
-                "The key identifier is not that of a Key Vault key version.",
-                nameof(keyId)
-            );
+            throw new ArgumentException(NotKeyVersionIdMessage, nameof(keyId));
         }
 
         // The key lives in the vault that its identifier names, which stays right when the configured vault changes.
@@ -520,7 +528,8 @@ internal class AzureKeyVaultRemoteKeyProvider(
                 cancellationToken
             );
         }
-        catch (RequestFailedException exception) when (exception.Status == 404)
+        catch (RequestFailedException exception)
+            when (exception.Status == (int)HttpStatusCode.NotFound)
         {
             // The key version is already deleted.
         }
@@ -764,6 +773,15 @@ internal class AzureKeyVaultRemoteKeyProvider(
         return options;
     }
 
+    /// <summary>
+    /// Gets the key operation that a key must allow to serve a row: signing for a signing row and unwrapping a key for
+    /// a decryption row.
+    /// </summary>
+    /// <param name="row">The algorithm row that the key serves.</param>
+    /// <returns>The <see cref="KeyOperation"/> that the key must allow.</returns>
+    /// <exception cref="ArgumentException">
+    /// Thrown when <paramref name="row"/> is not a signing or decryption row.
+    /// </exception>
     private static KeyOperation GetRequiredOperation(RemoteKeyAlgorithm row) =>
         row switch
         {
@@ -814,6 +832,14 @@ internal class AzureKeyVaultRemoteKeyProvider(
         options.Tags[GetTagKey(tagPrefix, DeploymentTagName)] = request.Deployment;
     }
 
+    /// <summary>
+    /// Creates an RSA key, or a new version of one, in the vault with the client that never retries, because a retried
+    /// creation could leave an extra key version behind.
+    /// </summary>
+    /// <param name="vaultUri">The URI of the vault that holds the key.</param>
+    /// <param name="createOptions">The name, size, operations and tags of the key to create.</param>
+    /// <param name="cancellationToken">The token that cancels the call.</param>
+    /// <returns>The key that the service created.</returns>
     private async ValueTask<KeyVaultKey> CreateRsaKeyAsync(
         Uri vaultUri,
         CreateRsaKeyOptions createOptions,
@@ -833,6 +859,14 @@ internal class AzureKeyVaultRemoteKeyProvider(
         return response.Value;
     }
 
+    /// <summary>
+    /// Creates an ECC key, or a new version of one, in the vault with the client that never retries, because a retried
+    /// creation could leave an extra key version behind.
+    /// </summary>
+    /// <param name="vaultUri">The URI of the vault that holds the key.</param>
+    /// <param name="createOptions">The name, curve, operations and tags of the key to create.</param>
+    /// <param name="cancellationToken">The token that cancels the call.</param>
+    /// <returns>The key that the service created.</returns>
     private async ValueTask<KeyVaultKey> CreateEcKeyAsync(
         Uri vaultUri,
         CreateEcKeyOptions createOptions,
@@ -852,7 +886,20 @@ internal class AzureKeyVaultRemoteKeyProvider(
         return response.Value;
     }
 
-    private static byte[] ExportSubjectPublicKeyInfo(KeyVaultKey key, string keyId)
+    /// <summary>
+    /// Writes the <c>SubjectPublicKeyInfo</c> of the public key of a Key Vault key to the destination.
+    /// </summary>
+    /// <param name="key">The key whose public half is written.</param>
+    /// <param name="keyId">The identifier of the key, which the failure messages carry.</param>
+    /// <param name="destination">The writer that receives the <c>SubjectPublicKeyInfo</c> DER.</param>
+    /// <exception cref="CryptographicException">
+    /// Thrown when the key holds no public key, the public key cannot be read, or the key is not an RSA or an ECC key.
+    /// </exception>
+    private static void WriteSubjectPublicKeyInfo(
+        KeyVaultKey key,
+        string keyId,
+        IBufferWriter<byte> destination
+    )
     {
         if (key.Key is not { } webKey)
         {
@@ -864,13 +911,15 @@ internal class AzureKeyVaultRemoteKeyProvider(
             if (webKey.KeyType == KeyType.Rsa || webKey.KeyType == KeyType.RsaHsm)
             {
                 using var rsa = webKey.ToRSA();
-                return rsa.ExportSubjectPublicKeyInfo();
+                WriteSubjectPublicKeyInfo(rsa, destination);
+                return;
             }
 
             if (webKey.KeyType == KeyType.Ec || webKey.KeyType == KeyType.EcHsm)
             {
                 using var ecdsa = webKey.ToECDsa();
-                return ecdsa.ExportSubjectPublicKeyInfo();
+                WriteSubjectPublicKeyInfo(ecdsa, destination);
+                return;
             }
         }
         // The SDK's conversions refuse a malformed public key with these types; the platform's import throws CryptographicException.
@@ -890,5 +939,30 @@ internal class AzureKeyVaultRemoteKeyProvider(
         throw new CryptographicException(
             $"Azure Key Vault key '{keyId}' is not an RSA or an ECC key."
         );
+    }
+
+    /// <summary>
+    /// Writes the <c>SubjectPublicKeyInfo</c> of the specified key to the destination, asking the writer for a larger
+    /// span until the export succeeds.
+    /// </summary>
+    /// <param name="algorithm">The key whose public half is written.</param>
+    /// <param name="destination">The writer that receives the <c>SubjectPublicKeyInfo</c> DER.</param>
+    private static void WriteSubjectPublicKeyInfo(
+        AsymmetricAlgorithm algorithm,
+        IBufferWriter<byte> destination
+    )
+    {
+        var sizeHint = SubjectPublicKeyInfoInitialSizeHint;
+        while (true)
+        {
+            var span = destination.GetSpan(sizeHint);
+            if (algorithm.TryExportSubjectPublicKeyInfo(span, out var bytesWritten))
+            {
+                destination.Advance(bytesWritten);
+                return;
+            }
+
+            sizeHint = checked(sizeHint * 2);
+        }
     }
 }

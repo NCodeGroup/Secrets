@@ -24,10 +24,19 @@ internal sealed class DefaultRemoteKeyResolver(
     IRemoteKeyDescriptorCatalog remoteKeyDescriptorCatalog
 ) : IRemoteKeyResolver
 {
+    /// <summary>
+    /// Gets the catalog of secret key-type descriptors, which finds the descriptor of a secret type.
+    /// </summary>
     private ISecretKeyTypeCatalog SecretKeyTypeCatalog { get; } = secretKeyTypeCatalog;
 
+    /// <summary>
+    /// Gets the catalog of registered remote key providers, which finds the provider that a selector names.
+    /// </summary>
     private IRemoteKeyProviderCatalog RemoteKeyProviderCatalog { get; } = remoteKeyProviderCatalog;
 
+    /// <summary>
+    /// Gets the catalog of the rows of the mapping vocabulary, which finds the row that a selector names.
+    /// </summary>
     private IRemoteKeyDescriptorCatalog RemoteKeyDescriptorCatalog { get; } =
         remoteKeyDescriptorCatalog;
 
@@ -140,7 +149,15 @@ internal sealed class DefaultRemoteKeyResolver(
         }
     }
 
-    // Finds, without calling the key management service, the descriptor of a secret type a service can hold.
+    /// <summary>
+    /// Finds the descriptor of a secret type that a key management service can hold, without calling the service.
+    /// </summary>
+    /// <param name="secretType">The secret type to find the descriptor of.</param>
+    /// <returns>The descriptor of <paramref name="secretType"/>.</returns>
+    /// <exception cref="RemoteKeyRefusedException">
+    /// The secret type has no descriptor, or its descriptor does not implement
+    /// <see cref="IRemoteSecretKeyTypeDescriptor"/>.
+    /// </exception>
     private IRemoteSecretKeyTypeDescriptor GetDescriptor(string secretType)
     {
         if (

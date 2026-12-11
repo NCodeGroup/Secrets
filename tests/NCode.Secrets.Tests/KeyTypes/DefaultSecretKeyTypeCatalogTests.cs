@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using NCode.Secrets.KeyMaterial;
+using NCode.Secrets.KeyTypes;
 
-namespace NCode.Secrets.KeyTypes;
+namespace NCode.Secrets.Tests.KeyTypes;
 
 public class DefaultSecretKeyTypeCatalogTests : BaseTests
 {
@@ -15,7 +16,10 @@ public class DefaultSecretKeyTypeCatalogTests : BaseTests
     public void Constructor_WhenDescriptorsHaveDistinctKeyTypes_IndexesEveryKeyType()
     {
         var rsa = new RsaSecretKeyTypeDescriptor(Factory);
-        var symmetric = new SymmetricSecretKeyTypeDescriptor(Factory);
+        var symmetric = new SymmetricSecretKeyTypeDescriptor(
+            Factory,
+            new DefaultRandomNumberGenerator()
+        );
 
         var catalog = new DefaultSecretKeyTypeCatalog([rsa, symmetric]);
 

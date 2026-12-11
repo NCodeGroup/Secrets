@@ -28,6 +28,10 @@ internal sealed class DefaultRemoteKeyDescriptorCatalog : IRemoteKeyDescriptorCa
         AlgorithmsBySelector = Algorithms.ToFrozenDictionary(row => row.Selector);
     }
 
+    /// <summary>
+    /// Gets the algorithm rows by their <see cref="RemoteKeyAlgorithmSelector"/>, which
+    /// <see cref="TryGetAlgorithm"/> looks up.
+    /// </summary>
     private FrozenDictionary<
         RemoteKeyAlgorithmSelector,
         RemoteKeyAlgorithm
@@ -45,6 +49,12 @@ internal sealed class DefaultRemoteKeyDescriptorCatalog : IRemoteKeyDescriptorCa
         [NotNullWhen(true)] out RemoteKeyAlgorithm? algorithm
     ) => AlgorithmsBySelector.TryGetValue(selector, out algorithm);
 
+    /// <summary>
+    /// Collects the provider descriptors that the sources contribute, sorted by provider name.
+    /// </summary>
+    /// <param name="sources">The sources of provider descriptors.</param>
+    /// <returns>The provider descriptors, sorted by ordinal comparison of their names.</returns>
+    /// <exception cref="InvalidOperationException">A provider name is invalid or described more than once.</exception>
     private static RemoteKeyProviderDescriptor[] CollectProviders(
         IEnumerable<IRemoteKeyDescriptorSource> sources
     )
@@ -72,6 +82,13 @@ internal sealed class DefaultRemoteKeyDescriptorCatalog : IRemoteKeyDescriptorCa
         return descriptors;
     }
 
+    /// <summary>
+    /// Collects the algorithm rows that the sources contribute, sorted by provider, algorithm, secret type, key size
+    /// and curve.
+    /// </summary>
+    /// <param name="sources">The sources of algorithm rows.</param>
+    /// <returns>The algorithm rows in that order.</returns>
+    /// <exception cref="InvalidOperationException">Two rows have the same selector.</exception>
     private static RemoteKeyAlgorithm[] CollectAlgorithms(
         IEnumerable<IRemoteKeyDescriptorSource> sources
     )

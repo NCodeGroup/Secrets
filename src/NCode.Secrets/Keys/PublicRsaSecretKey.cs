@@ -7,9 +7,9 @@ namespace NCode.Secrets.Keys;
 
 /// <summary>
 /// Provides an <see cref="RsaSecretKey"/> that holds only the <b>public</b> half of an RSA key (as a
-/// <c>SubjectPublicKeyInfo</c>). It can verify signatures but not produce them; it is used for keys a relying party
-/// registers for verification (for example a client's <c>private_key_jwt</c> / JAR key resolved from its JWKS). The
-/// public key is not secret, so it is stored unprotected.
+/// <c>SubjectPublicKeyInfo</c>). It can verify signatures but not produce them; it holds a key that a host only
+/// verifies signatures with, such as a partner's public key. The public key is not secret, so it is stored
+/// unprotected.
 /// </summary>
 internal sealed class PublicRsaSecretKey(
     KeyMetadata metadata,
@@ -18,6 +18,9 @@ internal sealed class PublicRsaSecretKey(
     ReadOnlyMemory<byte>? certificateRawData
 ) : RsaSecretKey(metadata, modulusSizeBits, certificateRawData)
 {
+    /// <summary>
+    /// Gets the <c>SubjectPublicKeyInfo</c> DER of the public key, which is not secret and is stored unprotected.
+    /// </summary>
     private ReadOnlyMemory<byte> SubjectPublicKeyInfo { get; } = subjectPublicKeyInfo;
 
     /// <inheritdoc />

@@ -150,6 +150,7 @@ public class AzureKeyVaultRemoteKeyProviderOptionsValidatorTests
 
         Assert.True(result.Failed);
         Assert.Contains("TagPrefix", result.FailureMessage);
+        Assert.Contains($"It is '{tagPrefix}'.", result.FailureMessage);
     }
 
     [Fact]
@@ -157,7 +158,8 @@ public class AzureKeyVaultRemoteKeyProviderOptionsValidatorTests
     {
         var validator = CreateValidator();
 
-        Assert.Throws<ArgumentNullException>(() => validator.Validate(null, null!));
+        var exception = Assert.Throws<ArgumentNullException>(() => validator.Validate(null, null!));
+        Assert.Equal("options", exception.ParamName);
     }
 
     #endregion

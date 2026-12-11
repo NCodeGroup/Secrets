@@ -5,7 +5,9 @@ using System.Security.Cryptography;
 
 namespace NCode.Secrets.Keys;
 
-// See the note on SlhDsaSecretKey: .NET 10's SlhDsa type is [Experimental] (SYSLIB5006). See ADR-1597.
+// .NET 10's SlhDsa and SlhDsaAlgorithm types are [Experimental] (SYSLIB5006) as a whole, but FIPS 205 fixes the
+// algorithm and RFC 9909 its PKCS#8 and SubjectPublicKeyInfo encodings (ADR-1597). The type names them throughout, so
+// the suppression spans the type and ends after it; remove it once .NET drops the attribute.
 #pragma warning disable SYSLIB5006
 
 /// <summary>
@@ -30,3 +32,4 @@ internal sealed class PublicSlhDsaSecretKey(
     public override SlhDsa ExportSlhDsa() =>
         SlhDsa.ImportSlhDsaPublicKey(Algorithm, RawPublicKey.Span);
 }
+#pragma warning restore SYSLIB5006

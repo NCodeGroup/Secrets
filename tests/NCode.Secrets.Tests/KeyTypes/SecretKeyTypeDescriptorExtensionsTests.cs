@@ -5,8 +5,9 @@ using System.Security.Cryptography;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
+using NCode.Secrets.KeyTypes;
 
-namespace NCode.Secrets.KeyTypes;
+namespace NCode.Secrets.Tests.KeyTypes;
 
 // See ADR-1560.
 public class SecretKeyTypeDescriptorExtensionsTests : BaseTests

@@ -3,7 +3,7 @@
 
 using NCode.Secrets.RemoteKeys;
 
-namespace NCode.Secrets.Site;
+namespace NCode.Secrets.Tests.Site;
 
 // The members of the sample provider that its service doesn't offer.
 public sealed partial class ExampleKmsProvider

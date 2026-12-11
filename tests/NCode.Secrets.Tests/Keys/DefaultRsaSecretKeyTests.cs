@@ -3,9 +3,10 @@
 
 using System.Security.Cryptography;
 using NCode.Secrets.KeyMaterial;
+using NCode.Secrets.Keys;
 using NCode.Secrets.KeyTypes;
 
-namespace NCode.Secrets.Keys;
+namespace NCode.Secrets.Tests.Keys;
 
 public class DefaultRsaSecretKeyTests : BaseTests
 {
@@ -24,6 +25,31 @@ public class DefaultRsaSecretKeyTests : BaseTests
         var key = factory.CreateRsa(new KeyMetadata(), rsa);
 
         Assert.True(key.HasPrivateKey);
+    }
+
+    #endregion
+
+    #region IssuerCertificatesRawData Property Tests
+
+    [Fact]
+    public void IssuerCertificatesRawData_WhenTheCallersListChanges_KeepsTheIssuersItWasGiven()
+    {
+        byte[] issuerRawData = [0x30, 0x00];
+        List<ReadOnlyMemory<byte>> issuers = [issuerRawData];
+        var key = new DefaultRsaSecretKey(
+            SecretKeyMaterialProtector,
+            new KeyMetadata(),
+            modulusSizeBits: 2048,
+            protectedPkcs8PrivateKey: ReadOnlyMemory<byte>.Empty,
+            certificateRawData: null,
+            issuerCertificatesRawData: issuers
+        );
+
+        issuers.Clear();
+
+        var kept = Assert.Single(key.IssuerCertificatesRawData);
+        var keptRawData = kept.ToArray();
+        Assert.Equal(issuerRawData, keptRawData);
     }
 
     #endregion

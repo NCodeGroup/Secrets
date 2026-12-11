@@ -29,13 +29,18 @@ public abstract class AsymmetricSecretKey(
 ) : SecretKey
 {
     /// <summary>
+    /// The number of bytes a <c>SubjectPublicKeyInfo</c> export first asks the writer for before it doubles the request.
+    /// </summary>
+    private const int SubjectPublicKeyInfoInitialSizeHint = 512;
+
+    /// <summary>
     /// Gets the DER-encoded certificates of the authorities that issued <see cref="CertificateRawData"/>, such as an
     /// intermediate CA's, or an empty list. A TLS client presents them with its certificate, so a server that trusts
     /// only the root can build the chain (RFC 8446 §4.4.2). They are public; no private key material is included.
     /// </summary>
-    // See ADR-1581 decision 1.
+    // See ADR-1581 decision 1. The key owns its list: a copy, so a later change to the caller's list doesn't reach it.
     public IReadOnlyList<ReadOnlyMemory<byte>> IssuerCertificatesRawData { get; } =
-        issuerCertificatesRawData ?? [];
+        issuerCertificatesRawData is null ? [] : [.. issuerCertificatesRawData];
 
     /// <summary>
     /// Gets the certificates of the authorities that issued this key's certificate, each with only its public portion.
@@ -128,17 +133,45 @@ public abstract class AsymmetricSecretKey(
     /// Writes the <c>SubjectPublicKeyInfo</c> (SPKI) DER of the specified <paramref name="algorithm"/> to
     /// <paramref name="destination"/>, growing the request until the export succeeds.
     /// </summary>
+    /// <typeparam name="TWriter">The type of the buffer writer that receives the SPKI DER bytes.</typeparam>
+    /// <param name="algorithm">The asymmetric algorithm whose public key is exported.</param>
+    /// <param name="destination">The destination buffer writer that receives the SPKI DER bytes.</param>
     private protected static void WriteSubjectPublicKeyInfo<TWriter>(
         AsymmetricAlgorithm algorithm,
         ref TWriter destination
     )
+        where TWriter : IBufferWriter<byte>, allows ref struct =>
+        WriteSubjectPublicKeyInfo(
+            algorithm,
+            static (source, span) =>
+                source.TryExportSubjectPublicKeyInfo(span, out var bytesWritten)
+                    ? bytesWritten
+                    : null,
+            ref destination
+        );
+
+    /// <summary>
+    /// Writes the <c>SubjectPublicKeyInfo</c> (SPKI) DER of the specified <paramref name="key"/> to
+    /// <paramref name="destination"/>, asking the writer for twice as many bytes until the export succeeds.
+    /// </summary>
+    /// <typeparam name="TKey">The type of the key whose public key is exported.</typeparam>
+    /// <typeparam name="TWriter">The type of the buffer writer that receives the SPKI DER bytes.</typeparam>
+    /// <param name="key">The key whose public key is exported.</param>
+    /// <param name="tryExport">The function that exports the SPKI DER of the key into a span and returns the number of
+    /// bytes it wrote, or <see langword="null"/> when the span is too small.</param>
+    /// <param name="destination">The destination buffer writer that receives the SPKI DER bytes.</param>
+    private protected static void WriteSubjectPublicKeyInfo<TKey, TWriter>(
+        TKey key,
+        Func<TKey, Span<byte>, int?> tryExport,
+        ref TWriter destination
+    )
         where TWriter : IBufferWriter<byte>, allows ref struct
     {
-        var sizeHint = 512;
+        var sizeHint = SubjectPublicKeyInfoInitialSizeHint;
         while (true)
         {
             var span = destination.GetSpan(sizeHint);
-            if (algorithm.TryExportSubjectPublicKeyInfo(span, out var bytesWritten))
+            if (tryExport(key, span) is { } bytesWritten)
             {
                 destination.Advance(bytesWritten);
                 return;

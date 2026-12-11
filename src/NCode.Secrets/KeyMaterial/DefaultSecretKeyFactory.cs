@@ -120,10 +120,21 @@ internal class DefaultSecretKeyFactory(
             ? X509KeyStorageFlags.Exportable
             : X509KeyStorageFlags.Exportable | X509KeyStorageFlags.EphemeralKeySet;
 
+    /// <summary>
+    /// Gets the protector that protects the private key material of each key this factory creates.
+    /// </summary>
     private ISecretKeyMaterialProtector Protector { get; } = secretKeyMaterialProtector;
 
+    /// <summary>
+    /// Gets the registered elliptic curves, which name the curve of each elliptic-curve key this factory creates.
+    /// </summary>
     private IEccCurveCatalog EccCurveCatalog { get; } = eccCurveCatalog;
 
+    /// <summary>
+    /// Gets the name of the curve of an elliptic-curve key, as the <see cref="IEccCurveCatalog"/> registers it.
+    /// </summary>
+    /// <param name="key">The elliptic-curve key whose curve to name.</param>
+    /// <returns>The curve's name, or <see langword="null"/> when the catalog registers no such curve.</returns>
     // The curve is matched by its OID, so two curves of the same size are named apart.
     private string? GetCurveName(ECAlgorithm key)
     {
@@ -138,6 +149,13 @@ internal class DefaultSecretKeyFactory(
 
     #region Symmetric
 
+    /// <summary>
+    /// Creates a symmetric key from key material that is already protected.
+    /// </summary>
+    /// <param name="metadata">The metadata of the key.</param>
+    /// <param name="keySizeBytes">The size of the key in bytes.</param>
+    /// <param name="protectedPrivateKey">The key material, as the <see cref="Protector"/> protected it.</param>
+    /// <returns>The new symmetric key.</returns>
     private DefaultSymmetricSecretKey CreateSymmetric(
         KeyMetadata metadata,
         int keySizeBytes,
@@ -219,7 +237,7 @@ internal class DefaultSecretKeyFactory(
                 paramName
             );
 
-        var issuers = new List<ReadOnlyMemory<byte>>();
+        var issuers = new List<ReadOnlyMemory<byte>>(certificates.Count);
         foreach (var certificate in certificates)
         {
             if (
@@ -258,6 +276,16 @@ internal class DefaultSecretKeyFactory(
         }
     }
 
+    /// <summary>
+    /// Creates the key of a certificate. A certificate without a private key yields a verify-only public key; one with
+    /// a private key yields a key of its private key's family, which holds the certificate and its issuers. The key id
+    /// defaults to the certificate's thumbprint, and the expiry to the certificate's expiry.
+    /// </summary>
+    /// <param name="metadata">The metadata of the key.</param>
+    /// <param name="certificate">The certificate to create the key from.</param>
+    /// <param name="issuerCertificatesRawData">The raw data of the certificates that issued the certificate.</param>
+    /// <returns>The new key.</returns>
+    /// <exception cref="NotSupportedException">The certificate uses a key algorithm that is not supported.</exception>
     private AsymmetricSecretKey Create(
         KeyMetadata metadata,
         X509Certificate2 certificate,
@@ -293,6 +321,13 @@ internal class DefaultSecretKeyFactory(
         );
     }
 
+    /// <summary>
+    /// Creates a verify-only public key from the public key of a certificate that has no private key.
+    /// </summary>
+    /// <param name="metadata">The metadata of the key.</param>
+    /// <param name="certificate">The certificate whose <c>RSA</c> or <c>ECDSA</c> public key to use.</param>
+    /// <returns>The new public key, which holds the certificate.</returns>
+    /// <exception cref="NotSupportedException">The certificate uses a key algorithm that is not supported.</exception>
     private AsymmetricSecretKey CreatePublicFromCertificate(
         KeyMetadata metadata,
         X509Certificate2 certificate
@@ -348,23 +383,25 @@ internal class DefaultSecretKeyFactory(
         );
     }
 
-    private delegate T AsymmetricSecretKeyFactoryDelegate<out T>(
-        ReadOnlyMemory<byte> protectedPkcs8PrivateKey,
-        ReadOnlyMemory<byte>? certificateRawData
-    )
-        where T : AsymmetricSecretKey;
-
+    /// <summary>
+    /// Exports the private key of an asymmetric algorithm as protected <c>PKCS#8</c>, and the raw data of its
+    /// certificate if it has one, and passes both to a factory that creates the key.
+    /// </summary>
+    /// <typeparam name="T">The type of the key to create.</typeparam>
+    /// <param name="asymmetricAlgorithm">The algorithm whose private key to export.</param>
+    /// <param name="certificate">The certificate of the key, or <see langword="null"/> when it has none.</param>
+    /// <param name="factory">Creates the key from its protected <c>PKCS#8</c> private key and its certificate.</param>
+    /// <returns>The key that the factory created.</returns>
     private T CreateAsymmetric<T>(
         AsymmetricAlgorithm asymmetricAlgorithm,
         X509Certificate? certificate,
-        AsymmetricSecretKeyFactoryDelegate<T> factory
+        Func<ReadOnlyMemory<byte>, ReadOnlyMemory<byte>?, T> factory
     )
         where T : AsymmetricSecretKey
     {
         var protectedPkcs8PrivateKey = ExportProtectedPkcs8PrivateKey(asymmetricAlgorithm);
-        // this will not include the private key; keep the local as byte[]? and only wrap a real certificate so that
-        // a missing certificate stays a null ReadOnlyMemory<byte>? — a null byte[] would otherwise convert to a
-        // non-null empty memory (which would make HasCertificate incorrectly report true).
+        // The export holds no private key. A missing certificate stays a null ReadOnlyMemory<byte>?, because a null
+        // byte[] converts to an empty memory, which would make HasCertificate report true.
         var certificateRawData = certificate?.Export(X509ContentType.Cert);
         return factory(
             protectedPkcs8PrivateKey,
@@ -372,6 +409,12 @@ internal class DefaultSecretKeyFactory(
         );
     }
 
+    /// <summary>
+    /// Exports the private key of an asymmetric algorithm as <c>PKCS#8</c> into a sensitive buffer, which it grows
+    /// until the key fits, and protects the exported bytes.
+    /// </summary>
+    /// <param name="asymmetricAlgorithm">The algorithm whose private key to export.</param>
+    /// <returns>The <c>PKCS#8</c> private key, as the <see cref="Protector"/> protected it.</returns>
     private ReadOnlyMemory<byte> ExportProtectedPkcs8PrivateKey(
         AsymmetricAlgorithm asymmetricAlgorithm
     )
@@ -436,6 +479,17 @@ internal class DefaultSecretKeyFactory(
 
     #region RSA
 
+    /// <summary>
+    /// Creates an <c>RSA</c> key from a private key that is already protected.
+    /// </summary>
+    /// <param name="metadata">The metadata of the key.</param>
+    /// <param name="modulusSizeBits">The size of the key's modulus in bits.</param>
+    /// <param name="protectedPkcs8PrivateKey">The <c>PKCS#8</c> private key, as the <see cref="Protector"/> protected
+    /// it.</param>
+    /// <param name="certificateRawData">The raw data of the key's certificate, or <see langword="null"/> when it has
+    /// none.</param>
+    /// <param name="issuerCertificatesRawData">The raw data of the issuers of the key's certificate.</param>
+    /// <returns>The new <c>RSA</c> key.</returns>
     private DefaultRsaSecretKey CreateRsa(
         KeyMetadata metadata,
         int modulusSizeBits,
@@ -459,6 +513,14 @@ internal class DefaultSecretKeyFactory(
         X509Certificate2? certificate = null
     ) => CreateRsa(metadata, key, certificate, issuerCertificatesRawData: []);
 
+    /// <summary>
+    /// Creates an <c>RSA</c> key by exporting the private key of an <see cref="RSA"/> key and protecting it.
+    /// </summary>
+    /// <param name="metadata">The metadata of the key.</param>
+    /// <param name="key">The <c>RSA</c> key whose private key to export.</param>
+    /// <param name="certificate">The certificate of the key, or <see langword="null"/> when it has none.</param>
+    /// <param name="issuerCertificatesRawData">The raw data of the issuers of the key's certificate.</param>
+    /// <returns>The new <c>RSA</c> key.</returns>
     private RsaSecretKey CreateRsa(
         KeyMetadata metadata,
         RSA key,
@@ -564,6 +626,19 @@ internal class DefaultSecretKeyFactory(
 
     #region ECC
 
+    /// <summary>
+    /// Creates an elliptic-curve key from a private key that is already protected.
+    /// </summary>
+    /// <param name="metadata">The metadata of the key.</param>
+    /// <param name="curveName">The name of the key's curve, or <see langword="null"/> when the catalog registers no
+    /// such curve.</param>
+    /// <param name="curveSizeBits">The size of the key's curve in bits.</param>
+    /// <param name="protectedPkcs8PrivateKey">The <c>PKCS#8</c> private key, as the <see cref="Protector"/> protected
+    /// it.</param>
+    /// <param name="certificateRawData">The raw data of the key's certificate, or <see langword="null"/> when it has
+    /// none.</param>
+    /// <param name="issuerCertificatesRawData">The raw data of the issuers of the key's certificate.</param>
+    /// <returns>The new elliptic-curve key.</returns>
     private DefaultEccSecretKey CreateEcc(
         KeyMetadata metadata,
         string? curveName,
@@ -589,6 +664,15 @@ internal class DefaultSecretKeyFactory(
         X509Certificate2? certificate = null
     ) => CreateEcc(metadata, key, certificate, issuerCertificatesRawData: []);
 
+    /// <summary>
+    /// Creates an elliptic-curve key by exporting the private key of an elliptic-curve key and protecting it, and
+    /// names its curve through the <see cref="IEccCurveCatalog"/>.
+    /// </summary>
+    /// <param name="metadata">The metadata of the key.</param>
+    /// <param name="key">The elliptic-curve key whose private key to export.</param>
+    /// <param name="certificate">The certificate of the key, or <see langword="null"/> when it has none.</param>
+    /// <param name="issuerCertificatesRawData">The raw data of the issuers of the key's certificate.</param>
+    /// <returns>The new elliptic-curve key.</returns>
     private EccSecretKey CreateEcc(
         KeyMetadata metadata,
         ECAlgorithm key,
@@ -739,7 +823,7 @@ internal class DefaultSecretKeyFactory(
         ArgumentNullException.ThrowIfNull(key);
 
         var protectedPkcs8PrivateKey = ExportProtectedPkcs8PrivateKey(key);
-        var publicKey = ExportMLDsaPublicKey(key);
+        var publicKey = key.ExportMLDsaPublicKey();
         var certificateRawData = certificate?.Export(X509ContentType.Cert);
         return new DefaultAkpSecretKey(
             Protector,
@@ -760,7 +844,7 @@ internal class DefaultSecretKeyFactory(
     {
         ArgumentNullException.ThrowIfNull(publicKey);
 
-        var rawPublicKey = ExportMLDsaPublicKey(publicKey);
+        var rawPublicKey = publicKey.ExportMLDsaPublicKey();
         var certificateRawData = certificate?.Export(X509ContentType.Cert);
         return new PublicAkpSecretKey(
             metadata,
@@ -876,6 +960,12 @@ internal class DefaultSecretKeyFactory(
         return CreateAkpPublicKey(metadata, key, certificate);
     }
 
+    /// <summary>
+    /// Exports the private key of an <c>ML-DSA</c> key as <c>PKCS#8</c> into a sensitive buffer, which it grows until
+    /// the key fits, and protects the exported bytes.
+    /// </summary>
+    /// <param name="key">The <c>ML-DSA</c> key whose private key to export.</param>
+    /// <returns>The <c>PKCS#8</c> private key, as the <see cref="Protector"/> protected it.</returns>
     private ReadOnlyMemory<byte> ExportProtectedPkcs8PrivateKey(MLDsa key)
     {
         var byteCount = SecureMemoryPool<byte>.PageSize;
@@ -895,13 +985,6 @@ internal class DefaultSecretKeyFactory(
     }
 
 #pragma warning restore SYSLIB5006
-
-    private static byte[] ExportMLDsaPublicKey(MLDsa key)
-    {
-        var publicKey = new byte[key.Algorithm.PublicKeySizeInBytes];
-        key.ExportMLDsaPublicKey(publicKey);
-        return publicKey;
-    }
 
     #endregion
 
@@ -1178,6 +1261,13 @@ internal class DefaultSecretKeyFactory(
 
     #region Remote
 
+    /// <summary>
+    /// Throws when the secret type of a remote key's mapping row is not the secret type that the key's family
+    /// requires.
+    /// </summary>
+    /// <param name="binding">The remote key's binding, whose mapping row to check.</param>
+    /// <param name="secretType">The secret type that the key's family requires.</param>
+    /// <exception cref="ArgumentException">The mapping row's secret type is not the required one.</exception>
     private static void RequireSecretType(RemoteKeyBinding binding, string secretType)
     {
         if (!string.Equals(binding.Algorithm.SecretType, secretType, StringComparison.Ordinal))
@@ -1187,6 +1277,12 @@ internal class DefaultSecretKeyFactory(
             );
     }
 
+    /// <summary>
+    /// Throws when the size of a remote key differs from the size of its mapping row.
+    /// </summary>
+    /// <param name="binding">The remote key's binding, whose mapping row to check.</param>
+    /// <param name="keySizeBits">The size of the remote key in bits.</param>
+    /// <exception cref="ArgumentException">The remote key's size differs from the size of its mapping row.</exception>
     private static void RequireKeySizeBits(RemoteKeyBinding binding, int keySizeBits)
     {
         if (binding.Algorithm.KeySizeBits != keySizeBits)

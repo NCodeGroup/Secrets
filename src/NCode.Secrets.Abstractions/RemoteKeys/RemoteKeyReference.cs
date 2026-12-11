@@ -15,6 +15,11 @@ namespace NCode.Secrets.RemoteKeys;
 [PublicAPI]
 public readonly partial record struct RemoteKeyReference
 {
+    /// <summary>
+    /// Gets the regular expression that a provider name must match: lowercase letters and digits in groups separated by
+    /// single hyphens.
+    /// </summary>
+    /// <returns>The generated <see cref="Regex"/> for a valid provider name.</returns>
     // '\z' rather than '$', which also matches before a trailing newline.
     [GeneratedRegex(@"^[a-z0-9]+(-[a-z0-9]+)*\z")]
     private static partial Regex ProviderNamePattern();

@@ -1,7 +1,9 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-namespace NCode.Secrets.RemoteKeys;
+using NCode.Secrets.RemoteKeys;
+
+namespace NCode.Secrets.Tests.RemoteKeys;
 
 public class RemoteKeyReferenceTests
 {
@@ -30,13 +32,19 @@ public class RemoteKeyReferenceTests
     [InlineData("aws\n")]
     public void Constructor_InvalidProvider_ThrowsArgumentException(string provider)
     {
-        Assert.Throws<ArgumentException>(() => new RemoteKeyReference(provider, "key"));
+        var exception = Assert.Throws<ArgumentException>(() =>
+            new RemoteKeyReference(provider, "key")
+        );
+        Assert.Equal("provider", exception.ParamName);
     }
 
     [Fact]
     public void Constructor_NullProvider_ThrowsArgumentException()
     {
-        Assert.Throws<ArgumentException>(() => new RemoteKeyReference(null!, "key"));
+        var exception = Assert.Throws<ArgumentException>(() =>
+            new RemoteKeyReference(null!, "key")
+        );
+        Assert.Equal("provider", exception.ParamName);
     }
 
     [Theory]
@@ -44,9 +52,10 @@ public class RemoteKeyReferenceTests
     [InlineData(null)]
     public void Constructor_EmptyKeyId_ThrowsArgumentException(string? keyId)
     {
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             new RemoteKeyReference(RemoteKeyProviderNames.AwsKms, keyId!)
         );
+        Assert.Equal("keyId", exception.ParamName);
     }
 
     #endregion
