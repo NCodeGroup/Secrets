@@ -60,4 +60,44 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
             factory.CreateRsaEncryptedPkcs8(new KeyMetadata(), encrypted, "wrong password")
         );
     }
+
+    [Fact]
+    public void CreateEccEncryptedPkcs8_RoundTripsTheKey()
+    {
+        var factory = CreateSecretKeyFactory();
+        using var ecdh = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+        var encrypted = ecdh.ExportEncryptedPkcs8PrivateKey(Password, Pbe);
+
+        var key = factory.CreateEccEncryptedPkcs8(new KeyMetadata(), encrypted, Password);
+
+        Assert.Equal("P-256", key.CurveName);
+        using var exported = key.ExportECDiffieHellman();
+        Assert.Equal(ecdh.ExportSubjectPublicKeyInfo(), exported.ExportSubjectPublicKeyInfo());
+    }
+
+    [Fact]
+    public void CreateEccEncryptedPem_RoundTripsTheKey()
+    {
+        var factory = CreateSecretKeyFactory();
+        using var ecdh = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP384);
+        var pem = ecdh.ExportEncryptedPkcs8PrivateKeyPem(Password, Pbe);
+
+        var key = factory.CreateEccEncryptedPem(new KeyMetadata(), pem, Password);
+
+        Assert.Equal("P-384", key.CurveName);
+        using var exported = key.ExportECDiffieHellman();
+        Assert.Equal(ecdh.ExportSubjectPublicKeyInfo(), exported.ExportSubjectPublicKeyInfo());
+    }
+
+    [Fact]
+    public void CreateEccEncryptedPem_WithAWrongPassword_Throws()
+    {
+        var factory = CreateSecretKeyFactory();
+        using var ecdh = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+        var pem = ecdh.ExportEncryptedPkcs8PrivateKeyPem(Password, Pbe);
+
+        Assert.ThrowsAny<CryptographicException>(() =>
+            factory.CreateEccEncryptedPem(new KeyMetadata(), pem, "wrong password")
+        );
+    }
 }

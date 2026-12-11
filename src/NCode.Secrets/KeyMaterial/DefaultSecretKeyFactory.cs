@@ -450,6 +450,33 @@ internal class DefaultSecretKeyFactory(
     }
 
     /// <inheritdoc />
+    public EccSecretKey CreateEccEncryptedPem(
+        KeyMetadata metadata,
+        ReadOnlySpan<char> chars,
+        ReadOnlySpan<char> password,
+        X509Certificate2? certificate = null
+    )
+    {
+        using var key = ECDiffieHellman.Create();
+        key.ImportFromEncryptedPem(chars, password);
+        return CreateEcc(metadata, key, certificate);
+    }
+
+    /// <inheritdoc />
+    public EccSecretKey CreateEccEncryptedPkcs8(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        ReadOnlySpan<char> password,
+        X509Certificate2? certificate = null
+    )
+    {
+        using var key = ECDiffieHellman.Create();
+        key.ImportEncryptedPkcs8PrivateKey(password, bytes, out var bytesRead);
+        Debug.Assert(bytesRead == bytes.Length);
+        return CreateEcc(metadata, key, certificate);
+    }
+
+    /// <inheritdoc />
     public EccSecretKey CreateEccSpki(
         KeyMetadata metadata,
         ReadOnlySpan<byte> bytes,
