@@ -1,6 +1,6 @@
 # 1596. A protected key is imported through the key factory, and its family is read from its PEM label or PKCS#8 algorithm
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1600)
 - **Date:** 2026-12-10
 - **Deciders:** NCode Group
 
