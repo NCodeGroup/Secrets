@@ -607,6 +607,16 @@ internal class DefaultSecretKeyFactory(
             );
         });
 
+    /// <summary>
+    /// Creates the key that an elliptic-curve private key is imported into: an <see cref="ECDsa"/> key, which reads a
+    /// <c>PKCS#8</c> key whatever key usage its attributes name. On Windows, an <see cref="ECDiffieHellman"/> key
+    /// refuses a key whose key usage is signing alone, which Windows writes into an <see cref="ECDsa"/> key's
+    /// encrypted export.
+    /// </summary>
+    /// <returns>A new <see cref="ECDsa"/> key without key material.</returns>
+    // See ADR-1602.
+    private static ECDsa CreateEccImportKey() => ECDsa.Create();
+
     /// <inheritdoc />
     public EccSecretKey CreateEccPem(
         KeyMetadata metadata,
@@ -641,7 +651,7 @@ internal class DefaultSecretKeyFactory(
         X509Certificate2? certificate = null
     )
     {
-        using var key = ECDiffieHellman.Create();
+        using var key = CreateEccImportKey();
         ImportEncryptedPem(key, chars, password);
         return CreateEcc(metadata, key, certificate);
     }
@@ -654,7 +664,7 @@ internal class DefaultSecretKeyFactory(
         X509Certificate2? certificate = null
     )
     {
-        using var key = ECDiffieHellman.Create();
+        using var key = CreateEccImportKey();
         key.ImportEncryptedPkcs8PrivateKey(password, bytes, out var bytesRead);
         ThrowIfBytesRemain(bytesRead, bytes.Length, "encrypted PKCS#8 private key");
 
@@ -1073,16 +1083,16 @@ internal class DefaultSecretKeyFactory(
     {
         // The algorithm identifier is inside the ciphertext, and the BCL decrypts a key only as the family it imports,
         // so each family's decryption is tried in turn; a failure after a family decrypts the key is thrown as it is.
-        // See ADR-1596 decision 4 and ADR-1600 decision 3.
+        // See ADR-1596 decision 4, ADR-1600 decision 3 and ADR-1602.
         var failures = new List<CryptographicException>();
 
         using var rsa = RSA.Create();
         if (TryImportEncryptedPkcs8(rsa, bytes, password, failures))
             return CreateRsa(metadata, rsa, certificate);
 
-        using var ecdh = ECDiffieHellman.Create();
-        if (TryImportEncryptedPkcs8(ecdh, bytes, password, failures))
-            return CreateEcc(metadata, ecdh, certificate);
+        using var ecc = CreateEccImportKey();
+        if (TryImportEncryptedPkcs8(ecc, bytes, password, failures))
+            return CreateEcc(metadata, ecc, certificate);
 
         if (MLDsa.IsSupported)
         {
