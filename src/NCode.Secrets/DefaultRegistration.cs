@@ -148,6 +148,12 @@ public static class DefaultRegistration
                 EccSecretKeyTypeDescriptor
             >();
             serviceCollection.TryAddEnumerable(eccDescriptor);
+            // The ML-KEM (FIPS 203) descriptor backs post-quantum key encapsulation keys (ADR-1597).
+            var mlKemDescriptor = ServiceDescriptor.Singleton<
+                ISecretKeyTypeDescriptor,
+                MlKemSecretKeyTypeDescriptor
+            >();
+            serviceCollection.TryAddEnumerable(mlKemDescriptor);
 
             return builder;
         }

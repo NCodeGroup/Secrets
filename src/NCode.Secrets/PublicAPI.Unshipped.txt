@@ -39,6 +39,18 @@ NCode.Secrets.KeyTypes.AkpSecretKeyTypeDescriptor.ValidateGeneration(NCode.Secre
 NCode.Secrets.KeyTypes.AsymmetricSecretKeyTypeDescriptor
 NCode.Secrets.KeyTypes.AsymmetricSecretKeyTypeDescriptor.AsymmetricSecretKeyTypeDescriptor(NCode.Secrets.KeyMaterial.ISecretKeyFactory! secretKeyFactory) -> void
 NCode.Secrets.KeyTypes.AsymmetricSecretKeyTypeDescriptor.SecretKeyFactory.get -> NCode.Secrets.KeyMaterial.ISecretKeyFactory!
+NCode.Secrets.KeyTypes.MlKemSecretKeyTypeDescriptor
+NCode.Secrets.KeyTypes.MlKemSecretKeyTypeDescriptor.DeserializeKeyMaterial(NCode.Secrets.Keys.KeyMetadata metadata, string! secretEncoding, System.ReadOnlySpan<byte> keyMaterial) -> NCode.Secrets.Keys.SecretKey!
+NCode.Secrets.KeyTypes.MlKemSecretKeyTypeDescriptor.ExportPublicKey(NCode.Secrets.Keys.SecretKey! secretKey) -> NCode.Secrets.KeyMaterial.ExportedPublicKey?
+NCode.Secrets.KeyTypes.MlKemSecretKeyTypeDescriptor.GenerateKeyMaterial<TWriter>(NCode.Secrets.KeyMaterial.SecretKeyGenerationParameters! parameters, ref TWriter keyMaterial) -> NCode.Secrets.KeyMaterial.GeneratedSecretKeyMaterial!
+NCode.Secrets.KeyTypes.MlKemSecretKeyTypeDescriptor.ImportPublicKeyMaterial<TWriter>(NCode.Secrets.KeyMaterial.SecretKeyImportParameters! parameters, ref TWriter keyMaterial) -> NCode.Secrets.KeyMaterial.ImportedSecretKeyMaterial!
+NCode.Secrets.KeyTypes.MlKemSecretKeyTypeDescriptor.IsAsymmetric.get -> bool
+NCode.Secrets.KeyTypes.MlKemSecretKeyTypeDescriptor.KeyClrType.get -> System.Type!
+NCode.Secrets.KeyTypes.MlKemSecretKeyTypeDescriptor.KeyType.get -> string!
+NCode.Secrets.KeyTypes.MlKemSecretKeyTypeDescriptor.MlKemSecretKeyTypeDescriptor(NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector! secretKeyMaterialProtector) -> void
+NCode.Secrets.KeyTypes.MlKemSecretKeyTypeDescriptor.PublicKeyImportFormats.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+NCode.Secrets.KeyTypes.MlKemSecretKeyTypeDescriptor.SupportsPublicKeyExport.get -> bool
+NCode.Secrets.KeyTypes.MlKemSecretKeyTypeDescriptor.ValidateGeneration(NCode.Secrets.KeyMaterial.SecretKeyGenerationParameters! parameters) -> string?
 NCode.Secrets.KeyTypes.SecretKeyGenerationExtensions
 NCode.Secrets.KeyTypes.SecretKeyGenerationExtensions.extension(NCode.Secrets.KeyTypes.ISecretKeyTypeDescriptor!)
 NCode.Secrets.KeyTypes.SecretKeyGenerationExtensions.extension(NCode.Secrets.KeyTypes.ISecretKeyTypeDescriptor!).GenerateKey(NCode.Secrets.Keys.KeyMetadata metadata, NCode.Secrets.KeyMaterial.SecretKeyGenerationParameters! parameters) -> NCode.Secrets.Keys.SecretKey!
