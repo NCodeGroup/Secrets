@@ -47,10 +47,11 @@ public class RotateKeysSamples
 
         // On 15 December 2027 both keys are active: the one that activated last signs, and both verify.
         var now = new DateTimeOffset(2027, 12, 15, 0, 0, 0, TimeSpan.Zero);
-        keys.TryGetCurrent(criteria, now, out var signingKey);
+        var hasCurrent = keys.TryGetCurrent(criteria, now, out var signingKey);
         var verifyingKeys = keys.GetValid(criteria with { RequirePrivateKey = false }, now);
         // end-snippet
 
+        Assert.True(hasCurrent);
         Assert.Same(successor, signingKey);
         Assert.Equal([current, successor], verifyingKeys);
     }
