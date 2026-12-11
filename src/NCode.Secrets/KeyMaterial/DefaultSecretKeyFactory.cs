@@ -348,16 +348,10 @@ internal class DefaultSecretKeyFactory(
         );
     }
 
-    private delegate T AsymmetricSecretKeyFactoryDelegate<out T>(
-        ReadOnlyMemory<byte> protectedPkcs8PrivateKey,
-        ReadOnlyMemory<byte>? certificateRawData
-    )
-        where T : AsymmetricSecretKey;
-
     private T CreateAsymmetric<T>(
         AsymmetricAlgorithm asymmetricAlgorithm,
         X509Certificate? certificate,
-        AsymmetricSecretKeyFactoryDelegate<T> factory
+        Func<ReadOnlyMemory<byte>, ReadOnlyMemory<byte>?, T> factory
     )
         where T : AsymmetricSecretKey
     {
