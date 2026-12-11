@@ -26,6 +26,21 @@ The second sample imports a key whose PEM is protected by a password. The factor
 ```cs snippet=SiteImportEncryptedPem
 ```
 
+The third sample imports a PKCS#12 (`.pfx`) file that holds a partner's certificate, its private key and the
+certificate of the authority that issued it. `CreatePkcs12` takes the file's bytes and its password: the certificate
+that holds the private key becomes the key's certificate, and the file's other certificates become its issuers, which
+`IssuerCertificatesRawData` holds. A key whose metadata names no `ExpiresWhen` expires when its certificate does.
+
+```cs snippet=SiteImportPkcs12
+```
+
+The fourth sample imports a partner's certificate, which holds a public key alone. `Create` makes a key that verifies
+and never signs, and keeps the certificate, which `ExportCertificate` returns. A key whose metadata names no `KeyId`
+takes the certificate's thumbprint.
+
+```cs snippet=SiteImportCertificate
+```
+
 ## The members
 
 Every import takes the key's `KeyMetadata` first, and most take an optional certificate last.
@@ -56,6 +71,11 @@ know the family calls one member.
 - `CreatePem` throws `ArgumentException` for a PEM with no private key, with more than one, or with an encrypted one;
   `CreateEncryptedPem` does so for an unencrypted one.
 - A PKCS#8 key whose algorithm the library doesn't know throws `NotSupportedException`.
+- `CreatePkcs12` throws `CryptographicException` when the password doesn't decrypt the file or the file is malformed,
+  and `ArgumentException` when the file doesn't hold exactly one certificate with a private key, as `Create` does for
+  an `X509Certificate2Collection`.
+- `Create` and `CreatePkcs12` throw `NotSupportedException` for a certificate whose key is neither an RSA nor an
+  elliptic-curve key.
 - An encrypted key that no family decrypts throws `CryptographicException`, whose inner exception is an
   `AggregateException` of each family's failures. A wrong password and a family without a key type fail alike, because
   the platform reports them alike.
@@ -83,6 +103,12 @@ know the family calls one member.
   - *You write* `CreateRsaPkcs8` on a buffer that holds a key and trailing bytes.
   - *What happens:* the import throws a `CryptographicException`, because bytes that follow the key are refused.
   - *Write instead:* pass the slice that holds the key alone.
+- **Importing a certificate whose private key can't be exported.**
+  - *You write* `Create` on a certificate loaded on Windows without `X509KeyStorageFlags.Exportable`.
+  - *What happens:* the import throws a `CryptographicException`, because the factory exports the private key as
+    PKCS#8 to encrypt it in memory, and Windows refuses.
+  - *Write instead:* load the certificate with `X509KeyStorageFlags.Exportable`, or pass the PKCS#12 file's bytes to
+    `CreatePkcs12`, which loads it that way.
 
 </Pitfalls>
 
