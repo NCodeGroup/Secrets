@@ -58,8 +58,8 @@ The host's identity needs only the permissions of the calls its provider makes, 
 
 ## Algorithms
 
-Each row signs the digest of the signing input, and AWS KMS returns an ECDSA signature as DER, which the key converts to
-the fixed-size form.
+Each signing row signs the digest of the signing input, and AWS KMS returns an ECDSA signature as DER, which the key
+converts to the fixed-size form.
 
 | Algorithm | Key | Operation |
 | --- | --- | --- |
@@ -69,7 +69,10 @@ the fixed-size form.
 | `ES384` | `P-384` | Sign |
 | `ES512` | `P-521` | Sign |
 | `RSA-OAEP`, `RSA-OAEP-256` | RSA, 2048, 3072 or 4096 bits | Decrypt a content key |
-| `ECDH-ES`, `ECDH-ES+A128KW`, `ECDH-ES+A192KW`, `ECDH-ES+A256KW` | `P-256`, `P-384` or `P-521` | Agree a shared secret |
+| `ECDH-ES` | `P-256`, `P-384` or `P-521` | Agree a shared secret |
+| `ECDH-ES+A128KW` | `P-256`, `P-384` or `P-521` | Agree a shared secret |
+| `ECDH-ES+A192KW` | `P-256`, `P-384` or `P-521` | Agree a shared secret |
+| `ECDH-ES+A256KW` | `P-256`, `P-384` or `P-521` | Agree a shared secret |
 
 ## The keys it creates
 

@@ -60,9 +60,9 @@ The host's identity needs only the permissions of the calls its provider makes, 
 
 ## Algorithms
 
-A Cloud KMS algorithm fixes the key's size, padding and digest, and each row signs the digest of the signing input.
-Cloud KMS returns an ECDSA signature as DER, which the key converts to the fixed-size form. Cloud KMS agrees no keys, so
-the provider has no `ECDH-ES` row.
+A Cloud KMS algorithm fixes the key's size, padding and digest, and each signing row signs the digest of the signing
+input. Cloud KMS returns an ECDSA signature as DER, which the key converts to the fixed-size form. Cloud KMS agrees no
+keys, so the provider has no `ECDH-ES` row.
 
 | Algorithm | Key | Operation |
 | --- | --- | --- |
