@@ -68,7 +68,8 @@ A key made from a public half alone has `HasPrivateKey` false. It verifies, and 
 
 A key whose private half a key management service holds implements `IRemoteSecretKey`. It is an RSA or elliptic-curve
 key that holds its public half locally, verifies locally, and sends each sign, decrypt or shared-secret request to the
-service. [Trace and measure remote key calls](/guides/trace-remote-key-calls/) shows how to watch those calls.
+service. [Remote keys](/concepts/remote-keys/) explains them, and
+[Trace and measure remote key calls](/guides/trace-remote-key-calls/) shows how to watch those calls.
 
 ## Creating keys
 
