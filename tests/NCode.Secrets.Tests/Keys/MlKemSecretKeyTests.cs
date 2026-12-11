@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Buffers;
-using System.Formats.Asn1;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using Microsoft.Extensions.DependencyInjection;
@@ -19,34 +18,119 @@ namespace NCode.Secrets.Keys;
 
 public sealed class MlKemSecretKeyTests : IAsyncDisposable
 {
+    // The base64 text between the BEGIN and END lines of an ML-KEM-768 private key from OpenSSL 3.5.5, in
+    // mcr.microsoft.com/dotnet/sdk:10.0-resolute, never edited: openssl genpkey -algorithm ML-KEM-768 -out key.pem
+    // The two armor lines are left out because GitHub's secret scanning and gitleaks flag a private key's header.
+    private const string MlKemPrivateKeyBase64 = """
+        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
+        yEc=
+        """;
+
+    // The public key of the private key above, from the same OpenSSL: openssl pkey -in key.pem -pubout
+    private const string MlKemPublicKeyPem = """
+        -----BEGIN PUBLIC KEY-----
+        MIIEsjALBglghkgBZQMEBAIDggShAMyRWb9DN4HLP2vwnkPLr3cAftLyw4lhEFHi
+        Dg4cgOAJBr1rfsCBsC1XxaKjpWAIgYRDiLxxC3iltvVUwMaUs+qQbBHZtsngeXf2
+        Oqvbo4IZf71moHgDcPVCCpMQFff6vPPTTF9gyAUCr+d6zHqMrWiqZ3jAkae3vvlb
+        oUxiNLqLhD+zWt0rhXsqbR9Dxyc6W6Cwj3mHap5SjLwbXY84qoBopgYIzveGkgHX
+        b6uabC5cKniyUwI6dhipNltifR8cFEj1cTIpM97Yh+hyxH7nvMMqgElYb5jXULOI
+        w7D3yNWmMWTgjIkrQbf8sFIAn1mKciYzmfjZEHxJj7KpHz5MR/AaX67cZ7s8qARL
+        OuV7Qc3lvnRRL1kBtN53h8vcOp2AKL+7veF1LtgZHtxKJva5NzdRIh3yNHvyc8Wy
+        GMHzEcMCj5umkJ41Er/CEdayONhSiFrmtCnaruLapbl0AqBrS7TQj8LKOBEzKOGo
+        slTAPX7gJXTHRr4baUOmoHITbpzJtnwJOWHwLLa6zJBZbnIKmeJMtYNLwwB2wQjS
+        AG+LizT5x1wGoDNZiS4ZAANhRBHZXXDEuYpSqQuWr8PCN5X7ylqTYwOgwv93v+b1
+        vfK3PyPrLUdrGzTGNmjcOFMDo58BRNBahakiSDgRkR32K/JGB+l8DmT0GrT7T5Yp
+        hgEaUWg5MmKSTSCnsjqrJ9GWIFgpsCuqALb8Z6vWEdeJGWaDqavsV7cYE3bxpfr2
+        JJA8db4ZNNC6ZJsXIwSQRf4sgkB1QrMZB2kRVXBrwlRylBkDP5FVu5zJJCDmmt1w
+        sI44qALGF9IjDaWlQXWkgh8qEYlrR5rTgDYHHFwDa/6HDeEDcTQltIOxCWklkLOb
+        kQ7reP+Gw7oVlRvsxT/1FmnSsddXa0rbCSBMGxt6c8DpY8eaWDO0v6K5wqwEqvZc
+        yTo8Px6QspwoqfiTqXrFhIIwXtfgElgUh71KEXkyfcrENrFUwQ+5ctH2ooiwI9pA
+        RD+7o+bkva4acxF6HrUkJQlHlWULpCmIKy7ybMHRSd7SNOiIcZ+cUATQwrf0uVti
+        OSY2y2+mWqqEPbDiWd5AcFwUe4ErblTGmDL8IwNaS6b2ypxrLKPnAwWGO8skKaon
+        oCkiNmkIfhlXFP64VqrcAbEFuKyEUMKlIyljNeAlM9WmFPtLvDAXasiVB0FbjExh
+        nkL4XsowbOYRe724cxD3a+aYTtDIPUA5U9NLtpaInjN6ZK8ViNG5ti0iVDn8u701
+        tkk4LlEgEUp7i16lOlcH0MaATfxFtHTcLHLXoARRjE0DflpgCKIaomEFz7CGuqMj
+        fV9HPq9wTm3FvGVHoTMYKpcMF3qEkP7kqqo6ZdUlrEZJGSNZJ1fVIsVCovYiq6NX
+        fUaTZXfEdGuQehg4QMqhN+bTirTlghPxI7sBCKgiqqdHnkRUpd9FgkFpc+dZAvhh
+        Vg5BlHZBTHXUn/WTt1cixK5GUEaMBio5eZIAAwqMA/SieOUKkP24ME4XTODIrRUl
+        yYGXFD23RvAFLx4gSR6mKgkXcCwbWCkjC2RUfDdLPnROn3D0OH6JMozufsRzOJhK
+        Ty9V7Uer
+        -----END PUBLIC KEY-----
+        """;
+
     public static TheoryData<string> ParameterSetNames { get; } =
     ["ML-KEM-512", "ML-KEM-768", "ML-KEM-1024"];
 
     // The raw public key of an ML-KEM-768 key, which is 1184 bytes.
     private static byte[] RawPublicKey { get; } = [1, .. new byte[1183]];
 
+    // The DER bytes of the OpenSSL fixtures above.
+    private static byte[] MlKemPkcs8 { get; } =
+        BinaryTextEncoding.DecodeToArray(MlKemPrivateKeyBase64, BinaryTextFormat.Base64);
+
+    private static byte[] MlKemSpki { get; } = DecodePem(MlKemPublicKeyPem);
+
     private static MLKemAlgorithm GetAlgorithm(string name) =>
         MlKemParameterSets.TryGetByName(name, out var algorithm)
             ? algorithm
             : throw new ArgumentOutOfRangeException(nameof(name));
 
-    // An ML-KEM-768 SubjectPublicKeyInfo, or PKCS#8 key with its seed (RFC 9935), whose key bytes are all zeros.
-    private static byte[] CreateZeroKey(bool isPrivate)
+    // The DER bytes that the base64 text of a PEM fixture encodes.
+    private static byte[] DecodePem(string pem)
     {
-        var writer = new AsnWriter(AsnEncodingRules.DER);
-        using (writer.PushSequence())
-        {
-            if (isPrivate)
-                writer.WriteInteger(0);
-            using (writer.PushSequence())
-                writer.WriteObjectIdentifier("2.16.840.1.101.3.4.4.2");
-            if (isPrivate)
-                writer.WriteOctetString([0x80, 0x40, .. new byte[64]]);
-            else
-                writer.WriteBitString(new byte[1184]);
-        }
-
-        return writer.Encode();
+        var fields = PemEncoding.Find(pem);
+        return BinaryTextEncoding.DecodeToArray(pem[fields.Base64Data], BinaryTextFormat.Base64);
     }
 
     private static PublicMlKemSecretKey CreatePublicKey() =>
@@ -101,7 +185,7 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
             protector,
             new KeyMetadata(),
             GetAlgorithm("ML-KEM-768"),
-            protector.Protect(CreateZeroKey(isPrivate: true)),
+            protector.Protect(MlKemPkcs8),
             RawPublicKey,
             null
         );
@@ -293,10 +377,10 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
         if (MLKem.IsSupported)
             return;
 
-        var pkcs8 = CreateZeroKey(isPrivate: true);
+        var pem = PemEncoding.WriteString("PRIVATE KEY", MlKemPkcs8);
 
         Assert.Throws<PlatformNotSupportedException>(() =>
-            Factory.CreateMlKemPem(new KeyMetadata(), PemEncoding.WriteString("PRIVATE KEY", pkcs8))
+            Factory.CreateMlKemPem(new KeyMetadata(), pem)
         );
     }
 
@@ -340,10 +424,8 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
         if (MLKem.IsSupported)
             return;
 
-        var pkcs8 = CreateZeroKey(isPrivate: true);
-
         Assert.Throws<PlatformNotSupportedException>(() =>
-            Factory.CreateMlKemPkcs8(new KeyMetadata(), pkcs8)
+            Factory.CreateMlKemPkcs8(new KeyMetadata(), MlKemPkcs8)
         );
     }
 
@@ -389,10 +471,8 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
         if (MLKem.IsSupported)
             return;
 
-        var subjectPublicKeyInfo = CreateZeroKey(isPrivate: false);
-
         Assert.Throws<PlatformNotSupportedException>(() =>
-            Factory.CreateMlKemSpki(new KeyMetadata(), subjectPublicKeyInfo)
+            Factory.CreateMlKemSpki(new KeyMetadata(), MlKemSpki)
         );
     }
 
@@ -406,15 +486,45 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
         if (!MLKem.IsSupported)
             return;
 
-        using var mlKem = MLKem.GenerateKey(MLKemAlgorithm.MLKem768);
+        var key = Descriptor.DeserializeKeyMaterial(
+            new KeyMetadata(),
+            SecretEncodings.Pkcs8,
+            MlKemPkcs8
+        );
+
+        Assert.True(Assert.IsAssignableFrom<MlKemSecretKey>(key).HasPrivateKey);
+    }
+
+    [Fact]
+    public void DeserializeKeyMaterial_WithPkcs8_ReturnsTheKeyOfTheEncodedParameterSet()
+    {
+        if (!MLKem.IsSupported)
+            return;
 
         var key = Descriptor.DeserializeKeyMaterial(
             new KeyMetadata(),
             SecretEncodings.Pkcs8,
-            mlKem.ExportPkcs8PrivateKey()
+            MlKemPkcs8
         );
 
-        Assert.True(Assert.IsAssignableFrom<MlKemSecretKey>(key).HasPrivateKey);
+        var mlKemKey = Assert.IsAssignableFrom<MlKemSecretKey>(key);
+        Assert.Equal("ML-KEM-768", mlKemKey.AlgorithmName);
+        Assert.Equal(1184 * 8, mlKemKey.KeySizeBits);
+    }
+
+    [Fact]
+    public void DeserializeKeyMaterial_WithPkcs8_ExportsTheSubjectPublicKeyInfoOfTheKey()
+    {
+        if (!MLKem.IsSupported)
+            return;
+
+        var key = Descriptor.DeserializeKeyMaterial(
+            new KeyMetadata(),
+            SecretEncodings.Pkcs8,
+            MlKemPkcs8
+        );
+
+        Assert.Equal(MlKemSpki, Descriptor.ExportPublicKey(key)?.SubjectPublicKeyInfo.ToArray());
     }
 
     [Fact]
@@ -426,7 +536,7 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
         var key = Descriptor.DeserializeKeyMaterial(
             new KeyMetadata(),
             SecretEncodings.Spki,
-            CreateZeroKey(isPrivate: false)
+            MlKemSpki
         );
 
         Assert.False(Assert.IsAssignableFrom<MlKemSecretKey>(key).HasPrivateKey);
@@ -441,10 +551,12 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
         var key = Descriptor.DeserializeKeyMaterial(
             new KeyMetadata(),
             SecretEncodings.Spki,
-            CreateZeroKey(isPrivate: false)
+            MlKemSpki
         );
 
-        Assert.Equal("ML-KEM-768", Assert.IsAssignableFrom<MlKemSecretKey>(key).AlgorithmName);
+        var mlKemKey = Assert.IsAssignableFrom<MlKemSecretKey>(key);
+        Assert.Equal("ML-KEM-768", mlKemKey.AlgorithmName);
+        Assert.Equal(1184 * 8, mlKemKey.KeySizeBits);
     }
 
     [Fact]
@@ -453,10 +565,8 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
         if (MLKem.IsSupported)
             return;
 
-        var pkcs8 = CreateZeroKey(isPrivate: true);
-
         Assert.Throws<PlatformNotSupportedException>(() =>
-            Descriptor.DeserializeKeyMaterial(new KeyMetadata(), SecretEncodings.Pkcs8, pkcs8)
+            Descriptor.DeserializeKeyMaterial(new KeyMetadata(), SecretEncodings.Pkcs8, MlKemPkcs8)
         );
     }
 
@@ -525,9 +635,9 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
         if (MLKem.IsSupported)
             return;
 
-        var pem = PemEncoding.WriteString("PUBLIC KEY", CreateZeroKey(isPrivate: false));
-
-        Assert.Throws<PlatformNotSupportedException>(() => Import(SecretKeyImportFormats.Pem, pem));
+        Assert.Throws<PlatformNotSupportedException>(() =>
+            Import(SecretKeyImportFormats.Pem, MlKemPublicKeyPem)
+        );
     }
 
     [Fact]

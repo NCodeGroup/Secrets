@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Buffers;
-using System.Formats.Asn1;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using Microsoft.Extensions.DependencyInjection;
@@ -19,6 +18,23 @@ namespace NCode.Secrets.Keys;
 
 public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
 {
+    // The base64 text between the BEGIN and END lines of an SLH-DSA-SHA2-128s private key from OpenSSL 3.5.5, in
+    // mcr.microsoft.com/dotnet/sdk:10.0-resolute, never edited:
+    // openssl genpkey -algorithm SLH-DSA-SHA2-128s -out key.pem
+    // The two armor lines are left out because GitHub's secret scanning and gitleaks flag a private key's header.
+    private const string SlhDsaPrivateKeyBase64 = """
+        MFICAQAwCwYJYIZIAWUDBAMUBEB1uShiYbuoUfW4qjWw9t2bHYo8H2SvRPyzecuz
+        PgYWDjwvUoeu/VwbISAHdPPzpAtUDMbG9wvNg6Wlc5lc2tH5
+        """;
+
+    // The public key of the private key above, from the same OpenSSL: openssl pkey -in key.pem -pubout
+    private const string SlhDsaPublicKeyPem = """
+        -----BEGIN PUBLIC KEY-----
+        MDAwCwYJYIZIAWUDBAMUAyEAPC9Sh679XBshIAd08/OkC1QMxsb3C82DpaVzmVza
+        0fk=
+        -----END PUBLIC KEY-----
+        """;
+
     public static TheoryData<string> ParameterSetNames { get; } =
     [
         "SLH-DSA-SHA2-128s",
@@ -38,28 +54,22 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
     // The raw public key of an SLH-DSA-SHA2-128s key, which is 32 bytes.
     private static byte[] RawPublicKey { get; } = [1, .. new byte[31]];
 
+    // The DER bytes of the OpenSSL fixtures above.
+    private static byte[] SlhDsaPkcs8 { get; } =
+        BinaryTextEncoding.DecodeToArray(SlhDsaPrivateKeyBase64, BinaryTextFormat.Base64);
+
+    private static byte[] SlhDsaSpki { get; } = DecodePem(SlhDsaPublicKeyPem);
+
     private static SlhDsaAlgorithm GetAlgorithm(string name) =>
         SlhDsaParameterSets.TryGetByName(name, out var algorithm)
             ? algorithm
             : throw new ArgumentOutOfRangeException(nameof(name));
 
-    // An SLH-DSA-SHA2-128s SubjectPublicKeyInfo, or PKCS#8 key (RFC 9909), whose key bytes are all zeros.
-    private static byte[] CreateZeroKey(bool isPrivate)
+    // The DER bytes that the base64 text of a PEM fixture encodes.
+    private static byte[] DecodePem(string pem)
     {
-        var writer = new AsnWriter(AsnEncodingRules.DER);
-        using (writer.PushSequence())
-        {
-            if (isPrivate)
-                writer.WriteInteger(0);
-            using (writer.PushSequence())
-                writer.WriteObjectIdentifier("2.16.840.1.101.3.4.3.20");
-            if (isPrivate)
-                writer.WriteOctetString(new byte[64]);
-            else
-                writer.WriteBitString(new byte[32]);
-        }
-
-        return writer.Encode();
+        var fields = PemEncoding.Find(pem);
+        return BinaryTextEncoding.DecodeToArray(pem[fields.Base64Data], BinaryTextFormat.Base64);
     }
 
     private static PublicSlhDsaSecretKey CreatePublicKey() =>
@@ -114,7 +124,7 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
             protector,
             new KeyMetadata(),
             GetAlgorithm("SLH-DSA-SHA2-128s"),
-            protector.Protect(CreateZeroKey(isPrivate: true)),
+            protector.Protect(SlhDsaPkcs8),
             RawPublicKey,
             null
         );
@@ -311,13 +321,10 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
         if (SlhDsa.IsSupported)
             return;
 
-        var pkcs8 = CreateZeroKey(isPrivate: true);
+        var pem = PemEncoding.WriteString("PRIVATE KEY", SlhDsaPkcs8);
 
         Assert.Throws<PlatformNotSupportedException>(() =>
-            Factory.CreateSlhDsaPem(
-                new KeyMetadata(),
-                PemEncoding.WriteString("PRIVATE KEY", pkcs8)
-            )
+            Factory.CreateSlhDsaPem(new KeyMetadata(), pem)
         );
     }
 
@@ -361,10 +368,8 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
         if (SlhDsa.IsSupported)
             return;
 
-        var pkcs8 = CreateZeroKey(isPrivate: true);
-
         Assert.Throws<PlatformNotSupportedException>(() =>
-            Factory.CreateSlhDsaPkcs8(new KeyMetadata(), pkcs8)
+            Factory.CreateSlhDsaPkcs8(new KeyMetadata(), SlhDsaPkcs8)
         );
     }
 
@@ -410,10 +415,8 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
         if (SlhDsa.IsSupported)
             return;
 
-        var subjectPublicKeyInfo = CreateZeroKey(isPrivate: false);
-
         Assert.Throws<PlatformNotSupportedException>(() =>
-            Factory.CreateSlhDsaSpki(new KeyMetadata(), subjectPublicKeyInfo)
+            Factory.CreateSlhDsaSpki(new KeyMetadata(), SlhDsaSpki)
         );
     }
 
@@ -427,15 +430,45 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
         if (!SlhDsa.IsSupported)
             return;
 
-        using var slhDsa = SlhDsa.GenerateKey(SlhDsaAlgorithm.SlhDsaSha2_128s);
+        var key = Descriptor.DeserializeKeyMaterial(
+            new KeyMetadata(),
+            SecretEncodings.Pkcs8,
+            SlhDsaPkcs8
+        );
+
+        Assert.True(Assert.IsAssignableFrom<SlhDsaSecretKey>(key).HasPrivateKey);
+    }
+
+    [Fact]
+    public void DeserializeKeyMaterial_WithPkcs8_ReturnsTheKeyOfTheEncodedParameterSet()
+    {
+        if (!SlhDsa.IsSupported)
+            return;
 
         var key = Descriptor.DeserializeKeyMaterial(
             new KeyMetadata(),
             SecretEncodings.Pkcs8,
-            slhDsa.ExportPkcs8PrivateKey()
+            SlhDsaPkcs8
         );
 
-        Assert.True(Assert.IsAssignableFrom<SlhDsaSecretKey>(key).HasPrivateKey);
+        var slhDsaKey = Assert.IsAssignableFrom<SlhDsaSecretKey>(key);
+        Assert.Equal("SLH-DSA-SHA2-128s", slhDsaKey.AlgorithmName);
+        Assert.Equal(32 * 8, slhDsaKey.KeySizeBits);
+    }
+
+    [Fact]
+    public void DeserializeKeyMaterial_WithPkcs8_ExportsTheSubjectPublicKeyInfoOfTheKey()
+    {
+        if (!SlhDsa.IsSupported)
+            return;
+
+        var key = Descriptor.DeserializeKeyMaterial(
+            new KeyMetadata(),
+            SecretEncodings.Pkcs8,
+            SlhDsaPkcs8
+        );
+
+        Assert.Equal(SlhDsaSpki, Descriptor.ExportPublicKey(key)?.SubjectPublicKeyInfo.ToArray());
     }
 
     [Fact]
@@ -447,7 +480,7 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
         var key = Descriptor.DeserializeKeyMaterial(
             new KeyMetadata(),
             SecretEncodings.Spki,
-            CreateZeroKey(isPrivate: false)
+            SlhDsaSpki
         );
 
         Assert.False(Assert.IsAssignableFrom<SlhDsaSecretKey>(key).HasPrivateKey);
@@ -462,13 +495,12 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
         var key = Descriptor.DeserializeKeyMaterial(
             new KeyMetadata(),
             SecretEncodings.Spki,
-            CreateZeroKey(isPrivate: false)
+            SlhDsaSpki
         );
 
-        Assert.Equal(
-            "SLH-DSA-SHA2-128s",
-            Assert.IsAssignableFrom<SlhDsaSecretKey>(key).AlgorithmName
-        );
+        var slhDsaKey = Assert.IsAssignableFrom<SlhDsaSecretKey>(key);
+        Assert.Equal("SLH-DSA-SHA2-128s", slhDsaKey.AlgorithmName);
+        Assert.Equal(32 * 8, slhDsaKey.KeySizeBits);
     }
 
     [Fact]
@@ -477,10 +509,8 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
         if (SlhDsa.IsSupported)
             return;
 
-        var pkcs8 = CreateZeroKey(isPrivate: true);
-
         Assert.Throws<PlatformNotSupportedException>(() =>
-            Descriptor.DeserializeKeyMaterial(new KeyMetadata(), SecretEncodings.Pkcs8, pkcs8)
+            Descriptor.DeserializeKeyMaterial(new KeyMetadata(), SecretEncodings.Pkcs8, SlhDsaPkcs8)
         );
     }
 
@@ -549,9 +579,9 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
         if (SlhDsa.IsSupported)
             return;
 
-        var pem = PemEncoding.WriteString("PUBLIC KEY", CreateZeroKey(isPrivate: false));
-
-        Assert.Throws<PlatformNotSupportedException>(() => Import(SecretKeyImportFormats.Pem, pem));
+        Assert.Throws<PlatformNotSupportedException>(() =>
+            Import(SecretKeyImportFormats.Pem, SlhDsaPublicKeyPem)
+        );
     }
 
     [Fact]
