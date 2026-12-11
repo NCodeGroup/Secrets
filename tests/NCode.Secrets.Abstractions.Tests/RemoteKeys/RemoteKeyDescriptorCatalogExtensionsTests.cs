@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using Moq;
+using NCode.Secrets.RemoteKeys;
 
-namespace NCode.Secrets.RemoteKeys;
+namespace NCode.Secrets.Tests.RemoteKeys;
 
 public class RemoteKeyDescriptorCatalogExtensionsTests : BaseTests
 {

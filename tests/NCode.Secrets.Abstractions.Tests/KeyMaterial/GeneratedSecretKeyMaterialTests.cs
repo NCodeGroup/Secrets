@@ -4,8 +4,9 @@
 using System.Diagnostics;
 using System.Reflection;
 using NCode.Buffers;
+using NCode.Secrets.KeyMaterial;
 
-namespace NCode.Secrets.KeyMaterial;
+namespace NCode.Secrets.Tests.KeyMaterial;
 
 // See ADR-1572.
 public class GeneratedSecretKeyMaterialTests

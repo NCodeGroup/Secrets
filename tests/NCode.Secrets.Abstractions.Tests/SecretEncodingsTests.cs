@@ -1,7 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-namespace NCode.Secrets;
+namespace NCode.Secrets.Tests;
 
 public class SecretEncodingsTests
 {
