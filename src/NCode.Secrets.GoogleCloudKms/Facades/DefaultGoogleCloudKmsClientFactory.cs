@@ -19,12 +19,30 @@ namespace NCode.Secrets.GoogleCloudKms.Facades;
 /// </remarks>
 // See ADR-1569.
 [PublicAPI]
-[ExcludeFromCodeCoverage(
-    Justification = "Creates the Google Cloud SDK client; a passthrough to Google.Cloud.Kms.V1."
-)]
 public sealed class DefaultGoogleCloudKmsClientFactory : IGoogleCloudKmsClientFactory
 {
     private KeyManagementServiceClient? _client;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="DefaultGoogleCloudKmsClientFactory"/> class, whose client resolves
+    /// Application Default Credentials.
+    /// </summary>
+    public DefaultGoogleCloudKmsClientFactory()
+        : this(CreateClientAsync) { }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="DefaultGoogleCloudKmsClientFactory"/> class that creates its client
+    /// with the specified function.
+    /// </summary>
+    /// <param name="createClient">Creates the client the first time a call needs it.</param>
+    internal DefaultGoogleCloudKmsClientFactory(
+        Func<CancellationToken, ValueTask<KeyManagementServiceClient>> createClient
+    ) => CreateClient = createClient;
+
+    /// <summary>
+    /// Gets the function that creates the client the first time a call needs it.
+    /// </summary>
+    private Func<CancellationToken, ValueTask<KeyManagementServiceClient>> CreateClient { get; }
 
     /// <inheritdoc />
     public async ValueTask<TResult> ExecuteAsync<TResult>(
@@ -49,7 +67,23 @@ public sealed class DefaultGoogleCloudKmsClientFactory : IGoogleCloudKmsClientFa
 
         // Two first calls can race; the loser's client is discarded, which is safe because the SDK shares its
         // channels.
-        var created = await KeyManagementServiceClient.CreateAsync(cancellationToken);
+        var created = await CreateClient(cancellationToken);
         return Interlocked.CompareExchange(ref _client, created, null) ?? created;
+    }
+
+    /// <summary>
+    /// Creates the client, which resolves Application Default Credentials.
+    /// </summary>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The client.</returns>
+    [ExcludeFromCodeCoverage(
+        Justification = "Creates the Google Cloud SDK client; a passthrough to Google.Cloud.Kms.V1."
+    )]
+    private static ValueTask<KeyManagementServiceClient> CreateClientAsync(
+        CancellationToken cancellationToken
+    )
+    {
+        var createTask = KeyManagementServiceClient.CreateAsync(cancellationToken);
+        return new ValueTask<KeyManagementServiceClient>(createTask);
     }
 }
