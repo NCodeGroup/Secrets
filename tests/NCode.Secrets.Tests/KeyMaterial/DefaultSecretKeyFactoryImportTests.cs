@@ -333,7 +333,6 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
             X509ContentType.Pkcs12,
             Password
         );
-        Assert.NotNull(pfx);
 
         var key = Assert.IsAssignableFrom<EccSecretKey>(
             factory.CreatePkcs12(new KeyMetadata(), pfx, Password)

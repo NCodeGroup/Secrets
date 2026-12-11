@@ -27,7 +27,9 @@ These forces shape the import of protected keys:
 PKCS#12 file as a whole chain; the password is a `ReadOnlySpan<char>`.**
 
 1. **The members.** `CreateRsaEncryptedPem`, `CreateEccEncryptedPem` and `CreateAkpEncryptedPem` import an encrypted
-   PKCS#8 PEM, and the `…EncryptedPkcs8` members its DER, each with its password and an optional certificate.
+   PKCS#8 PEM, and the `…EncryptedPkcs8` members its DER, each with its password and an optional certificate; the AKP
+   members create the key as `CreateAkp` does
+   ([ADR-1590](1590-an-akp-key-is-created-through-the-key-factory-as-an-rsa-or-elliptic-curve-key-is.md) decision 1).
    `CreatePkcs12` imports a PKCS#12 file's bytes with its password. `CreatePem`, `CreatePkcs8`, `CreateEncryptedPem`
    and `CreateEncryptedPkcs8` read the key's family from the key. All are members of `ISecretKeyFactory`, implemented
    by `DefaultSecretKeyFactory`.
