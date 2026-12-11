@@ -49,10 +49,10 @@ and both records leave their remote form out. These forces shape it:
 
 **An ML-DSA, SLH-DSA or ML-KEM key that a key management service holds is a remote key of its own key type, as an
 RSA or ECC key is. An ML-DSA key has the service sign its message representative μ, an SLH-DSA key the whole signing
-input, and an ML-KEM key decapsulates through a fourth operation and a fourth row kind. Holding a remote key needs
+input, and an ML-KEM key decapsulates through an operation and a row kind of its own. Holding a remote key needs
 no platform support for its algorithm; the local work with its public half does.**
 
-1. **Three more remote key types.** `RemoteAkpSecretKey : AkpSecretKey`, `RemoteSlhDsaSecretKey : SlhDsaSecretKey`
+1. **Three remote key types.** `RemoteAkpSecretKey : AkpSecretKey`, `RemoteSlhDsaSecretKey : SlhDsaSecretKey`
    and `RemoteMlKemSecretKey : MlKemSecretKey`, each also an `IRemoteSecretKey` and internal to `NCode.Secrets`, hold
    the service's SPKI and the raw public key in it, write that SPKI from `ExportSubjectPublicKeyInfo`, and say
    `HasPrivateKey` is `false`. `AkpSecretKeyTypeDescriptor`, `SlhDsaSecretKeyTypeDescriptor` and
@@ -80,11 +80,11 @@ no platform support for its algorithm; the local work with its public half does.
    `PQ_SIGN_SLH_DSA_SHA2_128S`, names no `DigestAlgorithm` and doesn't set `IsExternalMu`, so the service receives
    the whole signing input, as ADR-1568 decision 11 sends it for a row without a digest. HashSLH-DSA has no row: the
    model's SLH-DSA key is pure SLH-DSA, and ADR-1597 decision 7 leaves the pre-hash sets out.
-6. **An ML-KEM key decapsulates through a fourth operation.** `IRemoteKeyProvider` has
+6. **An ML-KEM key decapsulates through an operation of its own.** `IRemoteKeyProvider` has
    `DecapsulateAsync(RemoteDecapsulationRequest, Memory<byte>, CancellationToken)`, which writes the shared secret
    into the caller's buffer and returns its length, and `IRemoteSecretKey` has `DecapsulateAsync(string algorithm,
    ReadOnlyMemory<byte> ciphertext, Memory<byte> sharedSecret, CancellationToken)`. `RemoteDecapsulationRequest`
-   carries `KeyId`, `Algorithm` and `Ciphertext`, as `RemoteDecryptionRequest` does. Its row is the fourth kind,
+   carries `KeyId`, `Algorithm` and `Ciphertext`, as `RemoteDecryptionRequest` does. Its row is a kind of its own,
    `RemoteKeyEncapsulationAlgorithm` (`enc`), whose `KeyEncapsulationAlgorithm` is the service's name for the
    mechanism, `ML_KEM` for AWS KMS. A remote ML-KEM key throws `InvalidOperationException` for signing, decryption
    and agreement, and every other remote key for decapsulation, as ADR-1575 decision 4 has a key act only as its
@@ -127,12 +127,12 @@ no platform support for its algorithm; the local work with its public half does.
     key; no provider call needs `kms:Encapsulate`, since a key's public half encapsulates on the host. Google Cloud
     KMS needs no other permission: `cloudkms.cryptoKeyVersions.useToSign` and
     `cloudkms.cryptoKeyVersions.viewPublicKey` serve its post-quantum keys, and
-    `cloudkms.cryptoKeyVersions.useToDecapsulate` joins them only with an ML-KEM row.
+    `cloudkms.cryptoKeyVersions.useToDecapsulate` serves an ML-KEM row alone.
 
 ## Options considered
 
 - **A record that supersedes ADR-1575.** Rejected: its decisions 2, 3 and 5 hold for every remote key type, its
-  decision 6 holds with one more proof, and this record changes only which types and kinds there are.
+  decision 6 holds with a proof of its own, and this record changes only which types and kinds there are.
 - **A contract for decapsulation beside `IRemoteSecretKey`.** Rejected: ADR-1568 decision 5 gives each row kind one
   operation on the contract, and every remote key refuses the operations outside its kind, so a second contract
   would have callers test a key for two.
@@ -150,7 +150,7 @@ no platform support for its algorithm; the local work with its public half does.
   key the operator asked not to get.
 - **Google Cloud KMS ML-KEM rows in Preview.** Rejected: a Preview offering can change without notice, and a row
   the provider ships names a service a host relies on.
-- **Remote key types of their own families, μ for ML-DSA, a fourth operation for ML-KEM, and a public half read
+- **Remote key types of their own families, μ for ML-DSA, an operation of its own for ML-KEM, and a public half read
   without the algorithm (chosen).**
 
 ## Consequences
@@ -159,8 +159,9 @@ no platform support for its algorithm; the local work with its public half does.
   type, and only signing and decapsulation call the service.
 - An ML-DSA signature costs one service call, sends 64 bytes and verifies as pure ML-DSA; an SLH-DSA signature
   sends the whole signing input to Google Cloud KMS.
-- `ISecretKeyFactory` gains three members, and `IRemoteSecretKey` and `IRemoteKeyProvider` one each, which a key or
-  provider outside the product implements too.
+- `ISecretKeyFactory` has three members for them (`CreateAkpRemote`, `CreateSlhDsaRemote` and `CreateMlKemRemote`),
+  and `IRemoteSecretKey` and `IRemoteKeyProvider` have one each (`DecapsulateAsync`), which a key or provider outside
+  the product implements too.
 - A host that creates post-quantum keys in Google Cloud KMS sets `HardwareProtected` to `false`, which is one option
   for every row of the provider, so its RSA and EC keys are software keys too, since the service offers no other
   protection level for post-quantum keys.
