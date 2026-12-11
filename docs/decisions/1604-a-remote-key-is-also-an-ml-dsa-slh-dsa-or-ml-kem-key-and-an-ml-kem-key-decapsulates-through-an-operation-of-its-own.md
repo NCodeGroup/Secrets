@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-11
 - **Deciders:** NCode Group
-- **Amends:** 1568, 1575, 1576
+- **Amends:** 1568, 1575, 1576, 1590, 1597, 1599
 
 ## Context
 
@@ -58,7 +58,8 @@ no platform support for its algorithm; the local work with its public half does.
    `HasPrivateKey` is `false`. `AkpSecretKeyTypeDescriptor`, `SlhDsaSecretKeyTypeDescriptor` and
    `MlKemSecretKeyTypeDescriptor` implement `IRemoteSecretKeyTypeDescriptor` through
    `ISecretKeyFactory.CreateAkpRemote`, `CreateSlhDsaRemote` and `CreateMlKemRemote`, which take what
-   `CreateRsaRemote` takes. This amends ADR-1575 decision 1.
+   `CreateRsaRemote` takes. This amends ADR-1575 decision 1, and ADR-1590 decision 6 and ADR-1597 decision 7, which
+   leave a remote key out.
 2. **The factory reads the public half without the algorithm.** Each of the three reads the SPKI with
    `PublicKey.CreateFromSubjectPublicKeyInfo`, and throws `ArgumentException` for a row of a kind its key type
    doesn't act as, a row of another secret type, an algorithm identifier other than the one RFC 9881, RFC 9909 or
@@ -93,7 +94,8 @@ no platform support for its algorithm; the local work with its public half does.
    bytes fails as an integrity check does, with `IOException`, and each call is traced and measured as the operation
    `decapsulate`
    ([ADR-1599](1599-remote-key-calls-are-traced-and-measured-through-one-static-activity-source-and-meter-and-no-secret-reaches-telemetry.md)).
-   This amends ADR-1568 decisions 1 and 5 and ADR-1575 decision 4.
+   This amends ADR-1568 decisions 1 and 5, ADR-1575 decision 4 and ADR-1599 decision 2, which lists the operations a
+   call is recorded as.
 7. **Each result is checked before it is used.** As ADR-1575 decision 6 says for the other remote keys, a remote
    ML-DSA or SLH-DSA signature is verified with the key's public half before it is used, and a decapsulated secret
    is authenticated by what it keys, since implicit rejection makes a wrong one look like any other. A proof of a
