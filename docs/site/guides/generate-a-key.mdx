@@ -1,0 +1,70 @@
+---
+title: Generate a key
+description: Generate a key of any registered key type in one call, with the parameters each key type accepts and the error a wrong parameter raises.
+sidebar:
+  order: 1
+---
+
+import { Pitfalls } from '@ncodegroup/docs/components';
+
+You have the services of `AddSecretsLibrary()` and need a new key: a signing key for a service, a MAC key, a key for
+post-quantum signatures. `GenerateKey` on `ISecretKeyTypeCatalog` generates a key of any registered key type in one
+call. The key type checks the parameters first, so a wrong size or curve fails before any key material exists.
+
+## The code
+
+The sample generates an elliptic-curve key on `P-256` that signs, and a 256-bit symmetric key for HS256. Each call
+takes the key type's name, the key's metadata and the parameters.
+
+```cs snippet=SiteGenerateKey
+```
+
+`GenerateKey` throws an `ArgumentException` that gives the reason when the parameters are not valid for the key type,
+and when the key type is not registered. The private material of the key it returns stays encrypted in memory, and a
+generated asymmetric key keeps its public half beside it.
+
+## The parameters
+
+`SecretKeyGenerationParameters` holds `KeySizeBits` and an optional `Curve`. Each key type accepts these:
+
+- RSA: `KeySizeBits` from 2048 to 16384, a multiple of 8, and no `Curve`.
+- Symmetric: `KeySizeBits` of at least 128, a multiple of 8, and no `Curve`.
+- Elliptic curve: `Curve` of `P-256`, `P-384` or `P-521`, with `KeySizeBits` the curve's size (256, 384 or 521). A
+  `KeySizeBits` with no `Curve` picks the curve of that size when only one has it.
+- ML-DSA, ML-KEM and SLH-DSA: `Curve` names the parameter set, such as `ML-KEM-768`, with `KeySizeBits` the size of
+  its public key (9472 for `ML-KEM-768`). For ML-DSA and ML-KEM, `KeySizeBits` alone picks the parameter set; SLH-DSA
+  needs the name, because four of its parameter sets share each size.
+
+## Pitfalls
+
+<Pitfalls>
+
+- **Giving a symmetric or RSA key a curve.**
+  - *You write* `new SecretKeyGenerationParameters { KeySizeBits = 2048, Curve = "P-256" }` for an RSA key.
+  - *What happens:* `GenerateKey` throws an `ArgumentException`, because only an elliptic-curve, ML-DSA, ML-KEM or
+    SLH-DSA key takes a `Curve`.
+  - *Write instead:* leave `Curve` unset for an RSA or symmetric key.
+- **Giving an elliptic-curve key the size of the wrong curve.**
+  - *You write* `Curve = "P-521"` with `KeySizeBits = 512`.
+  - *What happens:* the size does not match the curve, so `GenerateKey` throws an `ArgumentException` that names the
+    curve and its size.
+  - *Write instead:* `P-256` with 256, `P-384` with 384 and `P-521` with 521.
+- **Sizing an RSA key off the grid.**
+  - *You write* `KeySizeBits = 1024`, or a size that is not a multiple of 8.
+  - *What happens:* `GenerateKey` throws an `ArgumentException`, because an RSA key is 2048 to 16384 bits in
+    multiples of 8.
+  - *Write instead:* a size in that range, such as 3072.
+- **Catching the exception to try another size.**
+  - *You write* a loop that retries `GenerateKey` with other sizes until one passes.
+  - *What happens:* the message already names what the key type accepts, so the loop hides a setting that is wrong.
+  - *Write instead:* read the `ArgumentException`'s message, and fix the parameters.
+
+</Pitfalls>
+
+## Related
+
+- [The key model](/concepts/keys/)
+- [Key types](/concepts/key-types/)
+- [ADR-1561](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1561-a-key-is-generated-on-one-named-curve-and-only-a-symmetric-key-is-checked-by-its-type-and-size.md)
+- [ADR-1582](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1582-a-generated-key-returns-its-public-half-beside-it-and-only-material-without-a-secret-is-stored-unencrypted.md)
+- [ADR-1595](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1595-every-asymmetric-key-says-whether-it-holds-its-private-half-and-a-collections-current-key-is-the-active-match-that-activated-last.md)
