@@ -11,9 +11,9 @@ using NCode.Secrets.Keys;
 
 namespace NCode.Secrets.KeyTypes;
 
-// See the note on MlKemSecretKey: ML-KEM PKCS#8 / SPKI DER is [Experimental] (SYSLIB5006) but spec-fixed (RFC 9935).
-// See ADR-1597.
-#pragma warning disable SYSLIB5006
+// ML-KEM's PKCS#8, SubjectPublicKeyInfo and PEM members are [Experimental] (SYSLIB5006) in .NET 10, but RFC 9935 fixes
+// their encoding (ADR-1597). Each member that calls one suppresses SYSLIB5006 around itself; remove the suppressions
+// once .NET drops the attribute.
 
 /// <summary>
 /// The built-in <see cref="ISecretKeyTypeDescriptor"/> for post-quantum <c>ML-KEM</c> (FIPS 203) key encapsulation
@@ -75,6 +75,7 @@ public sealed class MlKemSecretKeyTypeDescriptor(
         };
     }
 
+#pragma warning disable SYSLIB5006 // See the note above the type.
     /// <summary>
     /// Exports the <c>PKCS#8</c> private key of the specified key to the destination, asking the writer for a larger
     /// span until the export succeeds.
@@ -95,7 +96,9 @@ public sealed class MlKemSecretKeyTypeDescriptor(
             byteCount = checked(byteCount * 2);
         }
     }
+#pragma warning restore SYSLIB5006
 
+#pragma warning disable SYSLIB5006 // See the note above the type.
     /// <summary>
     /// Exports the <c>SubjectPublicKeyInfo</c> of the specified key into a rented buffer, growing the buffer until the
     /// export succeeds, and returns it base64url-encoded.
@@ -117,7 +120,9 @@ public sealed class MlKemSecretKeyTypeDescriptor(
             byteCount = checked(byteCount * 2);
         }
     }
+#pragma warning restore SYSLIB5006
 
+#pragma warning disable SYSLIB5006 // See the note above the type.
     /// <inheritdoc />
     public ImportedSecretKeyMaterial ImportPublicKeyMaterial<TWriter>(
         SecretKeyImportParameters parameters,
@@ -144,7 +149,9 @@ public sealed class MlKemSecretKeyTypeDescriptor(
             SecretEncoding = SecretEncodings.Spki,
         };
     }
+#pragma warning restore SYSLIB5006
 
+#pragma warning disable SYSLIB5006 // See the note above the type.
     /// <inheritdoc />
     public SecretKey DeserializeKeyMaterial(
         KeyMetadata metadata,
@@ -187,6 +194,7 @@ public sealed class MlKemSecretKeyTypeDescriptor(
                 );
         }
     }
+#pragma warning restore SYSLIB5006
 
     /// <inheritdoc />
     public ExportedPublicKey? ExportPublicKey(SecretKey secretKey)
@@ -267,6 +275,7 @@ public sealed class MlKemSecretKeyTypeDescriptor(
         return false;
     }
 
+#pragma warning disable SYSLIB5006 // See the note above the type.
     /// <summary>
     /// Reads the <c>SubjectPublicKeyInfo</c> of a <c>PUBLIC KEY</c> PEM and refuses any other label.
     /// </summary>
@@ -303,4 +312,5 @@ public sealed class MlKemSecretKeyTypeDescriptor(
             );
         }
     }
+#pragma warning restore SYSLIB5006
 }

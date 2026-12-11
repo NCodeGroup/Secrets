@@ -6,9 +6,9 @@ using NCode.Secrets.KeyMaterial;
 
 namespace NCode.Secrets.Keys;
 
-// See the note on MlKemSecretKey: ML-KEM PKCS#8 DER is [Experimental] (SYSLIB5006) but spec-fixed (RFC 9935).
-// See ADR-1597.
-#pragma warning disable SYSLIB5006
+// ML-KEM's PKCS#8, SubjectPublicKeyInfo and PEM members are [Experimental] (SYSLIB5006) in .NET 10, but RFC 9935 fixes
+// their encoding (ADR-1597). Each member that calls one suppresses SYSLIB5006 around itself; remove the suppressions
+// once .NET drops the attribute.
 
 /// <summary>
 /// An <see cref="MlKemSecretKey"/> that holds the ML-KEM private key as <c>PKCS#8</c> DER, protected in memory. Can
@@ -43,10 +43,12 @@ internal sealed class DefaultMlKemSecretKey(
     /// <inheritdoc />
     public override bool HasPrivateKey => true;
 
+#pragma warning disable SYSLIB5006 // See the note above the type.
     /// <inheritdoc />
     public override MLKem ExportMLKem()
     {
         using var lease = Protector.RentUnprotected(ProtectedPkcs8PrivateKey.Span, out var pkcs8);
         return MLKem.ImportPkcs8PrivateKey(pkcs8);
     }
+#pragma warning restore SYSLIB5006
 }
