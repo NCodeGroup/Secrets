@@ -30,6 +30,9 @@ as `AddAwsKmsRemoteKeyProvider(configuration)`, extend. Its registrations keep a
   one resolver reads every remote key, one prover proves it, and one exception refuses it.
 - [ADR-1579](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1579-a-key-signs-and-encrypts-only-in-its-active-window-and-verifies-and-decrypts-only-in-its-validity-window.md):
   a key signs and encrypts only in its active window, and verifies and decrypts only in its validity window.
+- [ADR-1595](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1595-every-asymmetric-key-says-whether-it-holds-its-private-half-and-a-collections-current-key-is-the-active-match-that-activated-last.md):
+  every asymmetric key says whether it holds its private half, and a collection's current key is the active match that
+  activated last.
 - [ADR-1568](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1568-a-remote-key-provider-is-described-by-data-and-reads-signs-and-decrypts-by-key-identifier.md):
   a remote key provider is described by data and reads, signs and decrypts by key identifier.
 - [ADR-1540](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1540-a-secret-keys-private-material-stays-encrypted-in-memory-under-a-per-process-aes-gcm-key-behind-the-key-models-seam.md):

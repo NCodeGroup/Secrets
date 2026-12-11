@@ -86,6 +86,43 @@ var metadata = new KeyMetadata
 };
 ```
 
+### Choose a key
+
+`SecretKeyCriteria` describes the keys a caller wants, and the extension methods of `SecretKeyCollectionExtensions`
+choose them from any sequence of keys, such as an `ISecretKeyCollection`: `TryGetCurrent` returns the key to sign with
+now, the active match that activated last, and `GetValid` the matches that still verify
+([ADR-1595](docs/decisions/1595-every-asymmetric-key-says-whether-it-holds-its-private-half-and-a-collections-current-key-is-the-active-match-that-activated-last.md)).
+
+```csharp
+var criteria = new SecretKeyCriteria
+{
+    Use = SecretKeyUses.Signature,
+    Algorithm = "ES256",
+    RequirePrivateKey = true,
+};
+
+if (keys.TryGetCurrent(criteria, DateTimeOffset.UtcNow, out var signingKey))
+    Console.WriteLine($"Signing with {signingKey.KeyId}");
+
+var verifyingKeys = keys.GetValid(criteria with { RequirePrivateKey = false }, DateTimeOffset.UtcNow);
+```
+
+An asymmetric key's `HasPrivateKey` says whether it holds its private half, `ComputeSubjectPublicKeyInfoHash` hashes
+its public half, such as for an RFC 7469 pin, and `HasSamePublicKey` compares two keys' public halves.
+
+### Generate a key
+
+`GenerateKey` on `ISecretKeyTypeCatalog` generates a key of any registered key type in one call, after the key type
+validates the parameters.
+
+```csharp
+var catalog = provider.GetRequiredService<ISecretKeyTypeCatalog>();
+var key = catalog.GenerateKey(
+    SecretKeyTypes.Ecc,
+    new KeyMetadata { KeyId = "signing-2027", Use = "sig" },
+    new SecretKeyGenerationParameters { KeySizeBits = 256, Curve = "P-256" });
+```
+
 ### Keep a key in a key management service
 
 Each provider package registers its remote key provider on the builder that `AddSecretsLibrary()` returns, and binds
