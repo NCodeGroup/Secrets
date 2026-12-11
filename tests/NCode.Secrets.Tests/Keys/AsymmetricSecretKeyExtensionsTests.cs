@@ -30,7 +30,8 @@ public class AsymmetricSecretKeyExtensionsTests : BaseTests
 
         Assert.True(written);
         Assert.Equal(SHA256.HashSizeInBytes, bytesWritten);
-        Assert.Equal(expected, hash.ToArray());
+        var actual = hash.ToArray();
+        Assert.Equal(expected, actual);
     }
 
     [Fact]

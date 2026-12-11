@@ -114,7 +114,9 @@ public class SecretKeyGenerationExtensionsTests : BaseTests
     )
     {
         var catalog = serviceProvider.GetRequiredService<ISecretKeyTypeCatalog>();
-        Assert.True(catalog.TryGet(keyType, out var descriptor));
+        var found = catalog.TryGet(keyType, out var descriptor);
+        Assert.True(found);
+        Assert.NotNull(descriptor);
         return descriptor;
     }
 
