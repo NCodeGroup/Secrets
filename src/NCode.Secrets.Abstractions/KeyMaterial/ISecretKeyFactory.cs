@@ -430,6 +430,28 @@ public interface ISecretKeyFactory
     );
 
     /// <summary>
+    /// Factory method to create an <see cref="AsymmetricSecretKey"/> from an unencrypted <c>PKCS#8</c> private key of
+    /// any family the model has a key type for, read from the key's algorithm identifier: an <see cref="RsaSecretKey"/>
+    /// for <c>rsaEncryption</c>, an <see cref="EccSecretKey"/> for <c>id-ecPublicKey</c>, and an
+    /// <see cref="AkpSecretKey"/> for <c>id-ml-dsa-44</c>, <c>id-ml-dsa-65</c> and <c>id-ml-dsa-87</c>.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="bytes">The private key using <c>PKCS#8</c> encoding.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="CryptographicException">The bytes are not a valid <c>PKCS#8</c> private key.</exception>
+    /// <exception cref="NotSupportedException">The key's algorithm is of a family the model has no key type
+    /// for.</exception>
+    /// <exception cref="PlatformNotSupportedException">The key is an <c>ML-DSA</c> key, and the platform does not
+    /// support <c>ML-DSA</c>.</exception>
+    // See ADR-1596 decision 3.
+    AsymmetricSecretKey CreatePkcs8(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
     /// Factory method to create an <see cref="RsaSecretKey"/> whose private half a key management service holds, from
     /// the key's stored <c>SubjectPublicKeyInfo</c> (SPKI) DER. The resulting key is an <see cref="IRemoteSecretKey"/>
     /// that verifies like any public <c>RSA</c> key and signs or decrypts through its <see cref="RemoteKeyBinding"/>.

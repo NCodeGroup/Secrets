@@ -3,6 +3,7 @@
 
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using NCode.Buffers;
 using NCode.Secrets.Keys;
 using NCode.Secrets.KeyTypes;
 
@@ -207,6 +208,67 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
 
         Assert.ThrowsAny<CryptographicException>(() =>
             factory.CreatePkcs12(new KeyMetadata(), pfx, "wrong password")
+        );
+    }
+
+    // An Ed25519 private key (RFC 8410), a family the model has no key type for.
+    private static byte[] Ed25519Pkcs8 { get; } =
+        BinaryTextEncoding.DecodeToArray(
+            "302E020100300506032B6570042204200000000000000000000000000000000000000000000000000000000000000000",
+            BinaryTextFormat.HexUpper
+        );
+
+    [Fact]
+    public void CreatePkcs8_FromAnRsaOrEllipticCurveKey_CreatesTheKeyOfItsFamily()
+    {
+        var factory = CreateSecretKeyFactory();
+        using var rsa = RSA.Create(2048);
+        using var ecc = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+        var rsaPkcs8 = rsa.ExportPkcs8PrivateKey();
+        var eccPkcs8 = ecc.ExportPkcs8PrivateKey();
+
+        var rsaKey = factory.CreatePkcs8(new KeyMetadata(), rsaPkcs8);
+        var eccKey = factory.CreatePkcs8(new KeyMetadata(), eccPkcs8);
+
+        Assert.IsAssignableFrom<RsaSecretKey>(rsaKey);
+        var eccSecretKey = Assert.IsAssignableFrom<EccSecretKey>(eccKey);
+        Assert.Equal("P-256", eccSecretKey.CurveName);
+    }
+
+    [Fact]
+    public void CreatePkcs8_FromAnMlDsaKey_CreatesAnAkpKey()
+    {
+        if (!MLDsa.IsSupported)
+            return;
+
+        var factory = CreateSecretKeyFactory();
+        using var mlDsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa87);
+        var pkcs8 = mlDsa.ExportPkcs8PrivateKey();
+
+        var key = factory.CreatePkcs8(new KeyMetadata(), pkcs8);
+
+        var akpKey = Assert.IsAssignableFrom<AkpSecretKey>(key);
+        Assert.Equal("ML-DSA-87", akpKey.AlgorithmName);
+    }
+
+    [Fact]
+    public void CreatePkcs8_ForAFamilyWithoutAKeyType_Throws()
+    {
+        var factory = CreateSecretKeyFactory();
+
+        Assert.Throws<NotSupportedException>(() =>
+            factory.CreatePkcs8(new KeyMetadata(), Ed25519Pkcs8)
+        );
+    }
+
+    [Fact]
+    public void CreatePkcs8_WithMalformedBytes_Throws()
+    {
+        var factory = CreateSecretKeyFactory();
+        byte[] malformed = [0x30, 0x03, 0x02, 0x01];
+
+        Assert.ThrowsAny<CryptographicException>(() =>
+            factory.CreatePkcs8(new KeyMetadata(), malformed)
         );
     }
 }

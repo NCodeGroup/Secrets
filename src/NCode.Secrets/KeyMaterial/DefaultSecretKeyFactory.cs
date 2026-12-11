@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Diagnostics;
+using System.Formats.Asn1;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using NCode.Buffers;
@@ -686,6 +687,82 @@ internal class DefaultSecretKeyFactory(
         var publicKey = new byte[key.Algorithm.PublicKeySizeInBytes];
         key.ExportMLDsaPublicKey(publicKey);
         return publicKey;
+    }
+
+    #endregion
+
+    #region Family Detection
+
+    // The algorithm identifiers of the families the model has key types for: rsaEncryption (RFC 8017),
+    // id-ecPublicKey (RFC 5480) and id-ml-dsa-44, -65 and -87 (RFC 9881). See ADR-1596 decision 3.
+    private const string RsaEncryptionOid = "1.2.840.113549.1.1.1";
+    private const string EcPublicKeyOid = "1.2.840.10045.2.1";
+    private const string MlDsa44Oid = "2.16.840.1.101.3.4.3.17";
+    private const string MlDsa65Oid = "2.16.840.1.101.3.4.3.18";
+    private const string MlDsa87Oid = "2.16.840.1.101.3.4.3.19";
+
+    /// <inheritdoc />
+    public AsymmetricSecretKey CreatePkcs8(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        X509Certificate2? certificate = null
+    )
+    {
+        var algorithm = ReadPkcs8Algorithm(bytes);
+        return algorithm switch
+        {
+            RsaEncryptionOid => CreateRsaPkcs8(metadata, bytes, certificate),
+            EcPublicKeyOid => CreateEccPkcs8(metadata, bytes, certificate),
+            MlDsa44Oid or MlDsa65Oid or MlDsa87Oid => CreateAkpPkcs8(metadata, bytes, certificate),
+            _ => throw new NotSupportedException(
+                $"The PKCS#8 private key's algorithm '{algorithm}' is of a family the model has no key type for."
+            ),
+        };
+    }
+
+    // Reads the OID of a PKCS#8 PrivateKeyInfo's algorithm identifier (RFC 5208): a SEQUENCE of a version and an
+    // AlgorithmIdentifier SEQUENCE whose first element is the OID. The family's own import checks the rest.
+    private static string ReadPkcs8Algorithm(ReadOnlySpan<byte> pkcs8)
+    {
+        try
+        {
+            AsnDecoder.ReadSequence(
+                pkcs8,
+                AsnEncodingRules.BER,
+                out var contentOffset,
+                out var contentLength,
+                out _
+            );
+            var content = pkcs8.Slice(contentOffset, contentLength);
+            AsnDecoder.ReadEncodedValue(
+                content,
+                AsnEncodingRules.BER,
+                out _,
+                out _,
+                out var versionLength
+            );
+            var afterVersion = content[versionLength..];
+            AsnDecoder.ReadSequence(
+                afterVersion,
+                AsnEncodingRules.BER,
+                out var algorithmOffset,
+                out var algorithmLength,
+                out _
+            );
+            var algorithmIdentifier = afterVersion.Slice(algorithmOffset, algorithmLength);
+            return AsnDecoder.ReadObjectIdentifier(
+                algorithmIdentifier,
+                AsnEncodingRules.BER,
+                out _
+            );
+        }
+        catch (AsnContentException exception)
+        {
+            throw new CryptographicException(
+                "The PKCS#8 private key is not a valid encoding.",
+                exception
+            );
+        }
     }
 
     #endregion
