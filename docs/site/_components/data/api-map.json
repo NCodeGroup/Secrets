@@ -551,7 +551,7 @@
     },
     {
       "id": "secret-key-type-descriptor-extensions",
-      "group": "ncode-secrets-abstractions",
+      "group": "ncode-secrets",
       "type": "SecretKeyTypeDescriptorExtensions",
       "member": null,
       "signatures": [
@@ -559,7 +559,7 @@
       ],
       "summary": "Adds `ImportPublicKey(metadata, parameters)` to a descriptor, which imports public key material into a key of its type.",
       "page": "/concepts/key-types/",
-      "package": "NCode.Secrets.Abstractions",
+      "package": "NCode.Secrets",
       "api": [
         "NCode.Secrets.KeyTypes.SecretKeyTypeDescriptorExtensions"
       ]
@@ -641,7 +641,7 @@
     },
     {
       "id": "key-sizes-utility",
-      "group": "ncode-secrets-abstractions",
+      "group": "ncode-secrets",
       "type": "KeySizesUtility",
       "member": null,
       "signatures": [
@@ -649,14 +649,14 @@
       ],
       "summary": "Checks a size against one `KeySizes` or a list of them, with `IsLegalSize`.",
       "page": "/guides/generate-a-key/",
-      "package": "NCode.Secrets.Abstractions",
+      "package": "NCode.Secrets",
       "api": [
         "NCode.Secrets.KeyMaterial.KeySizesUtility"
       ]
     },
     {
       "id": "secret-key-extensions",
-      "group": "ncode-secrets-abstractions",
+      "group": "ncode-secrets",
       "type": "SecretKeyExtensions",
       "member": null,
       "signatures": [
@@ -664,7 +664,7 @@
       ],
       "summary": "Adds `Validate<T>(legalKeyBitSizes)` to a key: it returns the key as a `T`, and throws `ArgumentException` when the key isn't one or its size isn't legal.",
       "page": "/concepts/keys/",
-      "package": "NCode.Secrets.Abstractions",
+      "package": "NCode.Secrets",
       "api": [
         "NCode.Secrets.KeyMaterial.SecretKeyExtensions"
       ]
@@ -716,7 +716,7 @@
     },
     {
       "id": "secret-key-material-protector-extensions",
-      "group": "ncode-secrets-abstractions",
+      "group": "ncode-secrets",
       "type": "SecretKeyMaterialProtectorExtensions",
       "member": null,
       "signatures": [
@@ -724,7 +724,7 @@
       ],
       "summary": "Adds `Protect`, `Unprotect`, `RentUnprotected` and `UnprotectPkcs8PrivateKey` to a protector, for a key that holds its own material.",
       "page": "/guides/extend-the-model/",
-      "package": "NCode.Secrets.Abstractions",
+      "package": "NCode.Secrets",
       "api": [
         "NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions"
       ]

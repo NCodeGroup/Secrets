@@ -50,12 +50,14 @@ internal static class RemoteKeySigning
             );
 
         // Each call to the service is traced and measured (ADR-1599).
-        return await RemoteKeyOperation.RunAsync(
-            RemoteKeyTelemetry.SignOperation,
-            binding,
-            token => SignInputAsync(binding, algorithm, signingInput, signature, token),
-            cancellationToken
-        );
+        return await RemoteKeyOperation
+            .RunAsync(
+                RemoteKeyTelemetry.SignOperation,
+                binding,
+                token => SignInputAsync(binding, algorithm, signingInput, signature, token),
+                cancellationToken
+            )
+            .ConfigureAwait(false);
     }
 
     /// <summary>
@@ -77,12 +79,13 @@ internal static class RemoteKeySigning
     {
         if (algorithm.DigestAlgorithm is not { } digestAlgorithm)
             return await SignDataAsync(
-                binding,
-                algorithm,
-                signingInput,
-                signature,
-                cancellationToken
-            );
+                    binding,
+                    algorithm,
+                    signingInput,
+                    signature,
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
 
         using var hashLease = BufferFactory.Rent(
             HashMaxSizeBytes,
@@ -96,12 +99,13 @@ internal static class RemoteKeySigning
         );
 
         return await SignDataAsync(
-            binding,
-            algorithm,
-            hash[..hashLength],
-            signature,
-            cancellationToken
-        );
+                binding,
+                algorithm,
+                hash[..hashLength],
+                signature,
+                cancellationToken
+            )
+            .ConfigureAwait(false);
     }
 
     /// <summary>
@@ -131,7 +135,9 @@ internal static class RemoteKeySigning
 
         if (!algorithm.IsDerEncodedSignature)
         {
-            var written = await binding.Provider.SignAsync(request, signature, cancellationToken);
+            var written = await binding
+                .Provider.SignAsync(request, signature, cancellationToken)
+                .ConfigureAwait(false);
             return RemoteKeyResultLength.Check(written, signature.Length, SignatureName);
         }
 
@@ -143,7 +149,9 @@ internal static class RemoteKeySigning
             isSensitive: false,
             out Memory<byte> der
         );
-        var derWritten = await binding.Provider.SignAsync(request, der, cancellationToken);
+        var derWritten = await binding
+            .Provider.SignAsync(request, der, cancellationToken)
+            .ConfigureAwait(false);
         derWritten = RemoteKeyResultLength.Check(derWritten, der.Length, SignatureName);
 
         return EcdsaSignatureConverter.ConvertDerToIeeeP1363(

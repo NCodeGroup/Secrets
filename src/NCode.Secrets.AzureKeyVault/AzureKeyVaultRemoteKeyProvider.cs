@@ -161,7 +161,8 @@ internal class AzureKeyVaultRemoteKeyProvider(
                     providerOptions.HardwareProtected,
                     tagPrefix
                 );
-                key = await CreateRsaKeyAsync(vaultUri, rsaOptions, cancellationToken);
+                key = await CreateRsaKeyAsync(vaultUri, rsaOptions, cancellationToken)
+                    .ConfigureAwait(false);
                 break;
             }
             case SecretKeyTypes.Ecc:
@@ -172,7 +173,8 @@ internal class AzureKeyVaultRemoteKeyProvider(
                     providerOptions.HardwareProtected,
                     tagPrefix
                 );
-                key = await CreateEcKeyAsync(vaultUri, ecOptions, cancellationToken);
+                key = await CreateEcKeyAsync(vaultUri, ecOptions, cancellationToken)
+                    .ConfigureAwait(false);
                 break;
             }
             default:
@@ -221,15 +223,17 @@ internal class AzureKeyVaultRemoteKeyProvider(
         var keyUri = new Uri(keyId);
         var identifier = new KeyVaultKeyIdentifier(keyUri);
 
-        var response = await ClientFactory.ExecuteKeyClientAsync(
-            identifier.VaultUri,
-            (client, token) =>
-            {
-                var getKeyTask = client.GetKeyAsync(identifier.Name, identifier.Version, token);
-                return new ValueTask<Response<KeyVaultKey>>(getKeyTask);
-            },
-            cancellationToken
-        );
+        var response = await ClientFactory
+            .ExecuteKeyClientAsync(
+                identifier.VaultUri,
+                (client, token) =>
+                {
+                    var getKeyTask = client.GetKeyAsync(identifier.Name, identifier.Version, token);
+                    return new ValueTask<Response<KeyVaultKey>>(getKeyTask);
+                },
+                cancellationToken
+            )
+            .ConfigureAwait(false);
 
         var key = response.Value;
         if (!string.Equals(key.Id?.AbsoluteUri, keyId, StringComparison.Ordinal))
@@ -294,15 +298,17 @@ internal class AzureKeyVaultRemoteKeyProvider(
         // The SDK takes an array of exactly the digest's length, so the digest is copied.
         var digest = request.Data.ToArray();
 
-        var result = await ClientFactory.ExecuteAsync(
-            keyId,
-            (client, token) =>
-            {
-                var signTask = client.SignAsync(algorithm, digest, token);
-                return new ValueTask<SignResult>(signTask);
-            },
-            cancellationToken
-        );
+        var result = await ClientFactory
+            .ExecuteAsync(
+                keyId,
+                (client, token) =>
+                {
+                    var signTask = client.SignAsync(algorithm, digest, token);
+                    return new ValueTask<SignResult>(signTask);
+                },
+                cancellationToken
+            )
+            .ConfigureAwait(false);
 
         if (
             result.KeyId is not { } resultKeyId
@@ -366,15 +372,17 @@ internal class AzureKeyVaultRemoteKeyProvider(
         UnwrapResult result;
         try
         {
-            result = await ClientFactory.ExecuteAsync(
-                keyId,
-                (client, token) =>
-                {
-                    var unwrapTask = client.UnwrapKeyAsync(algorithm, encryptedKey, token);
-                    return new ValueTask<UnwrapResult>(unwrapTask);
-                },
-                cancellationToken
-            );
+            result = await ClientFactory
+                .ExecuteAsync(
+                    keyId,
+                    (client, token) =>
+                    {
+                        var unwrapTask = client.UnwrapKeyAsync(algorithm, encryptedKey, token);
+                        return new ValueTask<UnwrapResult>(unwrapTask);
+                    },
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
         }
         catch (RequestFailedException exception)
             when (exception.Status == (int)HttpStatusCode.BadRequest)
@@ -455,19 +463,21 @@ internal class AzureKeyVaultRemoteKeyProvider(
 
         try
         {
-            await ClientFactory.ExecuteKeyClientAsync(
-                vaultUri,
-                (client, token) =>
-                {
-                    var updateTask = client.UpdateKeyPropertiesAsync(
-                        properties,
-                        keyOperations: null,
-                        token
-                    );
-                    return new ValueTask<Response<KeyVaultKey>>(updateTask);
-                },
-                cancellationToken
-            );
+            await ClientFactory
+                .ExecuteKeyClientAsync(
+                    vaultUri,
+                    (client, token) =>
+                    {
+                        var updateTask = client.UpdateKeyPropertiesAsync(
+                            properties,
+                            keyOperations: null,
+                            token
+                        );
+                        return new ValueTask<Response<KeyVaultKey>>(updateTask);
+                    },
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
         }
         catch (RequestFailedException exception)
             when (exception.Status == (int)HttpStatusCode.NotFound)
@@ -505,28 +515,26 @@ internal class AzureKeyVaultRemoteKeyProvider(
 
         try
         {
-            await ClientFactory.ExecuteKeyClientAsync(
-                identifier.VaultUri,
-                async (client, token) =>
-                {
-                    // An update replaces the whole tag map, so the other tags are read first and written back.
-                    var current = await client.GetKeyAsync(
-                        identifier.Name,
-                        identifier.Version,
-                        token
-                    );
+            await ClientFactory
+                .ExecuteKeyClientAsync(
+                    identifier.VaultUri,
+                    async (client, token) =>
+                    {
+                        // An update replaces the whole tag map, so the other tags are read first and written back.
+                        var current = await client
+                            .GetKeyAsync(identifier.Name, identifier.Version, token)
+                            .ConfigureAwait(false);
 
-                    var properties = current.Value.Properties;
-                    properties.Tags[deploymentTagKey] = deployment;
+                        var properties = current.Value.Properties;
+                        properties.Tags[deploymentTagKey] = deployment;
 
-                    return await client.UpdateKeyPropertiesAsync(
-                        properties,
-                        keyOperations: null,
-                        token
-                    );
-                },
-                cancellationToken
-            );
+                        return await client
+                            .UpdateKeyPropertiesAsync(properties, keyOperations: null, token)
+                            .ConfigureAwait(false);
+                    },
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
         }
         catch (RequestFailedException exception)
             when (exception.Status == (int)HttpStatusCode.NotFound)
@@ -585,42 +593,52 @@ internal class AzureKeyVaultRemoteKeyProvider(
 
         var vaultUri = new Uri(providerOptions.VaultUri);
 
-        var names = await ClientFactory.ExecuteKeyClientAsync(
-            vaultUri,
-            async (client, token) =>
-            {
-                var result = new List<string>();
-                await foreach (var properties in client.GetPropertiesOfKeysAsync(token))
-                {
-                    if (properties.Tags.ContainsKey(groupTagKey))
-                    {
-                        result.Add(properties.Name);
-                    }
-                }
-
-                return result;
-            },
-            cancellationToken
-        );
-
-        foreach (var name in names)
-        {
-            var versions = await ClientFactory.ExecuteKeyClientAsync(
+        var names = await ClientFactory
+            .ExecuteKeyClientAsync(
                 vaultUri,
                 async (client, token) =>
                 {
-                    var result = new List<KeyProperties>();
+                    var result = new List<string>();
                     await foreach (
-                        var properties in client.GetPropertiesOfKeyVersionsAsync(name, token)
+                        var properties in client
+                            .GetPropertiesOfKeysAsync(token)
+                            .ConfigureAwait(false)
                     )
                     {
-                        result.Add(properties);
+                        if (properties.Tags.ContainsKey(groupTagKey))
+                        {
+                            result.Add(properties.Name);
+                        }
                     }
 
                     return result;
                 },
                 cancellationToken
-            );
+            )
+            .ConfigureAwait(false);
+
+        foreach (var name in names)
+        {
+            var versions = await ClientFactory
+                .ExecuteKeyClientAsync(
+                    vaultUri,
+                    async (client, token) =>
+                    {
+                        var result = new List<KeyProperties>();
+                        await foreach (
+                            var properties in client
+                                .GetPropertiesOfKeyVersionsAsync(name, token)
+                                .ConfigureAwait(false)
+                        )
+                        {
+                            result.Add(properties);
+                        }
+
+                        return result;
+                    },
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
 
             foreach (var properties in versions)
             {
@@ -846,15 +864,17 @@ internal class AzureKeyVaultRemoteKeyProvider(
         CancellationToken cancellationToken
     )
     {
-        var response = await ClientFactory.ExecuteKeyClientWithoutRetryAsync(
-            vaultUri,
-            (client, token) =>
-            {
-                var createTask = client.CreateRsaKeyAsync(createOptions, token);
-                return new ValueTask<Response<KeyVaultKey>>(createTask);
-            },
-            cancellationToken
-        );
+        var response = await ClientFactory
+            .ExecuteKeyClientWithoutRetryAsync(
+                vaultUri,
+                (client, token) =>
+                {
+                    var createTask = client.CreateRsaKeyAsync(createOptions, token);
+                    return new ValueTask<Response<KeyVaultKey>>(createTask);
+                },
+                cancellationToken
+            )
+            .ConfigureAwait(false);
 
         return response.Value;
     }
@@ -873,15 +893,17 @@ internal class AzureKeyVaultRemoteKeyProvider(
         CancellationToken cancellationToken
     )
     {
-        var response = await ClientFactory.ExecuteKeyClientWithoutRetryAsync(
-            vaultUri,
-            (client, token) =>
-            {
-                var createTask = client.CreateEcKeyAsync(createOptions, token);
-                return new ValueTask<Response<KeyVaultKey>>(createTask);
-            },
-            cancellationToken
-        );
+        var response = await ClientFactory
+            .ExecuteKeyClientWithoutRetryAsync(
+                vaultUri,
+                (client, token) =>
+                {
+                    var createTask = client.CreateEcKeyAsync(createOptions, token);
+                    return new ValueTask<Response<KeyVaultKey>>(createTask);
+                },
+                cancellationToken
+            )
+            .ConfigureAwait(false);
 
         return response.Value;
     }

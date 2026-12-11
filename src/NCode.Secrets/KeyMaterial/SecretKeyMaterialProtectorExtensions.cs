@@ -13,6 +13,7 @@ namespace NCode.Secrets.KeyMaterial;
 /// Provides extension methods for <see cref="ISecretKeyMaterialProtector"/>.
 /// </summary>
 // See ADR-1540.
+// See ADR-1603 decision 2.
 [PublicAPI]
 public static class SecretKeyMaterialProtectorExtensions
 {

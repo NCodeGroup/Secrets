@@ -24,10 +24,14 @@ The key model, its registration and the keys a host loads from configuration.
   the `Matches` rule they share, in [Collections and the current key](/concepts/collections/).
 - `NCode.Secrets.Configuration`: the options of a configured key, in
   [Load keys from configuration](/guides/load-keys-from-configuration/).
+- `NCode.Secrets.KeyMaterial`: `SecretKeyMaterialProtectorExtensions`, which protect and unprotect a key's private
+  material through an `ISecretKeyMaterialProtector`, `SecretKeyExtensions`, which checks a key's type and size, and
+  `KeySizesUtility`, which checks a size against an algorithm's legal sizes.
 - `NCode.Secrets.Keys`: `AsymmetricSecretKeyExtensions`, which compare public halves and hash them, in
   [Compare and pin public keys](/guides/compare-public-keys/).
-- `NCode.Secrets.KeyTypes`: the bases of a key type's descriptor, in [Key types](/concepts/key-types/), and the
-  extensions that generate a key, in [Generate a key](/guides/generate-a-key/).
+- `NCode.Secrets.KeyTypes`: the bases of a key type's descriptor, in [Key types](/concepts/key-types/), the extensions
+  that generate a key, in [Generate a key](/guides/generate-a-key/), and `ImportPublicKey`, which imports public key
+  material into a key of a descriptor's type.
 
 <ApiMap group="ncode-secrets" />
 

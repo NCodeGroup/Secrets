@@ -181,15 +181,17 @@ internal class AwsKmsRemoteKeyProvider(
         };
 
         // Creating a key is not repeatable: a retry after a lost response would create a second key that nothing records.
-        var created = await ClientFactory.ExecuteWithoutRetryAsync(
-            region,
-            (client, token) =>
-            {
-                var createKeyTask = client.CreateKeyAsync(createRequest, token);
-                return new ValueTask<CreateKeyResponse>(createKeyTask);
-            },
-            cancellationToken
-        );
+        var created = await ClientFactory
+            .ExecuteWithoutRetryAsync(
+                region,
+                (client, token) =>
+                {
+                    var createKeyTask = client.CreateKeyAsync(createRequest, token);
+                    return new ValueTask<CreateKeyResponse>(createKeyTask);
+                },
+                cancellationToken
+            )
+            .ConfigureAwait(false);
 
         var keyArn = created.KeyMetadata?.Arn;
         if (!AwsKmsKeyArn.IsValid(keyArn))
@@ -232,15 +234,17 @@ internal class AwsKmsRemoteKeyProvider(
         var region = AwsKmsKeyArn.GetRegion(keyId);
         var publicKeyRequest = new GetPublicKeyRequest { KeyId = keyId };
 
-        var publicKey = await ClientFactory.ExecuteAsync(
-            region,
-            (client, token) =>
-            {
-                var publicKeyTask = client.GetPublicKeyAsync(publicKeyRequest, token);
-                return new ValueTask<GetPublicKeyResponse>(publicKeyTask);
-            },
-            cancellationToken
-        );
+        var publicKey = await ClientFactory
+            .ExecuteAsync(
+                region,
+                (client, token) =>
+                {
+                    var publicKeyTask = client.GetPublicKeyAsync(publicKeyRequest, token);
+                    return new ValueTask<GetPublicKeyResponse>(publicKeyTask);
+                },
+                cancellationToken
+            )
+            .ConfigureAwait(false);
 
         if (!string.Equals(publicKey.KeyId, keyId, StringComparison.Ordinal))
         {
@@ -338,15 +342,17 @@ internal class AwsKmsRemoteKeyProvider(
             SigningAlgorithm = SigningAlgorithmSpec.FindValue(row.SigningAlgorithm),
         };
 
-        var response = await ClientFactory.ExecuteAsync(
-            region,
-            (client, token) =>
-            {
-                var signTask = client.SignAsync(signRequest, token);
-                return new ValueTask<SignResponse>(signTask);
-            },
-            cancellationToken
-        );
+        var response = await ClientFactory
+            .ExecuteAsync(
+                region,
+                (client, token) =>
+                {
+                    var signTask = client.SignAsync(signRequest, token);
+                    return new ValueTask<SignResponse>(signTask);
+                },
+                cancellationToken
+            )
+            .ConfigureAwait(false);
 
         if (!string.Equals(response.KeyId, keyId, StringComparison.Ordinal))
         {
@@ -418,15 +424,17 @@ internal class AwsKmsRemoteKeyProvider(
         DecryptResponse response;
         try
         {
-            response = await ClientFactory.ExecuteAsync(
-                region,
-                (client, token) =>
-                {
-                    var decryptTask = client.DecryptAsync(decryptRequest, token);
-                    return new ValueTask<DecryptResponse>(decryptTask);
-                },
-                cancellationToken
-            );
+            response = await ClientFactory
+                .ExecuteAsync(
+                    region,
+                    (client, token) =>
+                    {
+                        var decryptTask = client.DecryptAsync(decryptRequest, token);
+                        return new ValueTask<DecryptResponse>(decryptTask);
+                    },
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
         }
         catch (InvalidCiphertextException exception)
         {
@@ -508,15 +516,17 @@ internal class AwsKmsRemoteKeyProvider(
         DeriveSharedSecretResponse response;
         try
         {
-            response = await ClientFactory.ExecuteAsync(
-                region,
-                (client, token) =>
-                {
-                    var deriveTask = client.DeriveSharedSecretAsync(deriveRequest, token);
-                    return new ValueTask<DeriveSharedSecretResponse>(deriveTask);
-                },
-                cancellationToken
-            );
+            response = await ClientFactory
+                .ExecuteAsync(
+                    region,
+                    (client, token) =>
+                    {
+                        var deriveTask = client.DeriveSharedSecretAsync(deriveRequest, token);
+                        return new ValueTask<DeriveSharedSecretResponse>(deriveTask);
+                    },
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
         }
         catch (InvalidKeyUsageException exception)
         {
@@ -679,15 +689,17 @@ internal class AwsKmsRemoteKeyProvider(
 
         try
         {
-            await ClientFactory.ExecuteAsync(
-                region,
-                (client, token) =>
-                {
-                    var scheduleTask = client.ScheduleKeyDeletionAsync(deletionRequest, token);
-                    return new ValueTask<ScheduleKeyDeletionResponse>(scheduleTask);
-                },
-                cancellationToken
-            );
+            await ClientFactory
+                .ExecuteAsync(
+                    region,
+                    (client, token) =>
+                    {
+                        var scheduleTask = client.ScheduleKeyDeletionAsync(deletionRequest, token);
+                        return new ValueTask<ScheduleKeyDeletionResponse>(scheduleTask);
+                    },
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
         }
         catch (NotFoundException)
         {
@@ -696,7 +708,10 @@ internal class AwsKmsRemoteKeyProvider(
         catch (KMSInvalidStateException)
         {
             // A key that is already pending deletion is destroyed. Any other state propagates.
-            if (!await IsPendingDeletionAsync(region, keyId, cancellationToken))
+            if (
+                !await IsPendingDeletionAsync(region, keyId, cancellationToken)
+                    .ConfigureAwait(false)
+            )
             {
                 throw;
             }
@@ -718,15 +733,17 @@ internal class AwsKmsRemoteKeyProvider(
     {
         var describeRequest = new DescribeKeyRequest { KeyId = keyId };
 
-        var response = await ClientFactory.ExecuteAsync(
-            region,
-            (client, token) =>
-            {
-                var describeTask = client.DescribeKeyAsync(describeRequest, token);
-                return new ValueTask<DescribeKeyResponse>(describeTask);
-            },
-            cancellationToken
-        );
+        var response = await ClientFactory
+            .ExecuteAsync(
+                region,
+                (client, token) =>
+                {
+                    var describeTask = client.DescribeKeyAsync(describeRequest, token);
+                    return new ValueTask<DescribeKeyResponse>(describeTask);
+                },
+                cancellationToken
+            )
+            .ConfigureAwait(false);
 
         return response.KeyMetadata?.KeyState == KeyState.PendingDeletion;
     }
@@ -766,15 +783,17 @@ internal class AwsKmsRemoteKeyProvider(
 
         try
         {
-            await ClientFactory.ExecuteAsync(
-                region,
-                (client, token) =>
-                {
-                    var tagTask = client.TagResourceAsync(tagRequest, token);
-                    return new ValueTask<TagResourceResponse>(tagTask);
-                },
-                cancellationToken
-            );
+            await ClientFactory
+                .ExecuteAsync(
+                    region,
+                    (client, token) =>
+                    {
+                        var tagTask = client.TagResourceAsync(tagRequest, token);
+                        return new ValueTask<TagResourceResponse>(tagTask);
+                    },
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
         }
         catch (NotFoundException)
         {
@@ -820,27 +839,30 @@ internal class AwsKmsRemoteKeyProvider(
         do
         {
             var listRequest = new ListKeysRequest { Limit = ListKeysPageSize, Marker = marker };
-            var page = await ClientFactory.ExecuteAsync(
-                region,
-                (client, token) =>
-                {
-                    var listTask = client.ListKeysAsync(listRequest, token);
-                    return new ValueTask<ListKeysResponse>(listTask);
-                },
-                cancellationToken
-            );
+            var page = await ClientFactory
+                .ExecuteAsync(
+                    region,
+                    (client, token) =>
+                    {
+                        var listTask = client.ListKeysAsync(listRequest, token);
+                        return new ValueTask<ListKeysResponse>(listTask);
+                    },
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
 
             if (page.Keys is not null)
             {
                 foreach (var entry in page.Keys)
                 {
                     var listing = await ReadListingAsync(
-                        region,
-                        entry.KeyArn,
-                        request.Deployment,
-                        tagPrefix,
-                        cancellationToken
-                    );
+                            region,
+                            entry.KeyArn,
+                            request.Deployment,
+                            tagPrefix,
+                            cancellationToken
+                        )
+                        .ConfigureAwait(false);
 
                     if (listing is not null)
                     {
@@ -908,15 +930,17 @@ internal class AwsKmsRemoteKeyProvider(
         ListResourceTagsResponse tagsResponse;
         try
         {
-            tagsResponse = await ClientFactory.ExecuteAsync(
-                region,
-                (client, token) =>
-                {
-                    var tagsTask = client.ListResourceTagsAsync(tagsRequest, token);
-                    return new ValueTask<ListResourceTagsResponse>(tagsTask);
-                },
-                cancellationToken
-            );
+            tagsResponse = await ClientFactory
+                .ExecuteAsync(
+                    region,
+                    (client, token) =>
+                    {
+                        var tagsTask = client.ListResourceTagsAsync(tagsRequest, token);
+                        return new ValueTask<ListResourceTagsResponse>(tagsTask);
+                    },
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
         }
         catch (NotFoundException)
         {
@@ -949,15 +973,17 @@ internal class AwsKmsRemoteKeyProvider(
         }
 
         var describeRequest = new DescribeKeyRequest { KeyId = keyArn };
-        var describeResponse = await ClientFactory.ExecuteAsync(
-            region,
-            (client, token) =>
-            {
-                var describeTask = client.DescribeKeyAsync(describeRequest, token);
-                return new ValueTask<DescribeKeyResponse>(describeTask);
-            },
-            cancellationToken
-        );
+        var describeResponse = await ClientFactory
+            .ExecuteAsync(
+                region,
+                (client, token) =>
+                {
+                    var describeTask = client.DescribeKeyAsync(describeRequest, token);
+                    return new ValueTask<DescribeKeyResponse>(describeTask);
+                },
+                cancellationToken
+            )
+            .ConfigureAwait(false);
 
         var metadata = describeResponse.KeyMetadata;
         if (

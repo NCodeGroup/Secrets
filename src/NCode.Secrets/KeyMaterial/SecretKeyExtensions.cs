@@ -10,6 +10,7 @@ namespace NCode.Secrets.KeyMaterial;
 /// <summary>
 /// Provides extensions methods for the <see cref="SecretKey"/> abstraction.
 /// </summary>
+// See ADR-1603 decision 2.
 [PublicAPI]
 public static class SecretKeyExtensions
 {

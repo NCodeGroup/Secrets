@@ -138,7 +138,7 @@ internal sealed class ConfiguredSecretKeyDataSource(
             ReloadRegistration ??= ChangeToken.OnChange(Section.GetReloadToken, HandleReload);
         }
 
-        await LoadKeysAsync(cancellationToken);
+        await LoadKeysAsync(cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -166,7 +166,7 @@ internal sealed class ConfiguredSecretKeyDataSource(
     {
         try
         {
-            await LoadKeysAsync(cancellationToken);
+            await LoadKeysAsync(cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception)
         {
@@ -183,14 +183,16 @@ internal sealed class ConfiguredSecretKeyDataSource(
     /// <exception cref="InvalidOperationException">An entry is refused.</exception>
     private async ValueTask LoadKeysAsync(CancellationToken cancellationToken)
     {
-        await LoadLock.WaitAsync(cancellationToken);
+        await LoadLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             var options = new ConfiguredSecretKeysOptions();
             Bind(Section, options);
             Validate(options);
 
-            var keys = await Loader.LoadAsync(options.Keys, cancellationToken);
+            var keys = await Loader
+                .LoadAsync(options.Keys, cancellationToken)
+                .ConfigureAwait(false);
             Publish(keys);
         }
         finally

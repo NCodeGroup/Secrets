@@ -145,10 +145,6 @@ NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector.GetPlaintextLength(int pro
 NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector.GetProtectedLength(int plaintextLength) -> int
 NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector.Protect(System.ReadOnlySpan<byte> plaintext, System.Span<byte> destination) -> int
 NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector.Unprotect(System.ReadOnlySpan<byte> protectedData, System.Span<byte> destination) -> int
-NCode.Secrets.KeyMaterial.KeySizesUtility
-NCode.Secrets.KeyMaterial.SecretKeyExtensions
-NCode.Secrets.KeyMaterial.SecretKeyExtensions.extension(NCode.Secrets.Keys.SecretKey!)
-NCode.Secrets.KeyMaterial.SecretKeyExtensions.extension(NCode.Secrets.Keys.SecretKey!).Validate<T>(System.Collections.Generic.IEnumerable<System.Security.Cryptography.KeySizes!>! legalKeyBitSizes) -> T!
 NCode.Secrets.KeyMaterial.SecretKeyGenerationParameters
 NCode.Secrets.KeyMaterial.SecretKeyGenerationParameters.Curve.get -> string?
 NCode.Secrets.KeyMaterial.SecretKeyGenerationParameters.Curve.init -> void
@@ -162,12 +158,6 @@ NCode.Secrets.KeyMaterial.SecretKeyImportParameters.Format.init -> void
 NCode.Secrets.KeyMaterial.SecretKeyImportParameters.KeyMaterial.get -> string!
 NCode.Secrets.KeyMaterial.SecretKeyImportParameters.KeyMaterial.init -> void
 NCode.Secrets.KeyMaterial.SecretKeyImportParameters.SecretKeyImportParameters() -> void
-NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions
-NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.extension(NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector!)
-NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.extension(NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector!).Protect(System.ReadOnlySpan<byte> plaintext) -> System.ReadOnlyMemory<byte>
-NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.extension(NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector!).RentUnprotected(System.ReadOnlySpan<byte> protectedData, out System.ReadOnlySpan<byte> plaintext) -> System.IDisposable!
-NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.extension(NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector!).Unprotect<TWriter>(System.ReadOnlySpan<byte> protectedData, ref TWriter destination) -> void
-NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.extension(NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector!).UnprotectPkcs8PrivateKey<T>(System.ReadOnlySpan<byte> protectedPkcs8PrivateKey, System.Func<T!>! algorithmFactory) -> T!
 NCode.Secrets.Keys.AkpSecretKey
 NCode.Secrets.Keys.AkpSecretKey.AkpSecretKey(NCode.Secrets.Keys.KeyMetadata metadata, System.Security.Cryptography.MLDsaAlgorithm! algorithm, System.ReadOnlyMemory<byte> publicKey, System.ReadOnlyMemory<byte>? certificateRawData) -> void
 NCode.Secrets.Keys.AkpSecretKey.Algorithm.get -> System.Security.Cryptography.MLDsaAlgorithm!
@@ -267,9 +257,6 @@ NCode.Secrets.KeyTypes.ISecretKeyTypeDescriptor.KeyType.get -> string!
 NCode.Secrets.KeyTypes.ISecretKeyTypeDescriptor.PublicKeyImportFormats.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
 NCode.Secrets.KeyTypes.ISecretKeyTypeDescriptor.SupportsPublicKeyExport.get -> bool
 NCode.Secrets.KeyTypes.ISecretKeyTypeDescriptor.ValidateGeneration(NCode.Secrets.KeyMaterial.SecretKeyGenerationParameters! parameters) -> string?
-NCode.Secrets.KeyTypes.SecretKeyTypeDescriptorExtensions
-NCode.Secrets.KeyTypes.SecretKeyTypeDescriptorExtensions.extension(NCode.Secrets.KeyTypes.ISecretKeyTypeDescriptor!)
-NCode.Secrets.KeyTypes.SecretKeyTypeDescriptorExtensions.extension(NCode.Secrets.KeyTypes.ISecretKeyTypeDescriptor!).ImportPublicKey(NCode.Secrets.Keys.KeyMetadata metadata, NCode.Secrets.KeyMaterial.SecretKeyImportParameters! parameters) -> NCode.Secrets.Keys.SecretKey!
 NCode.Secrets.RemoteKeys.IRemoteKeyDescriptorCatalog
 NCode.Secrets.RemoteKeys.IRemoteKeyDescriptorCatalog.Algorithms.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm!>!
 NCode.Secrets.RemoteKeys.IRemoteKeyDescriptorCatalog.Providers.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.RemoteKeys.RemoteKeyProviderDescriptor!>!
@@ -491,13 +478,6 @@ override sealed NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm.Equals(NCode.Sec
 static NCode.Secrets.Collections.SecretKeyCriteria.operator !=(NCode.Secrets.Collections.SecretKeyCriteria left, NCode.Secrets.Collections.SecretKeyCriteria right) -> bool
 static NCode.Secrets.Collections.SecretKeyCriteria.operator ==(NCode.Secrets.Collections.SecretKeyCriteria left, NCode.Secrets.Collections.SecretKeyCriteria right) -> bool
 static NCode.Secrets.Collections.SecretKeyExpiresWhenComparer.Singleton.get -> NCode.Secrets.Collections.SecretKeyExpiresWhenComparer!
-static NCode.Secrets.KeyMaterial.KeySizesUtility.IsLegalSize(System.Collections.Generic.IEnumerable<System.Security.Cryptography.KeySizes!>! legalSizes, int size) -> bool
-static NCode.Secrets.KeyMaterial.KeySizesUtility.IsLegalSize(System.Security.Cryptography.KeySizes! legalSize, int size) -> bool
-static NCode.Secrets.KeyMaterial.SecretKeyExtensions.Validate<T>(this NCode.Secrets.Keys.SecretKey! secretKey, System.Collections.Generic.IEnumerable<System.Security.Cryptography.KeySizes!>! legalKeyBitSizes) -> T!
-static NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.Protect(this NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector! protector, System.ReadOnlySpan<byte> plaintext) -> System.ReadOnlyMemory<byte>
-static NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.RentUnprotected(this NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector! protector, System.ReadOnlySpan<byte> protectedData, out System.ReadOnlySpan<byte> plaintext) -> System.IDisposable!
-static NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.Unprotect<TWriter>(this NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector! protector, System.ReadOnlySpan<byte> protectedData, ref TWriter destination) -> void
-static NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.UnprotectPkcs8PrivateKey<T>(this NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector! protector, System.ReadOnlySpan<byte> protectedPkcs8PrivateKey, System.Func<T!>! algorithmFactory) -> T!
 static NCode.Secrets.Keys.KeyLifecycle.IsActive(System.DateTimeOffset? activatesWhen, System.DateTimeOffset? retiresWhen, System.DateTimeOffset? expiresWhen, System.DateTimeOffset now) -> bool
 static NCode.Secrets.Keys.KeyLifecycle.IsExpired(System.DateTimeOffset? expiresWhen, System.DateTimeOffset now) -> bool
 static NCode.Secrets.Keys.KeyMetadata.operator !=(NCode.Secrets.Keys.KeyMetadata left, NCode.Secrets.Keys.KeyMetadata right) -> bool
@@ -511,7 +491,6 @@ static NCode.Secrets.KeyTypes.EccCurveSpecification.IsSameNamedCurve(System.Secu
 static NCode.Secrets.KeyTypes.EccCurveSpecification.P256.get -> NCode.Secrets.KeyTypes.EccCurveSpecification!
 static NCode.Secrets.KeyTypes.EccCurveSpecification.P384.get -> NCode.Secrets.KeyTypes.EccCurveSpecification!
 static NCode.Secrets.KeyTypes.EccCurveSpecification.P521.get -> NCode.Secrets.KeyTypes.EccCurveSpecification!
-static NCode.Secrets.KeyTypes.SecretKeyTypeDescriptorExtensions.ImportPublicKey(this NCode.Secrets.KeyTypes.ISecretKeyTypeDescriptor! descriptor, NCode.Secrets.Keys.KeyMetadata metadata, NCode.Secrets.KeyMaterial.SecretKeyImportParameters! parameters) -> NCode.Secrets.Keys.SecretKey!
 static NCode.Secrets.RemoteKeys.RemoteDecryptionAlgorithm.operator !=(NCode.Secrets.RemoteKeys.RemoteDecryptionAlgorithm? left, NCode.Secrets.RemoteKeys.RemoteDecryptionAlgorithm? right) -> bool
 static NCode.Secrets.RemoteKeys.RemoteDecryptionAlgorithm.operator ==(NCode.Secrets.RemoteKeys.RemoteDecryptionAlgorithm? left, NCode.Secrets.RemoteKeys.RemoteDecryptionAlgorithm? right) -> bool
 static NCode.Secrets.RemoteKeys.RemoteKeyAgreementAlgorithm.operator !=(NCode.Secrets.RemoteKeys.RemoteKeyAgreementAlgorithm? left, NCode.Secrets.RemoteKeys.RemoteKeyAgreementAlgorithm? right) -> bool

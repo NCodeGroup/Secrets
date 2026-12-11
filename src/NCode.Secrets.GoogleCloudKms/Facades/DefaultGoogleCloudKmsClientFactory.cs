@@ -56,8 +56,8 @@ public sealed class DefaultGoogleCloudKmsClientFactory : IGoogleCloudKmsClientFa
     {
         ArgumentNullException.ThrowIfNull(operation);
 
-        var client = await GetDeploymentClientAsync(cancellationToken);
-        return await operation(client, cancellationToken);
+        var client = await GetDeploymentClientAsync(cancellationToken).ConfigureAwait(false);
+        return await operation(client, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -77,7 +77,7 @@ public sealed class DefaultGoogleCloudKmsClientFactory : IGoogleCloudKmsClientFa
 
         // Two first calls can race; the loser's client is discarded, which is safe because the SDK shares its
         // channels.
-        var created = await CreateClient(cancellationToken);
+        var created = await CreateClient(cancellationToken).ConfigureAwait(false);
         return Interlocked.CompareExchange(ref _client, created, null) ?? created;
     }
 

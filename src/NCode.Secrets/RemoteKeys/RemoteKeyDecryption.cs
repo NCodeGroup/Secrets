@@ -44,16 +44,20 @@ internal static class RemoteKeyDecryption
         };
 
         // Each call to the service is traced and measured (ADR-1599).
-        return await RemoteKeyOperation.RunAsync(
-            RemoteKeyTelemetry.DecryptOperation,
-            binding,
-            async token =>
-            {
-                var written = await binding.Provider.DecryptAsync(request, plaintext, token);
-                return RemoteKeyResultLength.Check(written, plaintext.Length, "plaintext");
-            },
-            cancellationToken
-        );
+        return await RemoteKeyOperation
+            .RunAsync(
+                RemoteKeyTelemetry.DecryptOperation,
+                binding,
+                async token =>
+                {
+                    var written = await binding
+                        .Provider.DecryptAsync(request, plaintext, token)
+                        .ConfigureAwait(false);
+                    return RemoteKeyResultLength.Check(written, plaintext.Length, "plaintext");
+                },
+                cancellationToken
+            )
+            .ConfigureAwait(false);
     }
 
     /// <summary>
@@ -91,19 +95,23 @@ internal static class RemoteKeyDecryption
         };
 
         // Each call to the service is traced and measured (ADR-1599).
-        return await RemoteKeyOperation.RunAsync(
-            RemoteKeyTelemetry.DeriveSharedSecretOperation,
-            binding,
-            async token =>
-            {
-                var written = await binding.Provider.DeriveSharedSecretAsync(
-                    request,
-                    sharedSecret,
-                    token
-                );
-                return RemoteKeyResultLength.Check(written, sharedSecret.Length, "shared secret");
-            },
-            cancellationToken
-        );
+        return await RemoteKeyOperation
+            .RunAsync(
+                RemoteKeyTelemetry.DeriveSharedSecretOperation,
+                binding,
+                async token =>
+                {
+                    var written = await binding
+                        .Provider.DeriveSharedSecretAsync(request, sharedSecret, token)
+                        .ConfigureAwait(false);
+                    return RemoteKeyResultLength.Check(
+                        written,
+                        sharedSecret.Length,
+                        "shared secret"
+                    );
+                },
+                cancellationToken
+            )
+            .ConfigureAwait(false);
     }
 }
