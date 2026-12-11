@@ -17,6 +17,16 @@ NCode.Secrets.Collections.SecretKeyCollectionExtensions.extension(System.Collect
 NCode.Secrets.Collections.SecretKeyCriteriaExtensions
 NCode.Secrets.Collections.SecretKeyCriteriaExtensions.extension(NCode.Secrets.Keys.SecretKey!)
 NCode.Secrets.Collections.SecretKeyCriteriaExtensions.extension(NCode.Secrets.Keys.SecretKey!).Matches(NCode.Secrets.Collections.SecretKeyCriteria criteria) -> bool
+NCode.Secrets.Configuration.ConfiguredRemoteKeyOptions
+NCode.Secrets.Configuration.ConfiguredRemoteKeyOptions.ConfiguredRemoteKeyOptions() -> void
+NCode.Secrets.Configuration.ConfiguredRemoteKeyOptions.Curve.get -> string?
+NCode.Secrets.Configuration.ConfiguredRemoteKeyOptions.Curve.set -> void
+NCode.Secrets.Configuration.ConfiguredRemoteKeyOptions.KeySizeBits.get -> int
+NCode.Secrets.Configuration.ConfiguredRemoteKeyOptions.KeySizeBits.set -> void
+NCode.Secrets.Configuration.ConfiguredRemoteKeyOptions.KeyType.get -> string?
+NCode.Secrets.Configuration.ConfiguredRemoteKeyOptions.KeyType.set -> void
+NCode.Secrets.Configuration.ConfiguredRemoteKeyOptions.Reference.get -> string?
+NCode.Secrets.Configuration.ConfiguredRemoteKeyOptions.Reference.set -> void
 NCode.Secrets.DefaultRegistration
 NCode.Secrets.DefaultRegistration.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!)
 NCode.Secrets.DefaultRegistration.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).AddSecretsLibrary() -> NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!
