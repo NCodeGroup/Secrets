@@ -125,8 +125,7 @@ internal sealed class EccSecretKeyTypeDescriptor(
     /// <see langword="null"/>.
     /// </param>
     /// <returns><see langword="true"/> when a curve was resolved; otherwise <see langword="false"/>.</returns>
-    // Resolves the requested curve by explicit name, else by key size, producing a human-readable error otherwise. A
-    // curve fixes the size of its keys, so a named curve is refused for any other requested size, and two curves can
+    // A curve fixes the size of its keys, so a named curve is refused for any other requested size, and two curves can
     // share a size, so a size selects a curve only when it is the one catalog curve of that size (ADR-1561).
     private bool TryResolveCurve(
         SecretKeyGenerationParameters parameters,
