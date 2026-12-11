@@ -1,0 +1,189 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using NCode.Secrets.KeyMaterial;
+using NCode.Secrets.KeyTypes;
+using NCode.Secrets.RemoteKeys;
+
+namespace NCode.Secrets.Configuration;
+
+// See ADR-1598 decisions 1 and 5.
+public class ConfiguredSecretKeyDataSourceTests : BaseTests
+{
+    private RecordingLogger Logger { get; } = new();
+
+    private static IConfigurationRoot CreateConfiguration(
+        params IEnumerable<(string Key, string? Value)> values
+    ) =>
+        new ConfigurationBuilder()
+            .AddInMemoryCollection(values.Select(x => KeyValuePair.Create(x.Key, x.Value)))
+            .Build();
+
+    private ConfiguredSecretKeyDataSource CreateDataSource(IConfiguration configuration)
+    {
+        var factory = new DefaultSecretKeyFactory(
+            SecretKeyMaterialProtector,
+            new DefaultEccCurveCatalog([])
+        );
+        var resolver = CreateStrictMock<IRemoteKeyResolver>();
+        var loader = new ConfiguredSecretKeyLoader(factory, resolver.Object);
+        var section = configuration.GetSection(ConfiguredSecretKeysOptions.DefaultSectionName);
+        return new ConfiguredSecretKeyDataSource(section, loader, Logger);
+    }
+
+    private static (string Key, string? Value)[] K1 =>
+        [
+            ("SecretProtection:Keys:0:KeyId", "key-1"),
+            ("SecretProtection:Keys:0:SymmetricKey", "AQID"),
+        ];
+
+    [Fact]
+    public void Collection_BeforeTheKeysLoad_Throws()
+    {
+        var configuration = CreateConfiguration();
+        using var dataSource = CreateDataSource(configuration);
+
+        var exception = Assert.Throws<InvalidOperationException>(() => dataSource.Collection);
+
+        Assert.Equal(
+            "The configured secret keys are not loaded: the host loads them as it starts.",
+            exception.Message
+        );
+    }
+
+    [Fact]
+    public async Task LoadAsync_LoadsTheKeysInOrderAndSignalsTheChangeToken()
+    {
+        var configuration = CreateConfiguration([
+            .. K1,
+            ("SecretProtection:Keys:1:KeyId", "key-2"),
+            ("SecretProtection:Keys:1:SymmetricKey", "BAUG"),
+        ]);
+        using var dataSource = CreateDataSource(configuration);
+        var token = dataSource.GetChangeToken();
+
+        await dataSource.LoadAsync(CancellationToken.None);
+
+        Assert.True(token.HasChanged);
+        Assert.Equal(["key-1", "key-2"], dataSource.Collection.Select(x => x.KeyId));
+    }
+
+    [Fact]
+    public async Task LoadAsync_WithAnInvalidEntry_ThrowsNamingTheEntry()
+    {
+        var configuration = CreateConfiguration(("SecretProtection:Keys:0:SymmetricKey", "AQID"));
+        using var dataSource = CreateDataSource(configuration);
+
+        var exception = await Assert.ThrowsAsync<OptionsValidationException>(async () =>
+            await dataSource.LoadAsync(CancellationToken.None)
+        );
+
+        Assert.Equal(["SecretProtection:Keys:0:KeyId must be set."], exception.Failures);
+    }
+
+    [Fact]
+    public async Task LoadAsync_WithAKeyNoPropertyTakes_Throws()
+    {
+        var configuration = CreateConfiguration([
+            .. K1,
+            ("SecretProtection:Keys:0:Pasword", "hunter2"),
+        ]);
+        using var dataSource = CreateDataSource(configuration);
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await dataSource.LoadAsync(CancellationToken.None)
+        );
+
+        Assert.StartsWith(
+            "The configuration section 'SecretProtection:Keys'",
+            exception.Message,
+            StringComparison.Ordinal
+        );
+        Assert.DoesNotContain("hunter2", exception.Message);
+    }
+
+    [Fact]
+    public async Task Reload_OnAConfigurationChange_LoadsTheNewKeysAndSignals()
+    {
+        var configuration = CreateConfiguration(K1);
+        using var dataSource = CreateDataSource(configuration);
+        await dataSource.LoadAsync(CancellationToken.None);
+        var token = dataSource.GetChangeToken();
+
+        configuration["SecretProtection:Keys:1:KeyId"] = "key-2";
+        configuration["SecretProtection:Keys:1:SymmetricKey"] = "BAUG";
+        configuration.Reload();
+        await dataSource.LastReload;
+
+        Assert.Equal(["key-1", "key-2"], dataSource.Collection.Select(x => x.KeyId));
+        Assert.True(token.HasChanged);
+    }
+
+    [Fact]
+    public async Task Reload_WithARefusedEntry_KeepsTheKeysAndLogsWithoutTheMaterial()
+    {
+        var configuration = CreateConfiguration(K1);
+        using var dataSource = CreateDataSource(configuration);
+        await dataSource.LoadAsync(CancellationToken.None);
+        var token = dataSource.GetChangeToken();
+
+        configuration["SecretProtection:Keys:0:SymmetricKey"] = "not base64url!";
+        configuration.Reload();
+        await dataSource.LastReload;
+
+        Assert.Equal(["key-1"], dataSource.Collection.Select(x => x.KeyId));
+        Assert.False(token.HasChanged);
+        var message = Assert.Single(Logger.Messages);
+        Assert.Equal(
+            "A reload of the configured secret keys is refused, and the keys loaded before stay in use: "
+                + "The secret key entry SecretProtection:Keys:0 with the key id 'key-1' is refused: "
+                + "its material is not a key the key model reads.",
+            message
+        );
+    }
+
+    [Fact]
+    public async Task Dispose_SignalsTheChangeTokenAndRefusesReads()
+    {
+        var configuration = CreateConfiguration(K1);
+        var dataSource = CreateDataSource(configuration);
+        await dataSource.LoadAsync(CancellationToken.None);
+        var token = dataSource.GetChangeToken();
+
+        await dataSource.DisposeAsync();
+        dataSource.Dispose();
+        configuration.Reload();
+
+        Assert.True(token.HasChanged);
+        Assert.Throws<ObjectDisposedException>(() => dataSource.Collection);
+        Assert.Throws<ObjectDisposedException>(() => dataSource.GetChangeToken());
+        await Assert.ThrowsAsync<ObjectDisposedException>(async () =>
+            await dataSource.LoadAsync(CancellationToken.None)
+        );
+    }
+
+    private sealed class RecordingLogger : ILogger<ConfiguredSecretKeyDataSource>
+    {
+        public List<string> Messages { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel,
+            EventId eventId,
+            TState state,
+            Exception? exception,
+            Func<TState, Exception?, string> formatter
+        )
+        {
+            var message = formatter(state, exception);
+            Messages.Add(message);
+        }
+    }
+}
