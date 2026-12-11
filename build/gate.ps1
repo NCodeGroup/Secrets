@@ -9,6 +9,8 @@
     (build/check-readme-samples.test.mjs), then the Definition of Done, build/dod.ps1.
 .DESCRIPTION
     build/dod.ps1 is template-owned and has no stage for the project's own checks, so this script runs them before it.
+    The API map and readme samples checks run on Node.js: a shell without it skips them, but in GitHub Actions, where
+    GITHUB_ACTIONS is true, the gate fails without it, so CI never passes with them skipped.
     -Fast and -Filter are passed on to build/dod.ps1.
 #>
 [CmdletBinding()]
@@ -16,6 +18,12 @@ param([switch]$Fast, [string]$Filter)
 $ErrorActionPreference = 'Stop'
 Push-Location (Split-Path -Parent $PSScriptRoot)
 try {
+    # CI runs the Node.js checks below: in GitHub Actions, which sets GITHUB_ACTIONS to true, a runner without Node.js
+    # fails the gate here instead of skipping them. A local shell without Node.js still skips them.
+    if ($env:GITHUB_ACTIONS -eq 'true' -and -not (Get-Command node -ErrorAction Ignore)) {
+        'Node.js checks: FAILED. GitHub Actions runs them, and Node.js is not on PATH.'
+        exit 1
+    }
     # Each guard of Directory.Build.targets and build/NCode.Secrets.Boundary.targets passes and refuses the fixture
     # projects it should, so a guard an edit breaks fails here instead of passing every project (ADR-1594).
     ./build/Test-BuildGuards.ps1
