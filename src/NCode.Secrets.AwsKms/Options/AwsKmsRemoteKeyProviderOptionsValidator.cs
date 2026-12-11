@@ -59,6 +59,15 @@ internal sealed partial class AwsKmsRemoteKeyProviderOptionsValidator
 
         List<string>? failures = null;
 
+        // A configure callback can set the list to null, which binding never does.
+        if (options.AllowedRegions is null)
+        {
+            failures ??= [];
+            failures.Add(
+                "SecretProtection:RemoteKeyProviders:AwsKms:AllowedRegions must not be null."
+            );
+        }
+
         if (!string.IsNullOrEmpty(options.Region) && !RegionPattern().IsMatch(options.Region))
         {
             failures ??= [];
@@ -69,7 +78,7 @@ internal sealed partial class AwsKmsRemoteKeyProviderOptionsValidator
 
         if (
             !string.IsNullOrEmpty(options.Region)
-            && options.AllowedRegions.Count > 0
+            && options.AllowedRegions is { Count: > 0 }
             && !options.AllowedRegions.Contains(options.Region, StringComparer.Ordinal)
         )
         {
