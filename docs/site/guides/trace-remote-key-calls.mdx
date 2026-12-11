@@ -1,0 +1,72 @@
+---
+title: Trace and measure remote key calls
+description: Subscribe to the spans, counts and durations that a key in a key management service records for each call, and read what each attribute holds.
+sidebar:
+  order: 7
+---
+
+import { Pitfalls } from '@ncodegroup/docs/components';
+
+You have keys in a key management service and want to see how its calls behave: how many there are, how long they take
+and which ones fail. Each call a remote key or `IRemoteKeyResolver` makes to the service is one span, one count and one
+duration, recorded through one static `ActivitySource` and one static `Meter`, both named `NCode.Secrets`. You need to
+subscribe to them in the host. A local key makes no call and records nothing.
+
+## What it records
+
+The instruments and the span:
+
+- `ncode.secrets.remote_key.calls`: a counter of calls, in `{call}`.
+- `ncode.secrets.remote_key.call.duration`: a histogram of the duration of a call, in seconds, with bucket advice from
+  0.005 s to 10 s.
+- `ncode.secrets.remote_key.call`: a span of kind `Client` for each call, named after the histogram without its
+  `.duration` suffix. Its status is `Error` when the outcome is not `success`.
+
+All three carry these attributes, and no other:
+
+- `ncode.secrets.remote_key.provider`: the name of the registered provider that the key's binding names, such as
+  `aws-kms`, `azure-key-vault` or `google-cloud-kms`.
+- `ncode.secrets.remote_key.operation`: `sign`, `decrypt`, `derive_shared_secret` or `get_public_key`.
+- `ncode.secrets.remote_key.algorithm`: the algorithm of the binding's row, such as `RS256`, `ES256`, `RSA-OAEP-256` or
+  `ECDH-ES`.
+- `ncode.secrets.remote_key.outcome`: `success`; `refused` for a `RemoteKeyRefusedException`; `canceled` for an
+  `OperationCanceledException` once the caller's cancellation token is canceled; `failure` for any other exception, a
+  provider's own timeout included.
+- `error.type`: the exception's full type name, such as `System.IO.IOException`, when the outcome is not `success`.
+
+No attribute, span name or event carries key material, a key identifier, a signing input, a signature, a plaintext, a
+ciphertext, a shared secret or an exception's message, and the span records no exception event.
+
+## Subscribe
+
+`SecretsTelemetry.ActivitySourceName` and `SecretsTelemetry.MeterName` are public constants that both hold
+`NCode.Secrets`. With OpenTelemetry, call `AddSource("NCode.Secrets")` on the tracer provider builder and
+`AddMeter("NCode.Secrets")` on the meter provider builder. Without it, an `ActivityListener` and a `MeterListener`
+subscribe to the same names. The full catalog, with every attribute value, is in
+[the metrics catalog](https://github.com/NCodeGroup/Secrets/blob/main/docs/metrics.md).
+
+## Pitfalls
+
+<Pitfalls>
+
+- **Filtering a dashboard by key identifier.**
+  - *You write* a query that groups `ncode.secrets.remote_key.call.duration` by the key's id.
+  - *What happens:* no attribute carries a key identifier, so the query finds nothing to group by.
+  - *Write instead:* group by `ncode.secrets.remote_key.provider`, `ncode.secrets.remote_key.operation` or
+    `ncode.secrets.remote_key.algorithm`, which are bounded by the registered providers and rows.
+- **Counting failures as `failure` alone.**
+  - *You write* an alert on `ncode.secrets.remote_key.outcome` equal to `failure`.
+  - *What happens:* a call the library refuses, such as a result that fails its local check, has the outcome `refused`,
+    and a call whose caller cancelled has `canceled`, so the alert misses both.
+  - *Write instead:* alert on every outcome other than `success`, and read `error.type` to tell them apart.
+- **Expecting a local key to record calls.**
+  - *You write* a dashboard of signing counts for a key that is imported from a file.
+  - *What happens:* it stays empty, because a local key makes no call to a service.
+  - *Write instead:* read these instruments for remote keys only.
+
+</Pitfalls>
+
+## Related
+
+- [What it protects, and what it does not](/security/what-it-protects/)
+- [ADR-1599](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1599-remote-key-calls-are-traced-and-measured-through-one-static-activity-source-and-meter-and-no-secret-reaches-telemetry.md)
