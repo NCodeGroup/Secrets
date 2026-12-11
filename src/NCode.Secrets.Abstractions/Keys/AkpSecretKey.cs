@@ -7,10 +7,9 @@ using JetBrains.Annotations;
 
 namespace NCode.Secrets.Keys;
 
-// ML-DSA PKCS#8 / SubjectPublicKeyInfo DER container formats are marked [Experimental] (SYSLIB5006) in .NET 10, but
-// their encoding is fixed by the published RFC 9881 (ML-DSA X.509 / PKCS#8 algorithm identifiers) and consumed by
-// RFC 9964 (ML-DSA for JOSE). The suppression is the deliberate, documented decision in NCodeGroup/Jose ADR-1118.
-#pragma warning disable SYSLIB5006
+// ML-DSA's PKCS#8, SubjectPublicKeyInfo and PEM members are [Experimental] (SYSLIB5006) in .NET 10, but RFC 9881 fixes
+// their encoding (NCodeGroup/Jose ADR-1118 and ADR-1590). Each member that calls one suppresses SYSLIB5006 around
+// itself; remove the suppressions once .NET drops the attribute.
 
 /// <summary>
 /// Represents an <c>AKP</c> (Algorithm Key Pair) secret key backing a post-quantum <c>ML-DSA</c> (FIPS 204 / RFC 9964)
@@ -64,6 +63,7 @@ public abstract class AkpSecretKey(
     /// <returns>The newly created <see cref="MLDsa"/> instance.</returns>
     public abstract MLDsa ExportMLDsa();
 
+#pragma warning disable SYSLIB5006 // See the note above the type.
     /// <inheritdoc />
     public override void ExportSubjectPublicKeyInfo<TWriter>(ref TWriter destination)
     {
@@ -73,4 +73,5 @@ public abstract class AkpSecretKey(
         subjectPublicKeyInfo.CopyTo(span);
         destination.Advance(subjectPublicKeyInfo.Length);
     }
+#pragma warning restore SYSLIB5006
 }
