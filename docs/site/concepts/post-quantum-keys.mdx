@@ -44,7 +44,9 @@ adds that U.S. federal high-value systems move their key establishment by 2030 a
   ([NIST's post-quantum FAQ](https://csrc.nist.gov/projects/post-quantum-cryptography/faqs)). The library protects
   each key's private material in memory with AES-256-GCM.
 
-[Generate a key](/guides/generate-a-key/) generates each one.
+[Generate a key](/guides/generate-a-key/) generates each one, and
+[Move to post-quantum keys](/guides/move-to-post-quantum-keys/) moves a signing key from RSA or an elliptic curve to
+ML-DSA.
 
 ## What each costs
 
@@ -108,5 +110,6 @@ tell whether the platform has each one, and a platform without an algorithm refu
 
 - [The key model](/concepts/keys/)
 - [Generate a key](/guides/generate-a-key/)
+- [Move to post-quantum keys](/guides/move-to-post-quantum-keys/)
 - [ADR-1590](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1590-an-akp-key-is-created-through-the-key-factory-as-an-rsa-or-elliptic-curve-key-is.md)
 - [ADR-1597](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1597-ml-kem-and-slh-dsa-keys-are-key-types-of-their-own-created-through-the-key-factory-as-an-akp-key-is.md)
