@@ -356,9 +356,8 @@ internal class DefaultSecretKeyFactory(
         where T : AsymmetricSecretKey
     {
         var protectedPkcs8PrivateKey = ExportProtectedPkcs8PrivateKey(asymmetricAlgorithm);
-        // this will not include the private key; keep the local as byte[]? and only wrap a real certificate so that
-        // a missing certificate stays a null ReadOnlyMemory<byte>? — a null byte[] would otherwise convert to a
-        // non-null empty memory (which would make HasCertificate incorrectly report true).
+        // The export holds no private key. A missing certificate stays a null ReadOnlyMemory<byte>?, because a null
+        // byte[] converts to an empty memory, which would make HasCertificate report true.
         var certificateRawData = certificate?.Export(X509ContentType.Cert);
         return factory(
             protectedPkcs8PrivateKey,
