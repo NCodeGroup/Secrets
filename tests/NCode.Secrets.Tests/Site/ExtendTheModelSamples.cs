@@ -10,7 +10,7 @@ using NCode.Secrets.Keys;
 using NCode.Secrets.KeyTypes;
 using NCode.Secrets.RemoteKeys;
 
-namespace NCode.Secrets.Site;
+namespace NCode.Secrets.Tests.Site;
 
 // The samples of docs/site/guides/extend-the-model.mdx.
 public class ExtendTheModelSamples

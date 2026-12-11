@@ -4,7 +4,7 @@
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 
-namespace NCode.Secrets.Site;
+namespace NCode.Secrets.Tests.Site;
 
 // begin-snippet: SiteOtpSeedKey
 // The seed of a one-time password generator (RFC 6238): a key type of its own, its material encrypted in memory.

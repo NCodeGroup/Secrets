@@ -61,11 +61,13 @@ public class DefaultAzureKeyVaultClientFactoryTests
     {
         var factory = CreateFactory();
 
-        await Assert.ThrowsAsync<ArgumentNullException>(() =>
+        var exception = await Assert.ThrowsAsync<ArgumentNullException>(() =>
             factory
                 .ExecuteAsync<CryptographyClient>(KeyVersionId, null!, CancellationToken.None)
                 .AsTask()
         );
+
+        Assert.Equal("operation", exception.ParamName);
     }
 
     #endregion
@@ -126,7 +128,7 @@ public class DefaultAzureKeyVaultClientFactoryTests
     {
         var factory = CreateFactory();
 
-        await Assert.ThrowsAsync<ArgumentNullException>(() =>
+        var exception = await Assert.ThrowsAsync<ArgumentNullException>(() =>
             factory
                 .ExecuteKeyClientAsync(
                     null!,
@@ -135,6 +137,8 @@ public class DefaultAzureKeyVaultClientFactoryTests
                 )
                 .AsTask()
         );
+
+        Assert.Equal("vaultUri", exception.ParamName);
     }
 
     [Fact]
@@ -142,9 +146,11 @@ public class DefaultAzureKeyVaultClientFactoryTests
     {
         var factory = CreateFactory();
 
-        await Assert.ThrowsAsync<ArgumentNullException>(() =>
+        var exception = await Assert.ThrowsAsync<ArgumentNullException>(() =>
             factory.ExecuteKeyClientAsync<int>(VaultUri, null!, CancellationToken.None).AsTask()
         );
+
+        Assert.Equal("operation", exception.ParamName);
     }
 
     #endregion
@@ -224,7 +230,7 @@ public class DefaultAzureKeyVaultClientFactoryTests
     {
         var factory = CreateFactory();
 
-        await Assert.ThrowsAsync<ArgumentNullException>(() =>
+        var exception = await Assert.ThrowsAsync<ArgumentNullException>(() =>
             factory
                 .ExecuteKeyClientWithoutRetryAsync(
                     null!,
@@ -233,6 +239,8 @@ public class DefaultAzureKeyVaultClientFactoryTests
                 )
                 .AsTask()
         );
+
+        Assert.Equal("vaultUri", exception.ParamName);
     }
 
     [Fact]
@@ -240,11 +248,13 @@ public class DefaultAzureKeyVaultClientFactoryTests
     {
         var factory = CreateFactory();
 
-        await Assert.ThrowsAsync<ArgumentNullException>(() =>
+        var exception = await Assert.ThrowsAsync<ArgumentNullException>(() =>
             factory
                 .ExecuteKeyClientWithoutRetryAsync<int>(VaultUri, null!, CancellationToken.None)
                 .AsTask()
         );
+
+        Assert.Equal("operation", exception.ParamName);
     }
 
     #endregion

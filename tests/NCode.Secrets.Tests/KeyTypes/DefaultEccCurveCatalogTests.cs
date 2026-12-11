@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Security.Cryptography;
+using NCode.Secrets.KeyTypes;
 
-namespace NCode.Secrets.KeyTypes;
+namespace NCode.Secrets.Tests.KeyTypes;
 
 public class DefaultEccCurveCatalogTests
 {

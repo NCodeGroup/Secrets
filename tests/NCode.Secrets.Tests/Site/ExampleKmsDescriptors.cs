@@ -3,7 +3,7 @@
 
 using NCode.Secrets.RemoteKeys;
 
-namespace NCode.Secrets.Site;
+namespace NCode.Secrets.Tests.Site;
 
 // begin-snippet: SiteRemoteKeyDescriptors
 // Describes the provider, which creates no keys, and its one row: ES256 with a P-256 key.

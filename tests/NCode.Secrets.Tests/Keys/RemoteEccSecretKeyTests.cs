@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Security.Cryptography;
+using NCode.Secrets.Keys;
 using NCode.Secrets.KeyTypes;
 using NCode.Secrets.RemoteKeys;
 
-namespace NCode.Secrets.Keys;
+namespace NCode.Secrets.Tests.Keys;
 
 // See ADR-1575.
 public class RemoteEccSecretKeyTests : BaseTests

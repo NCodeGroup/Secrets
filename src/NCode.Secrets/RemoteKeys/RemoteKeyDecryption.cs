@@ -50,7 +50,7 @@ internal static class RemoteKeyDecryption
             async token =>
             {
                 var written = await binding.Provider.DecryptAsync(request, plaintext, token);
-                return CheckWritten(written, plaintext.Length, "plaintext");
+                return RemoteKeyResultLength.Check(written, plaintext.Length, "plaintext");
             },
             cancellationToken
         );
@@ -101,19 +101,9 @@ internal static class RemoteKeyDecryption
                     sharedSecret,
                     token
                 );
-                return CheckWritten(written, sharedSecret.Length, "shared secret");
+                return RemoteKeyResultLength.Check(written, sharedSecret.Length, "shared secret");
             },
             cancellationToken
         );
-    }
-
-    private static int CheckWritten(int written, int bufferLength, string what)
-    {
-        if (written < 0 || written > bufferLength)
-            throw new CryptographicException(
-                $"The provider reported a {what} length that does not fit the buffer."
-            );
-
-        return written;
     }
 }

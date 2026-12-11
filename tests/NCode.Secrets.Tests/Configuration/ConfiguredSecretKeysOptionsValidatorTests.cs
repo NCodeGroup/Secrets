@@ -1,7 +1,9 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-namespace NCode.Secrets.Configuration;
+using NCode.Secrets.Configuration;
+
+namespace NCode.Secrets.Tests.Configuration;
 
 // See ADR-1598 decision 3.
 public class ConfiguredSecretKeysOptionsValidatorTests

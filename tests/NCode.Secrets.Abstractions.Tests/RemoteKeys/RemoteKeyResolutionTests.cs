@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using Moq;
+using NCode.Secrets.RemoteKeys;
 
-namespace NCode.Secrets.RemoteKeys;
+namespace NCode.Secrets.Tests.RemoteKeys;
 
 public class RemoteKeyResolutionTests : BaseTests
 {
@@ -54,7 +55,8 @@ public class RemoteKeyResolutionTests : BaseTests
             Algorithm = CreateSigningRow(),
         };
 
-        Assert.Throws<ArgumentException>(() => resolution.Bind(string.Empty));
+        var exception = Assert.Throws<ArgumentException>(() => resolution.Bind(string.Empty));
+        Assert.Equal("keyId", exception.ParamName);
     }
 
     #endregion

@@ -14,6 +14,11 @@ namespace NCode.Secrets.AwsKms;
 [PublicAPI]
 public static partial class AwsKmsKeyArn
 {
+    /// <summary>
+    /// Gets the regular expression that the ARN of a KMS key or alias must match: the partition, the region, the
+    /// 12-digit account, and then either <c>key/</c> and a key ID or <c>alias/</c> and an alias name.
+    /// </summary>
+    /// <returns>The generated <see cref="Regex"/> for the ARN of a KMS key or alias.</returns>
     // '\z' rather than '$', which also matches before a trailing newline, and '[0-9]' rather than '\d', which accepts
     // any Unicode digit.
     [GeneratedRegex(

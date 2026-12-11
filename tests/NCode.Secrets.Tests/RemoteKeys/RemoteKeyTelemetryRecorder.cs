@@ -4,7 +4,7 @@
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
 
-namespace NCode.Secrets.RemoteKeys;
+namespace NCode.Secrets.Tests.RemoteKeys;
 
 // Records the spans and the measurements of the NCode.Secrets activity source and meter whose provider tag is the given
 // provider's name, so the remote key calls of tests that run at the same time never reach it (ADR-1599).

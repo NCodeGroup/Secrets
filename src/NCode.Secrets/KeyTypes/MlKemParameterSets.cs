@@ -23,6 +23,12 @@ internal static class MlKemParameterSets
     /// <summary>
     /// Resolves a parameter set by its name (for example <c>ML-KEM-768</c>).
     /// </summary>
+    /// <param name="name">The parameter-set name to look up, compared case-sensitively.</param>
+    /// <param name="algorithm">The matching parameter set when found; otherwise <see langword="null"/>.</param>
+    /// <returns>
+    /// <see langword="true"/> when <paramref name="name"/> names a supported parameter set; otherwise
+    /// <see langword="false"/>.
+    /// </returns>
     public static bool TryGetByName(string? name, [NotNullWhen(true)] out MLKemAlgorithm? algorithm)
     {
         foreach (var candidate in All)
@@ -41,6 +47,12 @@ internal static class MlKemParameterSets
     /// <summary>
     /// Resolves a parameter set by its encapsulation-key size in bits.
     /// </summary>
+    /// <param name="keySizeBits">The encapsulation-key size in bits to look up.</param>
+    /// <param name="algorithm">The matching parameter set when found; otherwise <see langword="null"/>.</param>
+    /// <returns>
+    /// <see langword="true"/> when a supported parameter set has that encapsulation-key size; otherwise
+    /// <see langword="false"/>.
+    /// </returns>
     public static bool TryGetByKeySizeBits(
         int keySizeBits,
         [NotNullWhen(true)] out MLKemAlgorithm? algorithm

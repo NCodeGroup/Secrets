@@ -99,6 +99,34 @@ jobs:
         if: hashFiles('**/*.csproj', '**/*.sln', '**/*.slnx') != ''
         run: ./.template/Test-ReproducibleBuild.ps1
 
+  # Runs the tests on Windows, whose cryptography is CNG where the build-and-test job's is OpenSSL: CNG refuses what
+  # OpenSSL accepts, such as a key's PKCS#8 attributes, and has no SLH-DSA, whose tests return early there (ADR-1597).
+  # tag-release.yml runs this workflow before it tags a release, so a failure here stops the release too. It holds no
+  # permission beyond the workflow's contents: read.
+  test-windows:
+    name: Tests on Windows
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Nerdbank.GitVersioning computes the version from the history, which a shallow clone lacks.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/install-dotnet
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('Directory.Packages.props', 'global.json', '.config/dotnet-tools.json', '**/*.csproj') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-
+      - name: Test
+        if: hashFiles('**/*.csproj', '**/*.sln', '**/*.slnx') != ''
+        run: dotnet test
+
   # Checks every Markdown file Git tracks outside a vendor/ folder, whose copies keep their source's links: each
   # relative link and heading anchor points to something that exists. The merge gate requires this job (the template's
   # ADR-0064). It runs on the runner's own Node.js, in any stack, and holds no permission beyond the workflow's

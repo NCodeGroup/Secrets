@@ -1,9 +1,11 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using NCode.Secrets.Collections;
 using NCode.Secrets.Keys;
+using NCode.Secrets.Tests.Keys;
 
-namespace NCode.Secrets.Collections;
+namespace NCode.Secrets.Tests.Collections;
 
 public class SecretKeyExpiresWhenComparerTests
 {

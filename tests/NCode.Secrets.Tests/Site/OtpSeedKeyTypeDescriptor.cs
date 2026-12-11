@@ -6,7 +6,7 @@ using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 using NCode.Secrets.KeyTypes;
 
-namespace NCode.Secrets.Site;
+namespace NCode.Secrets.Tests.Site;
 
 // begin-snippet: SiteOtpSeedKeyTypeDescriptor
 // The descriptor that registers the key type: it validates, generates and reads back an otp-seed key.

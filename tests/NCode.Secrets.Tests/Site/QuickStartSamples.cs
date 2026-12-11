@@ -7,7 +7,7 @@ using NCode.Buffers;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 
-namespace NCode.Secrets.Site;
+namespace NCode.Secrets.Tests.Site;
 
 // The sample of docs/site/start/quick-start.mdx.
 public class QuickStartSamples

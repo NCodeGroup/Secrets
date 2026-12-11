@@ -20,6 +20,10 @@ internal sealed class RemoteRsaSecretKey(
     RemoteKeyBinding binding
 ) : RsaSecretKey(metadata, modulusSizeBits, certificateRawData: null), IRemoteSecretKey
 {
+    /// <summary>
+    /// Gets the <c>SubjectPublicKeyInfo</c> of the service's public half, which <see cref="ExportRSA"/> imports into
+    /// the <see cref="RSA"/> instance that it returns.
+    /// </summary>
     private ReadOnlyMemory<byte> SubjectPublicKeyInfo { get; } = subjectPublicKeyInfo;
 
     /// <inheritdoc />

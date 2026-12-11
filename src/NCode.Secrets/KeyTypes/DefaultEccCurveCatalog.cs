@@ -15,10 +15,21 @@ namespace NCode.Secrets.KeyTypes;
 // See ADR-1561: two curves can share a size, so a size selects a curve only when it is the one curve of that size.
 internal sealed class DefaultEccCurveCatalog : IEccCurveCatalog
 {
+    /// <summary>
+    /// Gets the built-in NIST P-curves, which the constructor lists ahead of the additional curves it is given.
+    /// </summary>
     private static IEnumerable<EccCurveSpecification> BuiltInCurves =>
         [EccCurveSpecification.P256, EccCurveSpecification.P384, EccCurveSpecification.P521];
 
+    /// <summary>
+    /// Gets the curves of the catalog keyed by their curve name, which <see cref="TryGetByName"/> reads.
+    /// </summary>
     private FrozenDictionary<string, EccCurveSpecification> CurvesByName { get; }
+
+    /// <summary>
+    /// Gets the curves of the catalog grouped by their key size in bits, in catalog order, which
+    /// <see cref="GetByCurveSizeBits"/> reads.
+    /// </summary>
     private FrozenDictionary<int, EccCurveSpecification[]> CurvesByCurveSizeBits { get; }
 
     /// <inheritdoc />

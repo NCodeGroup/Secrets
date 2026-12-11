@@ -5,7 +5,7 @@ using System.Globalization;
 using Microsoft.CodeAnalysis;
 using Xunit;
 
-namespace NCode.Secrets.Analyzers;
+namespace NCode.Secrets.Analyzers.Tests;
 
 public class AutoPropertyAnalyzerTests
 {

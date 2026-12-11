@@ -4,16 +4,15 @@
 using System.Buffers;
 using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
-using JetBrains.Annotations;
 using NCode.Buffers;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 
 namespace NCode.Secrets.KeyTypes;
 
-// See the note on SlhDsaSecretKey: .NET 10's SlhDsa type is [Experimental] (SYSLIB5006), but RFC 9909 fixes its
-// PKCS#8 / SPKI DER.
-// See ADR-1597.
+// .NET 10's SlhDsa and SlhDsaAlgorithm types are [Experimental] (SYSLIB5006) as a whole, but FIPS 205 fixes the
+// algorithm and RFC 9909 its PKCS#8 and SubjectPublicKeyInfo encodings (ADR-1597). The type names them throughout, so
+// the suppression spans the type and ends after it; remove it once .NET drops the attribute.
 #pragma warning disable SYSLIB5006
 
 /// <summary>
@@ -23,10 +22,8 @@ namespace NCode.Secrets.KeyTypes;
 /// </summary>
 /// <param name="secretKeyMaterialProtector">Protects the private key each key holds in memory.</param>
 // See ADR-1597.
-[PublicAPI]
-public sealed class SlhDsaSecretKeyTypeDescriptor(
-    ISecretKeyMaterialProtector secretKeyMaterialProtector
-) : ISecretKeyTypeDescriptor
+internal class SlhDsaSecretKeyTypeDescriptor(ISecretKeyMaterialProtector secretKeyMaterialProtector)
+    : ISecretKeyTypeDescriptor
 {
     /// <summary>
     /// Gets the protector that wraps the private key each key holds in memory.
@@ -80,6 +77,9 @@ public sealed class SlhDsaSecretKeyTypeDescriptor(
     /// Exports the <c>PKCS#8</c> private key of the specified key to the destination, asking the writer for a larger
     /// span until the export succeeds.
     /// </summary>
+    /// <typeparam name="TWriter">The type of the buffer writer that receives the private key.</typeparam>
+    /// <param name="key">The key whose private key is exported.</param>
+    /// <param name="destination">The writer that receives the <c>PKCS#8</c> private key.</param>
     private static void ExportPkcs8PrivateKey<TWriter>(SlhDsa key, ref TWriter destination)
         where TWriter : IBufferWriter<byte>, allows ref struct
     {
@@ -101,6 +101,8 @@ public sealed class SlhDsaSecretKeyTypeDescriptor(
     /// Exports the <c>SubjectPublicKeyInfo</c> of the specified key into a rented buffer, growing the buffer until the
     /// export succeeds, and returns it base64url-encoded.
     /// </summary>
+    /// <param name="key">The key whose <c>SubjectPublicKeyInfo</c> is exported.</param>
+    /// <returns>The base64url-encoded <c>SubjectPublicKeyInfo</c> of the key.</returns>
     private static string ExportBase64UrlSubjectPublicKeyInfo(SlhDsa key)
     {
         var byteCount = SubjectPublicKeyInfoExportBuffer.InitialSize;
@@ -158,7 +160,7 @@ public sealed class SlhDsaSecretKeyTypeDescriptor(
             case SecretEncodings.Pkcs8:
             {
                 using var key = SlhDsa.ImportPkcs8PrivateKey(keyMaterial);
-                var publicKey = ExportPublicKey(key);
+                var publicKey = key.ExportSlhDsaPublicKey();
                 var protectedKeyMaterial = Protector.Protect(keyMaterial);
                 return new DefaultSlhDsaSecretKey(
                     Protector,
@@ -173,7 +175,7 @@ public sealed class SlhDsaSecretKeyTypeDescriptor(
             case SecretEncodings.Spki:
             {
                 using var key = SlhDsa.ImportSubjectPublicKeyInfo(keyMaterial);
-                var publicKey = ExportPublicKey(key);
+                var publicKey = key.ExportSlhDsaPublicKey();
                 return new PublicSlhDsaSecretKey(
                     metadata,
                     key.Algorithm,
@@ -204,18 +206,6 @@ public sealed class SlhDsaSecretKeyTypeDescriptor(
             SubjectPublicKeyInfo = subjectPublicKeyInfo.WrittenMemory,
             Pem = slhDsa.ExportSubjectPublicKeyInfoPem(),
         };
-    }
-
-    /// <summary>
-    /// Reads the raw public key of the specified key.
-    /// </summary>
-    /// <param name="key">The <see cref="SlhDsa"/> key to read.</param>
-    /// <returns>The raw public key bytes.</returns>
-    private static byte[] ExportPublicKey(SlhDsa key)
-    {
-        var publicKey = new byte[key.Algorithm.PublicKeySizeInBytes];
-        key.ExportSlhDsaPublicKey(publicKey);
-        return publicKey;
     }
 
     /// <summary>
@@ -302,3 +292,4 @@ public sealed class SlhDsaSecretKeyTypeDescriptor(
         }
     }
 }
+#pragma warning restore SYSLIB5006

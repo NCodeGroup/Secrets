@@ -13,7 +13,15 @@ namespace NCode.Secrets.RemoteKeys;
 // See ADR-1575.
 internal static class RemoteKeySigning
 {
+    /// <summary>
+    /// The size in bytes of the buffer that holds the digest of the signing input.
+    /// </summary>
     private const int HashMaxSizeBytes = 64;
+
+    /// <summary>
+    /// The name of the result that a signing call writes, which the message of a length that doesn't fit names.
+    /// </summary>
+    private const string SignatureName = "signature";
 
     /// <summary>
     /// Signs the input with the bound remote key and writes the signature to <paramref name="signature"/>.
@@ -96,6 +104,16 @@ internal static class RemoteKeySigning
         );
     }
 
+    /// <summary>
+    /// Asks the provider to sign the data and writes the signature in the form that JOSE and COSE carry. When the
+    /// row's signature is DER encoded, it converts the provider's result to the IEEE P1363 form.
+    /// </summary>
+    /// <param name="binding">The remote key and its provider.</param>
+    /// <param name="algorithm">The binding's signing row.</param>
+    /// <param name="data">The data that the provider signs.</param>
+    /// <param name="signature">Receives the signature.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The number of bytes written to <paramref name="signature"/>.</returns>
     private static async ValueTask<int> SignDataAsync(
         RemoteKeyBinding binding,
         RemoteSigningAlgorithm algorithm,
@@ -114,7 +132,7 @@ internal static class RemoteKeySigning
         if (!algorithm.IsDerEncodedSignature)
         {
             var written = await binding.Provider.SignAsync(request, signature, cancellationToken);
-            return CheckWritten(written, signature.Length);
+            return RemoteKeyResultLength.Check(written, signature.Length, SignatureName);
         }
 
         var fieldSizeBytes = (algorithm.KeySizeBits + 7) / 8;
@@ -126,22 +144,12 @@ internal static class RemoteKeySigning
             out Memory<byte> der
         );
         var derWritten = await binding.Provider.SignAsync(request, der, cancellationToken);
-        derWritten = CheckWritten(derWritten, der.Length);
+        derWritten = RemoteKeyResultLength.Check(derWritten, der.Length, SignatureName);
 
         return EcdsaSignatureConverter.ConvertDerToIeeeP1363(
             der.Span[..derWritten],
             fieldSizeBytes,
             signature.Span
         );
-    }
-
-    private static int CheckWritten(int written, int bufferLength)
-    {
-        if (written < 0 || written > bufferLength)
-            throw new CryptographicException(
-                "The provider reported a signature length that does not fit the buffer."
-            );
-
-        return written;
     }
 }

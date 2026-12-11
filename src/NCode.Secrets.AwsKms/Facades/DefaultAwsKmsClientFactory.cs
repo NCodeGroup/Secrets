@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Collections.Concurrent;
-using System.Diagnostics.CodeAnalysis;
 using Amazon.KeyManagementService;
 using JetBrains.Annotations;
 
@@ -25,17 +24,20 @@ namespace NCode.Secrets.AwsKms.Facades;
 /// </para>
 /// </remarks>
 // See ADR-1569 decision 2.
-[ExcludeFromCodeCoverage(
-    Justification = "Creates AWS SDK clients; a passthrough to AWSSDK.KeyManagementService."
-)]
 [PublicAPI]
 public sealed class DefaultAwsKmsClientFactory : IAwsKmsClientFactory, IDisposable
 {
+    /// <summary>
+    /// Gets the clients that retry a failed call as the SDK does, by region, created on first use.
+    /// </summary>
     private ConcurrentDictionary<
         string,
         Lazy<AmazonKeyManagementServiceClient>
     > RegionClients { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>
+    /// Gets the clients that never retry a failed call, by region, created on first use.
+    /// </summary>
     private ConcurrentDictionary<
         string,
         Lazy<AmazonKeyManagementServiceClient>
@@ -67,6 +69,11 @@ public sealed class DefaultAwsKmsClientFactory : IAwsKmsClientFactory, IDisposab
         return operation(noRetryRegionClient, cancellationToken);
     }
 
+    /// <summary>
+    /// Gets the shared client of a region, creating it on first use.
+    /// </summary>
+    /// <param name="region">The name of the region, such as <c>us-east-1</c>.</param>
+    /// <returns>The client of the region, which keeps the retry of the SDK.</returns>
     private AmazonKeyManagementServiceClient GetRegionClient(string region) =>
         RegionClients
             .GetOrAdd(region, static name => new Lazy<AmazonKeyManagementServiceClient>(
@@ -79,6 +86,11 @@ public sealed class DefaultAwsKmsClientFactory : IAwsKmsClientFactory, IDisposab
             ))
             .Value;
 
+    /// <summary>
+    /// Gets the shared client of a region that never retries a failed call, creating it on first use.
+    /// </summary>
+    /// <param name="region">The name of the region, such as <c>us-east-1</c>.</param>
+    /// <returns>The client of the region, which does not retry.</returns>
     private AmazonKeyManagementServiceClient GetNoRetryRegionClient(string region) =>
         NoRetryRegionClients
             .GetOrAdd(region, static name => new Lazy<AmazonKeyManagementServiceClient>(

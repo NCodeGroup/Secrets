@@ -19,15 +19,36 @@ namespace NCode.Secrets.AwsKms.Options;
 internal sealed partial class AwsKmsRemoteKeyProviderOptionsValidator
     : IValidateOptions<AwsKmsRemoteKeyProviderOptions>
 {
+    /// <summary>
+    /// The fewest days that the service allows a key to stay pending deletion.
+    /// </summary>
     private const int MinimumPendingWindowInDays = 7;
+
+    /// <summary>
+    /// The most days that the service allows a key to stay pending deletion.
+    /// </summary>
     private const int MaximumPendingWindowInDays = 30;
+
+    /// <summary>
+    /// The longest tag prefix, in characters, that the provider accepts.
+    /// </summary>
     private const int MaximumTagPrefixLength = 32;
 
+    /// <summary>
+    /// Gets the regular expression that a region's system name must match: lowercase letters and digits in at least two
+    /// groups separated by single hyphens, such as <c>us-west-2</c>.
+    /// </summary>
+    /// <returns>The generated <see cref="Regex"/> for the system name of a region.</returns>
     // '\z' rather than '$', which also matches before a trailing newline, and '[0-9]' rather than '\d', which accepts
     // any Unicode digit.
     [GeneratedRegex(@"^[a-z0-9]+(-[a-z0-9]+)+\z")]
     private static partial Regex RegionPattern();
 
+    /// <summary>
+    /// Gets the regular expression that a tag prefix must match: lowercase letters and digits in groups separated by
+    /// single hyphens, beginning with a letter.
+    /// </summary>
+    /// <returns>The generated <see cref="Regex"/> for a tag prefix.</returns>
     [GeneratedRegex(@"^[a-z][a-z0-9]*(-[a-z0-9]+)*\z")]
     private static partial Regex TagPrefixPattern();
 
@@ -38,24 +59,33 @@ internal sealed partial class AwsKmsRemoteKeyProviderOptionsValidator
 
         List<string>? failures = null;
 
+        // A configure callback can set the list to null, which binding never does.
+        if (options.AllowedRegions is null)
+        {
+            failures ??= [];
+            failures.Add(
+                "SecretProtection:RemoteKeyProviders:AwsKms:AllowedRegions must not be null."
+            );
+        }
+
         if (!string.IsNullOrEmpty(options.Region) && !RegionPattern().IsMatch(options.Region))
         {
             failures ??= [];
             failures.Add(
-                "SecretProtection:RemoteKeyProviders:AwsKms:Region must be the system name of an AWS region, such as us-west-2."
+                $"SecretProtection:RemoteKeyProviders:AwsKms:Region must be the system name of an AWS region, such as us-west-2. It is '{options.Region}'."
             );
         }
 
         if (
             !string.IsNullOrEmpty(options.Region)
-            && options.AllowedRegions.Count > 0
+            && options.AllowedRegions is { Count: > 0 }
             && !options.AllowedRegions.Contains(options.Region, StringComparer.Ordinal)
         )
         {
             failures ??= [];
             var allowedRegionsText = string.Join(", ", options.AllowedRegions);
             failures.Add(
-                $"SecretProtection:RemoteKeyProviders:AwsKms:Region must be one of the allowed AWS regions: {allowedRegionsText}."
+                $"SecretProtection:RemoteKeyProviders:AwsKms:Region must be one of the allowed AWS regions: {allowedRegionsText}. It is '{options.Region}'."
             );
         }
 
@@ -67,7 +97,7 @@ internal sealed partial class AwsKmsRemoteKeyProviderOptionsValidator
         {
             failures ??= [];
             failures.Add(
-                $"SecretProtection:RemoteKeyProviders:AwsKms:PendingWindowInDays must be from {MinimumPendingWindowInDays} to {MaximumPendingWindowInDays}."
+                $"SecretProtection:RemoteKeyProviders:AwsKms:PendingWindowInDays must be from {MinimumPendingWindowInDays} to {MaximumPendingWindowInDays}. It is {options.PendingWindowInDays}."
             );
         }
 
@@ -82,7 +112,7 @@ internal sealed partial class AwsKmsRemoteKeyProviderOptionsValidator
         {
             failures ??= [];
             failures.Add(
-                $"SecretProtection:RemoteKeyProviders:AwsKms:TagPrefix must be 1 to {MaximumTagPrefixLength} lowercase letters and digits in groups separated by single hyphens, beginning with a letter, and not aws, such as my-app."
+                $"SecretProtection:RemoteKeyProviders:AwsKms:TagPrefix must be 1 to {MaximumTagPrefixLength} lowercase letters and digits in groups separated by single hyphens, beginning with a letter, and not aws, such as my-app. It is '{options.TagPrefix}'."
             );
         }
 

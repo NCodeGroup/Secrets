@@ -1,11 +1,12 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using NCode.Secrets.Collections;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 using NCode.Secrets.KeyTypes;
 
-namespace NCode.Secrets.Collections;
+namespace NCode.Secrets.Tests.Collections;
 
 // See ADR-1595 decisions 2 and 3.
 public class SecretKeyCollectionExtensionsTests : BaseTests

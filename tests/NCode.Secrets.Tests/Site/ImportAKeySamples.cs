@@ -8,7 +8,7 @@ using NCode.Buffers;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 
-namespace NCode.Secrets.Site;
+namespace NCode.Secrets.Tests.Site;
 
 // The samples of docs/site/guides/import-a-key.mdx.
 public sealed class ImportAKeySamples : IAsyncLifetime

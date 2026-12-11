@@ -3,8 +3,9 @@
 
 using System.Diagnostics;
 using System.Security.Cryptography;
+using NCode.Secrets.RemoteKeys;
 
-namespace NCode.Secrets.RemoteKeys;
+namespace NCode.Secrets.Tests.RemoteKeys;
 
 // See ADR-1599.
 public class RemoteKeyOperationTests : BaseTests

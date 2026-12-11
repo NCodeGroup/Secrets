@@ -10,7 +10,7 @@ using NCode.Secrets.Collections;
 using NCode.Secrets.Configuration;
 using NCode.Secrets.Keys;
 
-namespace NCode.Secrets;
+namespace NCode.Secrets.Tests;
 
 // See ADR-1598.
 public class ConfiguredSecretKeysRegistrationTests

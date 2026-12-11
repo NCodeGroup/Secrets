@@ -27,6 +27,9 @@ namespace NCode.Secrets.AzureKeyVault.Facades;
 [PublicAPI]
 public sealed class DefaultAzureKeyVaultClientFactory : IAzureKeyVaultClientFactory
 {
+    /// <summary>
+    /// Gets the credential and clients of the deployment's own identity, created on first use.
+    /// </summary>
     private Lazy<AzureDirectoryClients> OwnClients { get; } =
         new(() => AzureDirectoryClients.Create(directory: null));
 

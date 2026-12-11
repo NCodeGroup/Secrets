@@ -6,7 +6,7 @@ using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.KeyTypes;
 using NCode.Secrets.RemoteKeys;
 
-namespace NCode.Secrets;
+namespace NCode.Secrets.Tests;
 
 public sealed class DefaultRegistrationTests : BaseTests
 {

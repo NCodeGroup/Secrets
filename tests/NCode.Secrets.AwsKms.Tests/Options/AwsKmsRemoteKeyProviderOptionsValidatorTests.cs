@@ -73,6 +73,7 @@ public class AwsKmsRemoteKeyProviderOptionsValidatorTests
 
         Assert.True(result.Failed);
         Assert.Contains("Region", result.FailureMessage);
+        Assert.Contains($"It is '{region}'.", result.FailureMessage);
     }
 
     [Fact]
@@ -111,6 +112,7 @@ public class AwsKmsRemoteKeyProviderOptionsValidatorTests
         Assert.True(result.Failed);
         Assert.Contains("Region", result.FailureMessage);
         Assert.Contains("eu-central-1, us-west-2", result.FailureMessage);
+        Assert.Contains("It is 'us-east-1'.", result.FailureMessage);
     }
 
     [Fact]
@@ -129,6 +131,29 @@ public class AwsKmsRemoteKeyProviderOptionsValidatorTests
         );
 
         Assert.True(result.Succeeded);
+    }
+
+    [Fact]
+    public void Validate_NullAllowedRegions_FailsNamingTheKey()
+    {
+        var validator = CreateValidator();
+
+        var result = validator.Validate(
+            null,
+            new AwsKmsRemoteKeyProviderOptions
+            {
+                TagPrefix = "my-app",
+                Region = "us-west-2",
+                AllowedRegions = null!,
+            }
+        );
+
+        Assert.True(result.Failed);
+        var failure = Assert.Single(result.Failures);
+        Assert.Equal(
+            "SecretProtection:RemoteKeyProviders:AwsKms:AllowedRegions must not be null.",
+            failure
+        );
     }
 
     [Fact]
@@ -191,6 +216,7 @@ public class AwsKmsRemoteKeyProviderOptionsValidatorTests
 
         Assert.True(result.Failed);
         Assert.Contains("PendingWindowInDays", result.FailureMessage);
+        Assert.Contains($"It is {days}.", result.FailureMessage);
     }
 
     [Fact]
@@ -218,7 +244,8 @@ public class AwsKmsRemoteKeyProviderOptionsValidatorTests
     {
         var validator = CreateValidator();
 
-        Assert.Throws<ArgumentNullException>(() => validator.Validate(null, null!));
+        var exception = Assert.Throws<ArgumentNullException>(() => validator.Validate(null, null!));
+        Assert.Equal("options", exception.ParamName);
     }
 
     [Theory]
@@ -275,6 +302,7 @@ public class AwsKmsRemoteKeyProviderOptionsValidatorTests
 
         Assert.True(result.Failed);
         Assert.Contains("TagPrefix", result.FailureMessage);
+        Assert.Contains($"It is '{tagPrefix}'.", result.FailureMessage);
     }
 
     #endregion

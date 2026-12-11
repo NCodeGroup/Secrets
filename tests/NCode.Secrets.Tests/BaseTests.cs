@@ -3,13 +3,14 @@
 
 using NCode.Secrets.KeyMaterial;
 
-namespace NCode.Secrets;
+namespace NCode.Secrets.Tests;
 
 public abstract class BaseTests : IDisposable
 {
     private MockRepository MockRepository { get; } = new(MockBehavior.Strict);
 
-    private protected DefaultSecretKeyMaterialProtector SecretKeyMaterialProtector { get; } = new();
+    private protected DefaultSecretKeyMaterialProtector SecretKeyMaterialProtector { get; } =
+        new(new DefaultRandomNumberGenerator());
 
     public void Dispose()
     {
@@ -27,7 +28,4 @@ public abstract class BaseTests : IDisposable
 
     protected Mock<T> CreateStrictMock<T>(params object[] args)
         where T : class => MockRepository.Create<T>(args);
-
-    protected Mock<T> CreateLooseMock<T>(params object[] args)
-        where T : class => MockRepository.Create<T>(MockBehavior.Loose, args);
 }

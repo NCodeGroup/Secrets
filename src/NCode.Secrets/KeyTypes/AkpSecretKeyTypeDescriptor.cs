@@ -4,15 +4,15 @@
 using System.Buffers;
 using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
-using JetBrains.Annotations;
 using NCode.Buffers;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 
 namespace NCode.Secrets.KeyTypes;
 
-// See the note on AkpSecretKey: ML-DSA PKCS#8 / SPKI DER is [Experimental] (SYSLIB5006) but spec-fixed (RFC 9881). See NCodeGroup/Jose ADR-1118.
-#pragma warning disable SYSLIB5006
+// ML-DSA's PKCS#8, SubjectPublicKeyInfo and PEM members are [Experimental] (SYSLIB5006) in .NET 10, but RFC 9881 fixes
+// their encoding (NCodeGroup/Jose ADR-1118 and ADR-1590). Each member that calls one suppresses SYSLIB5006 around
+// itself; remove the suppressions once .NET drops the attribute.
 
 /// <summary>
 /// The built-in <see cref="ISecretKeyTypeDescriptor"/> for <c>AKP</c> (Algorithm Key Pair) keys backing post-quantum
@@ -22,11 +22,12 @@ namespace NCode.Secrets.KeyTypes;
 /// </summary>
 /// <param name="secretKeyMaterialProtector">Protects the private key each key holds in memory.</param>
 // See NCodeGroup/Jose ADR-1118.
-[PublicAPI]
-public sealed class AkpSecretKeyTypeDescriptor(
-    ISecretKeyMaterialProtector secretKeyMaterialProtector
-) : ISecretKeyTypeDescriptor
+internal class AkpSecretKeyTypeDescriptor(ISecretKeyMaterialProtector secretKeyMaterialProtector)
+    : ISecretKeyTypeDescriptor
 {
+    /// <summary>
+    /// Gets the protector that wraps the private key each key holds in memory.
+    /// </summary>
     private ISecretKeyMaterialProtector Protector { get; } = secretKeyMaterialProtector;
 
     /// <inheritdoc />
@@ -72,10 +73,14 @@ public sealed class AkpSecretKeyTypeDescriptor(
         };
     }
 
+#pragma warning disable SYSLIB5006 // See the note above the type.
     /// <summary>
     /// Exports the <c>PKCS#8</c> private key of the specified key to the destination, asking the writer for a larger
     /// span until the export succeeds.
     /// </summary>
+    /// <typeparam name="TWriter">The type of the buffer writer that receives the private key.</typeparam>
+    /// <param name="key">The key whose private key is exported.</param>
+    /// <param name="destination">The writer that receives the <c>PKCS#8</c> private key.</param>
     private static void ExportPkcs8PrivateKey<TWriter>(MLDsa key, ref TWriter destination)
         where TWriter : IBufferWriter<byte>, allows ref struct
     {
@@ -92,14 +97,18 @@ public sealed class AkpSecretKeyTypeDescriptor(
             byteCount = checked(byteCount * 2);
         }
     }
+#pragma warning restore SYSLIB5006
 
+#pragma warning disable SYSLIB5006 // See the note above the type.
     /// <summary>
     /// Exports the <c>SubjectPublicKeyInfo</c> of the specified key into a rented buffer, growing the buffer until the
     /// export succeeds, and returns it base64url-encoded.
     /// </summary>
+    /// <param name="key">The key whose <c>SubjectPublicKeyInfo</c> is exported.</param>
+    /// <returns>The base64url-encoded <c>SubjectPublicKeyInfo</c> of the key.</returns>
     private static string ExportBase64UrlSubjectPublicKeyInfo(MLDsa key)
     {
-        var byteCount = 4096;
+        var byteCount = SubjectPublicKeyInfoExportBuffer.InitialSize;
         while (true)
         {
             using var _ = BufferFactory.Rent(byteCount, isSensitive: false, out Span<byte> span);
@@ -114,7 +123,9 @@ public sealed class AkpSecretKeyTypeDescriptor(
             byteCount = checked(byteCount * 2);
         }
     }
+#pragma warning restore SYSLIB5006
 
+#pragma warning disable SYSLIB5006 // See the note above the type.
     /// <inheritdoc />
     public ImportedSecretKeyMaterial ImportPublicKeyMaterial<TWriter>(
         SecretKeyImportParameters parameters,
@@ -141,7 +152,9 @@ public sealed class AkpSecretKeyTypeDescriptor(
             SecretEncoding = SecretEncodings.Spki,
         };
     }
+#pragma warning restore SYSLIB5006
 
+#pragma warning disable SYSLIB5006 // See the note above the type.
     /// <inheritdoc />
     public SecretKey DeserializeKeyMaterial(
         KeyMetadata metadata,
@@ -154,7 +167,7 @@ public sealed class AkpSecretKeyTypeDescriptor(
             case SecretEncodings.Pkcs8:
             {
                 using var key = MLDsa.ImportPkcs8PrivateKey(keyMaterial);
-                var publicKey = ExportPublicKey(key);
+                var publicKey = key.ExportMLDsaPublicKey();
                 var protectedKeyMaterial = Protector.Protect(keyMaterial);
                 return new DefaultAkpSecretKey(
                     Protector,
@@ -169,7 +182,7 @@ public sealed class AkpSecretKeyTypeDescriptor(
             case SecretEncodings.Spki:
             {
                 using var key = MLDsa.ImportSubjectPublicKeyInfo(keyMaterial);
-                var publicKey = ExportPublicKey(key);
+                var publicKey = key.ExportMLDsaPublicKey();
                 return new PublicAkpSecretKey(
                     metadata,
                     key.Algorithm,
@@ -184,6 +197,7 @@ public sealed class AkpSecretKeyTypeDescriptor(
                 );
         }
     }
+#pragma warning restore SYSLIB5006
 
     /// <inheritdoc />
     public ExportedPublicKey? ExportPublicKey(SecretKey secretKey)
@@ -202,13 +216,14 @@ public sealed class AkpSecretKeyTypeDescriptor(
         };
     }
 
-    private static byte[] ExportPublicKey(MLDsa key)
-    {
-        var publicKey = new byte[key.Algorithm.PublicKeySizeInBytes];
-        key.ExportMLDsaPublicKey(publicKey);
-        return publicKey;
-    }
-
+    /// <summary>
+    /// Resolves the ML-DSA parameter set that a generation request names, or says why it cannot.
+    /// </summary>
+    /// <param name="parameters">The generation request, which names the parameter set or its key size.</param>
+    /// <param name="algorithm">The resolved parameter set when the method returns <see langword="true"/>.</param>
+    /// <param name="error">The reason the request is refused when the method returns <see langword="false"/>.</param>
+    /// <returns><see langword="true"/> when the request names a supported parameter set; otherwise,
+    /// <see langword="false"/>.</returns>
     private static bool TryResolveAlgorithm(
         SecretKeyGenerationParameters parameters,
         [NotNullWhen(true)] out MLDsaAlgorithm? algorithm,
@@ -251,6 +266,15 @@ public sealed class AkpSecretKeyTypeDescriptor(
         return false;
     }
 
+#pragma warning disable SYSLIB5006 // See the note above the type.
+    /// <summary>
+    /// Reads the <c>SubjectPublicKeyInfo</c> of a <c>PUBLIC KEY</c> PEM and refuses any other label.
+    /// </summary>
+    /// <param name="keyMaterial">The PEM text to read.</param>
+    /// <returns>The DER-encoded <c>SubjectPublicKeyInfo</c> of the public key.</returns>
+    /// <exception cref="ArgumentException">
+    /// The PEM is malformed, its label is not <c>PUBLIC KEY</c>, or it is not an AKP public key.
+    /// </exception>
     private static byte[] ParsePemPublicKey(string keyMaterial)
     {
         if (!PemEncoding.TryFind(keyMaterial, out var fields))
@@ -279,4 +303,5 @@ public sealed class AkpSecretKeyTypeDescriptor(
             );
         }
     }
+#pragma warning restore SYSLIB5006
 }

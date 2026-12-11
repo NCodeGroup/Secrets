@@ -8,7 +8,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Xunit;
 
-namespace NCode.Secrets.Analyzers;
+namespace NCode.Secrets.Analyzers.Tests;
 
 public class NestedCallArgumentAnalyzerTests
 {

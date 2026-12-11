@@ -291,9 +291,11 @@ public class DefaultRegistrationTests : BaseTests
     {
         IServiceBuilder<SecretsLibrary> builder = null!;
 
-        Assert.Throws<ArgumentNullException>(() =>
+        var exception = Assert.Throws<ArgumentNullException>(() =>
             builder.AddGoogleCloudKmsRemoteKeyProviderIfConfigured(CreateConfiguration())
         );
+
+        Assert.Equal("builder", exception.ParamName);
     }
 
     [Fact]
@@ -301,9 +303,11 @@ public class DefaultRegistrationTests : BaseTests
     {
         var builder = new ServiceCollection().AddSecretsLibrary();
 
-        Assert.Throws<ArgumentNullException>(() =>
+        var exception = Assert.Throws<ArgumentNullException>(() =>
             builder.AddGoogleCloudKmsRemoteKeyProviderIfConfigured(null!)
         );
+
+        Assert.Equal("configuration", exception.ParamName);
     }
 
     #endregion

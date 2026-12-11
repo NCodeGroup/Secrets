@@ -3,8 +3,9 @@
 
 using System.Formats.Asn1;
 using System.Security.Cryptography;
+using NCode.Secrets.RemoteKeys;
 
-namespace NCode.Secrets.RemoteKeys;
+namespace NCode.Secrets.Tests.RemoteKeys;
 
 // See ADR-1568 decision 11.
 public class EcdsaSignatureConverterTests

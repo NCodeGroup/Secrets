@@ -6,8 +6,9 @@ using System.Security.Cryptography.X509Certificates;
 using NCode.Buffers;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
+using NCode.Secrets.KeyTypes;
 
-namespace NCode.Secrets.KeyTypes;
+namespace NCode.Secrets.Tests.KeyTypes;
 
 // See ADR-1560 (public-key import).
 public class AsymmetricSecretKeyImportExportTests : BaseTests
@@ -34,7 +35,8 @@ public class AsymmetricSecretKeyImportExportTests : BaseTests
 
     private EccSecretKeyTypeDescriptor Ecc() => new(Factory, new DefaultEccCurveCatalog([]));
 
-    private SymmetricSecretKeyTypeDescriptor Symmetric() => new(Factory);
+    private SymmetricSecretKeyTypeDescriptor Symmetric() =>
+        new(Factory, new DefaultRandomNumberGenerator());
 
     // Imports public key material and returns a copy of the canonical DER the descriptor wrote, so a test can feed it
     // back into DeserializeKeyMaterial, mirroring the persistence path.
@@ -111,7 +113,7 @@ public class AsymmetricSecretKeyImportExportTests : BaseTests
         using var rsa = RSA.Create(2048);
         var privatePem = rsa.ExportPkcs8PrivateKeyPem();
 
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             Import(
                 Rsa(),
                 new SecretKeyImportParameters
@@ -122,6 +124,8 @@ public class AsymmetricSecretKeyImportExportTests : BaseTests
                 out _
             )
         );
+
+        Assert.Equal("keyMaterial", exception.ParamName);
     }
 
     #endregion

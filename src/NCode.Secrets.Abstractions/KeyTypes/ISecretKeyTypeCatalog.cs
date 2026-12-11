@@ -8,7 +8,7 @@ namespace NCode.Secrets.KeyTypes;
 
 /// <summary>
 /// Provides lookup over the registered <see cref="ISecretKeyTypeDescriptor"/> instances — the single source of truth
-/// for the server's secret key-type taxonomy and capabilities.
+/// for the key model's key types and their capabilities.
 /// </summary>
 // See ADR-1560.
 [PublicAPI]

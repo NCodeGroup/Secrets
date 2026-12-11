@@ -7,9 +7,9 @@ using JetBrains.Annotations;
 
 namespace NCode.Secrets.Keys;
 
-// ML-KEM's SubjectPublicKeyInfo and PKCS#8 members are [Experimental] (SYSLIB5006) in .NET 10, but RFC 9935 fixes their
-// encoding. See ADR-1597.
-#pragma warning disable SYSLIB5006
+// ML-KEM's PKCS#8, SubjectPublicKeyInfo and PEM members are [Experimental] (SYSLIB5006) in .NET 10, but RFC 9935 fixes
+// their encoding (ADR-1597). Each member that calls one suppresses SYSLIB5006 around itself; remove the suppressions
+// once .NET drops the attribute.
 
 /// <summary>
 /// Represents a post-quantum <c>ML-KEM</c> (FIPS 203) key encapsulation key. The key material is the raw encapsulation
@@ -74,13 +74,19 @@ public abstract class MlKemSecretKey(
     /// <returns>The newly created <see cref="MLKem"/> instance.</returns>
     public abstract MLKem ExportMLKem();
 
+#pragma warning disable SYSLIB5006 // See the note above the type.
     /// <inheritdoc />
     public override void ExportSubjectPublicKeyInfo<TWriter>(ref TWriter destination)
     {
         using var key = MLKem.ImportEncapsulationKey(Algorithm, RawPublicKey.Span);
-        var subjectPublicKeyInfo = key.ExportSubjectPublicKeyInfo();
-        var span = destination.GetSpan(subjectPublicKeyInfo.Length);
-        subjectPublicKeyInfo.CopyTo(span);
-        destination.Advance(subjectPublicKeyInfo.Length);
+        WriteSubjectPublicKeyInfo(
+            key,
+            static (source, span) =>
+                source.TryExportSubjectPublicKeyInfo(span, out var bytesWritten)
+                    ? bytesWritten
+                    : null,
+            ref destination
+        );
     }
+#pragma warning restore SYSLIB5006
 }
