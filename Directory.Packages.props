@@ -13,17 +13,18 @@
        outside test projects, each packable project's public API tracked in its PublicAPI.Shipped.txt and
        PublicAPI.Unshipped.txt, and the version stamped from version.json. -->
   <ItemGroup>
-    <PackageVersion Include="Nullable.Extended.Analyzer" Version="1.17.0" />
+    <PackageVersion Include="Nullable.Extended.Analyzer" Version="1.19.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" />
     <PackageVersion Include="Nerdbank.GitVersioning" Version="3.10.94" />
   </ItemGroup>
 
-  <!-- NCode's foundation libraries, at the versions NCodeGroup/Jose v0.8.1 builds the key model with (ADR-1593):
-       NCode.Registration is the registration builder AddSecretsLibrary() returns. -->
+  <!-- NCode's foundation libraries, which the key model copied from NCodeGroup/Jose v0.8.1 (ADR-1593) builds with;
+       Dependabot moves their versions with the other packages. NCode.Registration is the registration builder
+       AddSecretsLibrary() returns. -->
   <ItemGroup>
-    <PackageVersion Include="NCode.Buffers" Version="5.7.0" />
-    <PackageVersion Include="NCode.LiveCollections" Version="2.0.10" />
-    <PackageVersion Include="NCode.LiveCollections.Abstractions" Version="2.0.10" />
+    <PackageVersion Include="NCode.Buffers" Version="5.7.1" />
+    <PackageVersion Include="NCode.LiveCollections" Version="5.1.0" />
+    <PackageVersion Include="NCode.LiveCollections.Abstractions" Version="5.1.0" />
     <PackageVersion Include="NCode.Registration" Version="0.1.1" />
   </ItemGroup>
 
@@ -67,6 +68,6 @@
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
     <PackageVersion Include="Moq" Version="4.21.0" />
     <PackageVersion Include="xunit" Version="2.9.3" />
-    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
   </ItemGroup>
 </Project>
