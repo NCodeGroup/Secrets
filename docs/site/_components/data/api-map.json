@@ -855,7 +855,7 @@
       "type": "SecretKeyExpiresWhenComparer",
       "member": null,
       "signatures": [
-        "public class SecretKeyExpiresWhenComparer : IComparer<SecretKey>"
+        "public sealed class SecretKeyExpiresWhenComparer : IComparer<SecretKey>"
       ],
       "summary": "Orders keys by `ExpiresWhen`, the latest first, and counts a key without one as never expiring.",
       "page": "/concepts/collections/",
