@@ -9,6 +9,18 @@
     {
       "id": "ncode-secrets-abstractions",
       "title": "NCode.Secrets.Abstractions"
+    },
+    {
+      "id": "ncode-secrets-aws-kms",
+      "title": "NCode.Secrets.AwsKms"
+    },
+    {
+      "id": "ncode-secrets-azure-key-vault",
+      "title": "NCode.Secrets.AzureKeyVault"
+    },
+    {
+      "id": "ncode-secrets-google-cloud-kms",
+      "title": "NCode.Secrets.GoogleCloudKms"
     }
   ],
   "entries": [
@@ -1240,6 +1252,276 @@
       "package": "NCode.Secrets.Abstractions",
       "api": [
         "NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm"
+      ]
+    },
+    {
+      "id": "aws-kms-key-arn",
+      "group": "ncode-secrets-aws-kms",
+      "type": "AwsKmsKeyArn",
+      "member": null,
+      "signatures": [
+        "public static class AwsKmsKeyArn"
+      ],
+      "summary": "Tells whether a value is the ARN of an AWS KMS key or alias with `IsValid`, and which region it names with `GetRegion`.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.AwsKms",
+      "api": [
+        "NCode.Secrets.AwsKms.AwsKmsKeyArn"
+      ]
+    },
+    {
+      "id": "aws-kms-default-registration",
+      "group": "ncode-secrets-aws-kms",
+      "type": "DefaultRegistration",
+      "member": null,
+      "signatures": [
+        "public static class DefaultRegistration"
+      ],
+      "summary": "Adds `AddAwsKmsRemoteKeyProvider` and `AddAwsKmsRemoteKeyProviderIfConfigured` to the builder that `AddSecretsLibrary()` returns.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.AwsKms",
+      "api": [
+        "NCode.Secrets.AwsKms.DefaultRegistration"
+      ]
+    },
+    {
+      "id": "aws-kms-client-configuration",
+      "group": "ncode-secrets-aws-kms",
+      "type": "AwsKmsClientConfiguration",
+      "member": null,
+      "signatures": [
+        "public static class AwsKmsClientConfiguration"
+      ],
+      "summary": "Makes the configuration of every AWS KMS client, which retries a failed call in the SDK, and of the client that creates a key, which never retries.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.AwsKms",
+      "api": [
+        "NCode.Secrets.AwsKms.Facades.AwsKmsClientConfiguration"
+      ]
+    },
+    {
+      "id": "default-aws-kms-client-factory",
+      "group": "ncode-secrets-aws-kms",
+      "type": "DefaultAwsKmsClientFactory",
+      "member": null,
+      "signatures": [
+        "public sealed class DefaultAwsKmsClientFactory : IAwsKmsClientFactory, IDisposable"
+      ],
+      "summary": "The default `IAwsKmsClientFactory`: one client for each region, made on first use and shared by every caller.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.AwsKms",
+      "api": [
+        "NCode.Secrets.AwsKms.Facades.DefaultAwsKmsClientFactory"
+      ]
+    },
+    {
+      "id": "i-aws-kms-client-factory",
+      "group": "ncode-secrets-aws-kms",
+      "type": "IAwsKmsClientFactory",
+      "member": null,
+      "signatures": [
+        "public interface IAwsKmsClientFactory"
+      ],
+      "summary": "Runs calls with the AWS KMS client of a region. The provider makes every call through it, and a test replaces it so that nothing calls AWS.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.AwsKms",
+      "api": [
+        "NCode.Secrets.AwsKms.Facades.IAwsKmsClientFactory"
+      ]
+    },
+    {
+      "id": "aws-kms-remote-key-provider-options",
+      "group": "ncode-secrets-aws-kms",
+      "type": "AwsKmsRemoteKeyProviderOptions",
+      "member": null,
+      "signatures": [
+        "public sealed class AwsKmsRemoteKeyProviderOptions"
+      ],
+      "summary": "The provider's options, from `SecretProtection:RemoteKeyProviders:AwsKms`: `Region`, `TagPrefix`, `AllowedRegions` and `PendingWindowInDays`.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.AwsKms",
+      "api": [
+        "NCode.Secrets.AwsKms.Options.AwsKmsRemoteKeyProviderOptions"
+      ]
+    },
+    {
+      "id": "azure-key-vault-key-id",
+      "group": "ncode-secrets-azure-key-vault",
+      "type": "AzureKeyVaultKeyId",
+      "member": null,
+      "signatures": [
+        "public static class AzureKeyVaultKeyId"
+      ],
+      "summary": "Tells whether a value is the identifier of a key or of a key version in Azure Key Vault or Managed HSM, and drops its version with `GetKeyIdWithoutVersion`.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.AzureKeyVault",
+      "api": [
+        "NCode.Secrets.AzureKeyVault.AzureKeyVaultKeyId"
+      ]
+    },
+    {
+      "id": "azure-key-vault-default-registration",
+      "group": "ncode-secrets-azure-key-vault",
+      "type": "DefaultRegistration",
+      "member": null,
+      "signatures": [
+        "public static class DefaultRegistration"
+      ],
+      "summary": "Adds `AddAzureKeyVaultRemoteKeyProvider` and `AddAzureKeyVaultRemoteKeyProviderIfConfigured` to the builder that `AddSecretsLibrary()` returns.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.AzureKeyVault",
+      "api": [
+        "NCode.Secrets.AzureKeyVault.DefaultRegistration"
+      ]
+    },
+    {
+      "id": "azure-directory-clients",
+      "group": "ncode-secrets-azure-key-vault",
+      "type": "AzureDirectoryClients",
+      "member": null,
+      "signatures": [
+        "public sealed class AzureDirectoryClients"
+      ],
+      "summary": "Holds the credential of one Microsoft Entra directory, or of the deployment's own identity, and the cryptography and key clients that use it.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.AzureKeyVault",
+      "api": [
+        "NCode.Secrets.AzureKeyVault.Facades.AzureDirectoryClients"
+      ]
+    },
+    {
+      "id": "default-azure-key-vault-client-factory",
+      "group": "ncode-secrets-azure-key-vault",
+      "type": "DefaultAzureKeyVaultClientFactory",
+      "member": null,
+      "signatures": [
+        "public sealed class DefaultAzureKeyVaultClientFactory : IAzureKeyVaultClientFactory"
+      ],
+      "summary": "The default `IAzureKeyVaultClientFactory`: one cryptography client for each key version and key clients for each vault, under the deployment's own identity.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.AzureKeyVault",
+      "api": [
+        "NCode.Secrets.AzureKeyVault.Facades.DefaultAzureKeyVaultClientFactory"
+      ]
+    },
+    {
+      "id": "i-azure-key-vault-client-factory",
+      "group": "ncode-secrets-azure-key-vault",
+      "type": "IAzureKeyVaultClientFactory",
+      "member": null,
+      "signatures": [
+        "public interface IAzureKeyVaultClientFactory"
+      ],
+      "summary": "Runs calls with the cryptography client of a key and the key client of a vault. The provider makes every call through it, and a test replaces it so that nothing calls Azure.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.AzureKeyVault",
+      "api": [
+        "NCode.Secrets.AzureKeyVault.Facades.IAzureKeyVaultClientFactory"
+      ]
+    },
+    {
+      "id": "azure-key-vault-remote-key-provider-options",
+      "group": "ncode-secrets-azure-key-vault",
+      "type": "AzureKeyVaultRemoteKeyProviderOptions",
+      "member": null,
+      "signatures": [
+        "public sealed class AzureKeyVaultRemoteKeyProviderOptions"
+      ],
+      "summary": "The provider's options, from `SecretProtection:RemoteKeyProviders:AzureKeyVault`: `VaultUri`, `TagPrefix` and `HardwareProtected`.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.AzureKeyVault",
+      "api": [
+        "NCode.Secrets.AzureKeyVault.Options.AzureKeyVaultRemoteKeyProviderOptions"
+      ]
+    },
+    {
+      "id": "google-cloud-kms-default-registration",
+      "group": "ncode-secrets-google-cloud-kms",
+      "type": "DefaultRegistration",
+      "member": null,
+      "signatures": [
+        "public static class DefaultRegistration"
+      ],
+      "summary": "Adds `AddGoogleCloudKmsRemoteKeyProvider` and `AddGoogleCloudKmsRemoteKeyProviderIfConfigured` to the builder that `AddSecretsLibrary()` returns.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.GoogleCloudKms",
+      "api": [
+        "NCode.Secrets.GoogleCloudKms.DefaultRegistration"
+      ]
+    },
+    {
+      "id": "default-google-cloud-kms-client-factory",
+      "group": "ncode-secrets-google-cloud-kms",
+      "type": "DefaultGoogleCloudKmsClientFactory",
+      "member": null,
+      "signatures": [
+        "public sealed class DefaultGoogleCloudKmsClientFactory : IGoogleCloudKmsClientFactory"
+      ],
+      "summary": "The default `IGoogleCloudKmsClientFactory`: one client for the deployment, made on first use and shared by every caller.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.GoogleCloudKms",
+      "api": [
+        "NCode.Secrets.GoogleCloudKms.Facades.DefaultGoogleCloudKmsClientFactory"
+      ]
+    },
+    {
+      "id": "i-google-cloud-kms-client-factory",
+      "group": "ncode-secrets-google-cloud-kms",
+      "type": "IGoogleCloudKmsClientFactory",
+      "member": null,
+      "signatures": [
+        "public interface IGoogleCloudKmsClientFactory"
+      ],
+      "summary": "Runs calls with the Google Cloud KMS client. The provider makes every call through it, and a test replaces it so that nothing calls Google Cloud.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.GoogleCloudKms",
+      "api": [
+        "NCode.Secrets.GoogleCloudKms.Facades.IGoogleCloudKmsClientFactory"
+      ]
+    },
+    {
+      "id": "google-cloud-kms-checksum",
+      "group": "ncode-secrets-google-cloud-kms",
+      "type": "GoogleCloudKmsChecksum",
+      "member": null,
+      "signatures": [
+        "public static class GoogleCloudKmsChecksum"
+      ],
+      "summary": "Computes, with `Compute`, the CRC32C checksum that Google Cloud KMS checks on a request and reports on a response.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.GoogleCloudKms",
+      "api": [
+        "NCode.Secrets.GoogleCloudKms.GoogleCloudKmsChecksum"
+      ]
+    },
+    {
+      "id": "google-cloud-kms-key-name",
+      "group": "ncode-secrets-google-cloud-kms",
+      "type": "GoogleCloudKmsKeyName",
+      "member": null,
+      "signatures": [
+        "public static class GoogleCloudKmsKeyName"
+      ],
+      "summary": "Tells whether a value is the resource name of a key ring, a crypto key or a crypto key version, and reads its location and its crypto key.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.GoogleCloudKms",
+      "api": [
+        "NCode.Secrets.GoogleCloudKms.GoogleCloudKmsKeyName"
+      ]
+    },
+    {
+      "id": "google-cloud-kms-remote-key-provider-options",
+      "group": "ncode-secrets-google-cloud-kms",
+      "type": "GoogleCloudKmsRemoteKeyProviderOptions",
+      "member": null,
+      "signatures": [
+        "public sealed class GoogleCloudKmsRemoteKeyProviderOptions"
+      ],
+      "summary": "The provider's options, from `SecretProtection:RemoteKeyProviders:GoogleCloudKms`: `KeyRing`, `LabelPrefix`, `AllowedLocations` and `HardwareProtected`.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.GoogleCloudKms",
+      "api": [
+        "NCode.Secrets.GoogleCloudKms.Options.GoogleCloudKmsRemoteKeyProviderOptions"
       ]
     }
   ]
