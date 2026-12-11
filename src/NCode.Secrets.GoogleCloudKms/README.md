@@ -15,7 +15,22 @@ Default Credentials, never from configuration.
 `builder.AddGoogleCloudKmsRemoteKeyProvider(configuration)` extends the `IServiceBuilder<SecretsLibrary>` that
 `AddSecretsLibrary()` returns and binds the `SecretProtection:RemoteKeyProviders:GoogleCloudKms` section strictly,
 validated when the host starts; `AddGoogleCloudKmsRemoteKeyProviderIfConfigured(configuration)` registers it only when
-that section exists.
+that section exists:
+
+```csharp
+var configuration = new ConfigurationBuilder()
+    .AddInMemoryCollection(
+        new Dictionary<string, string?>
+        {
+            ["SecretProtection:RemoteKeyProviders:GoogleCloudKms:KeyRing"] =
+                "projects/my-project/locations/us-central1/keyRings/my-key-ring",
+            ["SecretProtection:RemoteKeyProviders:GoogleCloudKms:LabelPrefix"] = "my-app",
+        }
+    )
+    .Build();
+var services = new ServiceCollection();
+services.AddSecretsLibrary().AddGoogleCloudKmsRemoteKeyProvider(configuration);
+```
 
 `LabelPrefix` names the application that owns the keys and is required when `KeyRing` is set: 1 to 32 lowercase letters
 and digits in groups separated by single hyphens, beginning with a letter, such as `my-app`. The provider labels each
@@ -27,6 +42,21 @@ whether or not that crypto key carries the prefix.
 The service's client seam, `IGoogleCloudKmsClientFactory`, and the key name and checksum helpers,
 `GoogleCloudKmsKeyName` and `GoogleCloudKmsChecksum`, are public.
 
+## Algorithms
+
+`RS256` and `PS256` sign with RSA keys of 2048, 3072 and 4096 bits, `RS512` and `PS512` with RSA keys of 4096 bits, and
+`ES256` and `ES384` with `P-256` and `P-384` keys. `RSA-OAEP` and `RSA-OAEP-256` decrypt content keys with RSA keys of
+2048, 3072 and 4096 bits, and `RSA-OAEP-512` with RSA keys of 4096 bits. Cloud KMS agrees no keys.
+
+## Permissions
+
+The host's identity needs only the permissions of the calls it makes: `cloudkms.cryptoKeys.create` and
+`cloudkms.cryptoKeyVersions.create` to create a key; `cloudkms.cryptoKeyVersions.get`,
+`cloudkms.cryptoKeyVersions.viewPublicKey`, `cloudkms.cryptoKeyVersions.useToSign` and
+`cloudkms.cryptoKeyVersions.useToDecrypt` to use one; `cloudkms.cryptoKeyVersions.destroy` to destroy one;
+`cloudkms.cryptoKeys.list` and `cloudkms.cryptoKeyVersions.list` to list keys; and `cloudkms.cryptoKeys.get` and
+`cloudkms.cryptoKeys.update` to retag one.
+
 ## Related Packages
 
 - `NCode.Secrets` resolves the remote keys this package holds.
@@ -34,6 +64,8 @@ The service's client seam, `IGoogleCloudKmsClientFactory`, and the key name and 
 ## Documentation
 
 - [NCode.Secrets](https://github.com/NCodeGroup/Secrets#readme), the product's overview.
+- [Use Google Cloud KMS](https://secrets.ncode.io/guides/use-google-cloud-kms/): the provider from adding the package
+  to a key that signs, with its options, permissions and algorithms.
 - [ADR-1569](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1569-each-key-management-service-has-a-remote-key-provider-package-whose-client-is-its-public-seam.md):
   each key management service has a remote-key provider package whose client is its public seam.
 - [ADR-1574](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1574-a-remote-key-provider-names-the-keys-it-creates-under-a-prefix-the-host-configures.md):

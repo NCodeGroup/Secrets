@@ -13,7 +13,21 @@ the default credential chain of the AWS SDK, never from configuration.
 `builder.AddAwsKmsRemoteKeyProvider(configuration)` extends the `IServiceBuilder<SecretsLibrary>` that
 `AddSecretsLibrary()` returns and binds the `SecretProtection:RemoteKeyProviders:AwsKms` section strictly, validated
 when the host starts; `AddAwsKmsRemoteKeyProviderIfConfigured(configuration)` registers it only when that section
-exists.
+exists:
+
+```csharp
+var configuration = new ConfigurationBuilder()
+    .AddInMemoryCollection(
+        new Dictionary<string, string?>
+        {
+            ["SecretProtection:RemoteKeyProviders:AwsKms:Region"] = "us-west-2",
+            ["SecretProtection:RemoteKeyProviders:AwsKms:TagPrefix"] = "my-app",
+        }
+    )
+    .Build();
+var services = new ServiceCollection();
+services.AddSecretsLibrary().AddAwsKmsRemoteKeyProvider(configuration);
+```
 
 `TagPrefix` names the application that owns the keys and is required when `Region` is set: 1 to 32 lowercase letters and
 digits in groups separated by single hyphens, beginning with a letter, and not `aws`, such as `my-app`. The provider
@@ -24,6 +38,20 @@ carry the prefix, so two applications in one region never list each other's keys
 
 The service's client seam, `IAwsKmsClientFactory`, and the key ARN parser, `AwsKmsKeyArn`, are public.
 
+## Algorithms
+
+`RS256`, `RS384`, `RS512`, `PS256`, `PS384` and `PS512` sign with RSA keys of 2048, 3072 and 4096 bits, and `ES256`,
+`ES384` and `ES512` with `P-256`, `P-384` and `P-521` keys. `RSA-OAEP` and `RSA-OAEP-256` decrypt content keys with RSA
+keys of those sizes, and `ECDH-ES`, `ECDH-ES+A128KW`, `ECDH-ES+A192KW` and `ECDH-ES+A256KW` agree keys with `P-256`,
+`P-384` and `P-521` keys.
+
+## Permissions
+
+The host's identity needs only the permissions of the calls it makes: `kms:CreateKey` and `kms:TagResource` to create
+a key; `kms:GetPublicKey`, `kms:Sign`, `kms:Decrypt` and `kms:DeriveSharedSecret` to use one;
+`kms:ScheduleKeyDeletion` and `kms:DescribeKey` to destroy one; `kms:ListKeys`, `kms:ListResourceTags` and
+`kms:DescribeKey` to list keys; and `kms:TagResource` to retag one.
+
 ## Related Packages
 
 - `NCode.Secrets` resolves the remote keys this package holds.
@@ -31,6 +59,8 @@ The service's client seam, `IAwsKmsClientFactory`, and the key ARN parser, `AwsK
 ## Documentation
 
 - [NCode.Secrets](https://github.com/NCodeGroup/Secrets#readme), the product's overview.
+- [Use AWS KMS](https://secrets.ncode.io/guides/use-aws-kms/): the provider from adding the package to a key that
+  signs, with its options, permissions and algorithms.
 - [ADR-1569](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1569-each-key-management-service-has-a-remote-key-provider-package-whose-client-is-its-public-seam.md):
   each key management service has a remote-key provider package whose client is its public seam.
 - [ADR-1574](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1574-a-remote-key-provider-names-the-keys-it-creates-under-a-prefix-the-host-configures.md):
