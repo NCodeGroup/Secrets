@@ -154,6 +154,12 @@ public static class DefaultRegistration
                 MlKemSecretKeyTypeDescriptor
             >();
             serviceCollection.TryAddEnumerable(mlKemDescriptor);
+            // The SLH-DSA (FIPS 205) descriptor backs post-quantum stateless hash-based signature keys (ADR-1597).
+            var slhDsaDescriptor = ServiceDescriptor.Singleton<
+                ISecretKeyTypeDescriptor,
+                SlhDsaSecretKeyTypeDescriptor
+            >();
+            serviceCollection.TryAddEnumerable(slhDsaDescriptor);
 
             return builder;
         }

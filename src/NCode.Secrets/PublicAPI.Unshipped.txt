@@ -60,6 +60,18 @@ NCode.Secrets.KeyTypes.SecretKeyTypeCatalogExtensions.extension(NCode.Secrets.Ke
 NCode.Secrets.KeyTypes.SecretKeyTypeDescriptor
 NCode.Secrets.KeyTypes.SecretKeyTypeDescriptor.IsAsymmetric.get -> bool
 NCode.Secrets.KeyTypes.SecretKeyTypeDescriptor.SecretKeyTypeDescriptor() -> void
+NCode.Secrets.KeyTypes.SlhDsaSecretKeyTypeDescriptor
+NCode.Secrets.KeyTypes.SlhDsaSecretKeyTypeDescriptor.DeserializeKeyMaterial(NCode.Secrets.Keys.KeyMetadata metadata, string! secretEncoding, System.ReadOnlySpan<byte> keyMaterial) -> NCode.Secrets.Keys.SecretKey!
+NCode.Secrets.KeyTypes.SlhDsaSecretKeyTypeDescriptor.ExportPublicKey(NCode.Secrets.Keys.SecretKey! secretKey) -> NCode.Secrets.KeyMaterial.ExportedPublicKey?
+NCode.Secrets.KeyTypes.SlhDsaSecretKeyTypeDescriptor.GenerateKeyMaterial<TWriter>(NCode.Secrets.KeyMaterial.SecretKeyGenerationParameters! parameters, ref TWriter keyMaterial) -> NCode.Secrets.KeyMaterial.GeneratedSecretKeyMaterial!
+NCode.Secrets.KeyTypes.SlhDsaSecretKeyTypeDescriptor.ImportPublicKeyMaterial<TWriter>(NCode.Secrets.KeyMaterial.SecretKeyImportParameters! parameters, ref TWriter keyMaterial) -> NCode.Secrets.KeyMaterial.ImportedSecretKeyMaterial!
+NCode.Secrets.KeyTypes.SlhDsaSecretKeyTypeDescriptor.IsAsymmetric.get -> bool
+NCode.Secrets.KeyTypes.SlhDsaSecretKeyTypeDescriptor.KeyClrType.get -> System.Type!
+NCode.Secrets.KeyTypes.SlhDsaSecretKeyTypeDescriptor.KeyType.get -> string!
+NCode.Secrets.KeyTypes.SlhDsaSecretKeyTypeDescriptor.PublicKeyImportFormats.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+NCode.Secrets.KeyTypes.SlhDsaSecretKeyTypeDescriptor.SlhDsaSecretKeyTypeDescriptor(NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector! secretKeyMaterialProtector) -> void
+NCode.Secrets.KeyTypes.SlhDsaSecretKeyTypeDescriptor.SupportsPublicKeyExport.get -> bool
+NCode.Secrets.KeyTypes.SlhDsaSecretKeyTypeDescriptor.ValidateGeneration(NCode.Secrets.KeyMaterial.SecretKeyGenerationParameters! parameters) -> string?
 override NCode.Secrets.KeyTypes.AsymmetricSecretKeyTypeDescriptor.DeserializeKeyMaterial(NCode.Secrets.Keys.KeyMetadata metadata, string! secretEncoding, System.ReadOnlySpan<byte> keyMaterial) -> NCode.Secrets.Keys.SecretKey!
 override NCode.Secrets.KeyTypes.AsymmetricSecretKeyTypeDescriptor.ExportPublicKey(NCode.Secrets.Keys.SecretKey! secretKey) -> NCode.Secrets.KeyMaterial.ExportedPublicKey?
 override NCode.Secrets.KeyTypes.AsymmetricSecretKeyTypeDescriptor.ImportPublicKeyMaterial<TWriter>(NCode.Secrets.KeyMaterial.SecretKeyImportParameters! parameters, ref TWriter keyMaterial) -> NCode.Secrets.KeyMaterial.ImportedSecretKeyMaterial!
