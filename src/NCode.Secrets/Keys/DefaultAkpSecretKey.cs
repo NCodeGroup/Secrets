@@ -23,7 +23,14 @@ internal sealed class DefaultAkpSecretKey(
     ReadOnlyMemory<byte>? certificateRawData
 ) : AkpSecretKey(metadata, algorithm, publicKey, certificateRawData)
 {
+    /// <summary>
+    /// Gets the protector that unprotects the private key when <see cref="ExportMLDsa"/> is called.
+    /// </summary>
     private ISecretKeyMaterialProtector Protector { get; } = protector;
+
+    /// <summary>
+    /// Gets the ML-DSA private key as protected <c>PKCS#8</c> DER.
+    /// </summary>
     private ReadOnlyMemory<byte> ProtectedPkcs8PrivateKey { get; } = protectedPkcs8PrivateKey;
 
     /// <inheritdoc />

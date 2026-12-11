@@ -18,8 +18,14 @@ internal sealed class SymmetricSecretKeyTypeDescriptor(
     IRandomNumberGenerator randomNumberGenerator
 ) : SecretKeyTypeDescriptor
 {
+    /// <summary>
+    /// Gets the factory that <see cref="DeserializeKeyMaterial"/> uses to create the <see cref="SymmetricSecretKey"/>.
+    /// </summary>
     private ISecretKeyFactory SecretKeyFactory { get; } = secretKeyFactory;
 
+    /// <summary>
+    /// Gets the random number generator that <see cref="GenerateKeyMaterial{TWriter}"/> fills the key material from.
+    /// </summary>
     private IRandomNumberGenerator Generator { get; } = randomNumberGenerator;
 
     /// <inheritdoc />
@@ -32,6 +38,11 @@ internal sealed class SymmetricSecretKeyTypeDescriptor(
     public override string? ValidateGeneration(SecretKeyGenerationParameters parameters) =>
         RejectCurveIfPresent(parameters) ?? ValidateKeySizeBits(parameters.KeySizeBits);
 
+    /// <summary>
+    /// Validates that a symmetric key size is a multiple of 8 that is at least 128 bits.
+    /// </summary>
+    /// <param name="keySizeBits">The requested key size, in bits.</param>
+    /// <returns>A rejection reason when the key size is invalid; otherwise <c>null</c>.</returns>
     private static string? ValidateKeySizeBits(int keySizeBits) =>
         keySizeBits < 128 || keySizeBits % 8 != 0
             ? $"The symmetric key size '{keySizeBits}' bits is invalid; expected a multiple of 8 "

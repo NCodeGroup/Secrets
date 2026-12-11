@@ -23,7 +23,15 @@ internal class DefaultEccSecretKey(
     IReadOnlyList<ReadOnlyMemory<byte>>? issuerCertificatesRawData = null
 ) : EccSecretKey(metadata, curveName, curveSizeBits, certificateRawData, issuerCertificatesRawData)
 {
+    /// <summary>
+    /// Gets the protector that unprotects the private key when <see cref="ExportECDsa"/> or
+    /// <see cref="ExportECDiffieHellman"/> is called.
+    /// </summary>
     private ISecretKeyMaterialProtector Protector { get; } = protector;
+
+    /// <summary>
+    /// Gets the private key as protected <c>PKCS#8</c> DER.
+    /// </summary>
     private ReadOnlyMemory<byte> ProtectedPkcs8PrivateKey { get; } = protectedPkcs8PrivateKey;
 
     /// <inheritdoc />
