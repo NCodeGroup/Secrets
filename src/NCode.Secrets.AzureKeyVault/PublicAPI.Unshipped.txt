@@ -29,7 +29,6 @@ NCode.Secrets.AzureKeyVault.Options.AzureKeyVaultRemoteKeyProviderOptions.VaultU
 static NCode.Secrets.AzureKeyVault.AzureKeyVaultKeyId.GetKeyIdWithoutVersion(string! keyId) -> string!
 static NCode.Secrets.AzureKeyVault.AzureKeyVaultKeyId.IsKeyId(string? value) -> bool
 static NCode.Secrets.AzureKeyVault.AzureKeyVaultKeyId.IsKeyVersionId(string? value) -> bool
-static NCode.Secrets.AzureKeyVault.AzureKeyVaultKeyId.IsOnHostEndingWith(string! keyId, System.Collections.Generic.IEnumerable<string!>! hostSuffixes) -> bool
 static NCode.Secrets.AzureKeyVault.AzureKeyVaultKeyId.IsVersionOf(string! keyVersionId, string! keyReference) -> bool
 static NCode.Secrets.AzureKeyVault.DefaultRegistration.AddAzureKeyVaultRemoteKeyProvider(this NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>! builder, Microsoft.Extensions.Configuration.IConfiguration! configuration) -> NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!
 static NCode.Secrets.AzureKeyVault.DefaultRegistration.AddAzureKeyVaultRemoteKeyProviderIfConfigured(this NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>! builder, Microsoft.Extensions.Configuration.IConfiguration! configuration) -> NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!
