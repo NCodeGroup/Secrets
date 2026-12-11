@@ -431,6 +431,76 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
 
     #endregion
 
+    #region CreateMlKemEncryptedPem Tests
+
+    private const string Password = "correct horse battery staple";
+
+    private static PbeParameters Pbe { get; } =
+        new(PbeEncryptionAlgorithm.Aes256Cbc, HashAlgorithmName.SHA256, iterationCount: 1000);
+
+    [Theory]
+    [MemberData(nameof(ParameterSetNames))]
+    public void CreateMlKemEncryptedPem_RoundTripsTheKey(string name)
+    {
+        if (!MLKem.IsSupported)
+            return;
+
+        using var mlKem = MLKem.GenerateKey(GetAlgorithm(name));
+        var pem = mlKem.ExportEncryptedPkcs8PrivateKeyPem(Password, Pbe);
+
+        var key = Factory.CreateMlKemEncryptedPem(new KeyMetadata(), pem, Password);
+
+        Assert.Equal(name, key.AlgorithmName);
+        using var exported = key.ExportMLKem();
+        Assert.Equal(mlKem.ExportPkcs8PrivateKey(), exported.ExportPkcs8PrivateKey());
+    }
+
+    [Fact]
+    public void CreateMlKemEncryptedPem_WithAnUnencryptedPrivateKey_Throws()
+    {
+        if (!MLKem.IsSupported)
+            return;
+
+        using var mlKem = MLKem.GenerateKey(MLKemAlgorithm.MLKem768);
+        var pem = mlKem.ExportPkcs8PrivateKeyPem();
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            Factory.CreateMlKemEncryptedPem(new KeyMetadata(), pem, Password)
+        );
+
+        Assert.Equal("chars", exception.ParamName);
+    }
+
+    [Fact]
+    public void CreateMlKemEncryptedPem_WithAWrongPassword_Throws()
+    {
+        if (!MLKem.IsSupported)
+            return;
+
+        using var mlKem = MLKem.GenerateKey(MLKemAlgorithm.MLKem768);
+        var pem = mlKem.ExportEncryptedPkcs8PrivateKeyPem(Password, Pbe);
+
+        Assert.ThrowsAny<CryptographicException>(() =>
+            Factory.CreateMlKemEncryptedPem(new KeyMetadata(), pem, "wrong password")
+        );
+    }
+
+    [Fact]
+    public void CreateMlKemEncryptedPem_WhereThePlatformLacksTheAlgorithm_Throws()
+    {
+        if (MLKem.IsSupported)
+            return;
+
+        // The BCL refuses the platform before it decrypts, so any encrypted block shows the refusal.
+        var pem = PemEncoding.WriteString("ENCRYPTED PRIVATE KEY", [0x30, 0x00]);
+
+        Assert.Throws<PlatformNotSupportedException>(() =>
+            Factory.CreateMlKemEncryptedPem(new KeyMetadata(), pem, Password)
+        );
+    }
+
+    #endregion
+
     #region CreateMlKemSpki Tests
 
     [Theory]
