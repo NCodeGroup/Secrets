@@ -26,6 +26,21 @@ The second sample imports a key whose PEM is protected by a password. The factor
 ```cs snippet=SiteImportEncryptedPem
 ```
 
+The third sample imports a PKCS#12 (`.pfx`) file that holds a partner's certificate, its private key and the
+certificate of the authority that issued it. `CreatePkcs12` takes the file's bytes and its password: the certificate
+that holds the private key becomes the key's certificate, and the file's other certificates become its issuers, which
+`IssuerCertificatesRawData` holds. A key whose metadata names no `ExpiresWhen` expires when its certificate does.
+
+```cs snippet=SiteImportPkcs12
+```
+
+The fourth sample imports a partner's certificate, which holds a public key alone. `Create` makes a key that verifies
+and never signs, and keeps the certificate, which `ExportCertificate` returns. A key whose metadata names no `KeyId`
+takes the certificate's thumbprint.
+
+```cs snippet=SiteImportCertificate
+```
+
 ## The members
 
 Every import takes the key's `KeyMetadata` first, and most take an optional certificate last.
