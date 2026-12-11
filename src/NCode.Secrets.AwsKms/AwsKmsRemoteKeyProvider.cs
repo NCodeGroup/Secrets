@@ -872,7 +872,7 @@ internal class AwsKmsRemoteKeyProvider(
             return null;
         }
 
-        var tags = tagsResponse.Tags ?? [];
+        var tags = tagsResponse.Tags ?? (IReadOnlyCollection<Tag>)[];
         var groupTagKey = GetTagKey(tagPrefix, GroupTagName);
         var groupName = FindTag(tags, groupTagKey);
         if (string.IsNullOrEmpty(groupName))
@@ -921,6 +921,6 @@ internal class AwsKmsRemoteKeyProvider(
         };
     }
 
-    private static string? FindTag(List<Tag> tags, string key) =>
+    private static string? FindTag(IReadOnlyCollection<Tag> tags, string key) =>
         tags.FirstOrDefault(x => string.Equals(x.TagKey, key, StringComparison.Ordinal))?.TagValue;
 }
