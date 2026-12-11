@@ -13,6 +13,7 @@ namespace NCode.Secrets.KeyTypes;
 /// Provides extension methods for <see cref="ISecretKeyTypeDescriptor"/>.
 /// </summary>
 // See ADR-1560.
+// See ADR-1603 decision 2.
 [PublicAPI]
 public static class SecretKeyTypeDescriptorExtensions
 {

@@ -9,6 +9,7 @@ namespace NCode.Secrets.KeyMaterial;
 /// <summary>
 /// Provides the ability to validate key sizes using <see cref="KeySizes"/>.
 /// </summary>
+// See ADR-1603 decision 2.
 [PublicAPI]
 public static class KeySizesUtility
 {
