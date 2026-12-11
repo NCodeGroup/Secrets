@@ -238,8 +238,7 @@ internal class AzureKeyVaultRemoteKeyProvider(
             );
         }
 
-        var publicKeyInfo = ExportSubjectPublicKeyInfo(key, keyId);
-        subjectPublicKeyInfo.Write(publicKeyInfo);
+        WriteSubjectPublicKeyInfo(key, keyId, subjectPublicKeyInfo);
     }
 
     /// <inheritdoc />
@@ -848,7 +847,11 @@ internal class AzureKeyVaultRemoteKeyProvider(
         return response.Value;
     }
 
-    private static byte[] ExportSubjectPublicKeyInfo(KeyVaultKey key, string keyId)
+    private static void WriteSubjectPublicKeyInfo(
+        KeyVaultKey key,
+        string keyId,
+        IBufferWriter<byte> destination
+    )
     {
         if (key.Key is not { } webKey)
         {
@@ -860,13 +863,15 @@ internal class AzureKeyVaultRemoteKeyProvider(
             if (webKey.KeyType == KeyType.Rsa || webKey.KeyType == KeyType.RsaHsm)
             {
                 using var rsa = webKey.ToRSA();
-                return rsa.ExportSubjectPublicKeyInfo();
+                WriteSubjectPublicKeyInfo(rsa, destination);
+                return;
             }
 
             if (webKey.KeyType == KeyType.Ec || webKey.KeyType == KeyType.EcHsm)
             {
                 using var ecdsa = webKey.ToECDsa();
-                return ecdsa.ExportSubjectPublicKeyInfo();
+                WriteSubjectPublicKeyInfo(ecdsa, destination);
+                return;
             }
         }
         // The SDK's conversions refuse a malformed public key with these types; the platform's import throws CryptographicException.
@@ -886,5 +891,30 @@ internal class AzureKeyVaultRemoteKeyProvider(
         throw new CryptographicException(
             $"Azure Key Vault key '{keyId}' is not an RSA or an ECC key."
         );
+    }
+
+    /// <summary>
+    /// Writes the <c>SubjectPublicKeyInfo</c> of the specified key to the destination, asking the writer for a larger
+    /// span until the export succeeds.
+    /// </summary>
+    /// <param name="algorithm">The key whose public half is written.</param>
+    /// <param name="destination">The writer that receives the <c>SubjectPublicKeyInfo</c> DER.</param>
+    private static void WriteSubjectPublicKeyInfo(
+        AsymmetricAlgorithm algorithm,
+        IBufferWriter<byte> destination
+    )
+    {
+        var sizeHint = 512;
+        while (true)
+        {
+            var span = destination.GetSpan(sizeHint);
+            if (algorithm.TryExportSubjectPublicKeyInfo(span, out var bytesWritten))
+            {
+                destination.Advance(bytesWritten);
+                return;
+            }
+
+            sizeHint = checked(sizeHint * 2);
+        }
     }
 }
