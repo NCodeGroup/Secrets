@@ -657,4 +657,94 @@ public interface ISecretKeyFactory
         ReadOnlySpan<byte> bytes,
         X509Certificate2? certificate = null
     );
+
+    // .NET 10's SlhDsa type is [Experimental] (SYSLIB5006), but FIPS 205 fixes the algorithm and RFC 9909 its encodings.
+    // See ADR-1597.
+#pragma warning disable SYSLIB5006
+
+    /// <summary>
+    /// Factory method to create an <see cref="SlhDsaSecretKey"/> that signs with <c>SLH-DSA</c> (FIPS 205)
+    /// from an <see cref="SlhDsa"/> key with its private key, such as one from
+    /// <see cref="SlhDsa.GenerateKey(SlhDsaAlgorithm)"/>. The key's parameter set is the <see cref="SlhDsa"/> key's,
+    /// and its private key stays encrypted in memory.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="key">The <c>SLH-DSA</c> key, with its private key.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="CryptographicException">The key holds no private key.</exception>
+    // See ADR-1597.
+    SlhDsaSecretKey CreateSlhDsa(
+        KeyMetadata metadata,
+        SlhDsa key,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
+    /// Factory method to create a verify-only <see cref="SlhDsaSecretKey"/> from the <b>public</b> half of an
+    /// <c>SLH-DSA</c> key. The resulting key can verify <c>SLH-DSA</c> signatures but not produce them, and holds no
+    /// private material.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="publicKey">The <c>SLH-DSA</c> key whose public half the secret key holds.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    // See ADR-1597.
+    SlhDsaSecretKey CreateSlhDsaPublicKey(
+        KeyMetadata metadata,
+        SlhDsa publicKey,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
+    /// Factory method to create an <see cref="SlhDsaSecretKey"/> from an <c>SLH-DSA</c> private key using <c>PEM</c>
+    /// encoding.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="chars">The <c>SLH-DSA</c> private key using <c>PEM</c> encoding.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="PlatformNotSupportedException">The platform does not support <c>SLH-DSA</c>.</exception>
+    // See ADR-1597.
+    SlhDsaSecretKey CreateSlhDsaPem(
+        KeyMetadata metadata,
+        ReadOnlySpan<char> chars,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
+    /// Factory method to create an <see cref="SlhDsaSecretKey"/> from an <c>SLH-DSA</c> private key using <c>PKCS#8</c>
+    /// encoding (RFC 9909).
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="bytes">The <c>SLH-DSA</c> private key using <c>PKCS#8</c> encoding.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="PlatformNotSupportedException">The platform does not support <c>SLH-DSA</c>.</exception>
+    // See ADR-1597.
+    SlhDsaSecretKey CreateSlhDsaPkcs8(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
+    /// Factory method to create a verify-only <see cref="SlhDsaSecretKey"/> from the <b>public</b> half of an
+    /// <c>SLH-DSA</c> key encoded as <c>SubjectPublicKeyInfo</c> (SPKI) DER (RFC 9909). The resulting key can verify
+    /// <c>SLH-DSA</c> signatures but not produce them, and holds no private material.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="bytes">The <c>SLH-DSA</c> public key material encoded as <c>SubjectPublicKeyInfo</c> (SPKI)
+    /// DER.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="PlatformNotSupportedException">The platform does not support <c>SLH-DSA</c>.</exception>
+    // See ADR-1597.
+    SlhDsaSecretKey CreateSlhDsaSpki(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        X509Certificate2? certificate = null
+    );
+
+#pragma warning restore SYSLIB5006
 }

@@ -1246,4 +1246,106 @@ internal class DefaultSecretKeyFactory(
 #pragma warning restore SYSLIB5006
 
     #endregion
+
+    #region SLH-DSA
+
+    // .NET 10's SlhDsa type is [Experimental] (SYSLIB5006), but FIPS 205 fixes the algorithm and RFC 9909 its encodings.
+    // See ADR-1597.
+#pragma warning disable SYSLIB5006
+
+    /// <inheritdoc />
+    public SlhDsaSecretKey CreateSlhDsa(
+        KeyMetadata metadata,
+        SlhDsa key,
+        X509Certificate2? certificate = null
+    )
+    {
+        ArgumentNullException.ThrowIfNull(key);
+
+        var protectedPkcs8PrivateKey = ExportProtectedPkcs8PrivateKey(key);
+        var publicKey = key.ExportSlhDsaPublicKey();
+        var certificateRawData = certificate?.Export(X509ContentType.Cert);
+        return new DefaultSlhDsaSecretKey(
+            Protector,
+            metadata,
+            key.Algorithm,
+            protectedPkcs8PrivateKey,
+            publicKey,
+            certificateRawData is null ? null : (ReadOnlyMemory<byte>?)certificateRawData
+        );
+    }
+
+    /// <inheritdoc />
+    public SlhDsaSecretKey CreateSlhDsaPublicKey(
+        KeyMetadata metadata,
+        SlhDsa publicKey,
+        X509Certificate2? certificate = null
+    )
+    {
+        ArgumentNullException.ThrowIfNull(publicKey);
+
+        var rawPublicKey = publicKey.ExportSlhDsaPublicKey();
+        var certificateRawData = certificate?.Export(X509ContentType.Cert);
+        return new PublicSlhDsaSecretKey(
+            metadata,
+            publicKey.Algorithm,
+            rawPublicKey,
+            certificateRawData is null ? null : (ReadOnlyMemory<byte>?)certificateRawData
+        );
+    }
+
+    /// <inheritdoc />
+    public SlhDsaSecretKey CreateSlhDsaPem(
+        KeyMetadata metadata,
+        ReadOnlySpan<char> chars,
+        X509Certificate2? certificate = null
+    )
+    {
+        using var key = SlhDsa.ImportFromPem(chars);
+        return CreateSlhDsa(metadata, key, certificate);
+    }
+
+    /// <inheritdoc />
+    public SlhDsaSecretKey CreateSlhDsaPkcs8(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        X509Certificate2? certificate = null
+    )
+    {
+        using var key = SlhDsa.ImportPkcs8PrivateKey(bytes);
+        return CreateSlhDsa(metadata, key, certificate);
+    }
+
+    /// <inheritdoc />
+    public SlhDsaSecretKey CreateSlhDsaSpki(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        X509Certificate2? certificate = null
+    )
+    {
+        using var key = SlhDsa.ImportSubjectPublicKeyInfo(bytes);
+        return CreateSlhDsaPublicKey(metadata, key, certificate);
+    }
+
+    private ReadOnlyMemory<byte> ExportProtectedPkcs8PrivateKey(SlhDsa key)
+    {
+        var byteCount = SecureMemoryPool<byte>.PageSize;
+        while (true)
+        {
+            using var _ = BufferFactory.Rent(byteCount, isSensitive: true, out Span<byte> span);
+
+            if (key.TryExportPkcs8PrivateKey(span, out var bytesWritten))
+            {
+                var pkcs8PrivateKey = span[..bytesWritten];
+
+                return Protector.Protect(pkcs8PrivateKey);
+            }
+
+            byteCount = checked(byteCount * 2);
+        }
+    }
+
+#pragma warning restore SYSLIB5006
+
+    #endregion
 }
