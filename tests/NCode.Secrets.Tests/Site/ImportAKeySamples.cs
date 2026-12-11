@@ -27,8 +27,9 @@ public sealed class ImportAKeySamples : IDisposable
     {
         var factory = Provider.GetRequiredService<ISecretKeyFactory>();
         var path = Path.Combine(Folder.FullName, "partner-2027.pem");
-        using (var rsa = RSA.Create(2048))
-            File.WriteAllText(path, rsa.ExportPkcs8PrivateKeyPem(), SecureEncoding.UTF8);
+        using var rsa = RSA.Create(2048);
+        var privateKeyPem = rsa.ExportPkcs8PrivateKeyPem();
+        File.WriteAllText(path, privateKeyPem, SecureEncoding.UTF8);
 
         // begin-snippet: SiteImportPem
         var pem = File.ReadAllText(path, SecureEncoding.UTF8);

@@ -30,8 +30,8 @@ credentials from its SDK's default credential chain, never from configuration.
 ## The providers
 
 Each provider's name is a constant of `RemoteKeyProviderNames`: `aws-kms`, `azure-key-vault` and `google-cloud-kms`.
-A provider that has no location set, such as no `Region`, creates and lists no keys, and still reads, signs with,
-decrypts with and destroys the keys that each key's identifier names.
+A provider that has no location set, such as no `Region`, creates and lists no keys, and still reads, signs with and
+decrypts with the keys that each key's identifier names, and destroys them, or for Azure Key Vault disables them.
 
 ### AWS KMS
 

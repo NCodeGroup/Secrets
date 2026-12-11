@@ -56,8 +56,9 @@ know the family calls one member.
 - `CreatePem` throws `ArgumentException` for a PEM with no private key, with more than one, or with an encrypted one;
   `CreateEncryptedPem` does so for an unencrypted one.
 - A PKCS#8 key whose algorithm the library doesn't know throws `NotSupportedException`.
-- An encrypted key that no family decrypts throws `CryptographicException`, with each family's failure as its inner
-  exception. A wrong password and a family without a key type fail alike, because the platform reports them alike.
+- An encrypted key that no family decrypts throws `CryptographicException`, whose inner exception is an
+  `AggregateException` of each family's failures. A wrong password and a family without a key type fail alike, because
+  the platform reports them alike.
 
 ## Pitfalls
 

@@ -32,7 +32,9 @@ public class GenerateAKeySamples
         );
         // end-snippet
 
-        Assert.Equal("P-256", Assert.IsAssignableFrom<EccSecretKey>(signingKey).CurveName);
-        Assert.Equal(256, Assert.IsAssignableFrom<SymmetricSecretKey>(macKey).KeySizeBits);
+        var eccKey = Assert.IsAssignableFrom<EccSecretKey>(signingKey);
+        var symmetricKey = Assert.IsAssignableFrom<SymmetricSecretKey>(macKey);
+        Assert.Equal("P-256", eccKey.CurveName);
+        Assert.Equal(256, symmetricKey.KeySizeBits);
     }
 }

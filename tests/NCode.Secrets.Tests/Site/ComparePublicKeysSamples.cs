@@ -22,7 +22,8 @@ public class ComparePublicKeysSamples
             new KeyMetadata { KeyId = "signing-2027" },
             ecdsa
         );
-        var expectedPin = SHA256.HashData(ecdsa.ExportSubjectPublicKeyInfo());
+        var publicKeyInfo = ecdsa.ExportSubjectPublicKeyInfo();
+        var expectedPin = SHA256.HashData(publicKeyInfo);
 
         // begin-snippet: SiteComparePublicKeys
         // The same public half, whichever key holds the private half.

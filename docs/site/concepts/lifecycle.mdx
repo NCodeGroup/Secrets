@@ -20,8 +20,9 @@ copies its stored instants onto the metadata, so the library judges the instants
 The instants make two windows, one inside the other:
 
 - The active window runs from `ActivatesWhen` to `RetiresWhen`. A key signs and encrypts only in it.
-- The validity window runs from `ActivatesWhen` to `ExpiresWhen`. A key verifies and decrypts only in it, and a host
-  that publishes its keys publishes the ones in it.
+- The validity window closes at `ExpiresWhen` and has no start of its own. A key verifies and decrypts until it
+  expires, and a host that publishes its keys publishes each one that has not expired, a successor ahead of its
+  activation included.
 
 A rollover is data. A successor activates before its predecessor retires, so both are valid at once and the successor
 signs from its activation. The predecessor stops signing at its retirement and goes on verifying the tokens or messages

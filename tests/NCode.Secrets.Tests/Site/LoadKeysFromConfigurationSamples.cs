@@ -19,20 +19,28 @@ public class LoadKeysFromConfigurationSamples
         get
         {
             var folder = new DirectoryInfo(AppContext.BaseDirectory);
-            while (!File.Exists(Path.Combine(folder.FullName, "NCode.Secrets.slnx")))
+            while (!HoldsSolution(folder))
                 folder = folder.Parent
                     ?? throw new InvalidOperationException("The repository root was not found.");
             return Path.Combine(folder.FullName, "tests", "NCode.Secrets.Tests", "Site");
         }
     }
 
+    private static bool HoldsSolution(DirectoryInfo folder)
+    {
+        var solutionPath = Path.Combine(folder.FullName, "NCode.Secrets.slnx");
+        return File.Exists(solutionPath);
+    }
+
     [Fact]
     public async Task SiteLoadConfiguredKeysSample_Runs()
     {
         var keyFile = Path.Combine(AppContext.BaseDirectory, "keys", "signing-2027.pem");
-        Directory.CreateDirectory(Path.GetDirectoryName(keyFile)!);
-        using (var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256))
-            File.WriteAllText(keyFile, ecdsa.ExportPkcs8PrivateKeyPem(), SecureEncoding.UTF8);
+        var keyFolder = Path.GetDirectoryName(keyFile)!;
+        Directory.CreateDirectory(keyFolder);
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var privateKeyPem = ecdsa.ExportPkcs8PrivateKeyPem();
+        File.WriteAllText(keyFile, privateKeyPem, SecureEncoding.UTF8);
         try
         {
             var builder = Host.CreateApplicationBuilder(

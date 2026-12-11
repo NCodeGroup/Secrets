@@ -41,9 +41,10 @@ There is one class for each key type, and the type's name is a `SecretKeyTypes` 
 - `SlhDsaSecretKey`, `slh-dsa`: an SLH-DSA key (FIPS 205) that signs with a stateless hash-based signature.
   `ExportSlhDsa()` returns an `SlhDsa`.
 
-The parameter sets of the post-quantum keys, and which platforms support them, are listed in the
-["Use a post-quantum key" section of the README](https://github.com/NCodeGroup/Secrets/blob/main/README.md#use-a-post-quantum-key).
-A platform without an algorithm refuses its key with a `PlatformNotSupportedException`.
+The post-quantum keys take their parameter set by name: `ML-DSA-44`, `ML-DSA-65` or `ML-DSA-87` for an `akp` key;
+`ML-KEM-512`, `ML-KEM-768` or `ML-KEM-1024` for an `ml-kem` key; and one of twelve SHA2 and SHAKE sets, such as
+`SLH-DSA-SHA2-128s`, for an `slh-dsa` key. A platform without an algorithm refuses its key with a
+`PlatformNotSupportedException`.
 
 An export returns a new native key object. It holds a copy of the private material in plaintext for as long as it is
 alive, so dispose it as soon as the operation is done. [What it protects](/security/what-it-protects/) says what that
