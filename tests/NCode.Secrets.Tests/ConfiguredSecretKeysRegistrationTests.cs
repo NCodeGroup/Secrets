@@ -35,19 +35,11 @@ public class ConfiguredSecretKeysRegistrationTests
         return serviceCollection.BuildServiceProvider(options);
     }
 
-    // Runs what a host runs as it starts: the options validated on start, then each hosted service's StartingAsync.
-    private static async ValueTask StartAsync(
-        IServiceProvider serviceProvider,
-        CancellationToken cancellationToken
-    )
+    private static IHost BuildHost(IConfiguration configuration)
     {
-        var startupValidator = serviceProvider.GetRequiredService<IStartupValidator>();
-        startupValidator.Validate();
-        foreach (var hostedService in serviceProvider.GetServices<IHostedService>())
-        {
-            var lifecycleService = Assert.IsAssignableFrom<IHostedLifecycleService>(hostedService);
-            await lifecycleService.StartingAsync(cancellationToken);
-        }
+        var builder = Host.CreateEmptyApplicationBuilder(settings: null);
+        builder.Services.AddSecretsLibrary().AddConfiguredSecretKeys(configuration);
+        return builder.Build();
     }
 
     private static (string Key, string? Value)[] K1 =>
@@ -62,11 +54,11 @@ public class ConfiguredSecretKeysRegistrationTests
     public async Task AddConfiguredSecretKeys_WhenTheHostStarts_LoadsTheKeysIntoTheDefaultProvider()
     {
         var configuration = CreateConfiguration([.. K1, ("SecretProtection:Keys:0:Use", "enc")]);
-        await using var serviceProvider = BuildServiceProvider(configuration);
+        using var host = BuildHost(configuration);
 
-        await StartAsync(serviceProvider, CancellationToken.None);
+        await host.StartAsync(CancellationToken.None);
 
-        var provider = serviceProvider.GetRequiredService<ISecretKeyCollectionProvider>();
+        var provider = host.Services.GetRequiredService<ISecretKeyCollectionProvider>();
         var found = provider.Collection.TryGetByKeyId("key-1", out var secretKey);
         Assert.True(found);
         var symmetricKey = Assert.IsAssignableFrom<SymmetricSecretKey>(secretKey);
@@ -77,15 +69,15 @@ public class ConfiguredSecretKeysRegistrationTests
     public async Task AddConfiguredSecretKeys_OnAConfigurationChange_RaisesTheCollectionsChangeNotification()
     {
         var configuration = CreateConfiguration(K1);
-        await using var serviceProvider = BuildServiceProvider(configuration);
-        await StartAsync(serviceProvider, CancellationToken.None);
-        var provider = serviceProvider.GetRequiredService<ISecretKeyCollectionProvider>();
+        using var host = BuildHost(configuration);
+        await host.StartAsync(CancellationToken.None);
+        var provider = host.Services.GetRequiredService<ISecretKeyCollectionProvider>();
         Assert.Single(provider.Collection);
         var token = provider.GetChangeToken();
 
         configuration["SecretProtection:Keys:0:KeyId"] = "key-2";
         configuration.Reload();
-        var dataSource = serviceProvider.GetRequiredService<ConfiguredSecretKeyDataSource>();
+        var dataSource = host.Services.GetRequiredService<ConfiguredSecretKeyDataSource>();
         await dataSource.LastReload;
 
         Assert.True(token.HasChanged);
@@ -102,10 +94,10 @@ public class ConfiguredSecretKeysRegistrationTests
             ("SecretProtection:Keys:0:KeyId", "key-1"),
             ("SecretProtection:Keys:0:PemFile", "missing-key-file.pem")
         );
-        await using var serviceProvider = BuildServiceProvider(configuration);
+        using var host = BuildHost(configuration);
 
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
-            await StartAsync(serviceProvider, CancellationToken.None)
+            await host.StartAsync(CancellationToken.None)
         );
 
         Assert.Equal(
@@ -115,17 +107,16 @@ public class ConfiguredSecretKeysRegistrationTests
     }
 
     [Fact]
-    public async Task AddConfiguredSecretKeys_WithAnEntryOfTheWrongShape_FailsTheStartupValidation()
+    public async Task AddConfiguredSecretKeys_WithAnEntryOfTheWrongShape_FailsTheStart()
     {
         var configuration = CreateConfiguration([
             .. K1,
             ("SecretProtection:Keys:0:Password", "hunter2"),
         ]);
-        await using var serviceProvider = BuildServiceProvider(configuration);
-        var startupValidator = serviceProvider.GetRequiredService<IStartupValidator>();
+        using var host = BuildHost(configuration);
 
-        var exception = Assert.Throws<OptionsValidationException>(() =>
-            startupValidator.Validate()
+        var exception = await Assert.ThrowsAsync<OptionsValidationException>(async () =>
+            await host.StartAsync(CancellationToken.None)
         );
 
         Assert.Equal(
