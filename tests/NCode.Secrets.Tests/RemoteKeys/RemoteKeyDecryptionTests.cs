@@ -344,17 +344,18 @@ public class RemoteKeyDecryptionTests : BaseTests
     }
 
     [Fact]
-    public async Task DeriveSharedSecretAsync_WhenCanceled_RecordsTheCancellation()
+    public async Task DeriveSharedSecretAsync_WhenTheCallerCancels_RecordsTheCancellation()
     {
+        var canceled = new CancellationToken(canceled: true);
         Provider
             .Setup(x =>
                 x.DeriveSharedSecretAsync(
                     It.IsAny<RemoteKeyAgreementRequest>(),
                     It.IsAny<Memory<byte>>(),
-                    CancellationToken.None
+                    canceled
                 )
             )
-            .ThrowsAsync(new OperationCanceledException())
+            .ThrowsAsync(new OperationCanceledException(canceled))
             .Verifiable();
         var binding = CreateTelemetryBinding(AgreementRow);
         using var recorder = new RemoteKeyTelemetryRecorder("decryption-telemetry-kms");
@@ -364,12 +365,42 @@ public class RemoteKeyDecryptionTests : BaseTests
                 binding,
                 PeerPublicKey,
                 new byte[6],
-                CancellationToken.None
+                canceled
             )
         );
 
         var tags = CreateTelemetryTags("derive_shared_secret", "ECDH-ES", "canceled");
         tags["error.type"] = "System.OperationCanceledException";
+        recorder.AssertSingleCall(tags, ActivityStatusCode.Error);
+    }
+
+    [Fact]
+    public async Task DeriveSharedSecretAsync_WhenTheProviderTimesOut_RecordsTheFailure()
+    {
+        Provider
+            .Setup(x =>
+                x.DeriveSharedSecretAsync(
+                    It.IsAny<RemoteKeyAgreementRequest>(),
+                    It.IsAny<Memory<byte>>(),
+                    CancellationToken.None
+                )
+            )
+            .ThrowsAsync(new TaskCanceledException())
+            .Verifiable();
+        var binding = CreateTelemetryBinding(AgreementRow);
+        using var recorder = new RemoteKeyTelemetryRecorder("decryption-telemetry-kms");
+
+        await Assert.ThrowsAsync<TaskCanceledException>(async () =>
+            await RemoteKeyDecryption.DeriveSharedSecretAsync(
+                binding,
+                PeerPublicKey,
+                new byte[6],
+                CancellationToken.None
+            )
+        );
+
+        var tags = CreateTelemetryTags("derive_shared_secret", "ECDH-ES", "failure");
+        tags["error.type"] = "System.Threading.Tasks.TaskCanceledException";
         recorder.AssertSingleCall(tags, ActivityStatusCode.Error);
     }
 

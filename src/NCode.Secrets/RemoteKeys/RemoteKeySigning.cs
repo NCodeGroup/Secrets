@@ -42,27 +42,23 @@ internal static class RemoteKeySigning
             );
 
         // Each call to the service is traced and measured (ADR-1599).
-        var operation = RemoteKeyOperation.Start(RemoteKeyTelemetry.SignOperation, binding);
-        try
-        {
-            var written = await SignInputAsync(
-                binding,
-                algorithm,
-                signingInput,
-                signature,
-                cancellationToken
-            );
-            operation.Complete();
-            return written;
-        }
-        catch (Exception exception)
-        {
-            operation.Fail(exception);
-            throw;
-        }
+        return await RemoteKeyOperation.RunAsync(
+            RemoteKeyTelemetry.SignOperation,
+            binding,
+            token => SignInputAsync(binding, algorithm, signingInput, signature, token),
+            cancellationToken
+        );
     }
 
-    // Signs the digest of the input when the row has a digest algorithm, and the input itself otherwise.
+    /// <summary>
+    /// Signs the digest of the input when the row has a digest algorithm, and the input itself otherwise.
+    /// </summary>
+    /// <param name="binding">The remote key and its provider.</param>
+    /// <param name="algorithm">The binding's signing row.</param>
+    /// <param name="signingInput">The data to sign.</param>
+    /// <param name="signature">Receives the signature.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The number of bytes written to <paramref name="signature"/>.</returns>
     private static async ValueTask<int> SignInputAsync(
         RemoteKeyBinding binding,
         RemoteSigningAlgorithm algorithm,

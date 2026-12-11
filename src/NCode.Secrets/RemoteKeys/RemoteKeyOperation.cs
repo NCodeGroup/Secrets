@@ -15,11 +15,52 @@ namespace NCode.Secrets.RemoteKeys;
 // See ADR-1599: no tag carries key material, a signature, a plaintext, a ciphertext or an exception's message.
 internal readonly struct RemoteKeyOperation(Activity? activity, TagList tags, long startTimestamp)
 {
+    /// <summary>
+    /// Gets the call's span, or <see langword="null"/> when no listener samples it.
+    /// </summary>
     private Activity? Activity { get; } = activity;
 
+    /// <summary>
+    /// Gets the provider's name, the operation and the algorithm that tag the call's span, count and duration.
+    /// </summary>
     private TagList Tags { get; } = tags;
 
+    /// <summary>
+    /// Gets the <see cref="Stopwatch"/> timestamp at which the call started.
+    /// </summary>
     private long StartTimestamp { get; } = startTimestamp;
+
+    /// <summary>
+    /// Makes a call of the bound remote key and records it: with the <c>success</c> outcome when the call returns, and
+    /// otherwise with the outcome of the exception that ends it, which it then rethrows.
+    /// </summary>
+    /// <typeparam name="T">The type of the call's result.</typeparam>
+    /// <param name="operation">The operation, one of the operation names of <see cref="RemoteKeyTelemetry"/>.</param>
+    /// <param name="binding">The remote key, whose provider's name and algorithm tag the call.</param>
+    /// <param name="call">The call to the key management service, which receives
+    /// <paramref name="cancellationToken"/>.</param>
+    /// <param name="cancellationToken">The caller's token to monitor for cancellation requests.</param>
+    /// <returns>The call's result.</returns>
+    public static async ValueTask<T> RunAsync<T>(
+        string operation,
+        RemoteKeyBinding binding,
+        Func<CancellationToken, ValueTask<T>> call,
+        CancellationToken cancellationToken
+    )
+    {
+        var remoteKeyOperation = Start(operation, binding);
+        try
+        {
+            var result = await call(cancellationToken);
+            remoteKeyOperation.Complete();
+            return result;
+        }
+        catch (Exception exception)
+        {
+            remoteKeyOperation.Fail(exception, cancellationToken);
+            throw;
+        }
+    }
 
     /// <summary>
     /// Starts recording a call of the bound remote key.
@@ -52,22 +93,33 @@ internal readonly struct RemoteKeyOperation(Activity? activity, TagList tags, lo
 
     /// <summary>
     /// Ends the call with the outcome of the exception that ended it: <c>refused</c> for a
-    /// <see cref="RemoteKeyRefusedException"/>, <c>canceled</c> for an <see cref="OperationCanceledException"/> and
-    /// <c>failure</c> for any other, and tags it with the exception's type, never its message.
+    /// <see cref="RemoteKeyRefusedException"/>, <c>canceled</c> for an <see cref="OperationCanceledException"/> once
+    /// the caller's token is canceled, and <c>failure</c> for any other, such as a provider's own timeout; and tags it
+    /// with the exception's type, never its message.
     /// </summary>
     /// <param name="exception">The exception that ended the call.</param>
-    public void Fail(Exception exception)
+    /// <param name="cancellationToken">The caller's token, whose cancellation alone makes a canceled call
+    /// <c>canceled</c>.</param>
+    public void Fail(Exception exception, CancellationToken cancellationToken)
     {
         var outcome = exception switch
         {
             RemoteKeyRefusedException => RemoteKeyTelemetry.RefusedOutcome,
-            OperationCanceledException => RemoteKeyTelemetry.CanceledOutcome,
+            OperationCanceledException when cancellationToken.IsCancellationRequested =>
+                RemoteKeyTelemetry.CanceledOutcome,
             _ => RemoteKeyTelemetry.FailureOutcome,
         };
         var exceptionType = exception.GetType();
         Stop(outcome, exceptionType.FullName);
     }
 
+    /// <summary>
+    /// Counts and times the call with its tags and its outcome, and ends its span, with the status <c>Error</c> when
+    /// an exception ended the call.
+    /// </summary>
+    /// <param name="outcome">The call's outcome, one of the outcome values of <see cref="RemoteKeyTelemetry"/>.</param>
+    /// <param name="errorType">The full type name of the exception that ended the call, or <see langword="null"/> when
+    /// the call succeeded.</param>
     private void Stop(string outcome, string? errorType)
     {
         var elapsed = Stopwatch.GetElapsedTime(StartTimestamp);

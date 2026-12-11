@@ -44,23 +44,16 @@ internal static class RemoteKeyDecryption
         };
 
         // Each call to the service is traced and measured (ADR-1599).
-        var operation = RemoteKeyOperation.Start(RemoteKeyTelemetry.DecryptOperation, binding);
-        try
-        {
-            var written = await binding.Provider.DecryptAsync(
-                request,
-                plaintext,
-                cancellationToken
-            );
-            written = CheckWritten(written, plaintext.Length, "plaintext");
-            operation.Complete();
-            return written;
-        }
-        catch (Exception exception)
-        {
-            operation.Fail(exception);
-            throw;
-        }
+        return await RemoteKeyOperation.RunAsync(
+            RemoteKeyTelemetry.DecryptOperation,
+            binding,
+            async token =>
+            {
+                var written = await binding.Provider.DecryptAsync(request, plaintext, token);
+                return CheckWritten(written, plaintext.Length, "plaintext");
+            },
+            cancellationToken
+        );
     }
 
     /// <summary>
@@ -98,26 +91,20 @@ internal static class RemoteKeyDecryption
         };
 
         // Each call to the service is traced and measured (ADR-1599).
-        var operation = RemoteKeyOperation.Start(
+        return await RemoteKeyOperation.RunAsync(
             RemoteKeyTelemetry.DeriveSharedSecretOperation,
-            binding
+            binding,
+            async token =>
+            {
+                var written = await binding.Provider.DeriveSharedSecretAsync(
+                    request,
+                    sharedSecret,
+                    token
+                );
+                return CheckWritten(written, sharedSecret.Length, "shared secret");
+            },
+            cancellationToken
         );
-        try
-        {
-            var written = await binding.Provider.DeriveSharedSecretAsync(
-                request,
-                sharedSecret,
-                cancellationToken
-            );
-            written = CheckWritten(written, sharedSecret.Length, "shared secret");
-            operation.Complete();
-            return written;
-        }
-        catch (Exception exception)
-        {
-            operation.Fail(exception);
-            throw;
-        }
     }
 
     private static int CheckWritten(int written, int bufferLength, string what)

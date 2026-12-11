@@ -37,11 +37,12 @@ name, the operation, the algorithm, the outcome and, for an outcome other than s
 2. **Calls.** `RemoteKeySigning.SignAsync` records `sign`, `RemoteKeyDecryption.DecryptAsync` records `decrypt`,
    `RemoteKeyDecryption.DeriveSharedSecretAsync` records `derive_shared_secret`, and
    `IRemoteKeyResolver.ReadKeyAsync` records `get_public_key`, from after the check of the binding's row to the checked
-   result, through `RemoteKeyOperation`. A row of the wrong kind throws before any call and records nothing. A local key
-   makes no call and records nothing.
+   result, through `RemoteKeyOperation.RunAsync`. A row of the wrong kind throws before any call and records nothing. A
+   local key makes no call and records nothing.
 3. **Outcome.** The outcome is `success`, `refused` for a `RemoteKeyRefusedException`, `canceled` for an
-   `OperationCanceledException` and `failure` for any other exception, which also sets `error.type` to the exception's
-   full type name and the span's status to `Error`.
+   `OperationCanceledException` once the caller's cancellation token is canceled, and `failure` for any other
+   exception, a provider's own timeout included. Every outcome other than `success` also sets `error.type` to the
+   exception's full type name and the span's status to `Error`.
 4. **No secret reaches telemetry.** The provider's name comes from the binding's reference and the algorithm from its
    row, both bounded by the registered providers and rows. No tag, span name or event carries key material, a key
    identifier, a signing input, a signature, a plaintext, a ciphertext, a shared secret or an exception's message, and

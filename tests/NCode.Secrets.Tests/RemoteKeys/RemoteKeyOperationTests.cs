@@ -82,11 +82,11 @@ public class RemoteKeyOperationTests : BaseTests
 
     [Theory]
     [InlineData(typeof(RemoteKeyRefusedException), "refused")]
-    [InlineData(typeof(OperationCanceledException), "canceled")]
-    [InlineData(typeof(TaskCanceledException), "canceled")]
+    [InlineData(typeof(OperationCanceledException), "failure")]
+    [InlineData(typeof(TaskCanceledException), "failure")]
     [InlineData(typeof(CryptographicException), "failure")]
     [InlineData(typeof(IOException), "failure")]
-    public void Fail_RecordsTheOutcomeAndTheExceptionTypeAsAnError(
+    public void Fail_WhenTheCallerDidNotCancel_RecordsTheOutcomeAndTheExceptionTypeAsAnError(
         Type exceptionType,
         string outcome
     )
@@ -95,7 +95,29 @@ public class RemoteKeyOperationTests : BaseTests
         using var recorder = new RemoteKeyTelemetryRecorder(ProviderName);
 
         var operation = RemoteKeyOperation.Start("sign", CreateBinding(ProviderName));
-        operation.Fail(exception);
+        operation.Fail(exception, CancellationToken.None);
+
+        var tags = CreateTags(outcome);
+        tags["error.type"] = exceptionType.FullName;
+        recorder.AssertSingleCall(tags, ActivityStatusCode.Error);
+    }
+
+    [Theory]
+    [InlineData(typeof(RemoteKeyRefusedException), "refused")]
+    [InlineData(typeof(OperationCanceledException), "canceled")]
+    [InlineData(typeof(TaskCanceledException), "canceled")]
+    [InlineData(typeof(IOException), "failure")]
+    public void Fail_WhenTheCallerCanceled_RecordsTheOutcomeAndTheExceptionTypeAsAnError(
+        Type exceptionType,
+        string outcome
+    )
+    {
+        var exception = Assert.IsAssignableFrom<Exception>(Activator.CreateInstance(exceptionType));
+        var canceled = new CancellationToken(canceled: true);
+        using var recorder = new RemoteKeyTelemetryRecorder(ProviderName);
+
+        var operation = RemoteKeyOperation.Start("sign", CreateBinding(ProviderName));
+        operation.Fail(exception, canceled);
 
         var tags = CreateTags(outcome);
         tags["error.type"] = exceptionType.FullName;
@@ -109,9 +131,109 @@ public class RemoteKeyOperationTests : BaseTests
         var operation = RemoteKeyOperation.Start("sign", CreateBinding(ProviderName));
         Assert.NotNull(Activity.Current);
 
-        operation.Fail(new IOException());
+        operation.Fail(new IOException(), CancellationToken.None);
 
         Assert.Null(Activity.Current);
+    }
+
+    #endregion
+
+    #region RunAsync Tests
+
+    [Fact]
+    public async Task RunAsync_WhenTheCallReturns_ReturnsItsResultAndRecordsTheSuccess()
+    {
+        using var recorder = new RemoteKeyTelemetryRecorder(ProviderName);
+
+        var result = await RemoteKeyOperation.RunAsync(
+            "sign",
+            CreateBinding(ProviderName),
+            _ => ValueTask.FromResult(42),
+            CancellationToken.None
+        );
+
+        Assert.Equal(42, result);
+        recorder.AssertSingleCall(CreateTags("success"), ActivityStatusCode.Unset);
+    }
+
+    [Fact]
+    public async Task RunAsync_PassesTheCallersTokenToTheCall()
+    {
+        using var source = new CancellationTokenSource();
+        CancellationToken received = default;
+
+        await RemoteKeyOperation.RunAsync(
+            "sign",
+            CreateBinding(ProviderName),
+            token =>
+            {
+                received = token;
+                return ValueTask.FromResult(0);
+            },
+            source.Token
+        );
+
+        Assert.Equal(source.Token, received);
+    }
+
+    [Fact]
+    public async Task RunAsync_WhenTheCallThrows_RethrowsItAndRecordsTheFailure()
+    {
+        var exception = new IOException();
+        using var recorder = new RemoteKeyTelemetryRecorder(ProviderName);
+
+        var thrown = await Assert.ThrowsAsync<IOException>(async () =>
+            await RemoteKeyOperation.RunAsync<int>(
+                "sign",
+                CreateBinding(ProviderName),
+                _ => throw exception,
+                CancellationToken.None
+            )
+        );
+
+        Assert.Same(exception, thrown);
+        var tags = CreateTags("failure");
+        tags["error.type"] = "System.IO.IOException";
+        recorder.AssertSingleCall(tags, ActivityStatusCode.Error);
+    }
+
+    [Fact]
+    public async Task RunAsync_WhenTheCallerCancels_RecordsTheCancellation()
+    {
+        var canceled = new CancellationToken(canceled: true);
+        using var recorder = new RemoteKeyTelemetryRecorder(ProviderName);
+
+        await Assert.ThrowsAsync<OperationCanceledException>(async () =>
+            await RemoteKeyOperation.RunAsync<int>(
+                "sign",
+                CreateBinding(ProviderName),
+                token => throw new OperationCanceledException(token),
+                canceled
+            )
+        );
+
+        var tags = CreateTags("canceled");
+        tags["error.type"] = "System.OperationCanceledException";
+        recorder.AssertSingleCall(tags, ActivityStatusCode.Error);
+    }
+
+    [Fact]
+    public async Task RunAsync_WhenTheCallTimesOut_RecordsTheFailure()
+    {
+        using var recorder = new RemoteKeyTelemetryRecorder(ProviderName);
+
+        await Assert.ThrowsAsync<TaskCanceledException>(async () =>
+            await RemoteKeyOperation.RunAsync<int>(
+                "sign",
+                CreateBinding(ProviderName),
+                _ => throw new TaskCanceledException(),
+                CancellationToken.None
+            )
+        );
+
+        var tags = CreateTags("failure");
+        tags["error.type"] = "System.Threading.Tasks.TaskCanceledException";
+        recorder.AssertSingleCall(tags, ActivityStatusCode.Error);
     }
 
     #endregion
