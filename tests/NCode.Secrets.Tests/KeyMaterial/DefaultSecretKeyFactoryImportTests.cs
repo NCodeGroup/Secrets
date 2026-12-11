@@ -20,22 +20,17 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
     private static PbeParameters Pbe { get; } =
         new(PbeEncryptionAlgorithm.Aes256Cbc, HashAlgorithmName.SHA256, iterationCount: 1000);
 
+    // An Ed25519 private key (RFC 8410), a family the model has no key type for.
+    private static byte[] Ed25519Pkcs8 { get; } =
+        BinaryTextEncoding.DecodeToArray(
+            "302E020100300506032B6570042204200000000000000000000000000000000000000000000000000000000000000000",
+            BinaryTextFormat.HexUpper
+        );
+
     private DefaultSecretKeyFactory CreateSecretKeyFactory() =>
         new(SecretKeyMaterialProtector, new DefaultEccCurveCatalog([]));
 
-    [Fact]
-    public void CreateRsaEncryptedPkcs8_RoundTripsTheKey()
-    {
-        var factory = CreateSecretKeyFactory();
-        using var rsa = RSA.Create(2048);
-        var encrypted = rsa.ExportEncryptedPkcs8PrivateKey(Password, Pbe);
-
-        var key = factory.CreateRsaEncryptedPkcs8(new KeyMetadata(), encrypted, Password);
-
-        Assert.True(key.HasPrivateKey);
-        using var exported = key.ExportRSA();
-        Assert.Equal(rsa.ExportSubjectPublicKeyInfo(), exported.ExportSubjectPublicKeyInfo());
-    }
+    #region CreateRsaEncryptedPem Tests
 
     [Fact]
     public void CreateRsaEncryptedPem_RoundTripsTheKey()
@@ -45,6 +40,24 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
         var pem = rsa.ExportEncryptedPkcs8PrivateKeyPem(Password, Pbe);
 
         var key = factory.CreateRsaEncryptedPem(new KeyMetadata(), pem, Password);
+
+        Assert.True(key.HasPrivateKey);
+        using var exported = key.ExportRSA();
+        Assert.Equal(rsa.ExportSubjectPublicKeyInfo(), exported.ExportSubjectPublicKeyInfo());
+    }
+
+    #endregion
+
+    #region CreateRsaEncryptedPkcs8 Tests
+
+    [Fact]
+    public void CreateRsaEncryptedPkcs8_RoundTripsTheKey()
+    {
+        var factory = CreateSecretKeyFactory();
+        using var rsa = RSA.Create(2048);
+        var encrypted = rsa.ExportEncryptedPkcs8PrivateKey(Password, Pbe);
+
+        var key = factory.CreateRsaEncryptedPkcs8(new KeyMetadata(), encrypted, Password);
 
         Assert.True(key.HasPrivateKey);
         using var exported = key.ExportRSA();
@@ -63,19 +76,9 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
         );
     }
 
-    [Fact]
-    public void CreateEccEncryptedPkcs8_RoundTripsTheKey()
-    {
-        var factory = CreateSecretKeyFactory();
-        using var ecdh = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
-        var encrypted = ecdh.ExportEncryptedPkcs8PrivateKey(Password, Pbe);
+    #endregion
 
-        var key = factory.CreateEccEncryptedPkcs8(new KeyMetadata(), encrypted, Password);
-
-        Assert.Equal("P-256", key.CurveName);
-        using var exported = key.ExportECDiffieHellman();
-        Assert.Equal(ecdh.ExportSubjectPublicKeyInfo(), exported.ExportSubjectPublicKeyInfo());
-    }
+    #region CreateEccEncryptedPem Tests
 
     [Fact]
     public void CreateEccEncryptedPem_RoundTripsTheKey()
@@ -103,23 +106,27 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
         );
     }
 
+    #endregion
+
+    #region CreateEccEncryptedPkcs8 Tests
+
     [Fact]
-    public void CreateAkpEncryptedPkcs8_RoundTripsTheKey()
+    public void CreateEccEncryptedPkcs8_RoundTripsTheKey()
     {
-        if (!MLDsa.IsSupported)
-            return;
-
         var factory = CreateSecretKeyFactory();
-        using var mlDsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa65);
-        var encrypted = mlDsa.ExportEncryptedPkcs8PrivateKey(Password, Pbe);
+        using var ecdh = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+        var encrypted = ecdh.ExportEncryptedPkcs8PrivateKey(Password, Pbe);
 
-        var key = factory.CreateAkpEncryptedPkcs8(new KeyMetadata(), encrypted, Password);
+        var key = factory.CreateEccEncryptedPkcs8(new KeyMetadata(), encrypted, Password);
 
-        Assert.True(key.HasPrivateKey);
-        Assert.Equal("ML-DSA-65", key.AlgorithmName);
-        using var exported = key.ExportMLDsa();
-        Assert.Equal(mlDsa.ExportSubjectPublicKeyInfo(), exported.ExportSubjectPublicKeyInfo());
+        Assert.Equal("P-256", key.CurveName);
+        using var exported = key.ExportECDiffieHellman();
+        Assert.Equal(ecdh.ExportSubjectPublicKeyInfo(), exported.ExportSubjectPublicKeyInfo());
     }
+
+    #endregion
+
+    #region CreateAkpEncryptedPem Tests
 
     [Fact]
     public void CreateAkpEncryptedPem_RoundTripsTheKey()
@@ -138,6 +145,32 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
         using var exported = key.ExportMLDsa();
         Assert.Equal(mlDsa.ExportSubjectPublicKeyInfo(), exported.ExportSubjectPublicKeyInfo());
     }
+
+    #endregion
+
+    #region CreateAkpEncryptedPkcs8 Tests
+
+    [Fact]
+    public void CreateAkpEncryptedPkcs8_RoundTripsTheKey()
+    {
+        if (!MLDsa.IsSupported)
+            return;
+
+        var factory = CreateSecretKeyFactory();
+        using var mlDsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa65);
+        var encrypted = mlDsa.ExportEncryptedPkcs8PrivateKey(Password, Pbe);
+
+        var key = factory.CreateAkpEncryptedPkcs8(new KeyMetadata(), encrypted, Password);
+
+        Assert.True(key.HasPrivateKey);
+        Assert.Equal("ML-DSA-65", key.AlgorithmName);
+        using var exported = key.ExportMLDsa();
+        Assert.Equal(mlDsa.ExportSubjectPublicKeyInfo(), exported.ExportSubjectPublicKeyInfo());
+    }
+
+    #endregion
+
+    #region CreatePkcs12 Tests
 
     [Fact]
     public void CreatePkcs12_WithoutAnIssuer_CreatesTheKeyOfItsCertificate()
@@ -211,12 +244,9 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
         );
     }
 
-    // An Ed25519 private key (RFC 8410), a family the model has no key type for.
-    private static byte[] Ed25519Pkcs8 { get; } =
-        BinaryTextEncoding.DecodeToArray(
-            "302E020100300506032B6570042204200000000000000000000000000000000000000000000000000000000000000000",
-            BinaryTextFormat.HexUpper
-        );
+    #endregion
+
+    #region CreatePkcs8 Tests
 
     [Fact]
     public void CreatePkcs8_FromAnRsaOrEllipticCurveKey_CreatesTheKeyOfItsFamily()
@@ -271,6 +301,10 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
             factory.CreatePkcs8(new KeyMetadata(), malformed)
         );
     }
+
+    #endregion
+
+    #region CreatePem Tests
 
     [Theory]
     [InlineData(false)]
@@ -415,6 +449,10 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
         Assert.True(eccKey.HasPrivateKey);
     }
 
+    #endregion
+
+    #region CreateEncryptedPkcs8 Tests
+
     [Fact]
     public void CreateEncryptedPkcs8_FromAnRsaOrEllipticCurveKey_CreatesTheKeyOfItsFamily()
     {
@@ -462,6 +500,10 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
             factory.CreateEncryptedPkcs8(new KeyMetadata(), encrypted, "wrong password")
         );
     }
+
+    #endregion
+
+    #region CreateEncryptedPem Tests
 
     [Fact]
     public void CreateEncryptedPem_FromEachFamily_CreatesTheKeyOfItsFamily()
@@ -529,4 +571,6 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
 
         Assert.Equal("chars", exception.ParamName);
     }
+
+    #endregion
 }
