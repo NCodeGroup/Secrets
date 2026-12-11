@@ -20,6 +20,17 @@
 </p>
 <!-- /template:readme-header -->
 
+<p align="center">
+  <a href="https://secrets.ncode.io/concepts/post-quantum-keys/"><img alt="Post-quantum: ML-DSA, ML-KEM, SLH-DSA" src="https://img.shields.io/badge/post--quantum-ML--DSA%20%C2%B7%20ML--KEM%20%C2%B7%20SLH--DSA-2ea44f"></a>
+</p>
+
+NCode.Secrets gives .NET post-quantum keys: post-quantum signatures with ML-DSA (FIPS 204) and SLH-DSA (FIPS 205),
+and post-quantum key exchange with ML-KEM (FIPS 203), beside RSA, elliptic-curve and symmetric keys, with the private
+material of every key encrypted in memory. They matter now: data recorded today can be decrypted once a quantum
+computer breaks RSA and elliptic-curve keys, and NIST deprecates those algorithms after 2030 and disallows them after
+2035
+([NIST IR 8547](https://www.nist.gov/news-events/news/2026/10/nist-report-provides-guidelines-transition-post-quantum-cryptography)).
+
 Outside issues and pull requests are welcome: [CONTRIBUTING.md](CONTRIBUTING.md) says how to propose a change.
 
 ## Installation
@@ -57,11 +68,20 @@ Console.WriteLine(key.ExportSubjectPublicKeyInfoPem());
 
 ## Usage
 
-The [documentation site](https://secrets.ncode.io/) explains the whole library: the key model and its kinds of key,
-private material encrypted in memory, key types, the active and validity windows, and key collections, then a guide
-for each task:
+The [documentation site](https://secrets.ncode.io/) explains the whole library: post-quantum keys, the key model and
+its kinds of key, private material encrypted in memory, key types, the active and validity windows, and key
+collections, then a guide for each task.
 
-- [Generate a key](https://secrets.ncode.io/guides/generate-a-key/).
+### Post-quantum keys
+
+- [Post-quantum keys](https://secrets.ncode.io/concepts/post-quantum-keys/): which one fits each job, what each costs
+  in bytes, where each runs and what the library leaves out.
+- [Move to post-quantum keys](https://secrets.ncode.io/guides/move-to-post-quantum-keys/): move a signing key from RSA
+  or an elliptic curve to ML-DSA through the key rotation the library has.
+- [Generate a key](https://secrets.ncode.io/guides/generate-a-key/), a post-quantum one among them.
+
+### Every kind of key
+
 - [Import a key](https://secrets.ncode.io/guides/import-a-key/) from PEM, from PKCS#8 with or without a password,
   from PKCS#12 or from a certificate.
 - [Compare and pin public keys](https://secrets.ncode.io/guides/compare-public-keys/).
