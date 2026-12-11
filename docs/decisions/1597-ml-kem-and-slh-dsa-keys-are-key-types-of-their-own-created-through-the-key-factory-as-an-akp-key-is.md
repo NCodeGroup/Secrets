@@ -1,6 +1,6 @@
 # 1597. ML-KEM and SLH-DSA keys are key types of their own, created through the key factory as an AKP key is
 
-- **Status:** Accepted (amended by 1600, 1604)
+- **Status:** Accepted (amended by 1600, 1604, 1605)
 - **Date:** 2026-12-11
 - **Deciders:** NCode Group
 

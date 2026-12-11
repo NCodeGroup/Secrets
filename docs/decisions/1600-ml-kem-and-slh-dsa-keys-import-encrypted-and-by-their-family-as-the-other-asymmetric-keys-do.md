@@ -1,6 +1,6 @@
 # 1600. ML-KEM and SLH-DSA keys import encrypted and by their family as the other asymmetric keys do
 
-- **Status:** Accepted (amended by 1602)
+- **Status:** Accepted (amended by 1602, 1605)
 - **Date:** 2026-12-11
 - **Deciders:** NCode Group
 - **Amends:** 1596, 1597
