@@ -54,6 +54,24 @@ public class RemoteKeySigningTests : BaseTests
             Algorithm = algorithm,
         };
 
+    // A provider name of its own keeps the calls of tests that run at the same time out of the recorder.
+    private RemoteKeyBinding CreateTelemetryBinding(RemoteKeyAlgorithm algorithm) =>
+        new()
+        {
+            Provider = Provider.Object,
+            Reference = new RemoteKeyReference("signing-telemetry-kms", KeyId),
+            Algorithm = algorithm,
+        };
+
+    private static Dictionary<string, object?> CreateTelemetryTags(string outcome) =>
+        new()
+        {
+            ["ncode.secrets.remote_key.provider"] = "signing-telemetry-kms",
+            ["ncode.secrets.remote_key.operation"] = "sign",
+            ["ncode.secrets.remote_key.algorithm"] = "PS256",
+            ["ncode.secrets.remote_key.outcome"] = outcome,
+        };
+
     private static bool HasRequest(
         RemoteSignatureRequest request,
         RemoteSigningAlgorithm algorithm,
@@ -338,28 +356,6 @@ public class RemoteKeySigningTests : BaseTests
             )
         );
     }
-
-    #endregion
-
-    #region Telemetry Tests
-
-    // A provider name of its own keeps the calls of tests that run at the same time out of the recorder.
-    private RemoteKeyBinding CreateTelemetryBinding(RemoteKeyAlgorithm algorithm) =>
-        new()
-        {
-            Provider = Provider.Object,
-            Reference = new RemoteKeyReference("signing-telemetry-kms", KeyId),
-            Algorithm = algorithm,
-        };
-
-    private static Dictionary<string, object?> CreateTelemetryTags(string outcome) =>
-        new()
-        {
-            ["ncode.secrets.remote_key.provider"] = "signing-telemetry-kms",
-            ["ncode.secrets.remote_key.operation"] = "sign",
-            ["ncode.secrets.remote_key.algorithm"] = "PS256",
-            ["ncode.secrets.remote_key.outcome"] = outcome,
-        };
 
     [Fact]
     public async Task SignAsync_RecordsTheCallWithTheSuccessOutcome()

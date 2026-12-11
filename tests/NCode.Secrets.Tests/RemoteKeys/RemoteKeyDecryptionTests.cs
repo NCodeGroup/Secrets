@@ -64,6 +64,28 @@ public class RemoteKeyDecryptionTests : BaseTests
             Algorithm = algorithm,
         };
 
+    // A provider name of its own keeps the calls of tests that run at the same time out of the recorder.
+    private RemoteKeyBinding CreateTelemetryBinding(RemoteKeyAlgorithm algorithm) =>
+        new()
+        {
+            Provider = Provider.Object,
+            Reference = new RemoteKeyReference("decryption-telemetry-kms", KeyId),
+            Algorithm = algorithm,
+        };
+
+    private static Dictionary<string, object?> CreateTelemetryTags(
+        string operation,
+        string algorithm,
+        string outcome
+    ) =>
+        new()
+        {
+            ["ncode.secrets.remote_key.provider"] = "decryption-telemetry-kms",
+            ["ncode.secrets.remote_key.operation"] = operation,
+            ["ncode.secrets.remote_key.algorithm"] = algorithm,
+            ["ncode.secrets.remote_key.outcome"] = outcome,
+        };
+
     #region DecryptAsync Tests
 
     [Fact]
@@ -138,6 +160,63 @@ public class RemoteKeyDecryptionTests : BaseTests
                 CancellationToken.None
             )
         );
+    }
+
+    [Fact]
+    public async Task DecryptAsync_RecordsTheCallWithTheSuccessOutcome()
+    {
+        Provider
+            .Setup(x =>
+                x.DecryptAsync(
+                    It.IsAny<RemoteDecryptionRequest>(),
+                    It.IsAny<Memory<byte>>(),
+                    CancellationToken.None
+                )
+            )
+            .ReturnsAsync(3)
+            .Verifiable();
+        var binding = CreateTelemetryBinding(DecryptionRow);
+        using var recorder = new RemoteKeyTelemetryRecorder("decryption-telemetry-kms");
+
+        await RemoteKeyDecryption.DecryptAsync(
+            binding,
+            Ciphertext,
+            new byte[8],
+            CancellationToken.None
+        );
+
+        var tags = CreateTelemetryTags("decrypt", "RSA-OAEP-256", "success");
+        recorder.AssertSingleCall(tags, ActivityStatusCode.Unset);
+    }
+
+    [Fact]
+    public async Task DecryptAsync_WhenProviderReportsMoreThanTheBuffer_RecordsTheFailure()
+    {
+        Provider
+            .Setup(x =>
+                x.DecryptAsync(
+                    It.IsAny<RemoteDecryptionRequest>(),
+                    It.IsAny<Memory<byte>>(),
+                    CancellationToken.None
+                )
+            )
+            .ReturnsAsync(9)
+            .Verifiable();
+        var binding = CreateTelemetryBinding(DecryptionRow);
+        using var recorder = new RemoteKeyTelemetryRecorder("decryption-telemetry-kms");
+
+        await Assert.ThrowsAsync<CryptographicException>(async () =>
+            await RemoteKeyDecryption.DecryptAsync(
+                binding,
+                Ciphertext,
+                new byte[8],
+                CancellationToken.None
+            )
+        );
+
+        var tags = CreateTelemetryTags("decrypt", "RSA-OAEP-256", "failure");
+        tags["error.type"] = "System.Security.Cryptography.CryptographicException";
+        recorder.AssertSingleCall(tags, ActivityStatusCode.Error);
     }
 
     #endregion
@@ -216,89 +295,6 @@ public class RemoteKeyDecryptionTests : BaseTests
                 CancellationToken.None
             )
         );
-    }
-
-    #endregion
-
-    #region Telemetry Tests
-
-    // A provider name of its own keeps the calls of tests that run at the same time out of the recorder.
-    private RemoteKeyBinding CreateTelemetryBinding(RemoteKeyAlgorithm algorithm) =>
-        new()
-        {
-            Provider = Provider.Object,
-            Reference = new RemoteKeyReference("decryption-telemetry-kms", KeyId),
-            Algorithm = algorithm,
-        };
-
-    private static Dictionary<string, object?> CreateTelemetryTags(
-        string operation,
-        string algorithm,
-        string outcome
-    ) =>
-        new()
-        {
-            ["ncode.secrets.remote_key.provider"] = "decryption-telemetry-kms",
-            ["ncode.secrets.remote_key.operation"] = operation,
-            ["ncode.secrets.remote_key.algorithm"] = algorithm,
-            ["ncode.secrets.remote_key.outcome"] = outcome,
-        };
-
-    [Fact]
-    public async Task DecryptAsync_RecordsTheCallWithTheSuccessOutcome()
-    {
-        Provider
-            .Setup(x =>
-                x.DecryptAsync(
-                    It.IsAny<RemoteDecryptionRequest>(),
-                    It.IsAny<Memory<byte>>(),
-                    CancellationToken.None
-                )
-            )
-            .ReturnsAsync(3)
-            .Verifiable();
-        var binding = CreateTelemetryBinding(DecryptionRow);
-        using var recorder = new RemoteKeyTelemetryRecorder("decryption-telemetry-kms");
-
-        await RemoteKeyDecryption.DecryptAsync(
-            binding,
-            Ciphertext,
-            new byte[8],
-            CancellationToken.None
-        );
-
-        var tags = CreateTelemetryTags("decrypt", "RSA-OAEP-256", "success");
-        recorder.AssertSingleCall(tags, ActivityStatusCode.Unset);
-    }
-
-    [Fact]
-    public async Task DecryptAsync_WhenProviderReportsMoreThanTheBuffer_RecordsTheFailure()
-    {
-        Provider
-            .Setup(x =>
-                x.DecryptAsync(
-                    It.IsAny<RemoteDecryptionRequest>(),
-                    It.IsAny<Memory<byte>>(),
-                    CancellationToken.None
-                )
-            )
-            .ReturnsAsync(9)
-            .Verifiable();
-        var binding = CreateTelemetryBinding(DecryptionRow);
-        using var recorder = new RemoteKeyTelemetryRecorder("decryption-telemetry-kms");
-
-        await Assert.ThrowsAsync<CryptographicException>(async () =>
-            await RemoteKeyDecryption.DecryptAsync(
-                binding,
-                Ciphertext,
-                new byte[8],
-                CancellationToken.None
-            )
-        );
-
-        var tags = CreateTelemetryTags("decrypt", "RSA-OAEP-256", "failure");
-        tags["error.type"] = "System.Security.Cryptography.CryptographicException";
-        recorder.AssertSingleCall(tags, ActivityStatusCode.Error);
     }
 
     [Fact]

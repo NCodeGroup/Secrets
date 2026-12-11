@@ -144,6 +144,24 @@ public class DefaultRemoteKeyResolverTests : BaseTests
             Algorithm = row,
         };
 
+    // A provider name of its own keeps the calls of tests that run at the same time out of the recorder.
+    private RemoteKeyBinding CreateTelemetryBinding(RemoteKeyAlgorithm row) =>
+        new()
+        {
+            Provider = Provider.Object,
+            Reference = new RemoteKeyReference("resolver-telemetry-kms", KeyId),
+            Algorithm = row,
+        };
+
+    private static Dictionary<string, object?> CreateTelemetryTags(string outcome) =>
+        new()
+        {
+            ["ncode.secrets.remote_key.provider"] = "resolver-telemetry-kms",
+            ["ncode.secrets.remote_key.operation"] = "get_public_key",
+            ["ncode.secrets.remote_key.algorithm"] = "RS256",
+            ["ncode.secrets.remote_key.outcome"] = outcome,
+        };
+
     private Moq.Language.Flow.ISetup<IRemoteKeyProvider, ValueTask> SetupGetPublicKeyCall(
         RemoteKeyAlgorithm row
     ) =>
@@ -319,48 +337,6 @@ public class DefaultRemoteKeyResolverTests : BaseTests
         );
     }
 
-    #endregion
-
-    #region CreateKey Tests
-
-    [Fact]
-    public void CreateKey_WithAStoredHalf_ReturnsARemoteKeyWithTheMetadataId()
-    {
-        var spki = CreateEccSubjectPublicKeyInfo();
-        var binding = CreateBinding(EccRow);
-
-        var key = Resolver.CreateKey(binding, new KeyMetadata { KeyId = "secret-1" }, spki);
-
-        var remoteKey = Assert.IsAssignableFrom<IRemoteSecretKey>(key);
-        Assert.Same(binding, remoteKey.Binding);
-        Assert.Equal(SecretKeyTypes.Ecc, key.KeyType);
-        Assert.Equal("secret-1", key.KeyId);
-        Assert.Equal(SecretKeyUses.Signature, key.Metadata.Use);
-        Assert.Equal("ES256", key.Metadata.Algorithm);
-    }
-
-    #endregion
-
-    #region Telemetry Tests
-
-    // A provider name of its own keeps the calls of tests that run at the same time out of the recorder.
-    private RemoteKeyBinding CreateTelemetryBinding(RemoteKeyAlgorithm row) =>
-        new()
-        {
-            Provider = Provider.Object,
-            Reference = new RemoteKeyReference("resolver-telemetry-kms", KeyId),
-            Algorithm = row,
-        };
-
-    private static Dictionary<string, object?> CreateTelemetryTags(string outcome) =>
-        new()
-        {
-            ["ncode.secrets.remote_key.provider"] = "resolver-telemetry-kms",
-            ["ncode.secrets.remote_key.operation"] = "get_public_key",
-            ["ncode.secrets.remote_key.algorithm"] = "RS256",
-            ["ncode.secrets.remote_key.outcome"] = outcome,
-        };
-
     [Fact]
     public async Task ReadKeyAsync_RecordsTheCallWithTheSuccessOutcome()
     {
@@ -403,6 +379,26 @@ public class DefaultRemoteKeyResolverTests : BaseTests
         var tags = CreateTelemetryTags("failure");
         tags["error.type"] = "System.IO.IOException";
         recorder.AssertSingleCall(tags, ActivityStatusCode.Error);
+    }
+
+    #endregion
+
+    #region CreateKey Tests
+
+    [Fact]
+    public void CreateKey_WithAStoredHalf_ReturnsARemoteKeyWithTheMetadataId()
+    {
+        var spki = CreateEccSubjectPublicKeyInfo();
+        var binding = CreateBinding(EccRow);
+
+        var key = Resolver.CreateKey(binding, new KeyMetadata { KeyId = "secret-1" }, spki);
+
+        var remoteKey = Assert.IsAssignableFrom<IRemoteSecretKey>(key);
+        Assert.Same(binding, remoteKey.Binding);
+        Assert.Equal(SecretKeyTypes.Ecc, key.KeyType);
+        Assert.Equal("secret-1", key.KeyId);
+        Assert.Equal(SecretKeyUses.Signature, key.Metadata.Use);
+        Assert.Equal("ES256", key.Metadata.Algorithm);
     }
 
     #endregion

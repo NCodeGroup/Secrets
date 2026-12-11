@@ -39,6 +39,8 @@ public class RemoteKeyOperationTests : BaseTests
             ["ncode.secrets.remote_key.outcome"] = outcome,
         };
 
+    #region Complete Tests
+
     [Fact]
     public void Complete_RecordsASpanACountAndADurationWithTheSuccessOutcome()
     {
@@ -49,6 +51,22 @@ public class RemoteKeyOperationTests : BaseTests
 
         recorder.AssertSingleCall(CreateTags("success"), ActivityStatusCode.Unset);
     }
+
+    [Fact]
+    public void Complete_ForAnotherProvider_IsNotSeenByTheRecorderOfTheProvider()
+    {
+        using var recorder = new RemoteKeyTelemetryRecorder(ProviderName);
+
+        var operation = RemoteKeyOperation.Start("sign", CreateBinding("other-telemetry-kms"));
+        operation.Complete();
+
+        Assert.Empty(recorder.Activities);
+        Assert.Empty(recorder.Measurements);
+    }
+
+    #endregion
+
+    #region Fail Tests
 
     [Theory]
     [InlineData(typeof(RemoteKeyRefusedException), "refused")]
@@ -72,15 +90,5 @@ public class RemoteKeyOperationTests : BaseTests
         recorder.AssertSingleCall(tags, ActivityStatusCode.Error);
     }
 
-    [Fact]
-    public void Recorder_IgnoresTheCallsOfAnotherProvider()
-    {
-        using var recorder = new RemoteKeyTelemetryRecorder(ProviderName);
-
-        var operation = RemoteKeyOperation.Start("sign", CreateBinding("other-telemetry-kms"));
-        operation.Complete();
-
-        Assert.Empty(recorder.Activities);
-        Assert.Empty(recorder.Measurements);
-    }
+    #endregion
 }
