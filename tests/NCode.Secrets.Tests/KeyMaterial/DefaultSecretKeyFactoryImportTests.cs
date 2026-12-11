@@ -20,10 +20,10 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
     private static PbeParameters Pbe { get; } =
         new(PbeEncryptionAlgorithm.Aes256Cbc, HashAlgorithmName.SHA256, iterationCount: 1000);
 
-    // An Ed25519 private key (RFC 8410), a family the model has no key type for.
+    // RFC 8410, section 10.3's example of an Ed25519 private key, as the RFC prints it: a family the model has no key type for.
     private static byte[] Ed25519Pkcs8 { get; } =
         BinaryTextEncoding.DecodeToArray(
-            "302E020100300506032B6570042204200000000000000000000000000000000000000000000000000000000000000000",
+            "302E020100300506032B657004220420D4EE72DBF913584AD5B6D8F1F769F8AD3AFE7C28CBF1D4FBE097A88F44755842",
             BinaryTextFormat.HexUpper
         );
 
