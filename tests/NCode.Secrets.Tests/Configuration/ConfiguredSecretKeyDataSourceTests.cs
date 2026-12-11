@@ -343,12 +343,14 @@ public class ConfiguredSecretKeyDataSourceTests : BaseTests
         var configuration = CreateConfiguration(K1);
         var dataSource = CreateDataSource(configuration);
         await dataSource.LoadAsync(CancellationToken.None);
-        var lastReload = dataSource.LastReload;
 
         dataSource.Dispose();
+        configuration["SecretProtection:Keys:0:SymmetricKey"] = "not base64url!";
         configuration.Reload();
+        await dataSource.LastReload;
 
-        Assert.Same(lastReload, dataSource.LastReload);
+        var records = Logger.Collector.GetSnapshot();
+        Assert.Empty(records);
     }
 
     #endregion
