@@ -74,7 +74,8 @@ public class ConfiguredSecretKeyDataSourceTests : BaseTests
         await dataSource.LoadAsync(CancellationToken.None);
 
         Assert.True(token.HasChanged);
-        Assert.Equal(["key-1", "key-2"], dataSource.Collection.Select(x => x.KeyId));
+        var keyIds = dataSource.Collection.Select(x => x.KeyId);
+        Assert.Equal(["key-1", "key-2"], keyIds);
     }
 
     [Fact]
@@ -128,7 +129,8 @@ public class ConfiguredSecretKeyDataSourceTests : BaseTests
         configuration.Reload();
         await dataSource.LastReload;
 
-        Assert.Equal(["key-1", "key-2"], dataSource.Collection.Select(x => x.KeyId));
+        var keyIds = dataSource.Collection.Select(x => x.KeyId);
+        Assert.Equal(["key-1", "key-2"], keyIds);
         Assert.True(token.HasChanged);
     }
 
@@ -144,7 +146,8 @@ public class ConfiguredSecretKeyDataSourceTests : BaseTests
         configuration.Reload();
         await dataSource.LastReload;
 
-        Assert.Equal(["key-1"], dataSource.Collection.Select(x => x.KeyId));
+        var keyIds = dataSource.Collection.Select(x => x.KeyId);
+        Assert.Equal(["key-1"], keyIds);
         Assert.False(token.HasChanged);
         var message = Assert.Single(Logger.Messages);
         Assert.Equal(

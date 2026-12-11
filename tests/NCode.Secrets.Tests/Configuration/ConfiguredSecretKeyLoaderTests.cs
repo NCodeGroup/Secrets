@@ -90,7 +90,8 @@ public class ConfiguredSecretKeyLoaderTests : BaseTests
     public async Task LoadAsync_WithAPemFile_LoadsTheKeyWithItsMetadata()
     {
         using var rsa = RSA.Create(2048);
-        var path = WriteFile("rsa.pem", rsa.ExportPkcs8PrivateKeyPem());
+        var pem = rsa.ExportPkcs8PrivateKeyPem();
+        var path = WriteFile("rsa.pem", pem);
         var activatesWhen = new DateTimeOffset(2027, 1, 1, 0, 0, 0, TimeSpan.Zero);
         var retiresWhen = activatesWhen.AddDays(365);
         var expiresWhen = activatesWhen.AddDays(395);
@@ -107,7 +108,8 @@ public class ConfiguredSecretKeyLoaderTests : BaseTests
 
         var keys = await CreateLoader().LoadAsync([entry], CancellationToken.None);
 
-        var key = Assert.IsAssignableFrom<RsaSecretKey>(Assert.Single(keys));
+        var single = Assert.Single(keys);
+        var key = Assert.IsAssignableFrom<RsaSecretKey>(single);
         Assert.True(key.HasPrivateKey);
         var expected = new KeyMetadata
         {
@@ -125,7 +127,8 @@ public class ConfiguredSecretKeyLoaderTests : BaseTests
     public async Task LoadAsync_WithAnEncryptedPemFileAndItsPassword_LoadsTheKey()
     {
         using var ecdh = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP384);
-        var path = WriteFile("ecc.pem", ecdh.ExportEncryptedPkcs8PrivateKeyPem(Password, Pbe));
+        var pem = ecdh.ExportEncryptedPkcs8PrivateKeyPem(Password, Pbe);
+        var path = WriteFile("ecc.pem", pem);
         var entry = new ConfiguredSecretKeyOptions
         {
             KeyId = "ecc-1",
@@ -135,7 +138,8 @@ public class ConfiguredSecretKeyLoaderTests : BaseTests
 
         var keys = await CreateLoader().LoadAsync([entry], CancellationToken.None);
 
-        var key = Assert.IsAssignableFrom<EccSecretKey>(Assert.Single(keys));
+        var single = Assert.Single(keys);
+        var key = Assert.IsAssignableFrom<EccSecretKey>(single);
         Assert.True(key.HasPrivateKey);
         Assert.Equal("ecc-1", key.KeyId);
     }
@@ -154,7 +158,8 @@ public class ConfiguredSecretKeyLoaderTests : BaseTests
             DateTimeOffset.UtcNow.AddDays(-1),
             DateTimeOffset.UtcNow.AddDays(1)
         );
-        var path = WriteFile("rsa.pfx", certificate.Export(X509ContentType.Pkcs12, Password));
+        var pfx = certificate.Export(X509ContentType.Pkcs12, Password);
+        var path = WriteFile("rsa.pfx", pfx);
         var entry = new ConfiguredSecretKeyOptions
         {
             KeyId = "pfx-1",
@@ -164,7 +169,8 @@ public class ConfiguredSecretKeyLoaderTests : BaseTests
 
         var keys = await CreateLoader().LoadAsync([entry], CancellationToken.None);
 
-        var key = Assert.IsAssignableFrom<RsaSecretKey>(Assert.Single(keys));
+        var single = Assert.Single(keys);
+        var key = Assert.IsAssignableFrom<RsaSecretKey>(single);
         Assert.True(key.HasPrivateKey);
         Assert.Equal("pfx-1", key.KeyId);
     }
@@ -180,7 +186,8 @@ public class ConfiguredSecretKeyLoaderTests : BaseTests
 
         var keys = await CreateLoader().LoadAsync([entry], CancellationToken.None);
 
-        var key = Assert.IsAssignableFrom<SymmetricSecretKey>(Assert.Single(keys));
+        var single = Assert.Single(keys);
+        var key = Assert.IsAssignableFrom<SymmetricSecretKey>(single);
         Assert.Equal(256, key.KeySizeBits);
         Assert.Equal("oct-1", key.KeyId);
     }
@@ -203,7 +210,7 @@ public class ConfiguredSecretKeyLoaderTests : BaseTests
         };
 
         var metadata = new KeyMetadata { KeyId = "kms-1", Algorithm = "ES256" };
-        var expected = CreateSecretKeyFactory().CreateSymmetric(metadata, new byte[] { 1, 2, 3 });
+        var expected = CreateSecretKeyFactory().CreateSymmetric(metadata, [1, 2, 3]);
 
         var resolver = CreateStrictMock<IRemoteKeyResolver>();
         resolver
@@ -220,7 +227,7 @@ public class ConfiguredSecretKeyLoaderTests : BaseTests
                     It.IsAny<CancellationToken>()
                 )
             )
-            .Returns(new ValueTask<SecretKey>(expected))
+            .ReturnsAsync(expected)
             .Verifiable();
 
         var entry = CreateRemoteEntry(
@@ -233,7 +240,8 @@ public class ConfiguredSecretKeyLoaderTests : BaseTests
 
         var keys = await CreateLoader(resolver.Object).LoadAsync([entry], CancellationToken.None);
 
-        Assert.Same(expected, Assert.Single(keys));
+        var single = Assert.Single(keys);
+        Assert.Same(expected, single);
     }
 
     [Fact]
@@ -245,9 +253,11 @@ public class ConfiguredSecretKeyLoaderTests : BaseTests
             PemFile = Path.Combine(Folder, "missing.pem"),
         };
 
-        var exception = await LoadRefusedAsync(CreateLoader(), entry, CancellationToken.None);
+        var loader = CreateLoader();
+        var exception = await LoadRefusedAsync(loader, entry, CancellationToken.None);
 
-        Assert.Equal($"{E(0, "missing")} is refused: its file does not exist.", exception.Message);
+        var prefix = E(0, "missing");
+        Assert.Equal($"{prefix} is refused: its file does not exist.", exception.Message);
         Assert.Null(exception.InnerException);
     }
 
@@ -255,7 +265,8 @@ public class ConfiguredSecretKeyLoaderTests : BaseTests
     public async Task LoadAsync_WithAWrongPassword_FailsWithoutQuotingThePassword()
     {
         using var rsa = RSA.Create(2048);
-        var path = WriteFile("rsa.pem", rsa.ExportEncryptedPkcs8PrivateKeyPem(Password, Pbe));
+        var pem = rsa.ExportEncryptedPkcs8PrivateKeyPem(Password, Pbe);
+        var path = WriteFile("rsa.pem", pem);
         var entry = new ConfiguredSecretKeyOptions
         {
             KeyId = "rsa-1",
@@ -263,10 +274,12 @@ public class ConfiguredSecretKeyLoaderTests : BaseTests
             Password = "wrong password",
         };
 
-        var exception = await LoadRefusedAsync(CreateLoader(), entry, CancellationToken.None);
+        var loader = CreateLoader();
+        var exception = await LoadRefusedAsync(loader, entry, CancellationToken.None);
 
+        var prefix = E(0, "rsa-1");
         Assert.Equal(
-            $"{E(0, "rsa-1")} is refused: its material is not a key the key model reads, or its password is wrong.",
+            $"{prefix} is refused: its material is not a key the key model reads, or its password is wrong.",
             exception.Message
         );
         Assert.Null(exception.InnerException);
@@ -278,10 +291,12 @@ public class ConfiguredSecretKeyLoaderTests : BaseTests
         var path = WriteFile("not-a-key.pem", "not a key");
         var entry = new ConfiguredSecretKeyOptions { KeyId = "text", PemFile = path };
 
-        var exception = await LoadRefusedAsync(CreateLoader(), entry, CancellationToken.None);
+        var loader = CreateLoader();
+        var exception = await LoadRefusedAsync(loader, entry, CancellationToken.None);
 
+        var prefix = E(0, "text");
         Assert.Equal(
-            $"{E(0, "text")} is refused: its material is not a key the key model reads.",
+            $"{prefix} is refused: its material is not a key the key model reads.",
             exception.Message
         );
     }
@@ -291,9 +306,11 @@ public class ConfiguredSecretKeyLoaderTests : BaseTests
     {
         var entry = new ConfiguredSecretKeyOptions { KeyId = "folder", Pkcs12File = Folder };
 
-        var exception = await LoadRefusedAsync(CreateLoader(), entry, CancellationToken.None);
+        var loader = CreateLoader();
+        var exception = await LoadRefusedAsync(loader, entry, CancellationToken.None);
 
-        Assert.Equal($"{E(0, "folder")} is refused: its file cannot be read.", exception.Message);
+        var prefix = E(0, "folder");
+        Assert.Equal($"{prefix} is refused: its file cannot be read.", exception.Message);
     }
 
     [Fact]
@@ -305,10 +322,12 @@ public class ConfiguredSecretKeyLoaderTests : BaseTests
             SymmetricKey = "not base64url!",
         };
 
-        var exception = await LoadRefusedAsync(CreateLoader(), entry, CancellationToken.None);
+        var loader = CreateLoader();
+        var exception = await LoadRefusedAsync(loader, entry, CancellationToken.None);
 
+        var prefix = E(0, "oct-1");
         Assert.Equal(
-            $"{E(0, "oct-1")} is refused: its material is not a key the key model reads.",
+            $"{prefix} is refused: its material is not a key the key model reads.",
             exception.Message
         );
         Assert.DoesNotContain("base64url!", exception.Message);
@@ -327,14 +346,12 @@ public class ConfiguredSecretKeyLoaderTests : BaseTests
             .Verifiable();
         var entry = CreateRemoteEntry("aws-kms:key-1");
 
-        var exception = await LoadRefusedAsync(
-            CreateLoader(resolver.Object),
-            entry,
-            CancellationToken.None
-        );
+        var loader = CreateLoader(resolver.Object);
+        var exception = await LoadRefusedAsync(loader, entry, CancellationToken.None);
 
+        var prefix = E(0, "kms-1");
         Assert.Equal(
-            $"{E(0, "kms-1")} is refused: the remote key resolver refuses it.",
+            $"{prefix} is refused: the remote key resolver refuses it.",
             exception.Message
         );
         Assert.Same(refusal, exception.InnerException);
@@ -364,10 +381,12 @@ public class ConfiguredSecretKeyLoaderTests : BaseTests
     {
         var entry = CreateRemoteEntry("no-colon");
 
-        var exception = await LoadRefusedAsync(CreateLoader(), entry, CancellationToken.None);
+        var loader = CreateLoader();
+        var exception = await LoadRefusedAsync(loader, entry, CancellationToken.None);
 
+        var prefix = E(0, "kms-1");
         Assert.Equal(
-            $"{E(0, "kms-1")} is refused: the remote key resolver refuses it.",
+            $"{prefix} is refused: the remote key resolver refuses it.",
             exception.Message
         );
     }
@@ -377,9 +396,11 @@ public class ConfiguredSecretKeyLoaderTests : BaseTests
     {
         var entry = new ConfiguredSecretKeyOptions { KeyId = "empty" };
 
-        var exception = await LoadRefusedAsync(CreateLoader(), entry, CancellationToken.None);
+        var loader = CreateLoader();
+        var exception = await LoadRefusedAsync(loader, entry, CancellationToken.None);
 
-        Assert.Equal($"{E(0, "empty")} is refused: it cannot be loaded.", exception.Message);
+        var prefix = E(0, "empty");
+        Assert.Equal($"{prefix} is refused: it cannot be loaded.", exception.Message);
     }
 
     [Fact]
@@ -396,7 +417,8 @@ public class ConfiguredSecretKeyLoaderTests : BaseTests
             await CreateLoader().LoadAsync([first, second], CancellationToken.None)
         );
 
-        Assert.StartsWith(E(1, "missing"), exception.Message);
+        var prefix = E(1, "missing");
+        Assert.StartsWith(prefix, exception.Message);
     }
 
     #endregion

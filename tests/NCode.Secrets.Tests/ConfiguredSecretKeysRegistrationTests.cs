@@ -66,7 +66,8 @@ public class ConfiguredSecretKeysRegistrationTests
         await StartAsync(serviceProvider, CancellationToken.None);
 
         var provider = serviceProvider.GetRequiredService<ISecretKeyCollectionProvider>();
-        Assert.True(provider.Collection.TryGetByKeyId("key-1", out var secretKey));
+        var found = provider.Collection.TryGetByKeyId("key-1", out var secretKey);
+        Assert.True(found);
         var symmetricKey = Assert.IsAssignableFrom<SymmetricSecretKey>(secretKey);
         Assert.Equal("enc", symmetricKey.Metadata.Use);
     }
@@ -87,8 +88,10 @@ public class ConfiguredSecretKeysRegistrationTests
         await dataSource.LastReload;
 
         Assert.True(token.HasChanged);
-        Assert.False(provider.Collection.TryGetByKeyId("key-1", out _));
-        Assert.True(provider.Collection.TryGetByKeyId("key-2", out _));
+        var foundKey1 = provider.Collection.TryGetByKeyId("key-1", out _);
+        var foundKey2 = provider.Collection.TryGetByKeyId("key-2", out _);
+        Assert.False(foundKey1);
+        Assert.True(foundKey2);
     }
 
     [Fact]
@@ -174,7 +177,8 @@ public class ConfiguredSecretKeysRegistrationTests
     {
         var configuration = CreateConfiguration();
         await using var serviceProvider = BuildServiceProvider(configuration);
-        var hostedService = Assert.Single(serviceProvider.GetServices<IHostedService>());
+        var hostedServices = serviceProvider.GetServices<IHostedService>();
+        var hostedService = Assert.Single(hostedServices);
         var lifecycleService = Assert.IsAssignableFrom<IHostedLifecycleService>(hostedService);
 
         await lifecycleService.StartingAsync(CancellationToken.None);
