@@ -74,8 +74,10 @@ An RSA key's public half is its modulus, and a P-256 key's its two 32-byte coord
 ([SP 800-186](https://csrc.nist.gov/pubs/sp/800/186/final)). An RSA signature is as long as the modulus
 ([RFC 8017, section 8.2.1](https://www.rfc-editor.org/rfc/rfc8017#section-8.2.1)), and a P-256 signature is two
 32-byte values ([RFC 7518, section 3.4](https://www.rfc-editor.org/rfc/rfc7518#section-3.4)). The ML-DSA, SLH-DSA and
-ML-KEM sizes are those of FIPS 204, FIPS 205 and FIPS 203. An ML-KEM ciphertext carries a 32-byte shared secret. Each
-SHAKE parameter set of SLH-DSA has the sizes of the SHA2 set of the same name.
+ML-KEM sizes are those of [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final),
+[FIPS 205](https://csrc.nist.gov/pubs/fips/205/final) and [FIPS 203](https://csrc.nist.gov/pubs/fips/203/final). An
+ML-KEM ciphertext carries a 32-byte shared secret. Each SHAKE parameter set of SLH-DSA has the sizes of the SHA2 set
+of the same name.
 
 ## Where each runs
 
@@ -85,7 +87,7 @@ algorithm:
 - **Linux with OpenSSL 3.5 or later:** ML-DSA, ML-KEM and SLH-DSA.
 - **Windows 11 24H2 or later and Windows Server 2025, with the November 2025 update:** ML-DSA and ML-KEM. Windows has
   no SLH-DSA.
-- **macOS:** none of the three in .NET 10.
+- **macOS:** none of the three.
 
 The [.NET cross-platform cryptography](https://learn.microsoft.com/dotnet/standard/security/cross-platform-cryptography#post-quantum-cryptography)
 page lists each algorithm's platforms, and
@@ -102,8 +104,8 @@ tell whether the platform has each one, and a platform without an algorithm refu
   and [epic #41](https://github.com/NCodeGroup/Secrets/issues/41) tracks post-quantum keys in key management services.
 - **No composite keys.** Each key is one algorithm: no key type pairs ML-DSA with RSA or an elliptic curve in one
   hybrid key.
-- **SLH-DSA rests on an experimental .NET type.** .NET 10 marks `SlhDsa` `[Experimental]` (`SYSLIB5006`). The
-  library's own SLH-DSA members carry no such mark, and code that calls `SlhDsa` itself, such as on the object
+- **SLH-DSA rests on an experimental .NET type.** `SlhDsa` is marked `[Experimental]` (`SYSLIB5006`). The library's
+  own SLH-DSA members carry no such mark, and code that calls `SlhDsa` itself, such as on the object
   `ExportSlhDsa()` returns, suppresses the warning.
 
 ## Related
