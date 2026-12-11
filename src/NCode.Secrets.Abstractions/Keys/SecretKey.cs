@@ -17,6 +17,9 @@ namespace NCode.Secrets.Keys;
 [PublicAPI]
 public abstract class SecretKey
 {
+    /// <summary>
+    /// Gets or sets the cached result of <see cref="ToString"/>, or <see langword="null"/> until it is first formatted.
+    /// </summary>
     private string? ToStringOrNull { get; set; }
 
     /// <summary>
@@ -65,6 +68,10 @@ public abstract class SecretKey
         );
     }
 
+    /// <summary>
+    /// Formats this <see cref="SecretKey"/> instance as its key type followed by its members between braces.
+    /// </summary>
+    /// <returns>The formatted <see cref="string"/>.</returns>
     private string Format()
     {
         var builder = new StringBuilder();

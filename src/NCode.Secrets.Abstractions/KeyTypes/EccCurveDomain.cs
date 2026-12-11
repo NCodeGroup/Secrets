@@ -52,6 +52,13 @@ public sealed class EccCurveDomain
         return FromBytes(explicitCurve.Prime, explicitCurve.A, explicitCurve.B);
     }
 
+    /// <summary>
+    /// Creates a curve domain from big-endian unsigned byte values, as the platform's curve parameters give them.
+    /// </summary>
+    /// <param name="prime">The prime <c>p</c> of the field, or <see langword="null"/> for zero.</param>
+    /// <param name="a">The coefficient <c>a</c> of the curve equation, or <see langword="null"/> for zero.</param>
+    /// <param name="b">The coefficient <c>b</c> of the curve equation, or <see langword="null"/> for zero.</param>
+    /// <returns>The curve domain.</returns>
     private static EccCurveDomain FromBytes(byte[]? prime, byte[]? a, byte[]? b)
     {
         return new EccCurveDomain
@@ -62,11 +69,21 @@ public sealed class EccCurveDomain
         };
     }
 
+    /// <summary>
+    /// Reads a big-endian unsigned byte value as a <see cref="BigInteger"/>.
+    /// </summary>
+    /// <param name="value">The bytes to read, or <see langword="null"/> for zero.</param>
+    /// <returns>The value as a <see cref="BigInteger"/>.</returns>
     private static BigInteger ParseBytes(byte[]? value)
     {
         return new BigInteger(value ?? [], isUnsigned: true, isBigEndian: true);
     }
 
+    /// <summary>
+    /// Reads a big-endian unsigned hexadecimal value as a <see cref="BigInteger"/>.
+    /// </summary>
+    /// <param name="value">The hexadecimal text to read.</param>
+    /// <returns>The value as a <see cref="BigInteger"/>.</returns>
     private static BigInteger ParseHex(string value)
     {
         var bytes = BinaryTextEncoding.DecodeToArray(value, BinaryTextFormat.HexUpper);
