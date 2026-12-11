@@ -102,6 +102,26 @@ internal class DefaultSecretKeyFactory(
     {
         ArgumentNullException.ThrowIfNull(certificates);
 
+        return Create(metadata, certificates, nameof(certificates));
+    }
+
+    /// <summary>
+    /// Creates the key of the one certificate in the collection that has a private key, with the collection's other
+    /// certificates as its issuers' certificates.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="certificates">The key's certificate, with its private key, and its issuers' certificates.</param>
+    /// <param name="paramName">The name of the public member's parameter that the certificates come from, which the
+    /// <see cref="ArgumentException"/> names.</param>
+    /// <returns>The newly created <see cref="AsymmetricSecretKey"/> instance.</returns>
+    /// <exception cref="ArgumentException">The collection does not hold exactly one certificate with a private
+    /// key.</exception>
+    private AsymmetricSecretKey Create(
+        KeyMetadata metadata,
+        X509Certificate2Collection certificates,
+        string paramName
+    )
+    {
         X509Certificate2? leaf = null;
         foreach (var certificate in certificates)
         {
@@ -111,7 +131,7 @@ internal class DefaultSecretKeyFactory(
             if (leaf is not null)
                 throw new ArgumentException(
                     "The certificate collection holds more than one certificate with a private key.",
-                    nameof(certificates)
+                    paramName
                 );
 
             leaf = certificate;
@@ -120,7 +140,7 @@ internal class DefaultSecretKeyFactory(
         if (leaf is null)
             throw new ArgumentException(
                 "The certificate collection holds no certificate with a private key.",
-                nameof(certificates)
+                paramName
             );
 
         var issuers = new List<ReadOnlyMemory<byte>>();
@@ -153,7 +173,7 @@ internal class DefaultSecretKeyFactory(
         );
         try
         {
-            return Create(metadata, certificates);
+            return Create(metadata, certificates, nameof(bytes));
         }
         finally
         {

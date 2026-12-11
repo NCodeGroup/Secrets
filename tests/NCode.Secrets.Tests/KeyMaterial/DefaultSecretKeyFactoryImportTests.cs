@@ -372,7 +372,7 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
             factory.CreatePkcs12(new KeyMetadata(), pfx, Password)
         );
 
-        Assert.Equal("certificates", exception.ParamName);
+        Assert.Equal("bytes", exception.ParamName);
     }
 
     #endregion
