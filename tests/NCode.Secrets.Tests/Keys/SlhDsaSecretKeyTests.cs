@@ -35,6 +35,8 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
         -----END PUBLIC KEY-----
         """;
 
+    private const string Password = "correct horse battery staple";
+
     public static TheoryData<string> ParameterSetNames { get; } =
     [
         "SLH-DSA-SHA2-128s",
@@ -59,6 +61,9 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
         BinaryTextEncoding.DecodeToArray(SlhDsaPrivateKeyBase64, BinaryTextFormat.Base64);
 
     private static byte[] SlhDsaSpki { get; } = DecodePem(SlhDsaPublicKeyPem);
+
+    private static PbeParameters Pbe { get; } =
+        new(PbeEncryptionAlgorithm.Aes256Cbc, HashAlgorithmName.SHA256, iterationCount: 1000);
 
     private static SlhDsaAlgorithm GetAlgorithm(string name) =>
         SlhDsaParameterSets.TryGetByName(name, out var algorithm)
@@ -376,11 +381,6 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
     #endregion
 
     #region CreateSlhDsaEncryptedPem Tests
-
-    private const string Password = "correct horse battery staple";
-
-    private static PbeParameters Pbe { get; } =
-        new(PbeEncryptionAlgorithm.Aes256Cbc, HashAlgorithmName.SHA256, iterationCount: 1000);
 
     [Theory]
     [MemberData(nameof(ParameterSetNames))]

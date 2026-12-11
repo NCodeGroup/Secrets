@@ -52,17 +52,18 @@ internal class DefaultSecretKeyFactory(
     private const string MlDsa87Oid = "2.16.840.1.101.3.4.3.19";
 
     /// <summary>
-    /// The algorithm identifiers of an <c>ML-KEM</c> key in <c>PKCS#8</c>, <c>id-alg-ml-kem-512</c>, <c>-768</c> and
-    /// <c>-1024</c> (RFC 9935).
+    /// Gets the algorithm identifiers of an <c>ML-KEM</c> key in <c>PKCS#8</c>, <c>id-alg-ml-kem-512</c>, <c>-768</c>
+    /// and <c>-1024</c> (RFC 9935).
     /// </summary>
     // See ADR-1600 decision 2.
     private static string[] MlKemOids { get; } =
     ["2.16.840.1.101.3.4.4.1", "2.16.840.1.101.3.4.4.2", "2.16.840.1.101.3.4.4.3"];
 
     /// <summary>
-    /// The algorithm identifiers of an <c>SLH-DSA</c> key in <c>PKCS#8</c>, <c>id-slh-dsa-sha2-128s</c> to
+    /// Gets the algorithm identifiers of an <c>SLH-DSA</c> key in <c>PKCS#8</c>, <c>id-slh-dsa-sha2-128s</c> to
     /// <c>id-slh-dsa-shake-256f</c> (RFC 9909).
     /// </summary>
+    // See ADR-1600 decision 2.
     private static string[] SlhDsaOids { get; } =
     [
         "2.16.840.1.101.3.4.3.20",

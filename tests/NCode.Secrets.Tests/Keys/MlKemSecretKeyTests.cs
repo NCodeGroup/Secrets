@@ -109,6 +109,8 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
         -----END PUBLIC KEY-----
         """;
 
+    private const string Password = "correct horse battery staple";
+
     public static TheoryData<string> ParameterSetNames { get; } =
     ["ML-KEM-512", "ML-KEM-768", "ML-KEM-1024"];
 
@@ -120,6 +122,9 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
         BinaryTextEncoding.DecodeToArray(MlKemPrivateKeyBase64, BinaryTextFormat.Base64);
 
     private static byte[] MlKemSpki { get; } = DecodePem(MlKemPublicKeyPem);
+
+    private static PbeParameters Pbe { get; } =
+        new(PbeEncryptionAlgorithm.Aes256Cbc, HashAlgorithmName.SHA256, iterationCount: 1000);
 
     private static MLKemAlgorithm GetAlgorithm(string name) =>
         MlKemParameterSets.TryGetByName(name, out var algorithm)
@@ -432,11 +437,6 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
     #endregion
 
     #region CreateMlKemEncryptedPem Tests
-
-    private const string Password = "correct horse battery staple";
-
-    private static PbeParameters Pbe { get; } =
-        new(PbeEncryptionAlgorithm.Aes256Cbc, HashAlgorithmName.SHA256, iterationCount: 1000);
 
     [Theory]
     [MemberData(nameof(ParameterSetNames))]
