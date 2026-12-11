@@ -79,7 +79,10 @@ public class DefaultRemoteKeyResolverTests : BaseTests
             eccCurveCatalog
         );
         var secretKeyTypeCatalog = new DefaultSecretKeyTypeCatalog([
-            new SymmetricSecretKeyTypeDescriptor(secretKeyFactory),
+            new SymmetricSecretKeyTypeDescriptor(
+                secretKeyFactory,
+                new DefaultRandomNumberGenerator()
+            ),
             new RsaSecretKeyTypeDescriptor(secretKeyFactory),
             new EccSecretKeyTypeDescriptor(secretKeyFactory, eccCurveCatalog),
         ]);

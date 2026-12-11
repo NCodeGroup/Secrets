@@ -16,7 +16,10 @@ public class DefaultSecretKeyTypeCatalogTests : BaseTests
     public void Constructor_WhenDescriptorsHaveDistinctKeyTypes_IndexesEveryKeyType()
     {
         var rsa = new RsaSecretKeyTypeDescriptor(Factory);
-        var symmetric = new SymmetricSecretKeyTypeDescriptor(Factory);
+        var symmetric = new SymmetricSecretKeyTypeDescriptor(
+            Factory,
+            new DefaultRandomNumberGenerator()
+        );
 
         var catalog = new DefaultSecretKeyTypeCatalog([rsa, symmetric]);
 

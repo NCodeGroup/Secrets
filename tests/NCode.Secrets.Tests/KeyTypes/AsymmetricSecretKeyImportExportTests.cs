@@ -35,7 +35,8 @@ public class AsymmetricSecretKeyImportExportTests : BaseTests
 
     private EccSecretKeyTypeDescriptor Ecc() => new(Factory, new DefaultEccCurveCatalog([]));
 
-    private SymmetricSecretKeyTypeDescriptor Symmetric() => new(Factory);
+    private SymmetricSecretKeyTypeDescriptor Symmetric() =>
+        new(Factory, new DefaultRandomNumberGenerator());
 
     // Imports public key material and returns a copy of the canonical DER the descriptor wrote, so a test can feed it
     // back into DeserializeKeyMaterial, mirroring the persistence path.

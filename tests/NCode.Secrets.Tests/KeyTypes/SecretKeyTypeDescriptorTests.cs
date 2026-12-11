@@ -7,6 +7,7 @@ using NCode.Buffers;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 using NCode.Secrets.KeyTypes;
+using NCode.Secrets.Tests.KeyMaterial;
 
 namespace NCode.Secrets.Tests.KeyTypes;
 
@@ -29,7 +30,8 @@ public class SecretKeyTypeDescriptorTests : BaseTests
         Factory = CreateStrictMock<ISecretKeyFactory>().Object;
     }
 
-    private SymmetricSecretKeyTypeDescriptor Symmetric() => new(Factory);
+    private SymmetricSecretKeyTypeDescriptor Symmetric() =>
+        new(Factory, new DefaultRandomNumberGenerator());
 
     private RsaSecretKeyTypeDescriptor Rsa() => new(Factory);
 
@@ -289,6 +291,21 @@ public class SecretKeyTypeDescriptorTests : BaseTests
         var secretText = material.SecretMaterial?.ToString();
 
         Assert.Equal("[REDACTED]", secretText);
+    }
+
+    [Fact]
+    public void Symmetric_GenerateKeyMaterial_FillsTheKeyFromTheRandomNumberGenerator()
+    {
+        var descriptor = new SymmetricSecretKeyTypeDescriptor(
+            Factory,
+            new FixedRandomNumberGenerator()
+        );
+        var parameters = Params(128);
+
+        using var material = Generate(descriptor, parameters, out var keyMaterial);
+
+        Assert.Equal(16, keyMaterial.Length);
+        Assert.All(keyMaterial, value => Assert.Equal(FixedRandomNumberGenerator.Value, value));
     }
 
     [Fact]

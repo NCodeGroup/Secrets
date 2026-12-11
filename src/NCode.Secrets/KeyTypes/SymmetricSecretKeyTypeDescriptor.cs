@@ -1,7 +1,6 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Security.Cryptography;
 using NCode.Buffers;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
@@ -14,10 +13,14 @@ namespace NCode.Secrets.KeyTypes;
 /// generated material is the one-time reveal value.
 /// </summary>
 // See ADR-1572 decision 1.
-internal sealed class SymmetricSecretKeyTypeDescriptor(ISecretKeyFactory secretKeyFactory)
-    : SecretKeyTypeDescriptor
+internal sealed class SymmetricSecretKeyTypeDescriptor(
+    ISecretKeyFactory secretKeyFactory,
+    IRandomNumberGenerator randomNumberGenerator
+) : SecretKeyTypeDescriptor
 {
     private ISecretKeyFactory SecretKeyFactory { get; } = secretKeyFactory;
+
+    private IRandomNumberGenerator Generator { get; } = randomNumberGenerator;
 
     /// <inheritdoc />
     public override string KeyType => SecretKeyTypes.Symmetric;
@@ -50,7 +53,7 @@ internal sealed class SymmetricSecretKeyTypeDescriptor(ISecretKeyFactory secretK
         var keySizeBytes = keySizeBits >> 3;
         var span = keyMaterial.GetSpan(keySizeBytes);
         var key = span[..keySizeBytes];
-        RandomNumberGenerator.Fill(key);
+        Generator.Fill(key);
 
         // Reveal-once plaintext for symmetric shared secrets; asymmetric private keys stay null.
         // See ADR-1572 decision 1.
