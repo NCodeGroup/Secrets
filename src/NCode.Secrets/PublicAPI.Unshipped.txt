@@ -8,6 +8,7 @@ abstract NCode.Secrets.KeyTypes.SecretKeyTypeDescriptor.GenerateKeyMaterial<TWri
 abstract NCode.Secrets.KeyTypes.SecretKeyTypeDescriptor.KeyClrType.get -> System.Type!
 abstract NCode.Secrets.KeyTypes.SecretKeyTypeDescriptor.KeyType.get -> string!
 abstract NCode.Secrets.KeyTypes.SecretKeyTypeDescriptor.ValidateGeneration(NCode.Secrets.KeyMaterial.SecretKeyGenerationParameters! parameters) -> string?
+const NCode.Secrets.Configuration.ConfiguredSecretKeysOptions.DefaultSectionName = "SecretProtection:Keys" -> string!
 NCode.Secrets.Collections.SecretKeyCollectionExtensions
 NCode.Secrets.Collections.SecretKeyCollectionExtensions.extension(System.Collections.Generic.IEnumerable<NCode.Secrets.Keys.SecretKey!>!)
 NCode.Secrets.Collections.SecretKeyCollectionExtensions.extension(System.Collections.Generic.IEnumerable<NCode.Secrets.Keys.SecretKey!>!).GetActive(NCode.Secrets.Collections.SecretKeyCriteria criteria, System.DateTimeOffset now) -> System.Collections.Generic.IReadOnlyList<NCode.Secrets.Keys.SecretKey!>!
@@ -17,6 +18,47 @@ NCode.Secrets.Collections.SecretKeyCollectionExtensions.extension(System.Collect
 NCode.Secrets.Collections.SecretKeyCriteriaExtensions
 NCode.Secrets.Collections.SecretKeyCriteriaExtensions.extension(NCode.Secrets.Keys.SecretKey!)
 NCode.Secrets.Collections.SecretKeyCriteriaExtensions.extension(NCode.Secrets.Keys.SecretKey!).Matches(NCode.Secrets.Collections.SecretKeyCriteria criteria) -> bool
+NCode.Secrets.Configuration.ConfiguredRemoteKeyOptions
+NCode.Secrets.Configuration.ConfiguredRemoteKeyOptions.ConfiguredRemoteKeyOptions() -> void
+NCode.Secrets.Configuration.ConfiguredRemoteKeyOptions.Curve.get -> string?
+NCode.Secrets.Configuration.ConfiguredRemoteKeyOptions.Curve.set -> void
+NCode.Secrets.Configuration.ConfiguredRemoteKeyOptions.KeySizeBits.get -> int
+NCode.Secrets.Configuration.ConfiguredRemoteKeyOptions.KeySizeBits.set -> void
+NCode.Secrets.Configuration.ConfiguredRemoteKeyOptions.KeyType.get -> string?
+NCode.Secrets.Configuration.ConfiguredRemoteKeyOptions.KeyType.set -> void
+NCode.Secrets.Configuration.ConfiguredRemoteKeyOptions.Reference.get -> string?
+NCode.Secrets.Configuration.ConfiguredRemoteKeyOptions.Reference.set -> void
+NCode.Secrets.Configuration.ConfiguredSecretKeyOptions
+NCode.Secrets.Configuration.ConfiguredSecretKeyOptions.ActivatesWhen.get -> System.DateTimeOffset?
+NCode.Secrets.Configuration.ConfiguredSecretKeyOptions.ActivatesWhen.set -> void
+NCode.Secrets.Configuration.ConfiguredSecretKeyOptions.Algorithm.get -> string?
+NCode.Secrets.Configuration.ConfiguredSecretKeyOptions.Algorithm.set -> void
+NCode.Secrets.Configuration.ConfiguredSecretKeyOptions.ConfiguredSecretKeyOptions() -> void
+NCode.Secrets.Configuration.ConfiguredSecretKeyOptions.ExpiresWhen.get -> System.DateTimeOffset?
+NCode.Secrets.Configuration.ConfiguredSecretKeyOptions.ExpiresWhen.set -> void
+NCode.Secrets.Configuration.ConfiguredSecretKeyOptions.KeyId.get -> string?
+NCode.Secrets.Configuration.ConfiguredSecretKeyOptions.KeyId.set -> void
+NCode.Secrets.Configuration.ConfiguredSecretKeyOptions.Password.get -> string?
+NCode.Secrets.Configuration.ConfiguredSecretKeyOptions.Password.set -> void
+NCode.Secrets.Configuration.ConfiguredSecretKeyOptions.PemFile.get -> string?
+NCode.Secrets.Configuration.ConfiguredSecretKeyOptions.PemFile.set -> void
+NCode.Secrets.Configuration.ConfiguredSecretKeyOptions.Pkcs12File.get -> string?
+NCode.Secrets.Configuration.ConfiguredSecretKeyOptions.Pkcs12File.set -> void
+NCode.Secrets.Configuration.ConfiguredSecretKeyOptions.RemoteKey.get -> NCode.Secrets.Configuration.ConfiguredRemoteKeyOptions?
+NCode.Secrets.Configuration.ConfiguredSecretKeyOptions.RemoteKey.set -> void
+NCode.Secrets.Configuration.ConfiguredSecretKeyOptions.RetiresWhen.get -> System.DateTimeOffset?
+NCode.Secrets.Configuration.ConfiguredSecretKeyOptions.RetiresWhen.set -> void
+NCode.Secrets.Configuration.ConfiguredSecretKeyOptions.SymmetricKey.get -> string?
+NCode.Secrets.Configuration.ConfiguredSecretKeyOptions.SymmetricKey.set -> void
+NCode.Secrets.Configuration.ConfiguredSecretKeyOptions.Use.get -> string?
+NCode.Secrets.Configuration.ConfiguredSecretKeyOptions.Use.set -> void
+NCode.Secrets.Configuration.ConfiguredSecretKeysOptions
+NCode.Secrets.Configuration.ConfiguredSecretKeysOptions.ConfiguredSecretKeysOptions() -> void
+NCode.Secrets.Configuration.ConfiguredSecretKeysOptions.Keys.get -> System.Collections.Generic.List<NCode.Secrets.Configuration.ConfiguredSecretKeyOptions!>!
+NCode.Secrets.Configuration.ConfiguredSecretKeysOptions.Keys.set -> void
+NCode.Secrets.ConfiguredSecretKeysRegistration
+NCode.Secrets.ConfiguredSecretKeysRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!)
+NCode.Secrets.ConfiguredSecretKeysRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!).AddConfiguredSecretKeys(Microsoft.Extensions.Configuration.IConfiguration! configuration) -> NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!
 NCode.Secrets.DefaultRegistration
 NCode.Secrets.DefaultRegistration.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!)
 NCode.Secrets.DefaultRegistration.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).AddSecretsLibrary() -> NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!
@@ -81,6 +123,7 @@ static NCode.Secrets.Collections.SecretKeyCollectionExtensions.GetValid(this Sys
 static NCode.Secrets.Collections.SecretKeyCollectionExtensions.Match(this System.Collections.Generic.IEnumerable<NCode.Secrets.Keys.SecretKey!>! secretKeys, NCode.Secrets.Collections.SecretKeyCriteria criteria) -> System.Collections.Generic.IReadOnlyList<NCode.Secrets.Keys.SecretKey!>!
 static NCode.Secrets.Collections.SecretKeyCollectionExtensions.TryGetCurrent(this System.Collections.Generic.IEnumerable<NCode.Secrets.Keys.SecretKey!>! secretKeys, NCode.Secrets.Collections.SecretKeyCriteria criteria, System.DateTimeOffset now, out NCode.Secrets.Keys.SecretKey? secretKey) -> bool
 static NCode.Secrets.Collections.SecretKeyCriteriaExtensions.Matches(this NCode.Secrets.Keys.SecretKey! secretKey, NCode.Secrets.Collections.SecretKeyCriteria criteria) -> bool
+static NCode.Secrets.ConfiguredSecretKeysRegistration.AddConfiguredSecretKeys(this NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>! builder, Microsoft.Extensions.Configuration.IConfiguration! configuration) -> NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!
 static NCode.Secrets.DefaultRegistration.AddSecretsLibrary(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection) -> NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!
 static NCode.Secrets.Keys.AsymmetricSecretKeyExtensions.HasSamePublicKey(this NCode.Secrets.Keys.AsymmetricSecretKey! secretKey, NCode.Secrets.Keys.AsymmetricSecretKey! other) -> bool
 static NCode.Secrets.Keys.AsymmetricSecretKeyExtensions.TryComputeSubjectPublicKeyInfoHash(this NCode.Secrets.Keys.AsymmetricSecretKey! secretKey, System.Security.Cryptography.HashAlgorithmName hashAlgorithm, System.Span<byte> destination, out int bytesWritten) -> bool
