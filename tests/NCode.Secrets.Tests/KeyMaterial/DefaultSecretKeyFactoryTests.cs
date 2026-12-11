@@ -812,9 +812,12 @@ public class DefaultSecretKeyFactoryTests : BaseTests
         using var rsa = RSA.Create(2048);
         var binding = CreateBinding(CreateKeyAgreementRow(secretType: SecretKeyTypes.Rsa));
 
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             factory.CreateRsaRemote(new KeyMetadata(), rsa.ExportSubjectPublicKeyInfo(), binding)
         );
+
+        Assert.Equal("binding", exception.ParamName);
+        Assert.StartsWith("The mapping row of an RSA key must sign or decrypt.", exception.Message);
     }
 
     [Fact]
@@ -841,8 +844,14 @@ public class DefaultSecretKeyFactoryTests : BaseTests
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var binding = CreateBinding(CreateDecryptionRow(secretType: SecretKeyTypes.Ecc));
 
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             factory.CreateEccRemote(new KeyMetadata(), ecdsa.ExportSubjectPublicKeyInfo(), binding)
+        );
+
+        Assert.Equal("binding", exception.ParamName);
+        Assert.StartsWith(
+            "The mapping row of an elliptic-curve key must sign or agree keys.",
+            exception.Message
         );
     }
 
@@ -883,9 +892,12 @@ public class DefaultSecretKeyFactoryTests : BaseTests
         using var rsa = RSA.Create(2048);
         var binding = CreateBinding(CreateEccRow());
 
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             factory.CreateRsaRemote(new KeyMetadata(), rsa.ExportSubjectPublicKeyInfo(), binding)
         );
+
+        Assert.Equal("binding", exception.ParamName);
+        Assert.StartsWith("The mapping row's secret type '", exception.Message);
     }
 
     [Fact]
@@ -895,9 +907,12 @@ public class DefaultSecretKeyFactoryTests : BaseTests
         using var rsa = RSA.Create(2048);
         var binding = CreateBinding(CreateRsaRow(keySizeBits: 3072));
 
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             factory.CreateRsaRemote(new KeyMetadata(), rsa.ExportSubjectPublicKeyInfo(), binding)
         );
+
+        Assert.Equal("binding", exception.ParamName);
+        Assert.StartsWith("The remote key's size '", exception.Message);
     }
 
     [Fact]
@@ -931,9 +946,12 @@ public class DefaultSecretKeyFactoryTests : BaseTests
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var binding = CreateBinding(CreateEccRow(secretType: SecretKeyTypes.Rsa));
 
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             factory.CreateEccRemote(new KeyMetadata(), ecdsa.ExportSubjectPublicKeyInfo(), binding)
         );
+
+        Assert.Equal("binding", exception.ParamName);
+        Assert.StartsWith("The mapping row's secret type '", exception.Message);
     }
 
     [Fact]
@@ -943,9 +961,12 @@ public class DefaultSecretKeyFactoryTests : BaseTests
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var binding = CreateBinding(CreateEccRow(keySizeBits: 384));
 
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             factory.CreateEccRemote(new KeyMetadata(), ecdsa.ExportSubjectPublicKeyInfo(), binding)
         );
+
+        Assert.Equal("binding", exception.ParamName);
+        Assert.StartsWith("The remote key's size '", exception.Message);
     }
 
     [Fact]
@@ -955,9 +976,11 @@ public class DefaultSecretKeyFactoryTests : BaseTests
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var binding = CreateBinding(CreateEccRow(curve: Brainpool256.CurveName));
 
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             factory.CreateEccRemote(new KeyMetadata(), ecdsa.ExportSubjectPublicKeyInfo(), binding)
         );
+
+        Assert.Equal("subjectPublicKeyInfo", exception.ParamName);
     }
 
     #endregion

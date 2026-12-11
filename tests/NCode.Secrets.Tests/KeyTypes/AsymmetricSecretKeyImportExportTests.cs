@@ -111,7 +111,7 @@ public class AsymmetricSecretKeyImportExportTests : BaseTests
         using var rsa = RSA.Create(2048);
         var privatePem = rsa.ExportPkcs8PrivateKeyPem();
 
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             Import(
                 Rsa(),
                 new SecretKeyImportParameters
@@ -122,6 +122,8 @@ public class AsymmetricSecretKeyImportExportTests : BaseTests
                 out _
             )
         );
+
+        Assert.Equal("keyMaterial", exception.ParamName);
     }
 
     #endregion
