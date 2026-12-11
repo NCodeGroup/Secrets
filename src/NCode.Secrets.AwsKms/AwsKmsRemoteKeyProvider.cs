@@ -71,10 +71,10 @@ internal class AwsKmsRemoteKeyProvider(
     /// </summary>
     internal const string DeploymentTagName = "deployment";
 
-    // ListKeys returns at most 1,000 keys and ListResourceTags at most 50 tags per page, the service's maximum.
     /// <summary>
     /// The number of keys that a call to list keys asks for in a page.
     /// </summary>
+    // ListKeys returns at most 1,000 keys and ListResourceTags at most 50 tags per page, the service's maximum.
     private const int ListKeysPageSize = 1000;
 
     /// <summary>
