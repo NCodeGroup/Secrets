@@ -28,22 +28,32 @@ public abstract class SlhDsaSecretKey(
     ReadOnlyMemory<byte>? certificateRawData
 ) : AsymmetricSecretKey(metadata, algorithm.PublicKeySizeInBytes * 8, certificateRawData)
 {
-    /// <summary>The <see cref="SecretKey.KeyType"/> value for an SLH-DSA key.</summary>
+    /// <summary>
+    /// The <see cref="SecretKey.KeyType"/> value for an SLH-DSA key.
+    /// </summary>
     public const string TypeName = SecretKeyTypes.SlhDsa;
 
     /// <inheritdoc />
     public override string KeyType => TypeName;
 
-    /// <summary>Gets the SLH-DSA parameter set this key uses.</summary>
+    /// <summary>
+    /// Gets the SLH-DSA parameter set this key uses.
+    /// </summary>
     public SlhDsaAlgorithm Algorithm { get; } = algorithm;
 
-    /// <summary>Gets the name of the key's parameter set (for example <c>SLH-DSA-SHA2-128s</c>).</summary>
+    /// <summary>
+    /// Gets the name of the key's parameter set (for example <c>SLH-DSA-SHA2-128s</c>).
+    /// </summary>
     public string AlgorithmName => Algorithm.Name;
 
-    /// <summary>Gets the raw SLH-DSA public key as read-only memory.</summary>
+    /// <summary>
+    /// Gets the raw SLH-DSA public key as read-only memory.
+    /// </summary>
     protected ReadOnlyMemory<byte> RawPublicKey { get; } = publicKey;
 
-    /// <summary>Writes the raw SLH-DSA public key bytes to the destination.</summary>
+    /// <summary>
+    /// Writes the raw SLH-DSA public key bytes to the destination.
+    /// </summary>
     public void ExportPublicKey<TWriter>(ref TWriter destination)
         where TWriter : IBufferWriter<byte>, allows ref struct
     {

@@ -12,6 +12,10 @@ namespace NCode.Secrets.Keys;
 /// Provides an <see cref="SlhDsaSecretKey"/> that holds only the <b>public</b> half of an SLH-DSA key. It can verify
 /// signatures but not produce them. The public key is not secret, so it is stored unprotected.
 /// </summary>
+/// <param name="metadata">The <see cref="KeyMetadata"/> for the key.</param>
+/// <param name="algorithm">The SLH-DSA parameter set (for example <c>SLH-DSA-SHA2-128s</c>).</param>
+/// <param name="publicKey">The raw SLH-DSA public key bytes.</param>
+/// <param name="certificateRawData">The optional DER-encoded certificate bytes, or <see langword="null"/>.</param>
 internal sealed class PublicSlhDsaSecretKey(
     KeyMetadata metadata,
     SlhDsaAlgorithm algorithm,

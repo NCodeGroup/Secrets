@@ -27,6 +27,9 @@ public sealed class MlKemSecretKeyTypeDescriptor(
     ISecretKeyMaterialProtector secretKeyMaterialProtector
 ) : ISecretKeyTypeDescriptor
 {
+    /// <summary>
+    /// Gets the protector that wraps the private key each key holds in memory.
+    /// </summary>
     private ISecretKeyMaterialProtector Protector { get; } = secretKeyMaterialProtector;
 
     /// <inheritdoc />
@@ -202,6 +205,11 @@ public sealed class MlKemSecretKeyTypeDescriptor(
         };
     }
 
+    /// <summary>
+    /// Reads the raw encapsulation key of the specified key.
+    /// </summary>
+    /// <param name="key">The <see cref="MLKem"/> key to read.</param>
+    /// <returns>The raw encapsulation key bytes.</returns>
     private static byte[] ExportPublicKey(MLKem key)
     {
         var publicKey = new byte[key.Algorithm.EncapsulationKeySizeInBytes];
@@ -209,6 +217,14 @@ public sealed class MlKemSecretKeyTypeDescriptor(
         return publicKey;
     }
 
+    /// <summary>
+    /// Resolves the ML-KEM parameter set that a generation request names, or says why it cannot.
+    /// </summary>
+    /// <param name="parameters">The generation request, which names the parameter set or its key size.</param>
+    /// <param name="algorithm">The resolved parameter set when the method returns <see langword="true"/>.</param>
+    /// <param name="error">The reason the request is refused when the method returns <see langword="false"/>.</param>
+    /// <returns><see langword="true"/> when the request names a supported parameter set; otherwise,
+    /// <see langword="false"/>.</returns>
     private static bool TryResolveAlgorithm(
         SecretKeyGenerationParameters parameters,
         [NotNullWhen(true)] out MLKemAlgorithm? algorithm,
@@ -251,6 +267,13 @@ public sealed class MlKemSecretKeyTypeDescriptor(
         return false;
     }
 
+    /// <summary>
+    /// Reads the <c>SubjectPublicKeyInfo</c> of a <c>PUBLIC KEY</c> PEM and refuses any other label.
+    /// </summary>
+    /// <param name="keyMaterial">The PEM text to read.</param>
+    /// <returns>The DER-encoded <c>SubjectPublicKeyInfo</c> of the public key.</returns>
+    /// <exception cref="ArgumentException">The PEM is malformed or is not an ML-KEM public key.</exception>
+    /// <exception cref="ArgumentException">The PEM label is not <c>PUBLIC KEY</c>.</exception>
     private static byte[] ParsePemPublicKey(string keyMaterial)
     {
         if (!PemEncoding.TryFind(keyMaterial, out var fields))

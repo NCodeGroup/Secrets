@@ -1225,6 +1225,12 @@ internal class DefaultSecretKeyFactory(
         return CreateMlKemPublicKey(metadata, key, certificate);
     }
 
+    /// <summary>
+    /// Exports the specified key as <c>PKCS#8</c> into a rented sensitive buffer, growing the buffer until the export
+    /// succeeds, and returns the key protected in memory.
+    /// </summary>
+    /// <param name="key">The <see cref="MLKem"/> key to export.</param>
+    /// <returns>The <c>PKCS#8</c> private key, protected in memory.</returns>
     private ReadOnlyMemory<byte> ExportProtectedPkcs8PrivateKey(MLKem key)
     {
         var byteCount = SecureMemoryPool<byte>.PageSize;
@@ -1327,6 +1333,12 @@ internal class DefaultSecretKeyFactory(
         return CreateSlhDsaPublicKey(metadata, key, certificate);
     }
 
+    /// <summary>
+    /// Exports the specified key as <c>PKCS#8</c> into a rented sensitive buffer, growing the buffer until the export
+    /// succeeds, and returns the key protected in memory.
+    /// </summary>
+    /// <param name="key">The <see cref="SlhDsa"/> key to export.</param>
+    /// <returns>The <c>PKCS#8</c> private key, protected in memory.</returns>
     private ReadOnlyMemory<byte> ExportProtectedPkcs8PrivateKey(SlhDsa key)
     {
         var byteCount = SecureMemoryPool<byte>.PageSize;

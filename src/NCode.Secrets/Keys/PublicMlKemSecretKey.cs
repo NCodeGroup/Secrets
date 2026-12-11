@@ -10,6 +10,11 @@ namespace NCode.Secrets.Keys;
 /// key. It can encapsulate a shared secret but not decapsulate one. The public key is not secret, so it is stored
 /// unprotected.
 /// </summary>
+/// <param name="metadata">The <see cref="KeyMetadata"/> for the key.</param>
+/// <param name="algorithm">The ML-KEM parameter set (<c>ML-KEM-512</c>, <c>ML-KEM-768</c>, or
+/// <c>ML-KEM-1024</c>).</param>
+/// <param name="publicKey">The raw ML-KEM encapsulation key bytes.</param>
+/// <param name="certificateRawData">The optional DER-encoded certificate bytes, or <see langword="null"/>.</param>
 internal sealed class PublicMlKemSecretKey(
     KeyMetadata metadata,
     MLKemAlgorithm algorithm,

@@ -18,7 +18,9 @@ namespace NCode.Secrets.KeyTypes;
 // See ADR-1597.
 internal static class SlhDsaParameterSets
 {
-    /// <summary>Gets all supported SLH-DSA parameter sets.</summary>
+    /// <summary>
+    /// Gets all supported SLH-DSA parameter sets.
+    /// </summary>
     public static IReadOnlyList<SlhDsaAlgorithm> All { get; } =
     [
         SlhDsaAlgorithm.SlhDsaSha2_128s,
@@ -35,7 +37,9 @@ internal static class SlhDsaParameterSets
         SlhDsaAlgorithm.SlhDsaShake256f,
     ];
 
-    /// <summary>Resolves a parameter set by its name (for example <c>SLH-DSA-SHA2-128s</c>).</summary>
+    /// <summary>
+    /// Resolves a parameter set by its name (for example <c>SLH-DSA-SHA2-128s</c>).
+    /// </summary>
     public static bool TryGetByName(
         string? name,
         [NotNullWhen(true)] out SlhDsaAlgorithm? algorithm

@@ -29,22 +29,32 @@ public abstract class MlKemSecretKey(
     ReadOnlyMemory<byte>? certificateRawData
 ) : AsymmetricSecretKey(metadata, algorithm.EncapsulationKeySizeInBytes * 8, certificateRawData)
 {
-    /// <summary>The <see cref="SecretKey.KeyType"/> value for an ML-KEM key.</summary>
+    /// <summary>
+    /// The <see cref="SecretKey.KeyType"/> value for an ML-KEM key.
+    /// </summary>
     public const string TypeName = SecretKeyTypes.MlKem;
 
     /// <inheritdoc />
     public override string KeyType => TypeName;
 
-    /// <summary>Gets the ML-KEM parameter set this key uses.</summary>
+    /// <summary>
+    /// Gets the ML-KEM parameter set this key uses.
+    /// </summary>
     public MLKemAlgorithm Algorithm { get; } = algorithm;
 
-    /// <summary>Gets the name of the key's parameter set (for example <c>ML-KEM-768</c>).</summary>
+    /// <summary>
+    /// Gets the name of the key's parameter set (for example <c>ML-KEM-768</c>).
+    /// </summary>
     public string AlgorithmName => Algorithm.Name;
 
-    /// <summary>Gets the raw ML-KEM encapsulation key as read-only memory.</summary>
+    /// <summary>
+    /// Gets the raw ML-KEM encapsulation key as read-only memory.
+    /// </summary>
     protected ReadOnlyMemory<byte> RawPublicKey { get; } = publicKey;
 
-    /// <summary>Writes the raw ML-KEM encapsulation key bytes to the destination.</summary>
+    /// <summary>
+    /// Writes the raw ML-KEM encapsulation key bytes to the destination.
+    /// </summary>
     public void ExportPublicKey<TWriter>(ref TWriter destination)
         where TWriter : IBufferWriter<byte>, allows ref struct
     {

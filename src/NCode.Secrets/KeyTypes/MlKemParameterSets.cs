@@ -14,11 +14,15 @@ namespace NCode.Secrets.KeyTypes;
 // See ADR-1597.
 internal static class MlKemParameterSets
 {
-    /// <summary>Gets all supported ML-KEM parameter sets.</summary>
+    /// <summary>
+    /// Gets all supported ML-KEM parameter sets.
+    /// </summary>
     public static IReadOnlyList<MLKemAlgorithm> All { get; } =
     [MLKemAlgorithm.MLKem512, MLKemAlgorithm.MLKem768, MLKemAlgorithm.MLKem1024];
 
-    /// <summary>Resolves a parameter set by its name (for example <c>ML-KEM-768</c>).</summary>
+    /// <summary>
+    /// Resolves a parameter set by its name (for example <c>ML-KEM-768</c>).
+    /// </summary>
     public static bool TryGetByName(string? name, [NotNullWhen(true)] out MLKemAlgorithm? algorithm)
     {
         foreach (var candidate in All)
@@ -34,7 +38,9 @@ internal static class MlKemParameterSets
         return false;
     }
 
-    /// <summary>Resolves a parameter set by its encapsulation-key size in bits.</summary>
+    /// <summary>
+    /// Resolves a parameter set by its encapsulation-key size in bits.
+    /// </summary>
     public static bool TryGetByKeySizeBits(
         int keySizeBits,
         [NotNullWhen(true)] out MLKemAlgorithm? algorithm

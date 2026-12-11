@@ -14,6 +14,13 @@ namespace NCode.Secrets.Keys;
 /// An <see cref="MlKemSecretKey"/> that holds the ML-KEM private key as <c>PKCS#8</c> DER, protected in memory. Can
 /// both decapsulate and encapsulate.
 /// </summary>
+/// <param name="protector">Protects the private key in memory.</param>
+/// <param name="metadata">The <see cref="KeyMetadata"/> for the key.</param>
+/// <param name="algorithm">The ML-KEM parameter set (<c>ML-KEM-512</c>, <c>ML-KEM-768</c>, or
+/// <c>ML-KEM-1024</c>).</param>
+/// <param name="protectedPkcs8PrivateKey">The <c>PKCS#8</c> DER private key, protected in memory.</param>
+/// <param name="publicKey">The raw ML-KEM encapsulation key bytes.</param>
+/// <param name="certificateRawData">The optional DER-encoded certificate bytes, or <see langword="null"/>.</param>
 internal sealed class DefaultMlKemSecretKey(
     ISecretKeyMaterialProtector protector,
     KeyMetadata metadata,
@@ -23,7 +30,14 @@ internal sealed class DefaultMlKemSecretKey(
     ReadOnlyMemory<byte>? certificateRawData
 ) : MlKemSecretKey(metadata, algorithm, publicKey, certificateRawData)
 {
+    /// <summary>
+    /// Gets the protector that wraps the private key in memory.
+    /// </summary>
     private ISecretKeyMaterialProtector Protector { get; } = protector;
+
+    /// <summary>
+    /// Gets the <c>PKCS#8</c> DER private key, protected in memory.
+    /// </summary>
     private ReadOnlyMemory<byte> ProtectedPkcs8PrivateKey { get; } = protectedPkcs8PrivateKey;
 
     /// <inheritdoc />
