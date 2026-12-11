@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Buffers;
+using System.Diagnostics;
 using System.Security.Cryptography;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
@@ -336,6 +337,72 @@ public class DefaultRemoteKeyResolverTests : BaseTests
         Assert.Equal("secret-1", key.KeyId);
         Assert.Equal(SecretKeyUses.Signature, key.Metadata.Use);
         Assert.Equal("ES256", key.Metadata.Algorithm);
+    }
+
+    #endregion
+
+    #region Telemetry Tests
+
+    // A provider name of its own keeps the calls of tests that run at the same time out of the recorder.
+    private RemoteKeyBinding CreateTelemetryBinding(RemoteKeyAlgorithm row) =>
+        new()
+        {
+            Provider = Provider.Object,
+            Reference = new RemoteKeyReference("resolver-telemetry-kms", KeyId),
+            Algorithm = row,
+        };
+
+    private static Dictionary<string, object?> CreateTelemetryTags(string outcome) =>
+        new()
+        {
+            ["ncode.secrets.remote_key.provider"] = "resolver-telemetry-kms",
+            ["ncode.secrets.remote_key.operation"] = "get_public_key",
+            ["ncode.secrets.remote_key.algorithm"] = "RS256",
+            ["ncode.secrets.remote_key.outcome"] = outcome,
+        };
+
+    [Fact]
+    public async Task ReadKeyAsync_RecordsTheCallWithTheSuccessOutcome()
+    {
+        SetupGetPublicKey(RsaRow, CreateRsaSubjectPublicKeyInfo());
+        var binding = CreateTelemetryBinding(RsaRow);
+        using var recorder = new RemoteKeyTelemetryRecorder("resolver-telemetry-kms");
+
+        await Resolver.ReadKeyAsync(binding, new KeyMetadata(), CancellationToken.None);
+
+        recorder.AssertSingleCall(CreateTelemetryTags("success"), ActivityStatusCode.Unset);
+    }
+
+    [Fact]
+    public async Task ReadKeyAsync_WhenThePublicKeyIsRefused_RecordsTheRefusal()
+    {
+        SetupGetPublicKey(RsaRow, [1, 2, 3]);
+        var binding = CreateTelemetryBinding(RsaRow);
+        using var recorder = new RemoteKeyTelemetryRecorder("resolver-telemetry-kms");
+
+        await Assert.ThrowsAsync<RemoteKeyRefusedException>(async () =>
+            await Resolver.ReadKeyAsync(binding, new KeyMetadata(), CancellationToken.None)
+        );
+
+        var tags = CreateTelemetryTags("refused");
+        tags["error.type"] = "NCode.Secrets.RemoteKeys.RemoteKeyRefusedException";
+        recorder.AssertSingleCall(tags, ActivityStatusCode.Error);
+    }
+
+    [Fact]
+    public async Task ReadKeyAsync_WhenTheProviderFails_RecordsTheFailure()
+    {
+        SetupGetPublicKeyCall(RsaRow).ThrowsAsync(new IOException("unavailable")).Verifiable();
+        var binding = CreateTelemetryBinding(RsaRow);
+        using var recorder = new RemoteKeyTelemetryRecorder("resolver-telemetry-kms");
+
+        await Assert.ThrowsAsync<IOException>(async () =>
+            await Resolver.ReadKeyAsync(binding, new KeyMetadata(), CancellationToken.None)
+        );
+
+        var tags = CreateTelemetryTags("failure");
+        tags["error.type"] = "System.IO.IOException";
+        recorder.AssertSingleCall(tags, ActivityStatusCode.Error);
     }
 
     #endregion
