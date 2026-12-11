@@ -65,7 +65,13 @@ internal sealed class AwsKmsRemoteKeyDescriptors(IOptions<AwsKmsRemoteKeyProvide
 
     private static List<RemoteKeyAlgorithm> CreateRows()
     {
-        var rows = new List<RemoteKeyAlgorithm>();
+        // The RS and PS rows of each digest and size, the ES rows, the decryption rows and the key agreement rows.
+        var capacity =
+            2 * Hashes.Length * RsaKeySizesBits.Length
+            + Hashes.Length
+            + DecryptionAlgorithms.Length * RsaKeySizesBits.Length
+            + KeyAgreementAlgorithmNames.Length * Hashes.Length;
+        var rows = new List<RemoteKeyAlgorithm>(capacity);
 
         foreach (var (hashSizeBits, digest, _) in Hashes)
         {

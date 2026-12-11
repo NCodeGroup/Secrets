@@ -57,7 +57,10 @@ internal sealed class GoogleCloudKmsRemoteKeyDescriptors(
 
     private static List<RemoteKeyAlgorithm> CreateRows()
     {
-        var rows = new List<RemoteKeyAlgorithm>();
+        // The RS256, PS256, RSA-OAEP and RSA-OAEP-256 rows of each size, and the RS512, PS512, ES256, ES384 and
+        // RSA-OAEP-512 rows.
+        var capacity = 4 * RsaKeySizesBits.Length + 5;
+        var rows = new List<RemoteKeyAlgorithm>(capacity);
 
         foreach (var keySizeBits in RsaKeySizesBits)
         {

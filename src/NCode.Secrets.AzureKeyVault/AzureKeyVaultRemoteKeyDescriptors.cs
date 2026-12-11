@@ -45,6 +45,8 @@ internal sealed class AzureKeyVaultRemoteKeyDescriptors(
 
     private static string[] DecryptionAlgorithms { get; } = ["RSA-OAEP", "RSA-OAEP-256"];
 
+    private static string[] RsaSigningPrefixes { get; } = ["RS", "PS"];
+
     private static IReadOnlyList<RemoteKeyAlgorithm> Rows { get; } = CreateRows();
 
     /// <inheritdoc />
@@ -62,9 +64,14 @@ internal sealed class AzureKeyVaultRemoteKeyDescriptors(
 
     private static List<RemoteKeyAlgorithm> CreateRows()
     {
-        var rows = new List<RemoteKeyAlgorithm>();
+        // The RS and PS rows of each digest and size, the ES rows and the decryption rows.
+        var capacity =
+            RsaSigningPrefixes.Length * Hashes.Length * RsaKeySizesBits.Length
+            + Hashes.Length
+            + DecryptionAlgorithms.Length * RsaKeySizesBits.Length;
+        var rows = new List<RemoteKeyAlgorithm>(capacity);
 
-        foreach (var prefix in new[] { "RS", "PS" })
+        foreach (var prefix in RsaSigningPrefixes)
         {
             foreach (var (hashSizeBits, digest, _) in Hashes)
             {
