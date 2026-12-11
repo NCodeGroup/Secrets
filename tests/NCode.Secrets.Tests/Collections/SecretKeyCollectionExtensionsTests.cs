@@ -12,6 +12,12 @@ public class SecretKeyCollectionExtensionsTests : BaseTests
 {
     private static DateTimeOffset Now { get; } = new(2027, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
+    private static DateTimeOffset Tomorrow { get; } = Now.AddDays(1);
+
+    private static DateTimeOffset Yesterday { get; } = Now.AddDays(-1);
+
+    private static DateTimeOffset LastMonth { get; } = Now.AddDays(-30);
+
     private static byte[] KeyBytes { get; } =
     [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
 
@@ -59,9 +65,9 @@ public class SecretKeyCollectionExtensionsTests : BaseTests
     public void GetActive_WhenKeysAreOutsideTheirActiveWindow_LeavesThemOut()
     {
         var active = CreateKey(new KeyMetadata { KeyId = "active" });
-        var pending = CreateKey(new KeyMetadata { ActivatesWhen = Now.AddDays(1) });
+        var pending = CreateKey(new KeyMetadata { ActivatesWhen = Tomorrow });
         var retired = CreateKey(new KeyMetadata { RetiresWhen = Now });
-        var expired = CreateKey(new KeyMetadata { ExpiresWhen = Now.AddDays(-1) });
+        var expired = CreateKey(new KeyMetadata { ExpiresWhen = Yesterday });
         SecretKey[] keys = [active, pending, retired, expired];
 
         var matches = keys.GetActive(default, Now);
@@ -86,7 +92,7 @@ public class SecretKeyCollectionExtensionsTests : BaseTests
     [Fact]
     public void GetValid_WhenKeysAreRetiredOrExpired_KeepsRetiredAndLeavesOutExpired()
     {
-        var pending = CreateKey(new KeyMetadata { ActivatesWhen = Now.AddDays(1) });
+        var pending = CreateKey(new KeyMetadata { ActivatesWhen = Tomorrow });
         var retired = CreateKey(new KeyMetadata { RetiresWhen = Now });
         var expired = CreateKey(new KeyMetadata { ExpiresWhen = Now });
         SecretKey[] keys = [pending, retired, expired];
@@ -113,9 +119,9 @@ public class SecretKeyCollectionExtensionsTests : BaseTests
     [Fact]
     public void TryGetCurrent_WhenSeveralKeysAreActive_ChoosesTheOneThatActivatedLast()
     {
-        var older = CreateKey(new KeyMetadata { ActivatesWhen = Now.AddDays(-30) });
-        var newer = CreateKey(new KeyMetadata { ActivatesWhen = Now.AddDays(-1) });
-        var pending = CreateKey(new KeyMetadata { ActivatesWhen = Now.AddDays(1) });
+        var older = CreateKey(new KeyMetadata { ActivatesWhen = LastMonth });
+        var newer = CreateKey(new KeyMetadata { ActivatesWhen = Yesterday });
+        var pending = CreateKey(new KeyMetadata { ActivatesWhen = Tomorrow });
         SecretKey[] keys = [older, newer, pending];
 
         var found = keys.TryGetCurrent(default, Now, out var current);
@@ -128,7 +134,7 @@ public class SecretKeyCollectionExtensionsTests : BaseTests
     public void TryGetCurrent_WhenAKeyHasNoActivation_CountsItAsActivatedFirst()
     {
         var always = CreateKey(new KeyMetadata());
-        var activated = CreateKey(new KeyMetadata { ActivatesWhen = Now.AddDays(-1) });
+        var activated = CreateKey(new KeyMetadata { ActivatesWhen = Yesterday });
         SecretKey[] keys = [always, activated];
 
         var found = keys.TryGetCurrent(default, Now, out var current);
@@ -153,8 +159,8 @@ public class SecretKeyCollectionExtensionsTests : BaseTests
     [Fact]
     public void TryGetCurrent_WhenTheLatestKeyDoesNotMatch_ChoosesTheLatestMatch()
     {
-        var matching = CreateKey(new KeyMetadata { KeyId = "a", ActivatesWhen = Now.AddDays(-30) });
-        var other = CreateKey(new KeyMetadata { KeyId = "b", ActivatesWhen = Now.AddDays(-1) });
+        var matching = CreateKey(new KeyMetadata { KeyId = "a", ActivatesWhen = LastMonth });
+        var other = CreateKey(new KeyMetadata { KeyId = "b", ActivatesWhen = Yesterday });
         SecretKey[] keys = [matching, other];
 
         var found = keys.TryGetCurrent(new SecretKeyCriteria { KeyId = "a" }, Now, out var current);
