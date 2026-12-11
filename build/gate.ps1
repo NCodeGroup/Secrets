@@ -5,8 +5,8 @@
 <#
 .SYNOPSIS
     The project's gate: the build guards check (build/Test-BuildGuards.ps1), the API map check
-    (build/check-api-map.mjs), the readme samples check (build/check-readme-samples.mjs), then the Definition of Done,
-    build/dod.ps1.
+    (build/check-api-map.mjs), the readme samples check (build/check-readme-samples.mjs) with its test
+    (build/check-readme-samples.test.mjs), then the Definition of Done, build/dod.ps1.
 .DESCRIPTION
     build/dod.ps1 is template-owned and has no stage for the project's own checks, so this script runs them before it.
     -Fast and -Filter are passed on to build/dod.ps1.
@@ -27,8 +27,11 @@ try {
     }
     else { 'API map: skipped, because Node.js is not on PATH.' }
     # Each readme's copy of a sample region, such as the README's quick start, is the region as the site shows it
-    # (build/check-readme-samples.mjs). It runs on Node.js too, so a shell without it skips it.
+    # (build/check-readme-samples.mjs). Its test (build/check-readme-samples.test.mjs) runs it first on fixtures, so a
+    # fault that would pass a stale copy fails here. Both run on Node.js too, so a shell without it skips them.
     if (Get-Command node -ErrorAction Ignore) {
+        node --test build/check-readme-samples.test.mjs
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
         node build/check-readme-samples.mjs
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
     }

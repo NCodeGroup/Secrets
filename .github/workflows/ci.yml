@@ -59,8 +59,8 @@ jobs:
       # The gate runs the build guards' check (build/Test-BuildGuards.ps1, ADR-1594); then, when Node.js is on PATH, as
       # it is on this runner, the API map check (build/check-api-map.mjs), that the site's API map has an entry for
       # every public type, and the readme samples check (build/check-readme-samples.mjs), that each readme's copy of a
-      # sample is the region as the site shows it; then the Definition of Done, which builds, tests and, for a library,
-      # packs, as build/dod.ps1 says.
+      # sample is the region as the site shows it, with its test (build/check-readme-samples.test.mjs); then the
+      # Definition of Done, which builds, tests and, for a library, packs, as build/dod.ps1 says.
       - name: Build guards and Definition of Done
         if: hashFiles('**/*.csproj', '**/*.sln', '**/*.slnx') != ''
         run: ./build/gate.ps1

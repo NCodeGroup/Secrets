@@ -29,7 +29,7 @@ Run from the repository root in PowerShell 7.6 or later.
 - Build: `dotnet build`
 - Test: `dotnet test`
 - Models: planning and re-planning run on Opus and every other stage on Sonnet, so start a coordinating command, such as `/run-issues`, on Sonnet (ADR-0097 in `docs/decisions/project-template/`).
-- Gate: `./build/gate.ps1` (the full gate CI runs: the build guards' check, then, when Node.js is on `PATH`, the API map check and the readme samples check, then the Definition of Done) or `./build/gate.ps1 -Fast` (Debug, no pack); `./build/dod.ps1` alone is the Definition of Done, and `dotnet csharpier format .` fixes its Format stage; it ends with `Definition of Done: PASSED`. Record a public API change with `./build/Update-PublicApi.ps1`
+- Gate: `./build/gate.ps1` (the full gate CI runs: the build guards' check, then, when Node.js is on `PATH`, the API map check and the readme samples check with its test, then the Definition of Done) or `./build/gate.ps1 -Fast` (Debug, no pack); `./build/dod.ps1` alone is the Definition of Done, and `dotnet csharpier format .` fixes its Format stage; it ends with `Definition of Done: PASSED`. Record a public API change with `./build/Update-PublicApi.ps1`
 
 ## Landing
 
