@@ -118,6 +118,36 @@ internal class DefaultSecretKeyFactory(
         return Create(metadata, leaf, issuers);
     }
 
+    /// <inheritdoc />
+    public AsymmetricSecretKey CreatePkcs12(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        ReadOnlySpan<char> password
+    )
+    {
+        var certificates = X509CertificateLoader.LoadPkcs12Collection(
+            bytes,
+            password,
+            Pkcs12KeyStorageFlags
+        );
+        try
+        {
+            return Create(metadata, certificates);
+        }
+        finally
+        {
+            foreach (var certificate in certificates)
+                certificate.Dispose();
+        }
+    }
+
+    // Exportable lets the private key be exported as PKCS#8 on Windows, and EphemeralKeySet keeps it out of the
+    // platform's key store, which macOS refuses. See ADR-1596 decision 5.
+    private static X509KeyStorageFlags Pkcs12KeyStorageFlags =>
+        OperatingSystem.IsMacOS()
+            ? X509KeyStorageFlags.Exportable
+            : X509KeyStorageFlags.Exportable | X509KeyStorageFlags.EphemeralKeySet;
+
     private AsymmetricSecretKey Create(
         KeyMetadata metadata,
         X509Certificate2 certificate,

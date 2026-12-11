@@ -458,7 +458,7 @@ public class DefaultSecretKeyFactoryTests : BaseTests
     }
 
     // A CA, a certificate it issued with its private key, and the CA's public certificate.
-    private static (X509Certificate2 Leaf, X509Certificate2 Issuer) CreateIssuedCertificate(
+    internal static (X509Certificate2 Leaf, X509Certificate2 Issuer) CreateIssuedCertificate(
         ECDsa leafKey
     )
     {

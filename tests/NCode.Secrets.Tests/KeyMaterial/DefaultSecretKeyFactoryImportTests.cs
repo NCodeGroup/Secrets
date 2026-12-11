@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using NCode.Secrets.Keys;
 using NCode.Secrets.KeyTypes;
 
@@ -135,5 +136,77 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
         Assert.Equal("ML-DSA-44", key.AlgorithmName);
         using var exported = key.ExportMLDsa();
         Assert.Equal(mlDsa.ExportSubjectPublicKeyInfo(), exported.ExportSubjectPublicKeyInfo());
+    }
+
+    [Fact]
+    public void CreatePkcs12_WithoutAnIssuer_CreatesTheKeyOfItsCertificate()
+    {
+        var factory = CreateSecretKeyFactory();
+        using var rsa = RSA.Create(2048);
+        var request = new CertificateRequest(
+            "CN=test",
+            rsa,
+            HashAlgorithmName.SHA256,
+            RSASignaturePadding.Pkcs1
+        );
+        using var certificate = request.CreateSelfSigned(
+            DateTimeOffset.UtcNow.AddDays(-1),
+            DateTimeOffset.UtcNow.AddDays(1)
+        );
+        var pfx = certificate.Export(X509ContentType.Pkcs12, Password);
+
+        var key = Assert.IsAssignableFrom<RsaSecretKey>(
+            factory.CreatePkcs12(new KeyMetadata(), pfx, Password)
+        );
+
+        Assert.True(key.HasPrivateKey);
+        Assert.Equal(certificate.Thumbprint, key.KeyId);
+        Assert.Empty(key.IssuerCertificatesRawData);
+    }
+
+    [Fact]
+    public void CreatePkcs12_WithAnIssuer_KeepsTheIssuersCertificate()
+    {
+        var factory = CreateSecretKeyFactory();
+        using var leafKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var (leaf, issuer) = DefaultSecretKeyFactoryTests.CreateIssuedCertificate(leafKey);
+        using var _ = leaf;
+        using var __ = issuer;
+        var pfx = new X509Certificate2Collection { issuer, leaf }.Export(
+            X509ContentType.Pkcs12,
+            Password
+        );
+        Assert.NotNull(pfx);
+
+        var key = Assert.IsAssignableFrom<EccSecretKey>(
+            factory.CreatePkcs12(new KeyMetadata(), pfx, Password)
+        );
+
+        Assert.True(key.HasPrivateKey);
+        Assert.Equal(leaf.RawData, key.CertificateRawData?.ToArray());
+        var issuerRawData = Assert.Single(key.IssuerCertificatesRawData);
+        Assert.Equal(issuer.RawData, issuerRawData.ToArray());
+    }
+
+    [Fact]
+    public void CreatePkcs12_WithAWrongPassword_Throws()
+    {
+        var factory = CreateSecretKeyFactory();
+        using var rsa = RSA.Create(2048);
+        var request = new CertificateRequest(
+            "CN=test",
+            rsa,
+            HashAlgorithmName.SHA256,
+            RSASignaturePadding.Pkcs1
+        );
+        using var certificate = request.CreateSelfSigned(
+            DateTimeOffset.UtcNow.AddDays(-1),
+            DateTimeOffset.UtcNow.AddDays(1)
+        );
+        var pfx = certificate.Export(X509ContentType.Pkcs12, Password);
+
+        Assert.ThrowsAny<CryptographicException>(() =>
+            factory.CreatePkcs12(new KeyMetadata(), pfx, "wrong password")
+        );
     }
 }

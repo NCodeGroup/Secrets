@@ -68,6 +68,29 @@ public interface ISecretKeyFactory
     AsymmetricSecretKey Create(KeyMetadata metadata, X509Certificate2Collection certificates);
 
     /// <summary>
+    /// Factory method to create an <see cref="AsymmetricSecretKey"/> from the bytes of a <c>PKCS#12</c> (<c>.pfx</c>)
+    /// file and its password, as <see cref="Create(KeyMetadata, X509Certificate2Collection)"/> creates it from the
+    /// file's certificates: the one certificate with a private key is the key's own, and the others are its issuers'.
+    /// The file is loaded with <see cref="X509CertificateLoader"/> and its default <c>PKCS#12</c> limits.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="bytes">The bytes of the <c>PKCS#12</c> file.</param>
+    /// <param name="password">The password that decrypts the file.</param>
+    /// <returns>The newly created <see cref="AsymmetricSecretKey"/> instance.</returns>
+    /// <exception cref="CryptographicException">The password does not decrypt the file, or the file is malformed or
+    /// exceeds the default <c>PKCS#12</c> limits.</exception>
+    /// <exception cref="ArgumentException">The file does not hold exactly one certificate with a private
+    /// key.</exception>
+    /// <exception cref="NotSupportedException">The certificate's key is not an <c>RSA</c> or elliptic-curve
+    /// key.</exception>
+    // See ADR-1596.
+    AsymmetricSecretKey CreatePkcs12(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        ReadOnlySpan<char> password
+    );
+
+    /// <summary>
     /// Factory method to create a verify-only <see cref="RsaSecretKey"/> from the <b>public</b> half of an <c>RSA</c>
     /// key. The resulting key can verify signatures but not produce them, and holds no private material.
     /// </summary>
