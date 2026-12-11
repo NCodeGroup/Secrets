@@ -16,9 +16,6 @@ public class DefaultSecretKeyFactoryEcdsaImportTests : BaseTests
     private static PbeParameters Pbe { get; } =
         new(PbeEncryptionAlgorithm.Aes256Cbc, HashAlgorithmName.SHA256, iterationCount: 1000);
 
-    private DefaultSecretKeyFactory CreateSecretKeyFactory() =>
-        new(SecretKeyMaterialProtector, new DefaultEccCurveCatalog([]));
-
     private static ECDsa CreateEcdsa(string curveName)
     {
         var curve = curveName switch
@@ -45,6 +42,35 @@ public class DefaultSecretKeyFactoryEcdsaImportTests : BaseTests
         using var exportedEcdh = key.ExportECDiffieHellman();
         Assert.Equal(ecdsa.ExportSubjectPublicKeyInfo(), exportedEcdh.ExportSubjectPublicKeyInfo());
     }
+
+    // The ECDsa key's unencrypted PKCS#8 with the attribute Windows writes into its encrypted export: a key usage
+    // (2.5.29.15, RFC 5280) of digitalSignature alone, in the PrivateKeyInfo's attributes (RFC 5208).
+    private static byte[] ExportPkcs8WithASigningKeyUsage(ECDsa ecdsa)
+    {
+        var pkcs8 = ecdsa.ExportPkcs8PrivateKey();
+        var privateKeyInfo = new AsnReader(pkcs8, AsnEncodingRules.DER).ReadSequence();
+        var writer = new AsnWriter(AsnEncodingRules.DER);
+        using (writer.PushSequence())
+        {
+            while (privateKeyInfo.HasData)
+            {
+                var field = privateKeyInfo.ReadEncodedValue();
+                writer.WriteEncodedValue(field.Span);
+            }
+
+            using (writer.PushSetOf(new Asn1Tag(TagClass.ContextSpecific, 0)))
+            using (writer.PushSequence())
+            {
+                writer.WriteObjectIdentifier("2.5.29.15");
+                using (writer.PushSetOf())
+                    writer.WriteBitString([0x80], unusedBitCount: 7);
+            }
+        }
+        return writer.Encode();
+    }
+
+    private DefaultSecretKeyFactory CreateSecretKeyFactory() =>
+        new(SecretKeyMaterialProtector, new DefaultEccCurveCatalog([]));
 
     #region CreateEccEncryptedPem Tests
 
@@ -123,32 +149,6 @@ public class DefaultSecretKeyFactoryEcdsaImportTests : BaseTests
     }
 
     #endregion
-
-    // The ECDsa key's unencrypted PKCS#8 with the attribute Windows writes into its encrypted export: a key usage
-    // (2.5.29.15, RFC 5280) of digitalSignature alone, in the PrivateKeyInfo's attributes (RFC 5208).
-    private static byte[] ExportPkcs8WithASigningKeyUsage(ECDsa ecdsa)
-    {
-        var pkcs8 = ecdsa.ExportPkcs8PrivateKey();
-        var privateKeyInfo = new AsnReader(pkcs8, AsnEncodingRules.DER).ReadSequence();
-        var writer = new AsnWriter(AsnEncodingRules.DER);
-        using (writer.PushSequence())
-        {
-            while (privateKeyInfo.HasData)
-            {
-                var field = privateKeyInfo.ReadEncodedValue();
-                writer.WriteEncodedValue(field.Span);
-            }
-
-            using (writer.PushSetOf(new Asn1Tag(TagClass.ContextSpecific, 0)))
-            using (writer.PushSequence())
-            {
-                writer.WriteObjectIdentifier("2.5.29.15");
-                using (writer.PushSetOf())
-                    writer.WriteBitString([0x80], unusedBitCount: 7);
-            }
-        }
-        return writer.Encode();
-    }
 
     #region CreateEccPkcs8 Tests
 
