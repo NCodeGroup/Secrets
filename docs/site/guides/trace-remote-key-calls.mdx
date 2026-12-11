@@ -56,8 +56,8 @@ subscribe to the same names. The full catalog, with every attribute value, is in
     `ncode.secrets.remote_key.algorithm`, which are bounded by the registered providers and rows.
 - **Counting failures as `failure` alone.**
   - *You write* an alert on `ncode.secrets.remote_key.outcome` equal to `failure`.
-  - *What happens:* a call the library refuses, such as a result that fails its local check, has the outcome `refused`,
-    and a call whose caller cancelled has `canceled`, so the alert misses both.
+  - *What happens:* a call that throws `RemoteKeyRefusedException` has the outcome `refused`, and a call
+    whose caller cancelled has `canceled`, so the alert misses both.
   - *Write instead:* alert on every outcome other than `success`, and read `error.type` to tell them apart.
 - **Expecting a local key to record calls.**
   - *You write* a dashboard of signing counts for a key that is imported from a file.

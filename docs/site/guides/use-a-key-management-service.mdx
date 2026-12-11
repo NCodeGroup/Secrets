@@ -69,14 +69,17 @@ Cloud KMS agrees no keys, so a host encrypts to a Cloud KMS key with one of its 
 
 ## What a remote key does
 
-An `IRemoteKeyResolver` reads, creates and proves the keys a provider holds:
+An `IRemoteKeyResolver` resolves, reads and creates the keys a provider holds:
 `ReadKeyAsync(binding, metadata, cancellationToken)` returns the `SecretKey` for a `RemoteKeyBinding`. A key the
 resolver reads is an RSA or elliptic-curve key that holds its public half, and its `Binding` says which provider
 and key it stands for.
 
 A remote key's `SignAsync`, `DecryptAsync` and `DeriveSharedSecretAsync` call the service. The key acts only as its
-row's algorithm, and the key checks every result locally against its public half, so a service that answers with a
-wrong result is caught before the host uses it. A call the key refuses throws `RemoteKeyRefusedException`.
+row's algorithm: a call with another algorithm, or one that the row's kind doesn't do, throws
+`InvalidOperationException`. The key doesn't verify what the service returns: it checks only that the length the
+provider reports fits the buffer, and verifying a signature against the key's public half is the consumer's, as
+ADR-1575 decision 6 says. `RemoteKeyRefusedException` comes from the resolver, for a key it refuses to resolve or
+read.
 
 Each call to the service is a span, a count and a duration.
 [Trace and measure remote key calls](/guides/trace-remote-key-calls/) lists them.
@@ -97,9 +100,8 @@ Each call to the service is a span, a count and a duration.
     location never list each other's keys.
 - **Calling a remote key with an algorithm its row does not name.**
   - *You write* a `SignAsync` call with an algorithm the key's row does not allow.
-  - *What happens:* the key refuses the call with a `RemoteKeyRefusedException`.
-  - *Write instead:* sign and decrypt with the algorithm the key's row names, and handle the exception where the host
-    can't continue without the key.
+  - *What happens:* the key throws an `InvalidOperationException` that names the algorithm its row allows.
+  - *Write instead:* sign and decrypt with the algorithm the key's row names.
 - **Encrypting to an Azure Key Vault or Google Cloud KMS key with `ECDH-ES`.**
   - *You write* a key agreement against one of these services.
   - *What happens:* the provider holds no `ECDH-ES` key, so there is no such key to use.
