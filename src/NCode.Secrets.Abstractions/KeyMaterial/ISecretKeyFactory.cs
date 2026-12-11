@@ -573,4 +573,88 @@ public interface ISecretKeyFactory
         ReadOnlySpan<byte> subjectPublicKeyInfo,
         RemoteKeyBinding binding
     );
+
+    /// <summary>
+    /// Factory method to create an <see cref="MlKemSecretKey"/> that decapsulates with <c>ML-KEM</c> (FIPS 203) from an
+    /// <see cref="MLKem"/> key with its decapsulation key, such as one from
+    /// <see cref="MLKem.GenerateKey(MLKemAlgorithm)"/>. The key's parameter set is the <see cref="MLKem"/> key's, and
+    /// its private key stays encrypted in memory.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="key">The <c>ML-KEM</c> key, with its decapsulation key.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="CryptographicException">The key holds no decapsulation key.</exception>
+    // See ADR-1597.
+    MlKemSecretKey CreateMlKem(
+        KeyMetadata metadata,
+        MLKem key,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
+    /// Factory method to create an encapsulate-only <see cref="MlKemSecretKey"/> from the <b>public</b> half of an
+    /// <c>ML-KEM</c> key. The resulting key can encapsulate a shared secret but not decapsulate one, and holds no
+    /// private material.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="publicKey">The <c>ML-KEM</c> key whose public half the secret key holds.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    // See ADR-1597.
+    MlKemSecretKey CreateMlKemPublicKey(
+        KeyMetadata metadata,
+        MLKem publicKey,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
+    /// Factory method to create an <see cref="MlKemSecretKey"/> from an <c>ML-KEM</c> private key using <c>PEM</c>
+    /// encoding.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="chars">The <c>ML-KEM</c> private key using <c>PEM</c> encoding.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="PlatformNotSupportedException">The platform does not support <c>ML-KEM</c>.</exception>
+    // See ADR-1597.
+    MlKemSecretKey CreateMlKemPem(
+        KeyMetadata metadata,
+        ReadOnlySpan<char> chars,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
+    /// Factory method to create an <see cref="MlKemSecretKey"/> from an <c>ML-KEM</c> private key using <c>PKCS#8</c>
+    /// encoding (RFC 9935).
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="bytes">The <c>ML-KEM</c> private key using <c>PKCS#8</c> encoding.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="PlatformNotSupportedException">The platform does not support <c>ML-KEM</c>.</exception>
+    // See ADR-1597.
+    MlKemSecretKey CreateMlKemPkcs8(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
+    /// Factory method to create an encapsulate-only <see cref="MlKemSecretKey"/> from the <b>public</b> half of an
+    /// <c>ML-KEM</c> key encoded as <c>SubjectPublicKeyInfo</c> (SPKI) DER (RFC 9935). The resulting key can
+    /// encapsulate a shared secret but not decapsulate one, and holds no private material.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="bytes">The <c>ML-KEM</c> public key material encoded as <c>SubjectPublicKeyInfo</c> (SPKI)
+    /// DER.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="PlatformNotSupportedException">The platform does not support <c>ML-KEM</c>.</exception>
+    // See ADR-1597.
+    MlKemSecretKey CreateMlKemSpki(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        X509Certificate2? certificate = null
+    );
 }

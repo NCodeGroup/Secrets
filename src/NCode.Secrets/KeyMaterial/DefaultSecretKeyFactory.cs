@@ -1144,4 +1144,106 @@ internal class DefaultSecretKeyFactory(
     }
 
     #endregion
+
+    #region ML-KEM
+
+    // ML-KEM's PKCS#8, SubjectPublicKeyInfo and PEM members are [Experimental] (SYSLIB5006) but spec-fixed (RFC 9935).
+    // See ADR-1597.
+#pragma warning disable SYSLIB5006
+
+    /// <inheritdoc />
+    public MlKemSecretKey CreateMlKem(
+        KeyMetadata metadata,
+        MLKem key,
+        X509Certificate2? certificate = null
+    )
+    {
+        ArgumentNullException.ThrowIfNull(key);
+
+        var protectedPkcs8PrivateKey = ExportProtectedPkcs8PrivateKey(key);
+        var publicKey = key.ExportEncapsulationKey();
+        var certificateRawData = certificate?.Export(X509ContentType.Cert);
+        return new DefaultMlKemSecretKey(
+            Protector,
+            metadata,
+            key.Algorithm,
+            protectedPkcs8PrivateKey,
+            publicKey,
+            certificateRawData is null ? null : (ReadOnlyMemory<byte>?)certificateRawData
+        );
+    }
+
+    /// <inheritdoc />
+    public MlKemSecretKey CreateMlKemPublicKey(
+        KeyMetadata metadata,
+        MLKem publicKey,
+        X509Certificate2? certificate = null
+    )
+    {
+        ArgumentNullException.ThrowIfNull(publicKey);
+
+        var rawPublicKey = publicKey.ExportEncapsulationKey();
+        var certificateRawData = certificate?.Export(X509ContentType.Cert);
+        return new PublicMlKemSecretKey(
+            metadata,
+            publicKey.Algorithm,
+            rawPublicKey,
+            certificateRawData is null ? null : (ReadOnlyMemory<byte>?)certificateRawData
+        );
+    }
+
+    /// <inheritdoc />
+    public MlKemSecretKey CreateMlKemPem(
+        KeyMetadata metadata,
+        ReadOnlySpan<char> chars,
+        X509Certificate2? certificate = null
+    )
+    {
+        using var key = MLKem.ImportFromPem(chars);
+        return CreateMlKem(metadata, key, certificate);
+    }
+
+    /// <inheritdoc />
+    public MlKemSecretKey CreateMlKemPkcs8(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        X509Certificate2? certificate = null
+    )
+    {
+        using var key = MLKem.ImportPkcs8PrivateKey(bytes);
+        return CreateMlKem(metadata, key, certificate);
+    }
+
+    /// <inheritdoc />
+    public MlKemSecretKey CreateMlKemSpki(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        X509Certificate2? certificate = null
+    )
+    {
+        using var key = MLKem.ImportSubjectPublicKeyInfo(bytes);
+        return CreateMlKemPublicKey(metadata, key, certificate);
+    }
+
+    private ReadOnlyMemory<byte> ExportProtectedPkcs8PrivateKey(MLKem key)
+    {
+        var byteCount = SecureMemoryPool<byte>.PageSize;
+        while (true)
+        {
+            using var _ = BufferFactory.Rent(byteCount, isSensitive: true, out Span<byte> span);
+
+            if (key.TryExportPkcs8PrivateKey(span, out var bytesWritten))
+            {
+                var pkcs8PrivateKey = span[..bytesWritten];
+
+                return Protector.Protect(pkcs8PrivateKey);
+            }
+
+            byteCount = checked(byteCount * 2);
+        }
+    }
+
+#pragma warning restore SYSLIB5006
+
+    #endregion
 }
