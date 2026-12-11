@@ -43,26 +43,20 @@ The contracts of the key model, for code that creates, imports or holds a key wi
 
 ## NCode.Secrets.AwsKms
 
-The remote key provider for AWS KMS, in [Use a key management service](/guides/use-a-key-management-service/).
+The remote key provider for AWS KMS, in [Use a key management service](/guides/use-a-key-management-service/). The
+namespace `NCode.Secrets.AwsKms` holds the registration methods and `AwsKmsKeyArn`. Its child namespace `Facades`
+holds the client factory that the provider calls through, and `Options` holds the provider's options.
 
-- `NCode.Secrets.AwsKms`: the registration and the provider.
-- `NCode.Secrets.AwsKms.Facades`: the client the provider calls.
-- `NCode.Secrets.AwsKms.Options`: the provider's options.
-
-## NCode.Secrets.AzureKeyVault
+## NCode.Secrets.<wbr />AzureKeyVault
 
 The remote key provider for Azure Key Vault, in
-[Use a key management service](/guides/use-a-key-management-service/).
+[Use a key management service](/guides/use-a-key-management-service/). The namespace `NCode.Secrets.AzureKeyVault`
+holds the registration methods and `AzureKeyVaultKeyId`. Its child namespace `Facades` holds the client factory
+that the provider calls through, and `Options` holds the provider's options.
 
-- `NCode.Secrets.AzureKeyVault`: the registration and the provider.
-- `NCode.Secrets.AzureKeyVault.Facades`: the client the provider calls.
-- `NCode.Secrets.AzureKeyVault.Options`: the provider's options.
-
-## NCode.Secrets.GoogleCloudKms
+## NCode.Secrets.<wbr />GoogleCloudKms
 
 The remote key provider for Google Cloud KMS, in
-[Use a key management service](/guides/use-a-key-management-service/).
-
-- `NCode.Secrets.GoogleCloudKms`: the registration and the provider.
-- `NCode.Secrets.GoogleCloudKms.Facades`: the client the provider calls.
-- `NCode.Secrets.GoogleCloudKms.Options`: the provider's options.
+[Use a key management service](/guides/use-a-key-management-service/). The namespace `NCode.Secrets.GoogleCloudKms`
+holds the registration methods, `GoogleCloudKmsKeyName` and `GoogleCloudKmsChecksum`. Its child namespace `Facades`
+holds the client factory that the provider calls through, and `Options` holds the provider's options.
