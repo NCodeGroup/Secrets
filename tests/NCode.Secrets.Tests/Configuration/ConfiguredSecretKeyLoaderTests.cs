@@ -339,6 +339,25 @@ public class ConfiguredSecretKeyLoaderTests : BaseTests
     }
 
     [Fact]
+    public async Task LoadAsync_WhenTheResolverIsCancelled_DoesNotWrapTheCancellation()
+    {
+        var cancellation = new OperationCanceledException();
+        var resolver = CreateStrictMock<IRemoteKeyResolver>();
+        resolver
+            .Setup(x => x.Resolve(It.IsAny<RemoteKeyAlgorithmSelector>()))
+            .Throws(cancellation)
+            .Verifiable();
+        var loader = CreateLoader(resolver.Object);
+        var entry = CreateRemoteEntry("aws-kms:key-1");
+
+        var exception = await Assert.ThrowsAsync<OperationCanceledException>(async () =>
+            await loader.LoadAsync([entry], CancellationToken.None)
+        );
+
+        Assert.Same(cancellation, exception);
+    }
+
+    [Fact]
     public async Task LoadAsync_WithAnInvalidRemoteReference_Fails()
     {
         var entry = CreateRemoteEntry("no-colon");
