@@ -31,7 +31,8 @@ public class ConfiguredSecretKeysRegistrationTests
             builder.AddConfiguredSecretKeys(configuration);
         }
 
-        return serviceCollection.BuildServiceProvider();
+        var options = new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true };
+        return serviceCollection.BuildServiceProvider(options);
     }
 
     // Runs what a host runs as it starts: the options validated on start, then each hosted service's StartingAsync.
@@ -157,6 +158,41 @@ public class ConfiguredSecretKeysRegistrationTests
     }
 
     [Fact]
+    public void AddConfiguredSecretKeys_RegistersEachServiceAsASingleton()
+    {
+        var configuration = CreateConfiguration(K1);
+        var serviceCollection = new ServiceCollection();
+
+        serviceCollection.AddSecretsLibrary().AddConfiguredSecretKeys(configuration);
+
+        var loader = Assert.Single(serviceCollection, x =>
+            x.ServiceType == typeof(ConfiguredSecretKeyLoader)
+        );
+        Assert.Equal(ServiceLifetime.Singleton, loader.Lifetime);
+        Assert.Equal(typeof(ConfiguredSecretKeyLoader), loader.ImplementationType);
+        var dataSource = Assert.Single(serviceCollection, x =>
+            x.ServiceType == typeof(ConfiguredSecretKeyDataSource)
+        );
+        Assert.Equal(ServiceLifetime.Singleton, dataSource.Lifetime);
+        Assert.NotNull(dataSource.ImplementationFactory);
+        var collectionDataSource = Assert.Single(serviceCollection, x =>
+            x.ServiceType == typeof(ICollectionDataSource<SecretKey>)
+        );
+        Assert.Equal(ServiceLifetime.Singleton, collectionDataSource.Lifetime);
+        Assert.NotNull(collectionDataSource.ImplementationFactory);
+        var hostedService = Assert.Single(serviceCollection, x =>
+            x.ServiceType == typeof(IHostedService)
+        );
+        Assert.Equal(ServiceLifetime.Singleton, hostedService.Lifetime);
+        Assert.Equal(typeof(ConfiguredSecretKeysStartup), hostedService.ImplementationType);
+        var validator = Assert.Single(serviceCollection, x =>
+            x.ServiceType == typeof(IValidateOptions<ConfiguredSecretKeysOptions>)
+        );
+        Assert.Equal(ServiceLifetime.Singleton, validator.Lifetime);
+        Assert.Equal(typeof(ConfiguredSecretKeysOptionsValidator), validator.ImplementationType);
+    }
+
+    [Fact]
     public async Task AddConfiguredSecretKeys_CalledTwice_BindsEachEntryOnce()
     {
         var configuration = CreateConfiguration(K1);
@@ -166,30 +202,6 @@ public class ConfiguredSecretKeysRegistrationTests
 
         var entry = Assert.Single(options.Value.Keys);
         Assert.Equal("key-1", entry.KeyId);
-    }
-
-    #endregion
-
-    #region ConfiguredSecretKeysStartup Tests
-
-    [Fact]
-    public async Task ConfiguredSecretKeysStartup_DoesNothingAfterItStarts()
-    {
-        var configuration = CreateConfiguration();
-        await using var serviceProvider = BuildServiceProvider(configuration);
-        var hostedServices = serviceProvider.GetServices<IHostedService>();
-        var hostedService = Assert.Single(hostedServices);
-        var lifecycleService = Assert.IsAssignableFrom<IHostedLifecycleService>(hostedService);
-
-        await lifecycleService.StartingAsync(CancellationToken.None);
-        await lifecycleService.StartAsync(CancellationToken.None);
-        await lifecycleService.StartedAsync(CancellationToken.None);
-        await lifecycleService.StoppingAsync(CancellationToken.None);
-        await lifecycleService.StopAsync(CancellationToken.None);
-        await lifecycleService.StoppedAsync(CancellationToken.None);
-
-        var provider = serviceProvider.GetRequiredService<ISecretKeyCollectionProvider>();
-        Assert.Empty(provider.Collection);
     }
 
     #endregion

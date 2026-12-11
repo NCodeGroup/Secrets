@@ -180,7 +180,22 @@ public class ConfiguredSecretKeyDataSourceTests : BaseTests
     }
 
     [Fact]
-    public async Task Reload_WithARefusedEntry_KeepsTheKeysAndLogsWithoutTheMaterial()
+    public async Task Reload_WithARefusedEntry_KeepsTheKeys()
+    {
+        var configuration = CreateConfiguration(K1);
+        using var dataSource = CreateDataSource(configuration);
+        await dataSource.LoadAsync(CancellationToken.None);
+
+        configuration["SecretProtection:Keys:0:SymmetricKey"] = "not base64url!";
+        configuration.Reload();
+        await dataSource.LastReload;
+
+        var keyIds = dataSource.Collection.Select(x => x.KeyId);
+        Assert.Equal(["key-1"], keyIds);
+    }
+
+    [Fact]
+    public async Task Reload_WithARefusedEntry_DoesNotSignal()
     {
         var configuration = CreateConfiguration(K1);
         using var dataSource = CreateDataSource(configuration);
@@ -191,9 +206,20 @@ public class ConfiguredSecretKeyDataSourceTests : BaseTests
         configuration.Reload();
         await dataSource.LastReload;
 
-        var keyIds = dataSource.Collection.Select(x => x.KeyId);
-        Assert.Equal(["key-1"], keyIds);
         Assert.False(token.HasChanged);
+    }
+
+    [Fact]
+    public async Task Reload_WithARefusedEntry_LogsAnErrorWithoutTheMaterial()
+    {
+        var configuration = CreateConfiguration(K1);
+        using var dataSource = CreateDataSource(configuration);
+        await dataSource.LoadAsync(CancellationToken.None);
+
+        configuration["SecretProtection:Keys:0:SymmetricKey"] = "not base64url!";
+        configuration.Reload();
+        await dataSource.LastReload;
+
         var records = Logger.Collector.GetSnapshot();
         var record = Assert.Single(records);
         Assert.Equal(LogLevel.Error, record.Level);
@@ -207,28 +233,122 @@ public class ConfiguredSecretKeyDataSourceTests : BaseTests
         );
     }
 
+    [Fact]
+    public async Task Reload_WithADuplicatedKeyId_KeepsTheKeys()
+    {
+        var configuration = CreateConfiguration(K1);
+        using var dataSource = CreateDataSource(configuration);
+        await dataSource.LoadAsync(CancellationToken.None);
+
+        configuration["SecretProtection:Keys:1:KeyId"] = "key-1";
+        configuration["SecretProtection:Keys:1:SymmetricKey"] = "BAUG";
+        configuration.Reload();
+        await dataSource.LastReload;
+
+        var keyIds = dataSource.Collection.Select(x => x.KeyId);
+        Assert.Equal(["key-1"], keyIds);
+    }
+
+    [Fact]
+    public async Task Reload_WithADuplicatedKeyId_LogsTheValidationFailure()
+    {
+        var configuration = CreateConfiguration(K1);
+        using var dataSource = CreateDataSource(configuration);
+        await dataSource.LoadAsync(CancellationToken.None);
+
+        configuration["SecretProtection:Keys:1:KeyId"] = "key-1";
+        configuration["SecretProtection:Keys:1:SymmetricKey"] = "BAUG";
+        configuration.Reload();
+        await dataSource.LastReload;
+
+        var records = Logger.Collector.GetSnapshot();
+        var record = Assert.Single(records);
+        Assert.Equal(LogLevel.Error, record.Level);
+        Assert.IsType<OptionsValidationException>(record.Exception);
+        Assert.Equal(
+            "A reload of the configured secret keys is refused, and the keys loaded before stay in use: "
+                + "SecretProtection:Keys:1:KeyId must differ from the key id of every other entry.",
+            record.Message
+        );
+    }
+
     #endregion
 
     #region Dispose Tests
 
     [Fact]
-    public async Task Dispose_SignalsTheChangeTokenAndRefusesReads()
+    public async Task Dispose_SignalsTheChangeToken()
     {
         var configuration = CreateConfiguration(K1);
         var dataSource = CreateDataSource(configuration);
         await dataSource.LoadAsync(CancellationToken.None);
         var token = dataSource.GetChangeToken();
 
-        await dataSource.DisposeAsync();
         dataSource.Dispose();
-        configuration.Reload();
 
         Assert.True(token.HasChanged);
+    }
+
+    [Fact]
+    public async Task Dispose_RefusesReadsOfTheCollection()
+    {
+        var configuration = CreateConfiguration(K1);
+        var dataSource = CreateDataSource(configuration);
+        await dataSource.LoadAsync(CancellationToken.None);
+
+        dataSource.Dispose();
+
         Assert.Throws<ObjectDisposedException>(() => dataSource.Collection);
+    }
+
+    [Fact]
+    public void Dispose_RefusesANewChangeToken()
+    {
+        var configuration = CreateConfiguration(K1);
+        var dataSource = CreateDataSource(configuration);
+
+        dataSource.Dispose();
+
         Assert.Throws<ObjectDisposedException>(() => dataSource.GetChangeToken());
+    }
+
+    [Fact]
+    public async Task Dispose_RefusesALoad()
+    {
+        var configuration = CreateConfiguration(K1);
+        var dataSource = CreateDataSource(configuration);
+
+        dataSource.Dispose();
+
         await Assert.ThrowsAsync<ObjectDisposedException>(async () =>
             await dataSource.LoadAsync(CancellationToken.None)
         );
+    }
+
+    [Fact]
+    public async Task Dispose_CalledTwice_DoesNotThrow()
+    {
+        var configuration = CreateConfiguration(K1);
+        var dataSource = CreateDataSource(configuration);
+        await dataSource.DisposeAsync();
+
+        var exception = Record.Exception(dataSource.Dispose);
+
+        Assert.Null(exception);
+    }
+
+    [Fact]
+    public async Task Dispose_StopsTheReloads()
+    {
+        var configuration = CreateConfiguration(K1);
+        var dataSource = CreateDataSource(configuration);
+        await dataSource.LoadAsync(CancellationToken.None);
+        var lastReload = dataSource.LastReload;
+
+        dataSource.Dispose();
+        configuration.Reload();
+
+        Assert.Same(lastReload, dataSource.LastReload);
     }
 
     #endregion
