@@ -28,10 +28,9 @@ NCode.Secrets gives .NET post-quantum keys: post-quantum signatures with ML-DSA 
 and post-quantum key exchange with ML-KEM (FIPS 203), beside RSA, elliptic-curve and symmetric keys, with the private
 material of every key encrypted in memory. They matter now: data recorded today can be decrypted once a quantum
 computer breaks RSA and elliptic-curve keys, and NIST deprecates those algorithms after 2030 and disallows them after
-2035
-([NIST IR 8547](https://www.nist.gov/news-events/news/2026/10/nist-report-provides-guidelines-transition-post-quantum-cryptography)).
-An RSA or elliptic-curve key can also stay in AWS KMS, Azure Key Vault or Google Cloud KMS, which never let its private
-half out, and a host adds a key management service of its own with one provider and one descriptor source.
+2035 ([NIST IR 8547](https://csrc.nist.gov/pubs/ir/8547/final)). An RSA or elliptic-curve key can also stay in AWS KMS,
+Azure Key Vault or Google Cloud KMS, which never let its private half out, and a host adds a key management service of
+its own with one provider and one descriptor source.
 
 Outside issues and pull requests are welcome: [CONTRIBUTING.md](CONTRIBUTING.md) says how to propose a change.
 
