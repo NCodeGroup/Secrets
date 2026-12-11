@@ -4,7 +4,9 @@
 using System.Buffers;
 using System.Formats.Asn1;
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using Microsoft.Extensions.DependencyInjection;
+using NCode.Buffers;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.KeyTypes;
 
@@ -62,6 +64,18 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
 
     private static PublicSlhDsaSecretKey CreatePublicKey() =>
         new(new KeyMetadata(), GetAlgorithm("SLH-DSA-SHA2-128s"), RawPublicKey, null);
+
+    // A self-signed certificate of a P-256 key: the factory keeps the certificate it is given without matching it to
+    // the key, so any certificate shows that the key carries it.
+    private static X509Certificate2 CreateCertificate()
+    {
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var request = new CertificateRequest("CN=test", ecdsa, HashAlgorithmName.SHA256);
+        return request.CreateSelfSigned(
+            DateTimeOffset.UtcNow.AddDays(-1),
+            DateTimeOffset.UtcNow.AddDays(1)
+        );
+    }
 
     private ServiceProvider ServiceProvider { get; }
     private ISecretKeyFactory Factory { get; }
@@ -191,6 +205,30 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
         );
     }
 
+    [Fact]
+    public void CreateSlhDsa_WithANullKey_Throws()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            Factory.CreateSlhDsa(new KeyMetadata(), null!)
+        );
+
+        Assert.Equal("key", exception.ParamName);
+    }
+
+    [Fact]
+    public void CreateSlhDsa_WithACertificate_CreatesAKeyThatCarriesIt()
+    {
+        if (!SlhDsa.IsSupported)
+            return;
+
+        using var slhDsa = SlhDsa.GenerateKey(SlhDsaAlgorithm.SlhDsaSha2_128s);
+        using var certificate = CreateCertificate();
+
+        var key = Factory.CreateSlhDsa(new KeyMetadata(), slhDsa, certificate);
+
+        Assert.Equal(certificate.RawData, key.CertificateRawData?.ToArray());
+    }
+
     #endregion
 
     #region CreateSlhDsaPublicKey Tests
@@ -223,6 +261,30 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
         key.ExportPublicKey(ref rawPublicKey);
 
         Assert.Equal(slhDsa.ExportSlhDsaPublicKey(), rawPublicKey.WrittenSpan.ToArray());
+    }
+
+    [Fact]
+    public void CreateSlhDsaPublicKey_WithANullKey_Throws()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            Factory.CreateSlhDsaPublicKey(new KeyMetadata(), null!)
+        );
+
+        Assert.Equal("publicKey", exception.ParamName);
+    }
+
+    [Fact]
+    public void CreateSlhDsaPublicKey_WithACertificate_CreatesAKeyThatCarriesIt()
+    {
+        if (!SlhDsa.IsSupported)
+            return;
+
+        using var slhDsa = SlhDsa.GenerateKey(SlhDsaAlgorithm.SlhDsaSha2_128s);
+        using var certificate = CreateCertificate();
+
+        var key = Factory.CreateSlhDsaPublicKey(new KeyMetadata(), slhDsa, certificate);
+
+        Assert.Equal(certificate.RawData, key.CertificateRawData?.ToArray());
     }
 
     #endregion
@@ -533,6 +595,23 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
         );
     }
 
+    [Fact]
+    public void ImportPublicKeyMaterial_WithThePublicKeyPemOfAnotherAlgorithm_Throws()
+    {
+        if (!SlhDsa.IsSupported)
+            return;
+
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var pem = ecdsa.ExportSubjectPublicKeyInfoPem();
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            Import(SecretKeyImportFormats.Pem, pem)
+        );
+
+        Assert.Equal("The supplied PEM is not a supported SLH-DSA public key.", exception.Message);
+        Assert.IsAssignableFrom<CryptographicException>(exception.InnerException);
+    }
+
     #endregion
 
     #region GenerateKey Tests
@@ -612,6 +691,51 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
         Assert.Equal("parameters", exception.ParamName);
         Assert.NotNull(expected);
         Assert.StartsWith(expected, exception.Message);
+    }
+
+    [Theory]
+    [MemberData(nameof(ParameterSetNames))]
+    public void GenerateKeyMaterial_WithAParameterSet_ReturnsThePkcs8Encoding(string name)
+    {
+        if (!SlhDsa.IsSupported)
+            return;
+
+        var keyWriter = new ArrayBufferWriter<byte>();
+        var parameters = new SecretKeyGenerationParameters
+        {
+            KeySizeBits = GetAlgorithm(name).PublicKeySizeInBytes * 8,
+            Curve = name,
+        };
+
+        using var material = Descriptor.GenerateKeyMaterial(parameters, ref keyWriter);
+
+        Assert.Equal(SecretEncodings.Pkcs8, material.SecretEncoding);
+    }
+
+    [Theory]
+    [MemberData(nameof(ParameterSetNames))]
+    public void GenerateKeyMaterial_WithAParameterSet_ReturnsThePublicKeyOfTheWrittenKey(
+        string name
+    )
+    {
+        if (!SlhDsa.IsSupported)
+            return;
+
+        var keyWriter = new ArrayBufferWriter<byte>();
+        var parameters = new SecretKeyGenerationParameters
+        {
+            KeySizeBits = GetAlgorithm(name).PublicKeySizeInBytes * 8,
+            Curve = name,
+        };
+
+        using var material = Descriptor.GenerateKeyMaterial(parameters, ref keyWriter);
+
+        using var written = SlhDsa.ImportPkcs8PrivateKey(keyWriter.WrittenSpan);
+        Assert.NotNull(material.PublicKey);
+        Assert.Equal(
+            written.ExportSubjectPublicKeyInfo(),
+            BinaryTextEncoding.DecodeToArray(material.PublicKey, BinaryTextFormat.Base64UrlStrict)
+        );
     }
 
     #endregion
