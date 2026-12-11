@@ -79,10 +79,18 @@ public abstract class MlKemSecretKey(
     public override void ExportSubjectPublicKeyInfo<TWriter>(ref TWriter destination)
     {
         using var key = MLKem.ImportEncapsulationKey(Algorithm, RawPublicKey.Span);
-        var subjectPublicKeyInfo = key.ExportSubjectPublicKeyInfo();
-        var span = destination.GetSpan(subjectPublicKeyInfo.Length);
-        subjectPublicKeyInfo.CopyTo(span);
-        destination.Advance(subjectPublicKeyInfo.Length);
+        var sizeHint = 512;
+        while (true)
+        {
+            var span = destination.GetSpan(sizeHint);
+            if (key.TryExportSubjectPublicKeyInfo(span, out var bytesWritten))
+            {
+                destination.Advance(bytesWritten);
+                return;
+            }
+
+            sizeHint = checked(sizeHint * 2);
+        }
     }
 #pragma warning restore SYSLIB5006
 }
