@@ -86,10 +86,24 @@ internal class GoogleCloudKmsRemoteKeyProvider(
     /// <returns>The key of the label.</returns>
     internal static string GetLabelKey(string labelPrefix, string name) => $"{labelPrefix}-{name}";
 
+    /// <summary>
+    /// The delay after the first poll that finds a key version not yet enabled; the delay doubles after each later poll.
+    /// </summary>
     private static TimeSpan InitialPollDelay { get; } = TimeSpan.FromMilliseconds(250);
+
+    /// <summary>
+    /// The longest delay between two polls for a key version to be enabled.
+    /// </summary>
     private static TimeSpan MaxPollDelay { get; } = TimeSpan.FromSeconds(4);
+
+    /// <summary>
+    /// The total time to wait for a key version to be enabled before giving up.
+    /// </summary>
     private static TimeSpan PollTimeout { get; } = TimeSpan.FromSeconds(60);
 
+    /// <summary>
+    /// The members of the client library's algorithm enumeration, by their wire names.
+    /// </summary>
     // The wire name of each algorithm, such as RSA_SIGN_PSS_3072_SHA256, is the original name of the enum member in
     // the protocol buffer definition.
     private static FrozenDictionary<
@@ -97,10 +111,19 @@ internal class GoogleCloudKmsRemoteKeyProvider(
         CryptoKeyVersion.Types.CryptoKeyVersionAlgorithm
     > KeySpecs { get; } = CreateKeySpecs();
 
+    /// <summary>
+    /// The factory of the clients through which the provider calls the service.
+    /// </summary>
     private IGoogleCloudKmsClientFactory ClientFactory { get; } = clientFactory;
 
+    /// <summary>
+    /// The provider options, which name the key ring, the label prefix and the protection level of the keys it creates.
+    /// </summary>
     private IOptions<GoogleCloudKmsRemoteKeyProviderOptions> ProviderOptions { get; } = options;
 
+    /// <summary>
+    /// The time provider that paces the polling of a key version that is not yet enabled.
+    /// </summary>
     private TimeProvider TimeProvider { get; } = timeProvider;
 
     /// <inheritdoc />
@@ -586,6 +609,13 @@ internal class GoogleCloudKmsRemoteKeyProvider(
         }
     }
 
+    /// <summary>
+    /// Gets the configured key ring.
+    /// </summary>
+    /// <returns>The resource name of the configured key ring.</returns>
+    /// <exception cref="InvalidOperationException">
+    /// Thrown when the configured key ring is not a Cloud KMS key ring name.
+    /// </exception>
     private string GetKeyRing()
     {
         var keyRing = ProviderOptions.Value.KeyRing;
@@ -619,6 +649,12 @@ internal class GoogleCloudKmsRemoteKeyProvider(
         return labelPrefix;
     }
 
+    /// <summary>
+    /// Gets the identifier of the crypto key that holds the keys of a group: the name of the group and a suffix for the
+    /// configured protection level.
+    /// </summary>
+    /// <param name="request">The key to create.</param>
+    /// <returns>The identifier of the crypto key within the key ring.</returns>
     // The suffix separates the crypto keys of the two protection levels, so a change of the option never adds a version
     // of another protection level to an existing crypto key.
     private string GetCryptoKeyId(RemoteKeyCreationRequest request) =>
@@ -656,6 +692,18 @@ internal class GoogleCloudKmsRemoteKeyProvider(
         return await TryCreateVersionAsync(cryptoKeyName, cancellationToken);
     }
 
+    /// <summary>
+    /// Creates a version of a crypto key in one call that is never retried.
+    /// </summary>
+    /// <param name="cryptoKeyName">The resource name of the crypto key.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>
+    /// The crypto key version that the service creates.
+    /// </returns>
+    /// <exception cref="RpcException">
+    /// Thrown when the service refuses the call, such as with <see cref="StatusCode.NotFound"/> when the crypto key
+    /// does not exist.
+    /// </exception>
     private async ValueTask<CryptoKeyVersion> TryCreateVersionAsync(
         string cryptoKeyName,
         CancellationToken cancellationToken
@@ -767,6 +815,18 @@ internal class GoogleCloudKmsRemoteKeyProvider(
         }
     }
 
+    /// <summary>
+    /// Polls a key version until the service reports it enabled, with a delay that doubles from the initial delay to
+    /// the longest delay.
+    /// </summary>
+    /// <param name="versionName">The resource name of the crypto key version.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>
+    /// A task that completes when the key version is enabled.
+    /// </returns>
+    /// <exception cref="InvalidOperationException">
+    /// Thrown when the service fails to generate the key version, or does not enable it within the poll timeout.
+    /// </exception>
     private async ValueTask WaitUntilEnabledAsync(
         string versionName,
         CancellationToken cancellationToken
@@ -820,6 +880,24 @@ internal class GoogleCloudKmsRemoteKeyProvider(
         }
     }
 
+    /// <summary>
+    /// Reads the public key of a key version, checks it against the integrity checksum, the name of the version and the
+    /// expected algorithm, and writes its <c>SubjectPublicKeyInfo</c> to a writer.
+    /// </summary>
+    /// <param name="versionName">The resource name of the crypto key version.</param>
+    /// <param name="algorithm">The algorithm that the key version must have.</param>
+    /// <param name="subjectPublicKeyInfo">The writer that receives the DER-encoded <c>SubjectPublicKeyInfo</c>.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>
+    /// A task that completes when the public key is written.
+    /// </returns>
+    /// <exception cref="IOException">
+    /// Thrown when the service does not confirm the integrity of the public key.
+    /// </exception>
+    /// <exception cref="CryptographicException">
+    /// Thrown when the key version has another algorithm, or the service reports a public key that is not a
+    /// PEM-encoded <c>SubjectPublicKeyInfo</c> in valid base64 text.
+    /// </exception>
     private async ValueTask ReadPublicKeyAsync(
         string versionName,
         CryptoKeyVersion.Types.CryptoKeyVersionAlgorithm algorithm,
@@ -913,6 +991,15 @@ internal class GoogleCloudKmsRemoteKeyProvider(
         }
     }
 
+    /// <summary>
+    /// Wraps a digest in the field of a Cloud KMS <see cref="Digest"/> that matches its hash algorithm.
+    /// </summary>
+    /// <param name="digestAlgorithm">The hash algorithm that made the digest.</param>
+    /// <param name="digest">The digest.</param>
+    /// <returns>The Cloud KMS digest.</returns>
+    /// <exception cref="ArgumentException">
+    /// Thrown when <paramref name="digestAlgorithm"/> is not SHA-256, SHA-384 or SHA-512.
+    /// </exception>
     private static Digest CreateDigest(HashAlgorithmName digestAlgorithm, ByteString digest)
     {
         // Cloud KMS accepts a digest in one of three fields, one for each hash algorithm that its signing algorithms
@@ -938,6 +1025,12 @@ internal class GoogleCloudKmsRemoteKeyProvider(
         );
     }
 
+    /// <summary>
+    /// Merges the settings of a call with a cancellation token.
+    /// </summary>
+    /// <param name="settings">The settings of the call, such as <see cref="GoogleCloudKmsCallSettings.Retrying"/>.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The settings with the cancellation token.</returns>
     private static CallSettings CreateCallSettings(
         CallSettings settings,
         CancellationToken cancellationToken
@@ -947,6 +1040,11 @@ internal class GoogleCloudKmsRemoteKeyProvider(
         return settings.MergedWith(tokenSettings);
     }
 
+    /// <summary>
+    /// Creates the map from the wire name of each Cloud KMS algorithm to the member of the client library's enumeration
+    /// that has it.
+    /// </summary>
+    /// <returns>The map, by ordinal wire name.</returns>
     private static FrozenDictionary<
         string,
         CryptoKeyVersion.Types.CryptoKeyVersionAlgorithm

@@ -18,8 +18,16 @@ namespace NCode.Secrets.GoogleCloudKms.Options;
 internal sealed partial class GoogleCloudKmsRemoteKeyProviderOptionsValidator
     : IValidateOptions<GoogleCloudKmsRemoteKeyProviderOptions>
 {
+    /// <summary>
+    /// The greatest number of characters that a label prefix may have.
+    /// </summary>
     private const int MaximumLabelPrefixLength = 32;
 
+    /// <summary>
+    /// Matches a label prefix made of lowercase letters and digits in groups separated by single hyphens, beginning
+    /// with a letter.
+    /// </summary>
+    /// <returns>The regular expression.</returns>
     // '\z' rather than '$', which also matches before a trailing newline.
     [GeneratedRegex(@"^[a-z][a-z0-9]*(-[a-z0-9]+)*\z")]
     private static partial Regex LabelPrefixPattern();
