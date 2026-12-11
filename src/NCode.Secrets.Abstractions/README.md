@@ -5,11 +5,13 @@
 <!-- /template:package-header -->
 
 The contracts of the NCode.Secrets key model: `SecretKey` and its kinds (`RsaSecretKey`, `EccSecretKey`,
-`SymmetricSecretKey`, `AkpSecretKey`), key generation and import parameters, `ISecretKeyFactory`,
-`ISecretKeyMaterialProtector`, which protects a key's private material in memory, `ISecretKeyCollection` and its
-providers, the key type and curve catalogs (`ISecretKeyTypeCatalog` and `IEccCurveCatalog`), the remote-key contracts
-(`IRemoteSecretKey`, `IRemoteKeyProvider`, `IRemoteKeyResolver` and their catalogs), and the `SecretsLibrary` marker. An
-`AkpSecretKey` holds a post-quantum ML-DSA key (FIPS 204), the AKP key type of RFC 9964.
+`SymmetricSecretKey`, `AkpSecretKey`, `MlKemSecretKey`, `SlhDsaSecretKey`), key generation and import parameters,
+`ISecretKeyFactory`, `ISecretKeyMaterialProtector`, which protects a key's private material in memory,
+`ISecretKeyCollection` and its providers, the key type and curve catalogs (`ISecretKeyTypeCatalog` and
+`IEccCurveCatalog`), the remote-key contracts (`IRemoteSecretKey`, `IRemoteKeyProvider`, `IRemoteKeyResolver` and their
+catalogs), and the `SecretsLibrary` marker. An `AkpSecretKey` holds a post-quantum ML-DSA key (FIPS 204), the AKP key
+type of RFC 9964, an `MlKemSecretKey` an ML-KEM key encapsulation key (FIPS 203), and an `SlhDsaSecretKey` an SLH-DSA
+stateless hash-based signature key (FIPS 205).
 
 ## Registration
 

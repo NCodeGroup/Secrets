@@ -32,4 +32,18 @@ public static class SecretKeyTypes
     /// post-quantum <c>ML-DSA</c> (FIPS 204 / RFC 9964) signatures.
     /// </summary>
     public const string Akp = "akp";
+
+    /// <summary>
+    /// Contains the constant value for an <c>ML-KEM</c> (FIPS 203) cryptographic key — a post-quantum key
+    /// encapsulation key.
+    /// </summary>
+    // See ADR-1597.
+    public const string MlKem = "ml-kem";
+
+    /// <summary>
+    /// Contains the constant value for an <c>SLH-DSA</c> (FIPS 205) cryptographic key — a post-quantum stateless
+    /// hash-based signature key.
+    /// </summary>
+    // See ADR-1597.
+    public const string SlhDsa = "slh-dsa";
 }

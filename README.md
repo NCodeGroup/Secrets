@@ -149,6 +149,23 @@ var key = catalog.GenerateKey(
     new SecretKeyGenerationParameters { KeySizeBits = 256, Curve = "P-256" });
 ```
 
+### Use a post-quantum key
+
+Beside ML-DSA, the key model holds ML-KEM (FIPS 203) key encapsulation keys, `SecretKeyTypes.MlKem`, in `ML-KEM-512`,
+`ML-KEM-768` and `ML-KEM-1024`, and SLH-DSA (FIPS 205) stateless hash-based signature keys, `SecretKeyTypes.SlhDsa`, in
+twelve SHA2 and SHAKE parameter sets, such as `SLH-DSA-SHA2-128s`. `ISecretKeyFactory` creates them as it creates an AKP
+key: `CreateMlKem` and `CreateSlhDsa` take a BCL key, and the members that end in `PublicKey`, `Pem`, `Pkcs8` and
+`Spki` take its public half or its encodings. `GenerateKey` generates either by the parameter set named in `Curve`, and
+a platform without the algorithm refuses it with `PlatformNotSupportedException`
+([ADR-1597](docs/decisions/1597-ml-kem-and-slh-dsa-keys-are-key-types-of-their-own-created-through-the-key-factory-as-an-akp-key-is.md)).
+
+```csharp
+var key = catalog.GenerateKey(
+    SecretKeyTypes.MlKem,
+    new KeyMetadata { KeyId = "key-exchange-2027", Use = "enc" },
+    new SecretKeyGenerationParameters { KeySizeBits = 9472, Curve = "ML-KEM-768" });
+```
+
 ### Keep a key in a key management service
 
 Each provider package registers its remote key provider on the builder that `AddSecretsLibrary()` returns, and binds

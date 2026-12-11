@@ -148,6 +148,18 @@ public static class DefaultRegistration
                 EccSecretKeyTypeDescriptor
             >();
             serviceCollection.TryAddEnumerable(eccDescriptor);
+            // The ML-KEM (FIPS 203) descriptor backs post-quantum key encapsulation keys (ADR-1597).
+            var mlKemDescriptor = ServiceDescriptor.Singleton<
+                ISecretKeyTypeDescriptor,
+                MlKemSecretKeyTypeDescriptor
+            >();
+            serviceCollection.TryAddEnumerable(mlKemDescriptor);
+            // The SLH-DSA (FIPS 205) descriptor backs post-quantum stateless hash-based signature keys (ADR-1597).
+            var slhDsaDescriptor = ServiceDescriptor.Singleton<
+                ISecretKeyTypeDescriptor,
+                SlhDsaSecretKeyTypeDescriptor
+            >();
+            serviceCollection.TryAddEnumerable(slhDsaDescriptor);
 
             return builder;
         }
