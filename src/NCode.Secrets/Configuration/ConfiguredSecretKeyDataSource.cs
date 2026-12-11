@@ -8,6 +8,7 @@ using Microsoft.Extensions.Primitives;
 using NCode.LiveCollections;
 using NCode.Registration;
 using NCode.Secrets.Keys;
+using NCode.Secrets.Logging;
 
 namespace NCode.Secrets.Configuration;
 
@@ -16,41 +17,30 @@ namespace NCode.Secrets.Configuration;
 /// reloads them on each configuration change, and signals its change token whenever it publishes a new list. A refused
 /// reload keeps the keys loaded before and logs an error.
 /// </summary>
+/// <param name="section">The configuration section that holds the key entries.</param>
+/// <param name="loader">The loader that turns the entries into keys.</param>
+/// <param name="logger">The logger that records a refused reload.</param>
 // See ADR-1598 decisions 1 and 5.
-internal sealed partial class ConfiguredSecretKeyDataSource
-    : IDisposableCollectionDataSource<SecretKey>
+internal sealed class ConfiguredSecretKeyDataSource(
+    IConfigurationSection section,
+    ConfiguredSecretKeyLoader loader,
+    ILogger<ConfiguredSecretKeyDataSource> logger
+) : IDisposableCollectionDataSource<SecretKey>
 {
-    /// <summary>
-    /// Initializes a new instance of the <see cref="ConfiguredSecretKeyDataSource"/> class.
-    /// </summary>
-    /// <param name="section">The configuration section that holds the key entries.</param>
-    /// <param name="loader">The loader that turns the entries into keys.</param>
-    /// <param name="logger">The logger that records a refused reload.</param>
-    public ConfiguredSecretKeyDataSource(
-        IConfigurationSection section,
-        ConfiguredSecretKeyLoader loader,
-        ILogger<ConfiguredSecretKeyDataSource> logger
-    )
-    {
-        Section = section;
-        Loader = loader;
-        Logger = logger;
-    }
-
     /// <summary>
     /// Gets the configuration section that holds the key entries.
     /// </summary>
-    private IConfigurationSection Section { get; }
+    private IConfigurationSection Section { get; } = section;
 
     /// <summary>
     /// Gets the loader that turns the entries into keys.
     /// </summary>
-    private ConfiguredSecretKeyLoader Loader { get; }
+    private ConfiguredSecretKeyLoader Loader { get; } = loader;
 
     /// <summary>
     /// Gets the logger that records a refused reload.
     /// </summary>
-    private ILogger<ConfiguredSecretKeyDataSource> Logger { get; }
+    private ILogger<ConfiguredSecretKeyDataSource> Logger { get; } = logger;
 
     /// <summary>
     /// Gets the validator of the shape of the entries.
@@ -175,7 +165,7 @@ internal sealed partial class ConfiguredSecretKeyDataSource
         }
         catch (Exception exception)
         {
-            LogReloadRefused(Logger, exception, exception.Message);
+            Logger.ReloadRefused(exception, exception.Message);
         }
     }
 
@@ -257,15 +247,4 @@ internal sealed partial class ConfiguredSecretKeyDataSource
         Dispose();
         return ValueTask.CompletedTask;
     }
-
-    [LoggerMessage(
-        EventId = 1,
-        Level = LogLevel.Error,
-        Message = "A reload of the configured secret keys is refused, and the keys loaded before stay in use: {Reason}"
-    )]
-    private static partial void LogReloadRefused(
-        ILogger logger,
-        Exception exception,
-        string reason
-    );
 }
