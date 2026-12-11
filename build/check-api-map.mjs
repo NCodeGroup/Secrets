@@ -4,8 +4,9 @@
 
 // Checks that the site's API map, docs/site/_components/data/api-map.json, has an entry for every public type of every
 // package and for nothing else. The public types are the lines of each src/<package>/PublicAPI.Unshipped.txt that
-// declare a type: a line with no " -> " that is no C# 14 extension block (".extension("). Each type is in the `api` of
-// exactly one entry, whose `package` is the package that declares it, and each name an entry lists is such a type.
+// declare a type: a line with no " -> " that is no C# 14 extension block (".extension(") and no "*REMOVED*" line.
+// Each type is in the `api` of exactly one entry, whose `package` is the package that declares it, and each name an
+// entry lists is such a type.
 // Prints "API map: FAILED." and each problem and exits 1, or prints how many types it checked and exits 0.
 // build/gate.ps1 runs it.
 //
@@ -42,7 +43,8 @@ for (const folder of readdirSync(sourceFolder, { withFileTypes: true })) {
   if (!folder.isDirectory() || !existsSync(file)) continue;
   for (const text of readFileSync(file, 'utf8').split(/\r?\n/)) {
     const line = text.trim();
-    if (line === '' || line.startsWith('#') || line.includes(' -> ') || line.includes('.extension(')) continue;
+    if (line === '' || line.startsWith('#') || line.startsWith('*REMOVED*')) continue;
+    if (line.includes(' -> ') || line.includes('.extension(')) continue;
     packages.set(line, folder.name);
   }
 }
