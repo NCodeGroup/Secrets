@@ -15,104 +15,190 @@ public class SecretKeyCollectionExtensionsTests : BaseTests
     private static byte[] KeyBytes { get; } =
     [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
 
-    private SymmetricSecretKey CreateKey(KeyMetadata metadata) =>
-        new DefaultSecretKeyFactory(
-            SecretKeyMaterialProtector,
-            new DefaultEccCurveCatalog([])
-        ).CreateSymmetric(metadata, KeyBytes);
+    #region Match Tests
 
     [Fact]
-    public void Match_KeepsTheMatchingKeysInOrder()
+    public void Match_WhenSomeKeysMatch_KeepsThemInOrder()
     {
         var first = CreateKey(new KeyMetadata { KeyId = "a", Use = SecretKeyUses.Signature });
         var other = CreateKey(new KeyMetadata { KeyId = "b", Use = SecretKeyUses.Encryption });
         var second = CreateKey(new KeyMetadata { KeyId = "c" });
+        SecretKey[] keys = [first, other, second];
 
-        var matches = new[] { first, other, second }.Match(
-            new SecretKeyCriteria { Use = SecretKeyUses.Signature }
-        );
+        var matches = keys.Match(new SecretKeyCriteria { Use = SecretKeyUses.Signature });
 
         Assert.Equal([first, second], matches);
     }
 
     [Fact]
-    public void GetActive_LeavesOutKeysOutsideTheirActiveWindow()
+    public void Match_WhenNoKeyMatches_ReturnsAnEmptyList()
+    {
+        var key = CreateKey(new KeyMetadata { KeyId = "a" });
+        SecretKey[] keys = [key];
+
+        var matches = keys.Match(new SecretKeyCriteria { KeyId = "b" });
+
+        Assert.Empty(matches);
+    }
+
+    [Fact]
+    public void Match_WhenSequenceIsNull_Throws()
+    {
+        IEnumerable<SecretKey> keys = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() => keys.Match(default));
+
+        Assert.Equal("secretKeys", exception.ParamName);
+    }
+
+    #endregion
+
+    #region GetActive Tests
+
+    [Fact]
+    public void GetActive_WhenKeysAreOutsideTheirActiveWindow_LeavesThemOut()
     {
         var active = CreateKey(new KeyMetadata { KeyId = "active" });
         var pending = CreateKey(new KeyMetadata { ActivatesWhen = Now.AddDays(1) });
         var retired = CreateKey(new KeyMetadata { RetiresWhen = Now });
         var expired = CreateKey(new KeyMetadata { ExpiresWhen = Now.AddDays(-1) });
+        SecretKey[] keys = [active, pending, retired, expired];
 
-        var matches = new[] { active, pending, retired, expired }.GetActive(default, Now);
+        var matches = keys.GetActive(default, Now);
 
         Assert.Equal([active], matches);
     }
 
     [Fact]
-    public void GetValid_KeepsRetiredKeysAndLeavesOutExpiredKeys()
+    public void GetActive_WhenSequenceIsNull_Throws()
+    {
+        IEnumerable<SecretKey> keys = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() => keys.GetActive(default, Now));
+
+        Assert.Equal("secretKeys", exception.ParamName);
+    }
+
+    #endregion
+
+    #region GetValid Tests
+
+    [Fact]
+    public void GetValid_WhenKeysAreRetiredOrExpired_KeepsRetiredAndLeavesOutExpired()
     {
         var pending = CreateKey(new KeyMetadata { ActivatesWhen = Now.AddDays(1) });
         var retired = CreateKey(new KeyMetadata { RetiresWhen = Now });
         var expired = CreateKey(new KeyMetadata { ExpiresWhen = Now });
+        SecretKey[] keys = [pending, retired, expired];
 
-        var matches = new[] { pending, retired, expired }.GetValid(default, Now);
+        var matches = keys.GetValid(default, Now);
 
         Assert.Equal([pending, retired], matches);
     }
 
     [Fact]
-    public void TryGetCurrent_ChoosesTheActiveKeyThatActivatedLast()
+    public void GetValid_WhenSequenceIsNull_Throws()
+    {
+        IEnumerable<SecretKey> keys = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() => keys.GetValid(default, Now));
+
+        Assert.Equal("secretKeys", exception.ParamName);
+    }
+
+    #endregion
+
+    #region TryGetCurrent Tests
+
+    [Fact]
+    public void TryGetCurrent_WhenSeveralKeysAreActive_ChoosesTheOneThatActivatedLast()
     {
         var older = CreateKey(new KeyMetadata { ActivatesWhen = Now.AddDays(-30) });
         var newer = CreateKey(new KeyMetadata { ActivatesWhen = Now.AddDays(-1) });
         var pending = CreateKey(new KeyMetadata { ActivatesWhen = Now.AddDays(1) });
+        SecretKey[] keys = [older, newer, pending];
 
-        var found = new[] { older, newer, pending }.TryGetCurrent(default, Now, out var current);
+        var found = keys.TryGetCurrent(default, Now, out var current);
 
         Assert.True(found);
         Assert.Same(newer, current);
     }
 
     [Fact]
-    public void TryGetCurrent_KeyWithoutActivation_ActivatedFirst()
+    public void TryGetCurrent_WhenAKeyHasNoActivation_CountsItAsActivatedFirst()
     {
         var always = CreateKey(new KeyMetadata());
         var activated = CreateKey(new KeyMetadata { ActivatesWhen = Now.AddDays(-1) });
+        SecretKey[] keys = [always, activated];
 
-        var found = new[] { always, activated }.TryGetCurrent(default, Now, out var current);
+        var found = keys.TryGetCurrent(default, Now, out var current);
 
         Assert.True(found);
         Assert.Same(activated, current);
     }
 
     [Fact]
-    public void TryGetCurrent_SameActivation_ChoosesTheFirstInOrder()
+    public void TryGetCurrent_WhenKeysActivatedAtTheSameInstant_ChoosesTheFirstInOrder()
     {
         var first = CreateKey(new KeyMetadata { KeyId = "first" });
         var second = CreateKey(new KeyMetadata { KeyId = "second" });
+        SecretKey[] keys = [first, second];
 
-        var found = new[] { first, second }.TryGetCurrent(default, Now, out var current);
+        var found = keys.TryGetCurrent(default, Now, out var current);
 
         Assert.True(found);
         Assert.Same(first, current);
     }
 
     [Fact]
-    public void TryGetCurrent_NoActiveMatch_ReturnsFalse()
+    public void TryGetCurrent_WhenTheLatestKeyDoesNotMatch_ChoosesTheLatestMatch()
+    {
+        var matching = CreateKey(new KeyMetadata { KeyId = "a", ActivatesWhen = Now.AddDays(-30) });
+        var other = CreateKey(new KeyMetadata { KeyId = "b", ActivatesWhen = Now.AddDays(-1) });
+        SecretKey[] keys = [matching, other];
+
+        var found = keys.TryGetCurrent(new SecretKeyCriteria { KeyId = "a" }, Now, out var current);
+
+        Assert.True(found);
+        Assert.Same(matching, current);
+    }
+
+    [Fact]
+    public void TryGetCurrent_WhenNoKeyIsActive_ReturnsFalse()
     {
         var retired = CreateKey(new KeyMetadata { RetiresWhen = Now });
+        SecretKey[] keys = [retired];
 
-        var found = new[] { retired }.TryGetCurrent(default, Now, out var current);
+        var found = keys.TryGetCurrent(default, Now, out var current);
 
         Assert.False(found);
         Assert.Null(current);
     }
 
     [Fact]
-    public void Match_NullSequence_Throws()
+    public void TryGetCurrent_WhenSequenceIsNull_Throws()
     {
         IEnumerable<SecretKey> keys = null!;
 
-        Assert.Throws<ArgumentNullException>(() => keys.Match(default));
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            keys.TryGetCurrent(default, Now, out _)
+        );
+
+        Assert.Equal("secretKeys", exception.ParamName);
     }
+
+    #endregion
+
+    #region Scaffolding
+
+    private SymmetricSecretKey CreateKey(KeyMetadata metadata)
+    {
+        var factory = new DefaultSecretKeyFactory(
+            SecretKeyMaterialProtector,
+            new DefaultEccCurveCatalog([])
+        );
+        return factory.CreateSymmetric(metadata, KeyBytes);
+    }
+
+    #endregion
 }
