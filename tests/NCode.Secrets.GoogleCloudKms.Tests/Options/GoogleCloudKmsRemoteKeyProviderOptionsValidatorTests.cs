@@ -138,6 +138,29 @@ public class GoogleCloudKmsRemoteKeyProviderOptionsValidatorTests
         Assert.True(result.Succeeded);
     }
 
+    [Fact]
+    public void Validate_NullAllowedLocations_FailsNamingTheKey()
+    {
+        var validator = CreateValidator();
+
+        var result = validator.Validate(
+            null,
+            new GoogleCloudKmsRemoteKeyProviderOptions
+            {
+                KeyRing = "projects/my-project/locations/us-central1/keyRings/ncode-identity",
+                LabelPrefix = "my-app",
+                AllowedLocations = null!,
+            }
+        );
+
+        Assert.True(result.Failed);
+        var failure = Assert.Single(result.Failures);
+        Assert.Equal(
+            "SecretProtection:RemoteKeyProviders:GoogleCloudKms:AllowedLocations must not be null.",
+            failure
+        );
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]
