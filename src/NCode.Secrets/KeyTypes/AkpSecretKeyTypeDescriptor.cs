@@ -4,7 +4,6 @@
 using System.Buffers;
 using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
-using JetBrains.Annotations;
 using NCode.Buffers;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
@@ -23,10 +22,8 @@ namespace NCode.Secrets.KeyTypes;
 /// </summary>
 /// <param name="secretKeyMaterialProtector">Protects the private key each key holds in memory.</param>
 // See NCodeGroup/Jose ADR-1118.
-[PublicAPI]
-public sealed class AkpSecretKeyTypeDescriptor(
-    ISecretKeyMaterialProtector secretKeyMaterialProtector
-) : ISecretKeyTypeDescriptor
+internal class AkpSecretKeyTypeDescriptor(ISecretKeyMaterialProtector secretKeyMaterialProtector)
+    : ISecretKeyTypeDescriptor
 {
     private ISecretKeyMaterialProtector Protector { get; } = secretKeyMaterialProtector;
 
