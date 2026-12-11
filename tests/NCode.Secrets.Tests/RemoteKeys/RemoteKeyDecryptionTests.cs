@@ -301,5 +301,62 @@ public class RemoteKeyDecryptionTests : BaseTests
         recorder.AssertSingleCall(tags, ActivityStatusCode.Error);
     }
 
+    [Fact]
+    public async Task DeriveSharedSecretAsync_RecordsTheCallWithTheSuccessOutcome()
+    {
+        Provider
+            .Setup(x =>
+                x.DeriveSharedSecretAsync(
+                    It.IsAny<RemoteKeyAgreementRequest>(),
+                    It.IsAny<Memory<byte>>(),
+                    CancellationToken.None
+                )
+            )
+            .ReturnsAsync(4)
+            .Verifiable();
+        var binding = CreateTelemetryBinding(AgreementRow);
+        using var recorder = new RemoteKeyTelemetryRecorder("decryption-telemetry-kms");
+
+        await RemoteKeyDecryption.DeriveSharedSecretAsync(
+            binding,
+            PeerPublicKey,
+            new byte[6],
+            CancellationToken.None
+        );
+
+        var tags = CreateTelemetryTags("derive_shared_secret", "ECDH-ES", "success");
+        recorder.AssertSingleCall(tags, ActivityStatusCode.Unset);
+    }
+
+    [Fact]
+    public async Task DeriveSharedSecretAsync_WhenCanceled_RecordsTheCancellation()
+    {
+        Provider
+            .Setup(x =>
+                x.DeriveSharedSecretAsync(
+                    It.IsAny<RemoteKeyAgreementRequest>(),
+                    It.IsAny<Memory<byte>>(),
+                    CancellationToken.None
+                )
+            )
+            .ThrowsAsync(new OperationCanceledException())
+            .Verifiable();
+        var binding = CreateTelemetryBinding(AgreementRow);
+        using var recorder = new RemoteKeyTelemetryRecorder("decryption-telemetry-kms");
+
+        await Assert.ThrowsAsync<OperationCanceledException>(async () =>
+            await RemoteKeyDecryption.DeriveSharedSecretAsync(
+                binding,
+                PeerPublicKey,
+                new byte[6],
+                CancellationToken.None
+            )
+        );
+
+        var tags = CreateTelemetryTags("derive_shared_secret", "ECDH-ES", "canceled");
+        tags["error.type"] = "System.OperationCanceledException";
+        recorder.AssertSingleCall(tags, ActivityStatusCode.Error);
+    }
+
     #endregion
 }
