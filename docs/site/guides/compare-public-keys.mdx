@@ -15,7 +15,8 @@ public half by its `SubjectPublicKeyInfo` (SPKI) DER, which every asymmetric key
 ## The code
 
 The sample compares a key that holds its private half with one made from the public half alone, then computes the
-SHA-256 of the key's SPKI, which is the value an RFC 7469 pin holds.
+SHA-256 of the key's SPKI, which is the value an RFC 7469 pin holds, and compares it with `expectedPin`, the pin a
+partner gave you.
 
 ```cs snippet=SiteComparePublicKeys
 ```
@@ -37,8 +38,8 @@ SHA-256 of the key's SPKI, which is the value an RFC 7469 pin holds.
 
 - **Comparing keys by their `KeyId`.**
   - *You write* `a.KeyId == b.KeyId` to decide that two keys are the same key.
-  - *What happens:* two keys can carry the same identifier and hold different public halves, and one key can carry
-    two identifiers, so the comparison says nothing about the key itself.
+  - *What happens:* two keys can carry the same identifier and hold different public halves, and the same public half can
+    sit under two identifiers, so the comparison says nothing about the key itself.
   - *Write instead:* call `a.HasSamePublicKey(b)`.
 - **Passing a span that is too small for the hash.**
   - *You write* `TryComputeSubjectPublicKeyInfoHash` with a 16-byte span for a SHA-256 hash.
@@ -46,11 +47,11 @@ SHA-256 of the key's SPKI, which is the value an RFC 7469 pin holds.
   - *Write instead:* size the span from the hash, such as `stackalloc byte[SHA256.HashSizeInBytes]`, and test the
     result.
 - **Assuming a key with a public half can sign.**
-  - *You write* code that signs with a key without reading `HasPrivateKey`.
-  - *What happens:* a key made from a public key, a certificate without its private key, or a key management
-    service's public half has the same type as one that signs, so only the property tells them apart.
-  - *Write instead:* read `HasPrivateKey` before the signing path, or ask a collection for a key that
-    `RequirePrivateKey` matches.
+  - *You write* code that signs with a key without asking whether it can sign.
+  - *What happens:* a key made from a public key or from a certificate without its private key has the same type as
+    one that signs, so the type doesn't say whether it can.
+  - *Write instead:* ask a collection for a key that `RequirePrivateKey` matches, which holds for a key with its
+    private half in this process and for a remote key, whose service holds the private half.
 
 </Pitfalls>
 

@@ -81,7 +81,7 @@ provider reports fits the buffer, and verifying a signature against the key's pu
 ADR-1575 decision 6 says. `RemoteKeyRefusedException` comes from the resolver, for a key it refuses to resolve or
 read.
 
-Each call to the service is a span, a count and a duration.
+Each call that a remote key or `IRemoteKeyResolver` makes to the service is a span, a count and a duration.
 [Trace and measure remote key calls](/guides/trace-remote-key-calls/) lists them.
 
 ## Pitfalls

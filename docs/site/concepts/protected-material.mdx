@@ -12,8 +12,8 @@ protection works and how a host replaces it.
 
 ## Why it is encrypted
 
-A key lives as long as its process, and each use reads its material. Plaintext kept for that long ends up in every
-dump, swap or hibernation file, crash report and heap page the garbage collector copied. Encrypting the material is
+A key stays in memory for as long as the application holds it, and each use reads its material. Plaintext kept for
+that long ends up in every dump, swap or hibernation file, crash report and heap page the garbage collector copied. Encrypting the material is
 defence in depth: it narrows what such an image gives away to the key that encrypted it.
 
 ## The seam
@@ -40,7 +40,8 @@ used.
   when the protector is disposed, and it is never stored or exported.
 - Each protection uses a fresh 12-byte random nonce and writes a 16-byte tag. The protected form is the nonce, the
   ciphertext and the tag, 28 bytes longer than the material.
-- A process protects a key once, so it stays far below the number of random nonces that one AES-GCM key allows.
+- Each key is protected once, when it is created or loaded, so a process stays far below the number of random nonces
+  that one AES-GCM key allows.
 - Material protected in one process is unreadable in another, because each process makes its own key.
 
 The package references no ASP.NET Core Data Protection package.

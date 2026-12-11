@@ -15,8 +15,8 @@ The key model, its registration and the keys a host loads from configuration.
 - `NCode.Secrets`: `AddSecretsLibrary()` and `AddConfiguredSecretKeys()`, in [Quick start](/start/quick-start/) and
   [Load keys from configuration](/guides/load-keys-from-configuration/), and `SecretsTelemetry`, in
   [Trace and measure remote key calls](/guides/trace-remote-key-calls/).
-- `NCode.Secrets.Collections`: key collections and the criteria that pick the current key, in
-  [Collections and the current key](/concepts/collections/).
+- `NCode.Secrets.Collections`: the filters that choose keys, `Match`, `GetActive`, `GetValid` and `TryGetCurrent`, and
+  the `Matches` rule they share, in [Collections and the current key](/concepts/collections/).
 - `NCode.Secrets.Configuration`: the options of a configured key, in
   [Load keys from configuration](/guides/load-keys-from-configuration/).
 - `NCode.Secrets.Keys`: `AsymmetricSecretKeyExtensions`, which compare public halves and hash them, in
@@ -27,7 +27,8 @@ The key model, its registration and the keys a host loads from configuration.
 
 The contracts of the key model, for code that creates, imports or holds a key without a dependency on the model.
 
-- `NCode.Secrets`: `SecretKeyTypes`, `SecretKeyUses` and `SecretEncodings`, in [The key model](/concepts/keys/).
+- `NCode.Secrets`: `SecretKeyTypes` and `SecretKeyUses`, in [The key model](/concepts/keys/), and `SecretEncodings`, in
+  [Key types](/concepts/key-types/).
 - `NCode.Secrets.Collections`: `ISecretKeyCollection` and `ISecretKeyCollectionProvider`, in
   [Collections and the current key](/concepts/collections/).
 - `NCode.Secrets.KeyMaterial`: `ISecretKeyFactory`, the generation and import parameters, and
