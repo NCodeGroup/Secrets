@@ -771,6 +771,47 @@ public interface ISecretKeyFactory
     );
 
     /// <summary>
+    /// Factory method to create an <see cref="SlhDsaSecretKey"/> from an <c>SLH-DSA</c> private key in an encrypted
+    /// <c>PKCS#8</c> <c>PEM</c> (<c>-----BEGIN ENCRYPTED PRIVATE KEY-----</c>) and its password.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="chars">The encrypted private key using <c>PEM</c> encoding.</param>
+    /// <param name="password">The password that decrypts the private key.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="ArgumentException">The <c>PEM</c> holds no encrypted private key, or more than one.</exception>
+    /// <exception cref="CryptographicException">The password does not decrypt the private key, or the key is not an
+    /// <c>SLH-DSA</c> key.</exception>
+    /// <exception cref="PlatformNotSupportedException">The platform does not support <c>SLH-DSA</c>.</exception>
+    // See ADR-1600.
+    SlhDsaSecretKey CreateSlhDsaEncryptedPem(
+        KeyMetadata metadata,
+        ReadOnlySpan<char> chars,
+        ReadOnlySpan<char> password,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
+    /// Factory method to create an <see cref="SlhDsaSecretKey"/> from an <c>SLH-DSA</c> private key in an encrypted
+    /// <c>PKCS#8</c> DER (<c>EncryptedPrivateKeyInfo</c>) and its password.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="bytes">The encrypted private key using <c>PKCS#8</c> encoding.</param>
+    /// <param name="password">The password that decrypts the private key.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="CryptographicException">The password does not decrypt the private key, or the key is not an
+    /// <c>SLH-DSA</c> key.</exception>
+    /// <exception cref="PlatformNotSupportedException">The platform does not support <c>SLH-DSA</c>.</exception>
+    // See ADR-1600.
+    SlhDsaSecretKey CreateSlhDsaEncryptedPkcs8(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        ReadOnlySpan<char> password,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
     /// Factory method to create a verify-only <see cref="SlhDsaSecretKey"/> from the <b>public</b> half of an
     /// <c>SLH-DSA</c> key encoded as <c>SubjectPublicKeyInfo</c> (SPKI) DER (RFC 9909). The resulting key can verify
     /// <c>SLH-DSA</c> signatures but not produce them, and holds no private material.

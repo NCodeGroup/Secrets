@@ -1358,6 +1358,40 @@ internal class DefaultSecretKeyFactory(
     }
 
     /// <inheritdoc />
+    public SlhDsaSecretKey CreateSlhDsaEncryptedPem(
+        KeyMetadata metadata,
+        ReadOnlySpan<char> chars,
+        ReadOnlySpan<char> password,
+        X509Certificate2? certificate = null
+    )
+    {
+        SlhDsa key;
+        try
+        {
+            key = SlhDsa.ImportFromEncryptedPem(chars, password);
+        }
+        catch (ArgumentException exception)
+        {
+            throw new ArgumentException(NotOneEncryptedPrivateKeyMessage, nameof(chars), exception);
+        }
+
+        using (key)
+            return CreateSlhDsa(metadata, key, certificate);
+    }
+
+    /// <inheritdoc />
+    public SlhDsaSecretKey CreateSlhDsaEncryptedPkcs8(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        ReadOnlySpan<char> password,
+        X509Certificate2? certificate = null
+    )
+    {
+        using var key = SlhDsa.ImportEncryptedPkcs8PrivateKey(password, bytes);
+        return CreateSlhDsa(metadata, key, certificate);
+    }
+
+    /// <inheritdoc />
     public SlhDsaSecretKey CreateSlhDsaSpki(
         KeyMetadata metadata,
         ReadOnlySpan<byte> bytes,
