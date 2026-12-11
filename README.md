@@ -6,7 +6,7 @@
 <h1 align="center">NCode.Secrets</h1>
 
 <p align="center">
-  A .NET key model whose private key material stays encrypted in memory: RSA, elliptic-curve, ML-DSA, ML-KEM, SLH-DSA and symmetric keys, key types, key collections, and keys held in AWS KMS, Azure Key Vault and Google Cloud KMS.
+  Post-quantum keys for .NET: signatures with ML-DSA and SLH-DSA and key exchange with ML-KEM, beside RSA, elliptic-curve and symmetric keys, each with its private material encrypted in memory, and RSA and elliptic-curve keys held in AWS KMS, Azure Key Vault or Google Cloud KMS.
 </p>
 
 <p align="center">
