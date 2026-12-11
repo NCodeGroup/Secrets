@@ -36,7 +36,8 @@ error. Each entry has:
   base64url `SymmetricKey`; or a `RemoteKey`, which `IRemoteKeyResolver` reads from a key management service.
 
 A `RemoteKey` has a `Reference`, the provider's name and the key's identifier separated by a colon, and a `KeyType`,
-`KeySizeBits` and `Curve` that, with the entry's `Algorithm`, choose the provider's row, which [Use a key management service](/guides/use-a-key-management-service/) describes.
+`KeySizeBits` and `Curve` that, with the entry's `Algorithm`, choose the provider's row, which
+[Use a key management service](/guides/use-a-key-management-service/) describes.
 
 A file's bytes are read into a buffer rented as sensitive and cleared once the key is created, and its PEM text is
 decoded into another such buffer.
