@@ -10,25 +10,16 @@ namespace NCode.Secrets.KeyTypes;
 // See ADR-1595 decision 5.
 public class SecretKeyGenerationExtensionsTests : BaseTests
 {
-    private static ServiceProvider CreateServiceProvider()
-    {
-        var serviceCollection = new ServiceCollection();
-        serviceCollection.AddSecretsLibrary();
-        return serviceCollection.BuildServiceProvider();
-    }
+    #region GenerateKey Tests
 
     [Fact]
-    public void GenerateKey_Symmetric_ReturnsAKeyOfTheRequestedSize()
+    public void GenerateKey_WhenSymmetric_ReturnsAKeyOfTheRequestedSize()
     {
         using var serviceProvider = CreateServiceProvider();
-        var catalog = serviceProvider.GetRequiredService<ISecretKeyTypeCatalog>();
+        var descriptor = GetDescriptor(serviceProvider, SecretKeyTypes.Symmetric);
         var parameters = new SecretKeyGenerationParameters { KeySizeBits = 256 };
 
-        var key = catalog.GenerateKey(
-            SecretKeyTypes.Symmetric,
-            new KeyMetadata { KeyId = "sym" },
-            parameters
-        );
+        var key = descriptor.GenerateKey(new KeyMetadata { KeyId = "sym" }, parameters);
 
         var symmetricKey = Assert.IsAssignableFrom<SymmetricSecretKey>(key);
         Assert.Equal(256, symmetricKey.KeySizeBits);
@@ -36,13 +27,13 @@ public class SecretKeyGenerationExtensionsTests : BaseTests
     }
 
     [Fact]
-    public void GenerateKey_Ecc_ReturnsAKeyOnTheRequestedCurveThatHoldsItsPrivateKey()
+    public void GenerateKey_WhenEcc_ReturnsAKeyOnTheRequestedCurveThatHoldsItsPrivateKey()
     {
         using var serviceProvider = CreateServiceProvider();
-        var catalog = serviceProvider.GetRequiredService<ISecretKeyTypeCatalog>();
+        var descriptor = GetDescriptor(serviceProvider, SecretKeyTypes.Ecc);
         var parameters = new SecretKeyGenerationParameters { KeySizeBits = 384, Curve = "P-384" };
 
-        var key = catalog.GenerateKey(SecretKeyTypes.Ecc, new KeyMetadata(), parameters);
+        var key = descriptor.GenerateKey(new KeyMetadata(), parameters);
 
         var eccKey = Assert.IsAssignableFrom<EccSecretKey>(key);
         Assert.Equal("P-384", eccKey.CurveName);
@@ -50,13 +41,13 @@ public class SecretKeyGenerationExtensionsTests : BaseTests
     }
 
     [Fact]
-    public void GenerateKey_Rsa_ReturnsAKeyThatHoldsItsPrivateKey()
+    public void GenerateKey_WhenRsa_ReturnsAKeyThatHoldsItsPrivateKey()
     {
         using var serviceProvider = CreateServiceProvider();
-        var catalog = serviceProvider.GetRequiredService<ISecretKeyTypeCatalog>();
+        var descriptor = GetDescriptor(serviceProvider, SecretKeyTypes.Rsa);
         var parameters = new SecretKeyGenerationParameters { KeySizeBits = 2048 };
 
-        var key = catalog.GenerateKey(SecretKeyTypes.Rsa, new KeyMetadata(), parameters);
+        var key = descriptor.GenerateKey(new KeyMetadata(), parameters);
 
         var rsaKey = Assert.IsAssignableFrom<RsaSecretKey>(key);
         Assert.Equal(2048, rsaKey.KeySizeBits);
@@ -64,11 +55,10 @@ public class SecretKeyGenerationExtensionsTests : BaseTests
     }
 
     [Fact]
-    public void GenerateKey_ParametersTheTypeRefuses_ThrowsWithItsReason()
+    public void GenerateKey_WhenTheTypeRefusesTheParameters_ThrowsWithItsReason()
     {
         using var serviceProvider = CreateServiceProvider();
-        var catalog = serviceProvider.GetRequiredService<ISecretKeyTypeCatalog>();
-        Assert.True(catalog.TryGet(SecretKeyTypes.Symmetric, out var descriptor));
+        var descriptor = GetDescriptor(serviceProvider, SecretKeyTypes.Symmetric);
         var parameters = new SecretKeyGenerationParameters { KeySizeBits = 64 };
         var reason = descriptor.ValidateGeneration(parameters);
 
@@ -82,16 +72,51 @@ public class SecretKeyGenerationExtensionsTests : BaseTests
     }
 
     [Fact]
-    public void GenerateKey_UnregisteredKeyType_Throws()
+    public void GenerateKey_WhenDescriptorIsNull_Throws()
     {
-        using var serviceProvider = CreateServiceProvider();
-        var catalog = serviceProvider.GetRequiredService<ISecretKeyTypeCatalog>();
+        ISecretKeyTypeDescriptor descriptor = null!;
         var parameters = new SecretKeyGenerationParameters { KeySizeBits = 256 };
 
-        var exception = Assert.Throws<ArgumentException>(() =>
-            catalog.GenerateKey("unknown", new KeyMetadata(), parameters)
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            descriptor.GenerateKey(new KeyMetadata(), parameters)
         );
 
-        Assert.Equal("keyType", exception.ParamName);
+        Assert.Equal("descriptor", exception.ParamName);
     }
+
+    [Fact]
+    public void GenerateKey_WhenParametersAreNull_Throws()
+    {
+        using var serviceProvider = CreateServiceProvider();
+        var descriptor = GetDescriptor(serviceProvider, SecretKeyTypes.Symmetric);
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            descriptor.GenerateKey(new KeyMetadata(), null!)
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
+    }
+
+    #endregion
+
+    #region Scaffolding
+
+    private static ServiceProvider CreateServiceProvider()
+    {
+        var serviceCollection = new ServiceCollection();
+        serviceCollection.AddSecretsLibrary();
+        return serviceCollection.BuildServiceProvider();
+    }
+
+    private static ISecretKeyTypeDescriptor GetDescriptor(
+        ServiceProvider serviceProvider,
+        string keyType
+    )
+    {
+        var catalog = serviceProvider.GetRequiredService<ISecretKeyTypeCatalog>();
+        Assert.True(catalog.TryGet(keyType, out var descriptor));
+        return descriptor;
+    }
+
+    #endregion
 }
