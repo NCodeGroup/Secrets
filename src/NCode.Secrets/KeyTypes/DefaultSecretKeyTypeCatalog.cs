@@ -13,6 +13,9 @@ namespace NCode.Secrets.KeyTypes;
 /// </summary>
 internal sealed class DefaultSecretKeyTypeCatalog : ISecretKeyTypeCatalog
 {
+    /// <summary>
+    /// Gets the registered descriptors keyed by their key type, which <see cref="TryGet"/> reads.
+    /// </summary>
     private FrozenDictionary<string, ISecretKeyTypeDescriptor> DescriptorsByKeyType { get; }
 
     /// <inheritdoc />

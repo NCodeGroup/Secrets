@@ -23,6 +23,9 @@ internal sealed class EccSecretKeyTypeDescriptor(
     IEccCurveCatalog eccCurveCatalog
 ) : AsymmetricSecretKeyTypeDescriptor(secretKeyFactory), IRemoteSecretKeyTypeDescriptor
 {
+    /// <summary>
+    /// Gets the catalog from which the descriptor resolves the curve of a key to generate.
+    /// </summary>
     private IEccCurveCatalog EccCurveCatalog { get; } = eccCurveCatalog;
 
     /// <inheritdoc />
@@ -98,12 +101,30 @@ internal sealed class EccSecretKeyTypeDescriptor(
         RemoteKeyBinding binding
     ) => SecretKeyFactory.CreateEccRemote(metadata, subjectPublicKeyInfo, binding);
 
+    /// <summary>
+    /// Formats the names of the curves as a comma-separated list, each name in single quotes.
+    /// </summary>
+    /// <param name="curves">The curves to list.</param>
+    /// <returns>The quoted curve names, separated by a comma and a space.</returns>
     private static string FormatCurves(IEnumerable<EccCurveSpecification> curves)
     {
         var curveNames = curves.Select(curve => $"'{curve.CurveName}'");
         return string.Join(", ", curveNames);
     }
 
+    /// <summary>
+    /// Resolves the curve that the generation parameters request, by its name when the parameters give one and by
+    /// the key size otherwise.
+    /// </summary>
+    /// <param name="parameters">The parameters of the key to generate.</param>
+    /// <param name="specification">
+    /// When this method returns <see langword="true"/>, the resolved curve; otherwise <see langword="null"/>.
+    /// </param>
+    /// <param name="error">
+    /// When this method returns <see langword="false"/>, a message that says why no curve was resolved; otherwise
+    /// <see langword="null"/>.
+    /// </param>
+    /// <returns><see langword="true"/> when a curve was resolved; otherwise <see langword="false"/>.</returns>
     // Resolves the requested curve by explicit name, else by key size, producing a human-readable error otherwise. A
     // curve fixes the size of its keys, so a named curve is refused for any other requested size, and two curves can
     // share a size, so a size selects a curve only when it is the one catalog curve of that size (ADR-1561).
