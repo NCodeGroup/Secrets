@@ -16,10 +16,11 @@ public class RotateKeysSamples
     public void SiteRotateKeysSample_Runs()
     {
         using var provider = SiteSamples.CreateServiceProvider();
+
+        // begin-snippet: SiteRotateKeys
         var catalog = provider.GetRequiredService<ISecretKeyTypeCatalog>();
         var p256 = new SecretKeyGenerationParameters { KeySizeBits = 256, Curve = "P-256" };
 
-        // begin-snippet: SiteRotateKeys
         var current = catalog.GenerateKey(
             SecretKeyTypes.Ecc,
             new KeyMetadata

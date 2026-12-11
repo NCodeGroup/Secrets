@@ -35,8 +35,8 @@ public class LoadKeysFromConfigurationSamples
     [Fact]
     public async Task SiteLoadConfiguredKeysSample_Runs()
     {
-        var keyFile = Path.Combine(AppContext.BaseDirectory, "keys", "signing-2027.pem");
-        var keyFolder = Path.GetDirectoryName(keyFile)!;
+        var keyFolder = Path.Combine(AppContext.BaseDirectory, "keys");
+        var keyFile = Path.Combine(keyFolder, "signing-2027.pem");
         Directory.CreateDirectory(keyFolder);
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var privateKeyPem = ecdsa.ExportPkcs8PrivateKeyPem();
@@ -58,7 +58,8 @@ public class LoadKeysFromConfigurationSamples
             // end-snippet
 
             Assert.True(found);
-            Assert.Equal("ES256", signingKey!.Metadata.Algorithm);
+            Assert.NotNull(signingKey);
+            Assert.Equal("ES256", signingKey.Metadata.Algorithm);
             await host.StopAsync();
         }
         finally
