@@ -43,8 +43,24 @@ internal static class RemoteKeyDecryption
             Ciphertext = ciphertext,
         };
 
-        var written = await binding.Provider.DecryptAsync(request, plaintext, cancellationToken);
-        return CheckWritten(written, plaintext.Length, "plaintext");
+        // Each call to the service is traced and measured (ADR-1599).
+        var operation = RemoteKeyOperation.Start(RemoteKeyTelemetry.DecryptOperation, binding);
+        try
+        {
+            var written = await binding.Provider.DecryptAsync(
+                request,
+                plaintext,
+                cancellationToken
+            );
+            written = CheckWritten(written, plaintext.Length, "plaintext");
+            operation.Complete();
+            return written;
+        }
+        catch (Exception exception)
+        {
+            operation.Fail(exception);
+            throw;
+        }
     }
 
     /// <summary>
