@@ -596,6 +596,261 @@
       "api": [
         "NCode.Secrets.KeyTypes.SecretKeyTypeDescriptorExtensions"
       ]
+    },
+    {
+      "id": "exported-public-key",
+      "group": "ncode-secrets-abstractions",
+      "type": "ExportedPublicKey",
+      "member": null,
+      "signatures": [
+        "public sealed class ExportedPublicKey"
+      ],
+      "summary": "The public half that a descriptor exports: its `SubjectPublicKeyInfo` DER and its PEM.",
+      "page": "/guides/extend-the-model/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.KeyMaterial.ExportedPublicKey"
+      ]
+    },
+    {
+      "id": "generated-secret-key-material",
+      "group": "ncode-secrets-abstractions",
+      "type": "GeneratedSecretKeyMaterial",
+      "member": null,
+      "signatures": [
+        "public sealed class GeneratedSecretKeyMaterial : IDisposable"
+      ],
+      "summary": "What a descriptor generated: the material's size and encoding, its public half, and a symmetric key's material revealed once, which disposing it zeroes.",
+      "page": "/guides/extend-the-model/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.KeyMaterial.GeneratedSecretKeyMaterial"
+      ]
+    },
+    {
+      "id": "imported-secret-key-material",
+      "group": "ncode-secrets-abstractions",
+      "type": "ImportedSecretKeyMaterial",
+      "member": null,
+      "signatures": [
+        "public sealed class ImportedSecretKeyMaterial"
+      ],
+      "summary": "What a descriptor imported from public key material: its size and its encoding.",
+      "page": "/guides/extend-the-model/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.KeyMaterial.ImportedSecretKeyMaterial"
+      ]
+    },
+    {
+      "id": "i-secret-key-factory",
+      "group": "ncode-secrets-abstractions",
+      "type": "ISecretKeyFactory",
+      "member": null,
+      "signatures": [
+        "public interface ISecretKeyFactory"
+      ],
+      "summary": "Makes keys from native keys, PEM, PKCS#8, PKCS#12, `SubjectPublicKeyInfo` and certificates, and remote keys from their public half.",
+      "page": "/guides/import-a-key/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.KeyMaterial.ISecretKeyFactory"
+      ]
+    },
+    {
+      "id": "i-secret-key-material-protector",
+      "group": "ncode-secrets-abstractions",
+      "type": "ISecretKeyMaterialProtector",
+      "member": null,
+      "signatures": [
+        "public interface ISecretKeyMaterialProtector"
+      ],
+      "summary": "Protects a key's private material in memory and unprotects it for each use. A host replaces it by registering its own before `AddSecretsLibrary()`.",
+      "page": "/concepts/protected-material/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector"
+      ]
+    },
+    {
+      "id": "key-sizes-utility",
+      "group": "ncode-secrets-abstractions",
+      "type": "KeySizesUtility",
+      "member": null,
+      "signatures": [
+        "public static class KeySizesUtility"
+      ],
+      "summary": "Checks a size against one `KeySizes` or a list of them, with `IsLegalSize`.",
+      "page": "/guides/generate-a-key/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.KeyMaterial.KeySizesUtility"
+      ]
+    },
+    {
+      "id": "secret-key-extensions",
+      "group": "ncode-secrets-abstractions",
+      "type": "SecretKeyExtensions",
+      "member": null,
+      "signatures": [
+        "public static class SecretKeyExtensions"
+      ],
+      "summary": "Adds `Validate<T>(legalKeyBitSizes)` to a key: it returns the key as a `T`, and throws `ArgumentException` when the key isn't one or its size isn't legal.",
+      "page": "/concepts/keys/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.KeyMaterial.SecretKeyExtensions"
+      ]
+    },
+    {
+      "id": "secret-key-generation-parameters",
+      "group": "ncode-secrets-abstractions",
+      "type": "SecretKeyGenerationParameters",
+      "member": null,
+      "signatures": [
+        "public sealed class SecretKeyGenerationParameters"
+      ],
+      "summary": "The parameters of a key to generate: `KeySizeBits` and an optional `Curve`.",
+      "page": "/guides/generate-a-key/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.KeyMaterial.SecretKeyGenerationParameters"
+      ]
+    },
+    {
+      "id": "secret-key-import-formats",
+      "group": "ncode-secrets-abstractions",
+      "type": "SecretKeyImportFormats",
+      "member": null,
+      "signatures": [
+        "public static class SecretKeyImportFormats"
+      ],
+      "summary": "Names the formats of public key material that a descriptor imports: `pem` and `certificate`.",
+      "page": "/concepts/key-types/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.KeyMaterial.SecretKeyImportFormats"
+      ]
+    },
+    {
+      "id": "secret-key-import-parameters",
+      "group": "ncode-secrets-abstractions",
+      "type": "SecretKeyImportParameters",
+      "member": null,
+      "signatures": [
+        "public sealed class SecretKeyImportParameters"
+      ],
+      "summary": "Public key material to import: its `Format` and its `KeyMaterial` text.",
+      "page": "/concepts/key-types/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.KeyMaterial.SecretKeyImportParameters"
+      ]
+    },
+    {
+      "id": "secret-key-material-protector-extensions",
+      "group": "ncode-secrets-abstractions",
+      "type": "SecretKeyMaterialProtectorExtensions",
+      "member": null,
+      "signatures": [
+        "public static class SecretKeyMaterialProtectorExtensions"
+      ],
+      "summary": "Adds `Protect`, `Unprotect`, `RentUnprotected` and `UnprotectPkcs8PrivateKey` to a protector, for a key that holds its own material.",
+      "page": "/guides/extend-the-model/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions"
+      ]
+    },
+    {
+      "id": "i-secret-key-collection",
+      "group": "ncode-secrets-abstractions",
+      "type": "ISecretKeyCollection",
+      "member": null,
+      "signatures": [
+        "public interface ISecretKeyCollection : IReadOnlyCollection<SecretKey>"
+      ],
+      "summary": "A read-only collection of keys, the latest `ExpiresWhen` first, that finds a key by its id with `TryGetByKeyId`.",
+      "page": "/concepts/collections/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.Collections.ISecretKeyCollection"
+      ]
+    },
+    {
+      "id": "i-secret-key-collection-factory",
+      "group": "ncode-secrets-abstractions",
+      "type": "ISecretKeyCollectionFactory",
+      "member": null,
+      "signatures": [
+        "public interface ISecretKeyCollectionFactory"
+      ],
+      "summary": "Makes an `ISecretKeyCollection` from a sequence of keys.",
+      "page": "/concepts/collections/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.Collections.ISecretKeyCollectionFactory"
+      ]
+    },
+    {
+      "id": "i-secret-key-collection-provider",
+      "group": "ncode-secrets-abstractions",
+      "type": "ISecretKeyCollectionProvider",
+      "member": null,
+      "signatures": [
+        "public interface ISecretKeyCollectionProvider : ICollectionProvider<SecretKey, ISecretKeyCollection>"
+      ],
+      "summary": "The application's current `Collection` of keys, which aggregates every registered source and notifies each change.",
+      "page": "/concepts/collections/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.Collections.ISecretKeyCollectionProvider"
+      ]
+    },
+    {
+      "id": "i-secret-key-collection-provider-factory",
+      "group": "ncode-secrets-abstractions",
+      "type": "ISecretKeyCollectionProviderFactory",
+      "member": null,
+      "signatures": [
+        "public interface ISecretKeyCollectionProviderFactory"
+      ],
+      "summary": "Makes an `ISecretKeyCollectionProvider` from one or more data sources, or from a fixed list of keys with `CreateStatic`.",
+      "page": "/concepts/collections/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.Collections.ISecretKeyCollectionProviderFactory"
+      ]
+    },
+    {
+      "id": "secret-key-criteria",
+      "group": "ncode-secrets-abstractions",
+      "type": "SecretKeyCriteria",
+      "member": null,
+      "signatures": [
+        "public readonly record struct SecretKeyCriteria"
+      ],
+      "summary": "Which keys a caller wants, by `KeyId`, `KeyType`, `Use`, `Algorithm` and `RequirePrivateKey`. The default matches every key.",
+      "page": "/concepts/collections/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.Collections.SecretKeyCriteria"
+      ]
+    },
+    {
+      "id": "secret-key-expires-when-comparer",
+      "group": "ncode-secrets-abstractions",
+      "type": "SecretKeyExpiresWhenComparer",
+      "member": null,
+      "signatures": [
+        "public class SecretKeyExpiresWhenComparer : IComparer<SecretKey>"
+      ],
+      "summary": "Orders keys by `ExpiresWhen`, the latest first, and counts a key without one as never expiring.",
+      "page": "/concepts/collections/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.Collections.SecretKeyExpiresWhenComparer"
+      ]
     }
   ]
 }
