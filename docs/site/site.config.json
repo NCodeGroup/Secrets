@@ -1,0 +1,14 @@
+{
+  "$schema": "https://raw.githubusercontent.com/NCodeGroup/docs/main/schema/site.config.schema.json",
+  "title": "NCode.Secrets",
+  "description": "One sentence that says what Secrets does for its reader.",
+  "product": "Secrets",
+  "package": { "id": "NCode.Secrets" },
+  "repository": { "url": "https://github.com/NCodeGroup/Secrets", "branch": "main" },
+  "site": { "url": "https://secrets.ncode.io" },
+  "sidebar": [
+    { "label": "Start", "items": [{ "slug": "index", "label": "Overview" }, "start/quick-start"] },
+    { "label": "Guides", "items": [{ "autogenerate": { "directory": "guides" } }] },
+    { "label": "Reference", "items": ["reference/api-map"] }
+  ]
+}

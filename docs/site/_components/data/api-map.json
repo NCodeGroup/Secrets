@@ -1,0 +1,6 @@
+{
+  "$schema": "https://raw.githubusercontent.com/NCodeGroup/docs/main/schema/api-map.schema.json",
+  "$comment": "The API map ApiMap draws on /reference/api-map/: add a group, then its entries.",
+  "groups": [],
+  "entries": []
+}
