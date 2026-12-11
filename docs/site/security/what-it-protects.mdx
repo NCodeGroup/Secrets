@@ -33,9 +33,9 @@ page names each side, so you know what to add around it.
 
 - **Code that runs in the process.** Code in the process can call the seam that unprotects a key or read the
   per-process key, so it can use every key the process holds.
-- **The copies a native key handle makes.** An `RSA`, `ECDsa`, `ECDiffieHellman` or `MLDsa` that a key exports holds a
-  copy of the plaintext while it is alive, which the platform's cryptographic library holds and zeroes on its own terms.
-  Dispose it as soon as the operation is done.
+- **The copies a native key handle makes.** An `RSA`, `ECDsa`, `ECDiffieHellman`, `MLDsa`, `MLKem` or `SlhDsa` that a
+  key exports holds a copy of the plaintext while it is alive, which the platform's cryptographic library holds and
+  zeroes on its own terms. Dispose it as soon as the operation is done.
 - **The bytes a symmetric key exports.** `ExportPrivateKey` writes the key's plaintext bytes into the buffer writer the
   caller passes, so that buffer holds them until the caller clears it.
 - **A password or key the host keeps in a `string`.** A `string` prints in full and can't be cleared, so a password
