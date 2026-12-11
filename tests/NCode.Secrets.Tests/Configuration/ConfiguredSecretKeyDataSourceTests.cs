@@ -3,9 +3,11 @@
 
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Options;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.KeyTypes;
+using NCode.Secrets.Logging;
 using NCode.Secrets.RemoteKeys;
 
 namespace NCode.Secrets.Configuration;
@@ -13,7 +15,7 @@ namespace NCode.Secrets.Configuration;
 // See ADR-1598 decisions 1 and 5.
 public class ConfiguredSecretKeyDataSourceTests : BaseTests
 {
-    private RecordingLogger Logger { get; } = new();
+    private FakeLogger<ConfiguredSecretKeyDataSource> Logger { get; } = new();
 
     private static IConfigurationRoot CreateConfiguration(
         params IEnumerable<(string Key, string? Value)> values
@@ -149,12 +151,16 @@ public class ConfiguredSecretKeyDataSourceTests : BaseTests
         var keyIds = dataSource.Collection.Select(x => x.KeyId);
         Assert.Equal(["key-1"], keyIds);
         Assert.False(token.HasChanged);
-        var message = Assert.Single(Logger.Messages);
+        var records = Logger.Collector.GetSnapshot();
+        var record = Assert.Single(records);
+        Assert.Equal(LogLevel.Error, record.Level);
+        Assert.Equal(EventIds.ReloadRefused, record.Id.Id);
+        Assert.IsType<InvalidOperationException>(record.Exception);
         Assert.Equal(
             "A reload of the configured secret keys is refused, and the keys loaded before stay in use: "
                 + "The secret key entry SecretProtection:Keys:0 with the key id 'key-1' is refused: "
                 + "its material is not a key the key model reads.",
-            message
+            record.Message
         );
     }
 
@@ -183,26 +189,4 @@ public class ConfiguredSecretKeyDataSourceTests : BaseTests
     }
 
     #endregion
-
-    private sealed class RecordingLogger : ILogger<ConfiguredSecretKeyDataSource>
-    {
-        public List<string> Messages { get; } = [];
-
-        public IDisposable? BeginScope<TState>(TState state)
-            where TState : notnull => null;
-
-        public bool IsEnabled(LogLevel logLevel) => true;
-
-        public void Log<TState>(
-            LogLevel logLevel,
-            EventId eventId,
-            TState state,
-            Exception? exception,
-            Func<TState, Exception?, string> formatter
-        )
-        {
-            var message = formatter(state, exception);
-            Messages.Add(message);
-        }
-    }
 }
