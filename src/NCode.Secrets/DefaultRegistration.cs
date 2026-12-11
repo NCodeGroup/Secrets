@@ -39,6 +39,8 @@ public static class DefaultRegistration
         /// This method registers the following services:
         /// </para>
         /// <list type="bullet">
+        /// <item><description><c>IRandomNumberGenerator</c> - The internal seam through which the key model
+        /// generates key material and nonces.</description></item>
         /// <item><description><see cref="ISecretKeyMaterialProtector"/> - Protects a key's private material in memory
         /// with AES-256-GCM under a key made once per process.</description></item>
         /// <item><description><see cref="ISecretKeyCollectionProvider"/> - Provides access to collections of secret
