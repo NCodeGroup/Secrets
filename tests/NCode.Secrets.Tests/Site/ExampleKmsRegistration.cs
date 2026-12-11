@@ -1,0 +1,52 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
+using NCode.Registration;
+using NCode.Secrets.RemoteKeys;
+
+namespace NCode.Secrets.Site;
+
+// begin-snippet: SiteRemoteKeyProviderRegistration
+// Registers the example-kms provider, the source that describes it, its options and the client it calls through,
+// on the builder that AddSecretsLibrary() returns, as each built-in provider package does.
+public static class ExampleKmsRegistration
+{
+    extension(IServiceBuilder<SecretsLibrary> builder)
+    {
+        public IServiceBuilder<SecretsLibrary> AddExampleKmsRemoteKeyProvider(
+            IConfiguration configuration
+        )
+        {
+            var services = builder.ServiceCollection;
+            var section = configuration.GetSection(ExampleKmsOptions.DefaultSectionName);
+            services
+                .AddOptions<ExampleKmsOptions>()
+                .Configure(options => section.BindStrictly(options))
+                .ValidateOnStart();
+            var validatorDescriptor = ServiceDescriptor.Singleton<
+                IValidateOptions<ExampleKmsOptions>,
+                ExampleKmsOptionsValidator
+            >();
+            services.TryAddEnumerable(validatorDescriptor);
+
+            // The client the provider calls through, which a test replaces by registering its own first.
+            services.TryAddSingleton<ExampleKmsService>();
+            var providerDescriptor = ServiceDescriptor.Singleton<
+                IRemoteKeyProvider,
+                ExampleKmsProvider
+            >();
+            services.TryAddEnumerable(providerDescriptor);
+            var sourceDescriptor = ServiceDescriptor.Singleton<
+                IRemoteKeyDescriptorSource,
+                ExampleKmsDescriptors
+            >();
+            services.TryAddEnumerable(sourceDescriptor);
+            return builder;
+        }
+    }
+}
+// end-snippet
