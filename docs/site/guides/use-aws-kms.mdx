@@ -56,6 +56,10 @@ The host's identity needs only the permissions of the calls its provider makes, 
 - to list keys: `kms:ListKeys`, `kms:ListResourceTags` and `kms:DescribeKey`;
 - to retag a key: `kms:TagResource`.
 
+Grant `kms:ScheduleKeyDeletion` with an IAM policy condition on the `<TagPrefix>:deployment` resource tag, so the
+identity destroys only its own deployment's keys, and limit `kms:TagResource` with conditions on the tags it may write,
+since a tag it writes can widen that grant.
+
 ## Algorithms
 
 Each signing row signs the digest of the signing input, and AWS KMS returns an ECDSA signature as DER, which the key
