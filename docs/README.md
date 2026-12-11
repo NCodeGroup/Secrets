@@ -22,6 +22,8 @@ the contracts it offers. Every document in `docs/` has a line here.
   span the project defines, which dashboards and alerts are built against.
 - [api-compatibility.md](api-compatibility.md): how the public API of the published packages evolves and is checked,
   and how the package validation baseline is kept.
+- [site/](site/index.mdx): the pages of the documentation site at <https://secrets.ncode.io/>, which `build/site.mjs`
+  builds; each C# sample on them is a region of a test that runs.
 
 ## Rules
 
@@ -31,3 +33,7 @@ the contracts it offers. Every document in `docs/` has a line here.
   existed.
 - A document links to a decision record rather than restating its reasoning, so the reasoning has one home.
 - A new document gets a line in this index, in the same change.
+- A page or readme introduces a post-quantum algorithm by what it does, then its name and standard: post-quantum
+  signatures, ML-DSA (FIPS 204); post-quantum hash-based signatures, SLH-DSA (FIPS 205); post-quantum key exchange,
+  ML-KEM (FIPS 203). "Post-quantum" comes before any of those names, and "AKP" appears only as the `akp` key type, in
+  code font.
