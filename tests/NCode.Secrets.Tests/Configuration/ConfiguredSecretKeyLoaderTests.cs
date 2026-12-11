@@ -84,6 +84,8 @@ public class ConfiguredSecretKeyLoaderTests : BaseTests
             },
         };
 
+    #region LoadAsync Tests
+
     [Fact]
     public async Task LoadAsync_WithAPemFile_LoadsTheKeyWithItsMetadata()
     {
@@ -396,4 +398,6 @@ public class ConfiguredSecretKeyLoaderTests : BaseTests
 
         Assert.StartsWith(E(1, "missing"), exception.Message);
     }
+
+    #endregion
 }

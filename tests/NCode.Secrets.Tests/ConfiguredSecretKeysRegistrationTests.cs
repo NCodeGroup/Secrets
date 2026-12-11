@@ -55,6 +55,8 @@ public class ConfiguredSecretKeysRegistrationTests
             ("SecretProtection:Keys:0:SymmetricKey", "AQID"),
         ];
 
+    #region AddConfiguredSecretKeys Tests
+
     [Fact]
     public async Task AddConfiguredSecretKeys_WhenTheHostStarts_LoadsTheKeysIntoTheDefaultProvider()
     {
@@ -163,6 +165,10 @@ public class ConfiguredSecretKeysRegistrationTests
         Assert.Equal("key-1", entry.KeyId);
     }
 
+    #endregion
+
+    #region ConfiguredSecretKeysStartup Tests
+
     [Fact]
     public async Task ConfiguredSecretKeysStartup_DoesNothingAfterItStarts()
     {
@@ -181,4 +187,6 @@ public class ConfiguredSecretKeysRegistrationTests
         var provider = serviceProvider.GetRequiredService<ISecretKeyCollectionProvider>();
         Assert.Empty(provider.Collection);
     }
+
+    #endregion
 }

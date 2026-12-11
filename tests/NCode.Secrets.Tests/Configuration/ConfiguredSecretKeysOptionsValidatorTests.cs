@@ -17,6 +17,8 @@ public class ConfiguredSecretKeysOptionsValidatorTests
         return result.Failures ?? [];
     }
 
+    #region Validate Tests
+
     [Fact]
     public void Validate_WithoutEntries_Succeeds()
     {
@@ -166,4 +168,6 @@ public class ConfiguredSecretKeysOptionsValidatorTests
             failures
         );
     }
+
+    #endregion
 }

@@ -40,6 +40,8 @@ public class ConfiguredSecretKeyDataSourceTests : BaseTests
             ("SecretProtection:Keys:0:SymmetricKey", "AQID"),
         ];
 
+    #region Collection Property Tests
+
     [Fact]
     public void Collection_BeforeTheKeysLoad_Throws()
     {
@@ -53,6 +55,10 @@ public class ConfiguredSecretKeyDataSourceTests : BaseTests
             exception.Message
         );
     }
+
+    #endregion
+
+    #region LoadAsync Tests
 
     [Fact]
     public async Task LoadAsync_LoadsTheKeysInOrderAndSignalsTheChangeToken()
@@ -105,6 +111,10 @@ public class ConfiguredSecretKeyDataSourceTests : BaseTests
         Assert.DoesNotContain("hunter2", exception.Message);
     }
 
+    #endregion
+
+    #region Reload Tests
+
     [Fact]
     public async Task Reload_OnAConfigurationChange_LoadsTheNewKeysAndSignals()
     {
@@ -145,6 +155,10 @@ public class ConfiguredSecretKeyDataSourceTests : BaseTests
         );
     }
 
+    #endregion
+
+    #region Dispose Tests
+
     [Fact]
     public async Task Dispose_SignalsTheChangeTokenAndRefusesReads()
     {
@@ -164,6 +178,8 @@ public class ConfiguredSecretKeyDataSourceTests : BaseTests
             await dataSource.LoadAsync(CancellationToken.None)
         );
     }
+
+    #endregion
 
     private sealed class RecordingLogger : ILogger<ConfiguredSecretKeyDataSource>
     {
