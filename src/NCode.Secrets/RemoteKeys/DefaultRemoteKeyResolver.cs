@@ -158,7 +158,6 @@ internal sealed class DefaultRemoteKeyResolver(
     /// The secret type has no descriptor, or its descriptor does not implement
     /// <see cref="IRemoteSecretKeyTypeDescriptor"/>.
     /// </exception>
-    // Finds, without calling the key management service, the descriptor of a secret type a service can hold.
     private IRemoteSecretKeyTypeDescriptor GetDescriptor(string secretType)
     {
         if (
