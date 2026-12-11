@@ -1,6 +1,6 @@
 # 1576. Each remote key provider creates its rows' keys with the matching usage and needs only the permissions of its calls
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1604)
 - **Date:** 2026-12-06
 - **Deciders:** NCode Group
 

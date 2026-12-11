@@ -1,6 +1,6 @@
 # 1599. Remote key calls are traced and measured through one static activity source and meter, and no secret reaches telemetry
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1604)
 - **Date:** 2026-12-11
 - **Deciders:** NCode Group
 - **Supersedes:** project-template ADR-0113, in part: decision 2's meter from `IMeterFactory` and decision 6's test
