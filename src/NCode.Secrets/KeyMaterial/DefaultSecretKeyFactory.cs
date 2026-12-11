@@ -316,6 +316,22 @@ internal class DefaultSecretKeyFactory(
         }
     }
 
+    /// <summary>
+    /// Throws when an import read fewer bytes than its caller passed, so bytes that follow a key are rejected instead
+    /// of dropped.
+    /// </summary>
+    /// <param name="bytesRead">The number of bytes the import read.</param>
+    /// <param name="length">The number of bytes the caller passed.</param>
+    /// <param name="encoding">What the bytes hold, such as <c>PKCS#8 private key</c>, which the message names.</param>
+    /// <exception cref="CryptographicException">The import read fewer bytes than the caller passed.</exception>
+    private static void ThrowIfBytesRemain(int bytesRead, int length, string encoding)
+    {
+        if (bytesRead != length)
+            throw new CryptographicException(
+                $"The {encoding} is followed by bytes it does not account for."
+            );
+    }
+
     #endregion
 
     #region RSA
@@ -374,10 +390,7 @@ internal class DefaultSecretKeyFactory(
     {
         using var key = RSA.Create();
         key.ImportPkcs8PrivateKey(bytes, out var bytesRead);
-        if (bytesRead != bytes.Length)
-            throw new CryptographicException(
-                "The PKCS#8 private key is followed by bytes it does not account for."
-            );
+        ThrowIfBytesRemain(bytesRead, bytes.Length, "PKCS#8 private key");
 
         return CreateRsa(metadata, key, certificate);
     }
@@ -405,10 +418,7 @@ internal class DefaultSecretKeyFactory(
     {
         using var key = RSA.Create();
         key.ImportEncryptedPkcs8PrivateKey(password, bytes, out var bytesRead);
-        if (bytesRead != bytes.Length)
-            throw new CryptographicException(
-                "The encrypted PKCS#8 private key is followed by bytes it does not account for."
-            );
+        ThrowIfBytesRemain(bytesRead, bytes.Length, "encrypted PKCS#8 private key");
 
         return CreateRsa(metadata, key, certificate);
     }
@@ -422,10 +432,7 @@ internal class DefaultSecretKeyFactory(
     {
         using var key = RSA.Create();
         key.ImportSubjectPublicKeyInfo(bytes, out var bytesRead);
-        if (bytesRead != bytes.Length)
-            throw new CryptographicException(
-                "The SubjectPublicKeyInfo public key is followed by bytes it does not account for."
-            );
+        ThrowIfBytesRemain(bytesRead, bytes.Length, "SubjectPublicKeyInfo public key");
 
         return CreateRsaPublicKey(metadata, key, certificate);
     }
@@ -521,10 +528,7 @@ internal class DefaultSecretKeyFactory(
     {
         using var key = ECDiffieHellman.Create();
         key.ImportPkcs8PrivateKey(bytes, out var bytesRead);
-        if (bytesRead != bytes.Length)
-            throw new CryptographicException(
-                "The PKCS#8 private key is followed by bytes it does not account for."
-            );
+        ThrowIfBytesRemain(bytesRead, bytes.Length, "PKCS#8 private key");
 
         return CreateEcc(metadata, key, certificate);
     }
@@ -552,10 +556,7 @@ internal class DefaultSecretKeyFactory(
     {
         using var key = ECDiffieHellman.Create();
         key.ImportEncryptedPkcs8PrivateKey(password, bytes, out var bytesRead);
-        if (bytesRead != bytes.Length)
-            throw new CryptographicException(
-                "The encrypted PKCS#8 private key is followed by bytes it does not account for."
-            );
+        ThrowIfBytesRemain(bytesRead, bytes.Length, "encrypted PKCS#8 private key");
 
         return CreateEcc(metadata, key, certificate);
     }
@@ -569,10 +570,7 @@ internal class DefaultSecretKeyFactory(
     {
         using var key = ECDsa.Create();
         key.ImportSubjectPublicKeyInfo(bytes, out var bytesRead);
-        if (bytesRead != bytes.Length)
-            throw new CryptographicException(
-                "The SubjectPublicKeyInfo public key is followed by bytes it does not account for."
-            );
+        ThrowIfBytesRemain(bytesRead, bytes.Length, "SubjectPublicKeyInfo public key");
 
         return CreateEccPublicKey(metadata, key, certificate);
     }
@@ -858,9 +856,9 @@ internal class DefaultSecretKeyFactory(
         block = default;
         base64Data = default;
         var offset = 0;
-        while (PemEncoding.TryFind(chars[offset..], out var fields))
+        var remaining = chars;
+        while (PemEncoding.TryFind(remaining, out var fields))
         {
-            var remaining = chars[offset..];
             string? label = remaining[fields.Label] switch
             {
                 Pkcs8PemLabel => Pkcs8PemLabel,
@@ -887,6 +885,7 @@ internal class DefaultSecretKeyFactory(
             }
 
             offset += fields.Location.End.Value;
+            remaining = chars[offset..];
         }
 
         return privateKeyLabel
