@@ -268,9 +268,11 @@ public class DefaultRegistrationTests : BaseTests
     {
         IServiceBuilder<SecretsLibrary> builder = null!;
 
-        Assert.Throws<ArgumentNullException>(() =>
+        var exception = Assert.Throws<ArgumentNullException>(() =>
             builder.AddAzureKeyVaultRemoteKeyProviderIfConfigured(CreateConfiguration())
         );
+
+        Assert.Equal("builder", exception.ParamName);
     }
 
     [Fact]
@@ -278,9 +280,11 @@ public class DefaultRegistrationTests : BaseTests
     {
         var builder = new ServiceCollection().AddSecretsLibrary();
 
-        Assert.Throws<ArgumentNullException>(() =>
+        var exception = Assert.Throws<ArgumentNullException>(() =>
             builder.AddAzureKeyVaultRemoteKeyProviderIfConfigured(null!)
         );
+
+        Assert.Equal("configuration", exception.ParamName);
     }
 
     #endregion

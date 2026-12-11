@@ -52,9 +52,11 @@ public class AzureKeyVaultClientOptionsTests
     [Fact]
     public void Configure_NullOptions_Throws()
     {
-        Assert.Throws<ArgumentNullException>(() =>
+        var exception = Assert.Throws<ArgumentNullException>(() =>
             AzureKeyVaultClientOptions.Configure<KeyClientOptions>(null!)
         );
+
+        Assert.Equal("options", exception.ParamName);
     }
 
     #endregion
@@ -97,9 +99,11 @@ public class AzureKeyVaultClientOptionsTests
     [Fact]
     public void ConfigureWithoutRetry_NullOptions_Throws()
     {
-        Assert.Throws<ArgumentNullException>(() =>
+        var exception = Assert.Throws<ArgumentNullException>(() =>
             AzureKeyVaultClientOptions.ConfigureWithoutRetry<KeyClientOptions>(null!)
         );
+
+        Assert.Equal("options", exception.ParamName);
     }
 
     #endregion
