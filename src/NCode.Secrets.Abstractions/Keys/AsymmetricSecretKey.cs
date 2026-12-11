@@ -128,6 +128,9 @@ public abstract class AsymmetricSecretKey(
     /// Writes the <c>SubjectPublicKeyInfo</c> (SPKI) DER of the specified <paramref name="algorithm"/> to
     /// <paramref name="destination"/>, growing the request until the export succeeds.
     /// </summary>
+    /// <typeparam name="TWriter">The type of the buffer writer that receives the SPKI DER bytes.</typeparam>
+    /// <param name="algorithm">The asymmetric algorithm whose public key is exported.</param>
+    /// <param name="destination">The destination buffer writer that receives the SPKI DER bytes.</param>
     private protected static void WriteSubjectPublicKeyInfo<TWriter>(
         AsymmetricAlgorithm algorithm,
         ref TWriter destination
