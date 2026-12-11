@@ -42,6 +42,12 @@ internal static class SlhDsaParameterSets
     /// <summary>
     /// Resolves a parameter set by its name (for example <c>SLH-DSA-SHA2-128s</c>).
     /// </summary>
+    /// <param name="name">The parameter-set name to look up, compared case-sensitively.</param>
+    /// <param name="algorithm">The matching parameter set when found; otherwise <see langword="null"/>.</param>
+    /// <returns>
+    /// <see langword="true"/> when <paramref name="name"/> names a supported parameter set; otherwise
+    /// <see langword="false"/>.
+    /// </returns>
     public static bool TryGetByName(
         string? name,
         [NotNullWhen(true)] out SlhDsaAlgorithm? algorithm
