@@ -214,9 +214,7 @@ internal class GoogleCloudKmsRemoteKeyProvider(
 
         await WaitUntilEnabledAsync(keyId, cancellationToken);
 
-        var publicKey = await ReadPublicKeyAsync(keyId, algorithm, cancellationToken);
-
-        subjectPublicKeyInfo.Write(publicKey);
+        await ReadPublicKeyAsync(keyId, algorithm, subjectPublicKeyInfo, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -824,9 +822,10 @@ internal class GoogleCloudKmsRemoteKeyProvider(
         }
     }
 
-    private async ValueTask<byte[]> ReadPublicKeyAsync(
+    private async ValueTask ReadPublicKeyAsync(
         string versionName,
         CryptoKeyVersion.Types.CryptoKeyVersionAlgorithm algorithm,
+        IBufferWriter<byte> subjectPublicKeyInfo,
         CancellationToken cancellationToken
     )
     {
@@ -849,7 +848,11 @@ internal class GoogleCloudKmsRemoteKeyProvider(
         var isPublicKeyVerified = false;
         if (string.Equals(publicKey.Name, versionName, StringComparison.Ordinal))
         {
-            var pemBytes = SecureEncoding.UTF8.GetBytes(pem);
+            using var _ = SecureEncoding.UTF8.RentBytes(
+                pem,
+                isSensitive: false,
+                out Span<byte> pemBytes
+            );
             isPublicKeyVerified = publicKey.PemCrc32C == GoogleCloudKmsChecksum.Compute(pemBytes);
         }
 
@@ -877,12 +880,16 @@ internal class GoogleCloudKmsRemoteKeyProvider(
             );
         }
 
+        var base64 = pem.AsSpan(fields.Base64Data);
         try
         {
-            return BinaryTextEncoding.DecodeToArray(
-                pem[fields.Base64Data],
-                BinaryTextFormat.Base64
+            using var _ = BinaryTextEncoding.RentDecoded(
+                base64,
+                BinaryTextFormat.Base64,
+                isSensitive: false,
+                out Span<byte> decoded
             );
+            subjectPublicKeyInfo.Write(decoded);
         }
         catch (FormatException exception)
         {
