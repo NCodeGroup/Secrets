@@ -21,6 +21,10 @@ namespace NCode.Secrets.GoogleCloudKms.Facades;
 [PublicAPI]
 public sealed class DefaultGoogleCloudKmsClientFactory : IGoogleCloudKmsClientFactory
 {
+    /// <summary>
+    /// The deployment's client once a call has created it, or <see langword="null"/> before then; it is read and set
+    /// with the <see cref="Volatile"/> and <see cref="Interlocked"/> operations so that callers share one client.
+    /// </summary>
     private KeyManagementServiceClient? _client;
 
     /// <summary>
@@ -56,6 +60,12 @@ public sealed class DefaultGoogleCloudKmsClientFactory : IGoogleCloudKmsClientFa
         return await operation(client, cancellationToken);
     }
 
+    /// <summary>
+    /// Gets the deployment's client, creating it on the first call; a call that finds the client already created
+    /// returns it without creating another.
+    /// </summary>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The client that every caller of the factory shares.</returns>
     private async ValueTask<KeyManagementServiceClient> GetDeploymentClientAsync(
         CancellationToken cancellationToken
     )
