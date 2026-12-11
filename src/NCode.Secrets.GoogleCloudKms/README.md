@@ -57,6 +57,10 @@ The host's identity needs only the permissions of the calls it makes: `cloudkms.
 `cloudkms.cryptoKeys.list` and `cloudkms.cryptoKeyVersions.list` to list keys; and `cloudkms.cryptoKeys.get` and
 `cloudkms.cryptoKeys.update` to retag one.
 
+Grant `cloudkms.cryptoKeyVersions.destroy` and `cloudkms.cryptoKeys.update` on a key ring that holds only the
+application's keys: a grant on a key ring reaches every crypto key in it, and one on a project every key in the project,
+so the identity could otherwise destroy or retag another application's keys.
+
 ## Related Packages
 
 - `NCode.Secrets` resolves the remote keys this package holds.

@@ -54,6 +54,10 @@ The host's identity needs only the key permissions of the calls it makes: `creat
 `unwrapKey` to use one; `list` to list keys and their versions; and `update` to disable a key version, which is how the
 provider destroys it, and to retag it. No call deletes or purges a key.
 
+Grant `update` on a vault that holds only the application's keys: an access policy or a role assignment on a vault
+reaches every key in it, and a role assignment on a resource group or subscription every vault there, so the identity
+could otherwise disable or retag another application's keys.
+
 ## Related Packages
 
 - `NCode.Secrets` resolves the remote keys this package holds.

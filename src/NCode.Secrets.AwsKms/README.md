@@ -52,6 +52,10 @@ a key; `kms:GetPublicKey`, `kms:Sign`, `kms:Decrypt` and `kms:DeriveSharedSecret
 `kms:ScheduleKeyDeletion` and `kms:DescribeKey` to destroy one; `kms:ListKeys`, `kms:ListResourceTags` and
 `kms:DescribeKey` to list keys; and `kms:TagResource` to retag one.
 
+Grant `kms:ScheduleKeyDeletion` with an IAM policy condition on the `<TagPrefix>:deployment` resource tag, so the
+identity destroys only its own deployment's keys, and limit `kms:TagResource` with conditions on the tags it may write,
+since a tag it writes can widen that grant.
+
 ## Related Packages
 
 - `NCode.Secrets` resolves the remote keys this package holds.

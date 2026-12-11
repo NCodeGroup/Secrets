@@ -57,6 +57,10 @@ The host's identity needs only the key permissions of the calls its provider mak
 No call deletes or purges a key, so the identity needs neither permission, and a role that grants them, such as Key
 Vault Crypto Officer, grants more than the provider uses.
 
+An access policy or a role assignment on a vault reaches every key in it, and a role assignment on a resource group or
+subscription every vault there, so grant `update` on a vault that holds only the application's keys: otherwise the
+identity can disable or retag another application's keys.
+
 ## Algorithms
 
 Each signing row signs the digest of the signing input. Key Vault names its signature algorithms as the JOSE algorithms,
