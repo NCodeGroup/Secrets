@@ -1,0 +1,42 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using System.Buffers;
+using NCode.Secrets.RemoteKeys;
+
+namespace NCode.Secrets.Site;
+
+// begin-snippet: SiteRemoteKeyProvider
+// The provider of a key management service that no package of the library reaches. It reads a key's public half and
+// signs through the service; its other members are in the second part of the class, in the file
+// ExampleKmsProvider.Unsupported.cs.
+public sealed partial class ExampleKmsProvider(ExampleKmsService service) : IRemoteKeyProvider
+{
+    public const string ProviderName = "example-kms";
+
+    private ExampleKmsService Service { get; } = service;
+
+    public string Name => ProviderName;
+
+    public ValueTask GetPublicKeyAsync(
+        RemotePublicKeyRequest request,
+        IBufferWriter<byte> subjectPublicKeyInfo,
+        CancellationToken cancellationToken
+    )
+    {
+        var publicKey = Service.GetPublicKey(request.KeyId);
+        subjectPublicKeyInfo.Write(publicKey);
+        return ValueTask.CompletedTask;
+    }
+
+    public ValueTask<int> SignAsync(
+        RemoteSignatureRequest request,
+        Memory<byte> signature,
+        CancellationToken cancellationToken
+    )
+    {
+        var written = Service.Sign(request.KeyId, request.Data.Span, signature.Span);
+        return ValueTask.FromResult(written);
+    }
+}
+// end-snippet

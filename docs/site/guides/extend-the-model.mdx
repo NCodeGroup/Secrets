@@ -20,7 +20,12 @@ derives from `SecretKeyTypeDescriptor`, which takes no dependencies. It checks t
 generates the seed and reads stored material back into a key, which it protects through the registered
 `ISecretKeyMaterialProtector`, so the seed stays encrypted in memory as the material of every built-in key does.
 
-```cs snippet=SiteCustomKeyType
+```cs snippet=SiteOtpSeedKey
+```
+
+`OtpSeedKeyTypeDescriptor` is the type that registers the key type:
+
+```cs snippet=SiteOtpSeedKeyTypeDescriptor
 ```
 
 The sample registers the descriptor beside the six built-in ones, after `AddSecretsLibrary()`, and the catalog then
@@ -54,8 +59,13 @@ key.
 ```cs snippet=SiteRemoteKeyProvider
 ```
 
+`ExampleKmsDescriptors` describes the provider and its one row:
+
+```cs snippet=SiteRemoteKeyDescriptors
+```
+
 The rest of the provider is in the second part of the class, in
-[the sample's file](https://github.com/NCodeGroup/Secrets/blob/main/tests/NCode.Secrets.Tests/Site/ExtendTheModelSamples.cs).
+[the sample's file](https://github.com/NCodeGroup/Secrets/blob/main/tests/NCode.Secrets.Tests/Site/ExampleKmsProvider.Unsupported.cs).
 Its members that create, list, retag and destroy keys throw `InvalidOperationException`, because the provider creates
 no keys. Its members that decrypt and agree keys throw `NotSupportedException`, as `IRemoteKeyProvider` says of a
 service without those operations. `IsInLocation` returns `false`, because the provider has no configured location.
