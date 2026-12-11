@@ -42,6 +42,15 @@ internal sealed partial class GoogleCloudKmsRemoteKeyProviderOptionsValidator
 
         List<string>? failures = null;
 
+        // A configure callback can set the list to null, which binding never does.
+        if (options.AllowedLocations is null)
+        {
+            failures ??= [];
+            failures.Add(
+                "SecretProtection:RemoteKeyProviders:GoogleCloudKms:AllowedLocations must not be null."
+            );
+        }
+
         if (!string.IsNullOrEmpty(options.KeyRing))
         {
             if (!GoogleCloudKmsKeyName.IsKeyRingName(options.KeyRing))
@@ -51,7 +60,7 @@ internal sealed partial class GoogleCloudKmsRemoteKeyProviderOptionsValidator
                     $"SecretProtection:RemoteKeyProviders:GoogleCloudKms:KeyRing must be the resource name of a Cloud KMS key ring, such as projects/my-project/locations/us-central1/keyRings/my-key-ring. It is '{options.KeyRing}'."
                 );
             }
-            else if (options.AllowedLocations.Count > 0)
+            else if (options.AllowedLocations is { Count: > 0 })
             {
                 var location = GoogleCloudKmsKeyName.GetLocation(options.KeyRing);
                 if (!options.AllowedLocations.Contains(location, StringComparer.Ordinal))
