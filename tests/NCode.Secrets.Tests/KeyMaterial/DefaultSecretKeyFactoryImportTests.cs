@@ -58,6 +58,18 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
         );
     }
 
+    [Fact]
+    public void CreateRsaEncryptedPem_WithAWrongPassword_Throws()
+    {
+        var factory = CreateSecretKeyFactory();
+        using var rsa = RSA.Create(2048);
+        var pem = rsa.ExportEncryptedPkcs8PrivateKeyPem(Password, Pbe);
+
+        Assert.ThrowsAny<CryptographicException>(() =>
+            factory.CreateRsaEncryptedPem(new KeyMetadata(), pem, "wrong password")
+        );
+    }
+
     #endregion
 
     #region CreateRsaEncryptedPkcs8 Tests
@@ -206,6 +218,21 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
 
         Assert.Throws<ArgumentException>(() =>
             factory.CreateAkpEncryptedPem(new KeyMetadata(), pem, Password)
+        );
+    }
+
+    [Fact]
+    public void CreateAkpEncryptedPem_WithAWrongPassword_Throws()
+    {
+        if (!MLDsa.IsSupported)
+            return;
+
+        var factory = CreateSecretKeyFactory();
+        using var mlDsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa44);
+        var pem = mlDsa.ExportEncryptedPkcs8PrivateKeyPem(Password, Pbe);
+
+        Assert.ThrowsAny<CryptographicException>(() =>
+            factory.CreateAkpEncryptedPem(new KeyMetadata(), pem, "wrong password")
         );
     }
 
@@ -563,6 +590,16 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
 
         var eccKey = Assert.IsAssignableFrom<EccSecretKey>(key);
         Assert.True(eccKey.HasPrivateKey);
+    }
+
+    [Fact]
+    public void CreatePem_WithMalformedPkcs8_Throws()
+    {
+        var factory = CreateSecretKeyFactory();
+        byte[] malformed = [0x30, 0x03, 0x02, 0x01];
+        var pem = PemEncoding.WriteString("PRIVATE KEY", malformed);
+
+        Assert.ThrowsAny<CryptographicException>(() => factory.CreatePem(new KeyMetadata(), pem));
     }
 
     #endregion
