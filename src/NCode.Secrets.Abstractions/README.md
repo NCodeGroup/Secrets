@@ -28,6 +28,8 @@ their implementations. A key type a package contributes is an `ISecretKeyTypeDes
 ## Documentation
 
 - [NCode.Secrets](https://github.com/NCodeGroup/Secrets#readme), the product's overview.
+- [Write a remote key provider](https://secrets.ncode.io/guides/write-a-remote-key-provider/): reach a key management
+  service of your own with one `IRemoteKeyProvider` and one `IRemoteKeyDescriptorSource`.
 - [ADR-1575](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1575-a-remote-key-is-an-rsa-or-ecc-key-that-holds-its-public-half-acts-only-as-its-rows-kind-and-has-every-result-checked-locally.md):
   a remote key is an RSA or ECC key that holds its public half, acts only as its row's kind, and has every result
   checked locally.
