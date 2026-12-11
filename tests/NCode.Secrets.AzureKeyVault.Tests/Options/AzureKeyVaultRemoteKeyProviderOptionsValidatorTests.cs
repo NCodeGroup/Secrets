@@ -157,7 +157,8 @@ public class AzureKeyVaultRemoteKeyProviderOptionsValidatorTests
     {
         var validator = CreateValidator();
 
-        Assert.Throws<ArgumentNullException>(() => validator.Validate(null, null!));
+        var exception = Assert.Throws<ArgumentNullException>(() => validator.Validate(null, null!));
+        Assert.Equal("options", exception.ParamName);
     }
 
     #endregion
