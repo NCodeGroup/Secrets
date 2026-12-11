@@ -27,8 +27,6 @@ namespace NCode.Secrets.AwsKms;
 internal sealed class AwsKmsRemoteKeyDescriptors(IOptions<AwsKmsRemoteKeyProviderOptions> options)
     : IRemoteKeyDescriptorSource
 {
-    private IOptions<AwsKmsRemoteKeyProviderOptions> Options { get; } = options;
-
     private static int[] RsaKeySizesBits { get; } = [2048, 3072, 4096];
 
     private static (
@@ -49,6 +47,8 @@ internal sealed class AwsKmsRemoteKeyDescriptors(IOptions<AwsKmsRemoteKeyProvide
     ["ECDH-ES", "ECDH-ES+A128KW", "ECDH-ES+A192KW", "ECDH-ES+A256KW"];
 
     private static IReadOnlyList<RemoteKeyAlgorithm> Rows { get; } = CreateRows();
+
+    private IOptions<AwsKmsRemoteKeyProviderOptions> Options { get; } = options;
 
     /// <inheritdoc />
     public IEnumerable<RemoteKeyProviderDescriptor> Providers =>

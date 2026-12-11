@@ -28,8 +28,6 @@ internal sealed class AzureKeyVaultRemoteKeyDescriptors(
     IOptions<AzureKeyVaultRemoteKeyProviderOptions> options
 ) : IRemoteKeyDescriptorSource
 {
-    private IOptions<AzureKeyVaultRemoteKeyProviderOptions> Options { get; } = options;
-
     private static int[] RsaKeySizesBits { get; } = [2048, 3072, 4096];
 
     private static (
@@ -48,6 +46,8 @@ internal sealed class AzureKeyVaultRemoteKeyDescriptors(
     private static string[] RsaSigningPrefixes { get; } = ["RS", "PS"];
 
     private static IReadOnlyList<RemoteKeyAlgorithm> Rows { get; } = CreateRows();
+
+    private IOptions<AzureKeyVaultRemoteKeyProviderOptions> Options { get; } = options;
 
     /// <inheritdoc />
     public IEnumerable<RemoteKeyProviderDescriptor> Providers =>

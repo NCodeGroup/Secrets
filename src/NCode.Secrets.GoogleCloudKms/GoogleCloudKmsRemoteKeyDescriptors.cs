@@ -36,11 +36,11 @@ internal sealed class GoogleCloudKmsRemoteKeyDescriptors(
     IOptions<GoogleCloudKmsRemoteKeyProviderOptions> options
 ) : IRemoteKeyDescriptorSource
 {
-    private IOptions<GoogleCloudKmsRemoteKeyProviderOptions> Options { get; } = options;
-
     private static int[] RsaKeySizesBits { get; } = [2048, 3072, 4096];
 
     private static IReadOnlyList<RemoteKeyAlgorithm> Rows { get; } = CreateRows();
+
+    private IOptions<GoogleCloudKmsRemoteKeyProviderOptions> Options { get; } = options;
 
     /// <inheritdoc />
     public IEnumerable<RemoteKeyProviderDescriptor> Providers =>
