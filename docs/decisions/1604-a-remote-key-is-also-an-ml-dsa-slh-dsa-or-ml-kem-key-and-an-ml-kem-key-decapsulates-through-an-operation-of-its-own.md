@@ -101,24 +101,28 @@ no platform support for its algorithm; the local work with its public half does.
 7. **Each result is checked before it is used.** As ADR-1575 decision 6 says for the other remote keys, a remote
    ML-DSA or SLH-DSA signature is verified with the key's public half before it is used, and a decapsulated secret
    is authenticated by what it keys, since implicit rejection makes a wrong one look like any other. A proof of a
-   remote ML-KEM key encapsulates a random secret to its public half with `MLKem` and checks that the service
-   decapsulates the same secret. These checks are NCode.Jose's, not this library's: its `SignatureAlgorithm.SignAsync`
-   verifies a remote ML-DSA signature and its `IRemoteKeyProver` proves a key (ADR-1578 decision 3), so this record
-   decides what they check for a post-quantum key, and NCodeGroup/Jose builds it. The prover selects the proof of an
-   SLH-DSA or ML-KEM row by the row's kind, since the row's `Algorithm` names a parameter set that no registered
-   signature or key-management algorithm names (ADR-1597 decision 7) and ADR-1578 decision 3 selects a proof by such
-   an algorithm: a `RemoteKeyEncapsulationAlgorithm` row has the ML-KEM proof above, and a `RemoteSigningAlgorithm` row
-   of an SLH-DSA key signs 32 random bytes through `IRemoteSecretKey.SignAsync` and verifies the signature with
-   `SlhDsa` on the public half. No `SignatureAlgorithm` verifies an SLH-DSA signature, so a caller that signs with a
-   remote SLH-DSA key verifies the signature with the public half before it uses it. This amends ADR-1575 decision 6
-   and ADR-1578 decision 3.
+   remote ML-KEM key encapsulates to its public half with `MLKem`, which makes a shared secret and its ciphertext, and
+   checks that the service decapsulates the ciphertext to the same secret. These checks are NCode.Jose's, not this
+   library's: its `SignatureAlgorithm.SignAsync` verifies a remote ML-DSA signature and its `IRemoteKeyProver` proves a
+   key (ADR-1578 decision 3), so this record decides what they check for a post-quantum key, and NCodeGroup/Jose builds
+   it. The prover selects the proof of an SLH-DSA or ML-KEM row by the row's kind, since the row's `Algorithm` names a
+   parameter set that no registered signature or key-management algorithm names (ADR-1597 decision 7) and ADR-1578
+   decision 3 selects a proof by such an algorithm: a `RemoteKeyEncapsulationAlgorithm` row has the ML-KEM proof above,
+   and a `RemoteSigningAlgorithm` row of an SLH-DSA key signs 32 random bytes through `IRemoteSecretKey.SignAsync` and
+   verifies the signature with `SlhDsa` on the public half. No `SignatureAlgorithm` verifies an SLH-DSA signature, so a
+   caller that signs with a remote SLH-DSA key verifies the signature with the public half before it uses it. This
+   amends ADR-1575 decision 6 and ADR-1578 decision 3.
 8. **A missing algorithm refuses only the local work.** Neither the factory nor a remote key checks `IsSupported`.
-   Reading, checking, storing, binding, loading, listing, retagging and destroying a remote post-quantum key, and
-   its calls to the service, run on any platform. The work that runs the algorithm on the host, which is computing
-   μ, exporting the .NET key (`ExportMLDsa`, `ExportSlhDsa`, `ExportMLKem`), verifying a signature and encapsulating
-   to the public half, throws the BCL's `PlatformNotSupportedException` where the platform lacks it, as ADR-1597
-   decision 5 says. So a host without SLH-DSA loads a configured remote SLH-DSA key, and the service signs with it,
-   but the verification of decision 7 throws, and no signature it makes is used unverified.
+   Reading, checking, storing, binding, loading, listing, retagging and destroying a remote post-quantum key, and a
+   call to the service that needs no value computed on the host, such as a decapsulation or an SLH-DSA signature, run
+   on any platform. The work that runs an algorithm on the host, which is computing μ with `Shake256` for an ML-DSA
+   signature, exporting the .NET key (`ExportMLDsa`, `ExportSlhDsa`, `ExportMLKem`), verifying a signature and
+   encapsulating to the public half, throws the BCL's `PlatformNotSupportedException` where the platform lacks that
+   algorithm, as ADR-1597 decision 5 says. So a host without SLH-DSA loads a configured remote SLH-DSA key and the
+   service signs with it, but the proof of decision 7 and a caller's verification of the signature throw
+   `PlatformNotSupportedException`, which ADR-1578 decision 3 lets propagate rather than refuse as
+   `RemoteKeyRefusedException`. A host that proves a key before it binds or loads it fails there, and a caller that
+   verifies as decision 7 says never uses the signature unverified.
 9. **Rows, usage and protection.** This amends ADR-1576 decisions 1, 2 and 4.
    - AWS KMS (`aws-kms`): `ML-DSA-44`, `ML-DSA-65` and `ML-DSA-87` on the key specs `ML_DSA_44`, `ML_DSA_65` and
      `ML_DSA_87`, created with the key usage `SIGN_VERIFY`; and `ML-KEM-512`, `ML-KEM-768` and `ML-KEM-1024` on
