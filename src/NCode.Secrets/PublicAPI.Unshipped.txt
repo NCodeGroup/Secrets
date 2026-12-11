@@ -39,6 +39,12 @@ NCode.Secrets.KeyTypes.AkpSecretKeyTypeDescriptor.ValidateGeneration(NCode.Secre
 NCode.Secrets.KeyTypes.AsymmetricSecretKeyTypeDescriptor
 NCode.Secrets.KeyTypes.AsymmetricSecretKeyTypeDescriptor.AsymmetricSecretKeyTypeDescriptor(NCode.Secrets.KeyMaterial.ISecretKeyFactory! secretKeyFactory) -> void
 NCode.Secrets.KeyTypes.AsymmetricSecretKeyTypeDescriptor.SecretKeyFactory.get -> NCode.Secrets.KeyMaterial.ISecretKeyFactory!
+NCode.Secrets.KeyTypes.SecretKeyGenerationExtensions
+NCode.Secrets.KeyTypes.SecretKeyGenerationExtensions.extension(NCode.Secrets.KeyTypes.ISecretKeyTypeDescriptor!)
+NCode.Secrets.KeyTypes.SecretKeyGenerationExtensions.extension(NCode.Secrets.KeyTypes.ISecretKeyTypeDescriptor!).GenerateKey(NCode.Secrets.Keys.KeyMetadata metadata, NCode.Secrets.KeyMaterial.SecretKeyGenerationParameters! parameters) -> NCode.Secrets.Keys.SecretKey!
+NCode.Secrets.KeyTypes.SecretKeyTypeCatalogExtensions
+NCode.Secrets.KeyTypes.SecretKeyTypeCatalogExtensions.extension(NCode.Secrets.KeyTypes.ISecretKeyTypeCatalog!)
+NCode.Secrets.KeyTypes.SecretKeyTypeCatalogExtensions.extension(NCode.Secrets.KeyTypes.ISecretKeyTypeCatalog!).GenerateKey(string! keyType, NCode.Secrets.Keys.KeyMetadata metadata, NCode.Secrets.KeyMaterial.SecretKeyGenerationParameters! parameters) -> NCode.Secrets.Keys.SecretKey!
 NCode.Secrets.KeyTypes.SecretKeyTypeDescriptor
 NCode.Secrets.KeyTypes.SecretKeyTypeDescriptor.IsAsymmetric.get -> bool
 NCode.Secrets.KeyTypes.SecretKeyTypeDescriptor.SecretKeyTypeDescriptor() -> void
@@ -54,6 +60,8 @@ static NCode.Secrets.Collections.SecretKeyCriteriaExtensions.Matches(this NCode.
 static NCode.Secrets.DefaultRegistration.AddSecretsLibrary(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection) -> NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!
 static NCode.Secrets.Keys.AsymmetricSecretKeyExtensions.ComputeSubjectPublicKeyInfoHash(this NCode.Secrets.Keys.AsymmetricSecretKey! secretKey, System.Security.Cryptography.HashAlgorithmName hashAlgorithm) -> byte[]!
 static NCode.Secrets.Keys.AsymmetricSecretKeyExtensions.HasSamePublicKey(this NCode.Secrets.Keys.AsymmetricSecretKey! secretKey, NCode.Secrets.Keys.AsymmetricSecretKey! other) -> bool
+static NCode.Secrets.KeyTypes.SecretKeyGenerationExtensions.GenerateKey(this NCode.Secrets.KeyTypes.ISecretKeyTypeDescriptor! descriptor, NCode.Secrets.Keys.KeyMetadata metadata, NCode.Secrets.KeyMaterial.SecretKeyGenerationParameters! parameters) -> NCode.Secrets.Keys.SecretKey!
+static NCode.Secrets.KeyTypes.SecretKeyTypeCatalogExtensions.GenerateKey(this NCode.Secrets.KeyTypes.ISecretKeyTypeCatalog! catalog, string! keyType, NCode.Secrets.Keys.KeyMetadata metadata, NCode.Secrets.KeyMaterial.SecretKeyGenerationParameters! parameters) -> NCode.Secrets.Keys.SecretKey!
 static NCode.Secrets.KeyTypes.SecretKeyTypeDescriptor.ExportPkcs8<TWriter>(System.Security.Cryptography.AsymmetricAlgorithm! algorithm, ref TWriter keyMaterial) -> NCode.Secrets.KeyMaterial.GeneratedSecretKeyMaterial!
 static NCode.Secrets.KeyTypes.SecretKeyTypeDescriptor.RejectCurveIfPresent(NCode.Secrets.KeyMaterial.SecretKeyGenerationParameters! parameters) -> string?
 virtual NCode.Secrets.KeyTypes.SecretKeyTypeDescriptor.ExportPublicKey(NCode.Secrets.Keys.SecretKey! secretKey) -> NCode.Secrets.KeyMaterial.ExportedPublicKey?
