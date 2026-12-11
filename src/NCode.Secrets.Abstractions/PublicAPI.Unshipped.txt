@@ -16,6 +16,7 @@ abstract NCode.Secrets.Keys.RsaSecretKey.ExportRSA() -> System.Security.Cryptogr
 abstract NCode.Secrets.Keys.SecretKey.KeySizeBits.get -> int
 abstract NCode.Secrets.Keys.SecretKey.KeyType.get -> string!
 abstract NCode.Secrets.Keys.SecretKey.Metadata.get -> NCode.Secrets.Keys.KeyMetadata
+abstract NCode.Secrets.Keys.SlhDsaSecretKey.ExportSlhDsa() -> System.Security.Cryptography.SlhDsa!
 abstract NCode.Secrets.Keys.SymmetricSecretKey.ExportPrivateKey<TWriter>(ref TWriter destination) -> void
 abstract NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm.<Clone>$() -> NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm!
 abstract NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm.Use.get -> string!
@@ -25,6 +26,7 @@ const NCode.Secrets.Keys.AkpSecretKey.TypeName = "akp" -> string!
 const NCode.Secrets.Keys.EccSecretKey.Oid = "1.2.840.10045.2.1" -> string!
 const NCode.Secrets.Keys.MlKemSecretKey.TypeName = "ml-kem" -> string!
 const NCode.Secrets.Keys.RsaSecretKey.Oid = "1.2.840.113549.1.1.1" -> string!
+const NCode.Secrets.Keys.SlhDsaSecretKey.TypeName = "slh-dsa" -> string!
 const NCode.Secrets.RemoteKeys.RemoteKeyProviderNames.AwsKms = "aws-kms" -> string!
 const NCode.Secrets.RemoteKeys.RemoteKeyProviderNames.AzureKeyVault = "azure-key-vault" -> string!
 const NCode.Secrets.RemoteKeys.RemoteKeyProviderNames.GoogleCloudKms = "google-cloud-kms" -> string!
@@ -38,6 +40,7 @@ const NCode.Secrets.SecretKeyTypes.Akp = "akp" -> string!
 const NCode.Secrets.SecretKeyTypes.Ecc = "ecc" -> string!
 const NCode.Secrets.SecretKeyTypes.MlKem = "ml-kem" -> string!
 const NCode.Secrets.SecretKeyTypes.Rsa = "rsa" -> string!
+const NCode.Secrets.SecretKeyTypes.SlhDsa = "slh-dsa" -> string!
 const NCode.Secrets.SecretKeyTypes.Symmetric = "symmetric" -> string!
 const NCode.Secrets.SecretKeyUses.Encryption = "enc" -> string!
 const NCode.Secrets.SecretKeyUses.Signature = "sig" -> string!
@@ -206,6 +209,12 @@ NCode.Secrets.Keys.RsaSecretKey
 NCode.Secrets.Keys.RsaSecretKey.RsaSecretKey(NCode.Secrets.Keys.KeyMetadata metadata, int modulusSizeBits, System.ReadOnlyMemory<byte>? certificateRawData, System.Collections.Generic.IReadOnlyList<System.ReadOnlyMemory<byte>>? issuerCertificatesRawData = null) -> void
 NCode.Secrets.Keys.SecretKey
 NCode.Secrets.Keys.SecretKey.SecretKey() -> void
+NCode.Secrets.Keys.SlhDsaSecretKey
+NCode.Secrets.Keys.SlhDsaSecretKey.Algorithm.get -> System.Security.Cryptography.SlhDsaAlgorithm!
+NCode.Secrets.Keys.SlhDsaSecretKey.AlgorithmName.get -> string!
+NCode.Secrets.Keys.SlhDsaSecretKey.ExportPublicKey<TWriter>(ref TWriter destination) -> void
+NCode.Secrets.Keys.SlhDsaSecretKey.RawPublicKey.get -> System.ReadOnlyMemory<byte>
+NCode.Secrets.Keys.SlhDsaSecretKey.SlhDsaSecretKey(NCode.Secrets.Keys.KeyMetadata metadata, System.Security.Cryptography.SlhDsaAlgorithm! algorithm, System.ReadOnlyMemory<byte> publicKey, System.ReadOnlyMemory<byte>? certificateRawData) -> void
 NCode.Secrets.Keys.SymmetricSecretKey
 NCode.Secrets.Keys.SymmetricSecretKey.SymmetricSecretKey() -> void
 NCode.Secrets.KeyTypes.EccCurveDomain
@@ -443,6 +452,8 @@ override NCode.Secrets.Keys.MlKemSecretKey.KeyType.get -> string!
 override NCode.Secrets.Keys.RsaSecretKey.ExportSubjectPublicKeyInfo<TWriter>(ref TWriter destination) -> void
 override NCode.Secrets.Keys.RsaSecretKey.KeyType.get -> string!
 override NCode.Secrets.Keys.SecretKey.ToString() -> string!
+override NCode.Secrets.Keys.SlhDsaSecretKey.ExportSubjectPublicKeyInfo<TWriter>(ref TWriter destination) -> void
+override NCode.Secrets.Keys.SlhDsaSecretKey.KeyType.get -> string!
 override NCode.Secrets.Keys.SymmetricSecretKey.KeyType.get -> string!
 override NCode.Secrets.RemoteKeys.RemoteDecryptionAlgorithm.<Clone>$() -> NCode.Secrets.RemoteKeys.RemoteDecryptionAlgorithm!
 override NCode.Secrets.RemoteKeys.RemoteDecryptionAlgorithm.Equals(object? obj) -> bool

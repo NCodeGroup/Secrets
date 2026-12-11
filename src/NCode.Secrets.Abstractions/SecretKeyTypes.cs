@@ -39,4 +39,11 @@ public static class SecretKeyTypes
     /// </summary>
     // See ADR-1597.
     public const string MlKem = "ml-kem";
+
+    /// <summary>
+    /// Contains the constant value for an <c>SLH-DSA</c> (FIPS 205) cryptographic key — a post-quantum stateless
+    /// hash-based signature key.
+    /// </summary>
+    // See ADR-1597.
+    public const string SlhDsa = "slh-dsa";
 }
