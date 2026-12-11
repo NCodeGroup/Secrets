@@ -501,6 +501,53 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
 
     #endregion
 
+    #region CreateMlKemEncryptedPkcs8 Tests
+
+    [Theory]
+    [MemberData(nameof(ParameterSetNames))]
+    public void CreateMlKemEncryptedPkcs8_RoundTripsTheKey(string name)
+    {
+        if (!MLKem.IsSupported)
+            return;
+
+        using var mlKem = MLKem.GenerateKey(GetAlgorithm(name));
+        var encrypted = mlKem.ExportEncryptedPkcs8PrivateKey(Password, Pbe);
+
+        var key = Factory.CreateMlKemEncryptedPkcs8(new KeyMetadata(), encrypted, Password);
+
+        Assert.Equal(name, key.AlgorithmName);
+        using var exported = key.ExportMLKem();
+        Assert.Equal(mlKem.ExportPkcs8PrivateKey(), exported.ExportPkcs8PrivateKey());
+    }
+
+    [Fact]
+    public void CreateMlKemEncryptedPkcs8_WithAWrongPassword_Throws()
+    {
+        if (!MLKem.IsSupported)
+            return;
+
+        using var mlKem = MLKem.GenerateKey(MLKemAlgorithm.MLKem768);
+        var encrypted = mlKem.ExportEncryptedPkcs8PrivateKey(Password, Pbe);
+
+        Assert.ThrowsAny<CryptographicException>(() =>
+            Factory.CreateMlKemEncryptedPkcs8(new KeyMetadata(), encrypted, "wrong password")
+        );
+    }
+
+    [Fact]
+    public void CreateMlKemEncryptedPkcs8_WhereThePlatformLacksTheAlgorithm_Throws()
+    {
+        if (MLKem.IsSupported)
+            return;
+
+        // The BCL refuses the platform before it decrypts, so any bytes show the refusal.
+        Assert.Throws<PlatformNotSupportedException>(() =>
+            Factory.CreateMlKemEncryptedPkcs8(new KeyMetadata(), [0x30, 0x00], Password)
+        );
+    }
+
+    #endregion
+
     #region CreateMlKemSpki Tests
 
     [Theory]
