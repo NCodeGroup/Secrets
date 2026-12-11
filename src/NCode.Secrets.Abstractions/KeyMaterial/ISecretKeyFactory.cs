@@ -496,8 +496,9 @@ public interface ISecretKeyFactory
     /// <summary>
     /// Factory method to create an <see cref="AsymmetricSecretKey"/> from an encrypted <c>PKCS#8</c> private key
     /// (<c>EncryptedPrivateKeyInfo</c>) of any family the model has a key type for, and its password. The key's
-    /// algorithm identifier is inside its ciphertext, so the key is decrypted as an <c>RSA</c>, an elliptic-curve and
-    /// then an <c>ML-DSA</c> key, where the platform supports <c>ML-DSA</c>, until one succeeds.
+    /// algorithm identifier is inside its ciphertext, so the key is decrypted as an <c>RSA</c>, an elliptic-curve, an
+    /// <c>ML-DSA</c>, an <c>ML-KEM</c> and then an <c>SLH-DSA</c> key, each post-quantum family only where the platform
+    /// supports it, until one succeeds.
     /// </summary>
     /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
     /// <param name="bytes">The encrypted private key using <c>PKCS#8</c> encoding.</param>
@@ -506,7 +507,7 @@ public interface ISecretKeyFactory
     /// <returns>The newly created secret key.</returns>
     /// <exception cref="CryptographicException">The password does not decrypt the private key, the key is of a family
     /// the model has no key type for, or bytes follow the key.</exception>
-    // See ADR-1596 decision 4.
+    // See ADR-1596 decision 4 and ADR-1600 decision 3.
     AsymmetricSecretKey CreateEncryptedPkcs8(
         KeyMetadata metadata,
         ReadOnlySpan<byte> bytes,
@@ -529,7 +530,7 @@ public interface ISecretKeyFactory
     /// encrypted, which <see cref="CreatePem"/> imports.</exception>
     /// <exception cref="CryptographicException">The password does not decrypt the private key, the key is of a family
     /// the model has no key type for, or bytes follow the key.</exception>
-    // See ADR-1596 decision 4.
+    // See ADR-1596 decision 4 and ADR-1600 decision 3.
     AsymmetricSecretKey CreateEncryptedPem(
         KeyMetadata metadata,
         ReadOnlySpan<char> chars,
