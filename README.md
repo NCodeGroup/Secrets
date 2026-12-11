@@ -14,6 +14,7 @@
   <a href="https://www.nuget.org/packages/NCode.Secrets/"><img alt="NuGet downloads" src="https://img.shields.io/nuget/dt/NCode.Secrets?logo=nuget"></a>
   <a href="https://github.com/NCodeGroup/Secrets/actions/workflows/ci.yml?query=branch%3Amain"><img alt="CI" src="https://github.com/NCodeGroup/Secrets/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="https://www.nuget.org/packages/NCode.Secrets#supportedframeworks-body-tab"><img alt="Target framework" src="https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2FNCodeGroup%2FSecrets%2Fmain%2Fsrc%2FNCode.Secrets%2FNCode.Secrets.csproj&query=%2F%2FTargetFramework%20%7C%20%2F%2FTargetFrameworks&label=target&logo=dotnet&color=512BD4"></a>
+  <a href="https://secrets.ncode.io/"><img alt="Documentation" src="https://img.shields.io/badge/docs-secrets.ncode.io-512BD4"></a>
   <a href="LICENSE.txt"><img alt="License" src="https://img.shields.io/github/license/NCodeGroup/Secrets"></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/NCodeGroup/Secrets"><img alt="OpenSSF Scorecard" src="https://api.scorecard.dev/projects/github.com/NCodeGroup/Secrets/badge"></a>
 </p>
@@ -287,6 +288,7 @@ The workflow files come from a Copier template, which owns them: never edit `.te
 ## Project
 
 <!-- template:readme-project -->
+- [Documentation site](https://secrets.ncode.io/): the guides and the API reference.
 - [Issues](https://github.com/NCodeGroup/Secrets/issues): report a bug or ask for a feature.
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to set up, build, test and propose a change.
 - [SECURITY.md](SECURITY.md): how to report a vulnerability privately.
