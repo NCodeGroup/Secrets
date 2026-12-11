@@ -85,7 +85,9 @@ no platform support for its algorithm; the local work with its public half does.
    `DecapsulateAsync(RemoteDecapsulationRequest, Memory<byte>, CancellationToken)`, which writes the shared secret
    into the caller's buffer and returns its length, and `IRemoteSecretKey` has `DecapsulateAsync(string algorithm,
    ReadOnlyMemory<byte> ciphertext, Memory<byte> sharedSecret, CancellationToken)`. `RemoteDecapsulationRequest`
-   carries `KeyId`, `Algorithm` and `Ciphertext`, as `RemoteDecryptionRequest` does. Its row is a kind of its own,
+   carries `KeyId`, `Algorithm` (the row) and `Ciphertext`, as `RemoteDecryptionRequest` does, and the
+   `algorithm` argument of `IRemoteSecretKey.DecapsulateAsync` is that row's `Algorithm`, the parameter set's name
+   such as `ML-KEM-768` (decision 3). Its row is a kind of its own,
    `RemoteKeyEncapsulationAlgorithm` (`enc`), whose `KeyEncapsulationAlgorithm` is the service's name for the
    mechanism, `ML_KEM` for AWS KMS. A remote ML-KEM key throws `InvalidOperationException` for signing, decryption
    and agreement, and every other remote key for decapsulation, as ADR-1575 decision 4 has a key act only as its
