@@ -74,6 +74,15 @@ internal static class EcdsaSignatureConverter
         return signatureSizeBytes;
     }
 
+    /// <summary>
+    /// Writes a big-endian two's-complement <c>INTEGER</c> as an unsigned value that ends at the last byte of a
+    /// fixed-size field.
+    /// </summary>
+    /// <param name="twosComplement">The content bytes of the DER <c>INTEGER</c>.</param>
+    /// <param name="field">Receives the magnitude in its last bytes; the bytes before it are left as they are.</param>
+    /// <exception cref="CryptographicException">
+    /// The integer is negative, or its magnitude without leading zero bytes is longer than <paramref name="field"/>.
+    /// </exception>
     private static void WriteField(ReadOnlySpan<byte> twosComplement, Span<byte> field)
     {
         if (twosComplement.IsEmpty || (twosComplement[0] & 0x80) != 0)

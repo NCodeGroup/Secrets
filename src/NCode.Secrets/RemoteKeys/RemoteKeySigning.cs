@@ -13,6 +13,9 @@ namespace NCode.Secrets.RemoteKeys;
 // See ADR-1575.
 internal static class RemoteKeySigning
 {
+    /// <summary>
+    /// The size in bytes of the buffer that holds the digest of the signing input.
+    /// </summary>
     private const int HashMaxSizeBytes = 64;
 
     /// <summary>
@@ -101,6 +104,16 @@ internal static class RemoteKeySigning
         );
     }
 
+    /// <summary>
+    /// Asks the provider to sign the data and writes the signature in the form that JOSE and COSE carry. When the
+    /// row's signature is DER encoded, it converts the provider's result to the IEEE P1363 form.
+    /// </summary>
+    /// <param name="binding">The remote key and its provider.</param>
+    /// <param name="algorithm">The binding's signing row.</param>
+    /// <param name="data">The data that the provider signs.</param>
+    /// <param name="signature">Receives the signature.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The number of bytes written to <paramref name="signature"/>.</returns>
     private static async ValueTask<int> SignDataAsync(
         RemoteKeyBinding binding,
         RemoteSigningAlgorithm algorithm,
