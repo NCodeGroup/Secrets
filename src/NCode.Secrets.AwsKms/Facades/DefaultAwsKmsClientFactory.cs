@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Collections.Concurrent;
-using System.Diagnostics.CodeAnalysis;
 using Amazon.KeyManagementService;
 using JetBrains.Annotations;
 
@@ -25,9 +24,6 @@ namespace NCode.Secrets.AwsKms.Facades;
 /// </para>
 /// </remarks>
 // See ADR-1569 decision 2.
-[ExcludeFromCodeCoverage(
-    Justification = "Creates AWS SDK clients; a passthrough to AWSSDK.KeyManagementService."
-)]
 [PublicAPI]
 public sealed class DefaultAwsKmsClientFactory : IAwsKmsClientFactory, IDisposable
 {

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using Amazon.KeyManagementService;
+using Amazon.KeyManagementService.Model;
 using NCode.Secrets.AwsKms.Facades;
 using Xunit;
 
@@ -150,6 +151,30 @@ public class DefaultAwsKmsClientFactoryTests
             factory.ExecuteWithoutRetryAsync<int>(Region, null!, CancellationToken.None).AsTask()
         );
         Assert.Equal("operation", exception.ParamName);
+    }
+
+    #endregion
+
+    #region Dispose Tests
+
+    [Fact]
+    public async Task Dispose_CreatedClients_DisposesEachClient()
+    {
+        var factory = CreateFactory();
+        var client = await GetClientAsync(factory, Region, CancellationToken.None);
+        var clientWithoutRetry = await GetClientWithoutRetryAsync(
+            factory,
+            Region,
+            CancellationToken.None
+        );
+        var request = new ListKeysRequest();
+
+        factory.Dispose();
+
+        await Assert.ThrowsAsync<ObjectDisposedException>(() => client.ListKeysAsync(request));
+        await Assert.ThrowsAsync<ObjectDisposedException>(() =>
+            clientWithoutRetry.ListKeysAsync(request)
+        );
     }
 
     #endregion
