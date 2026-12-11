@@ -134,9 +134,12 @@ no platform support for its algorithm; the local work with its public half does.
      `SLH-DSA-SHA2-128s` on `PQ_SIGN_SLH_DSA_SHA2_128S`, each created with the purpose `ASYMMETRIC_SIGN`.
      `GetPublicKeyAsync` asks for the format `NIST_PQC`, checks the key's checksum, name and algorithm as it does for
      a PEM key, and writes the SPKI that RFC 9881 or RFC 9909 gives the raw key. `CreateKeyAsync` of a post-quantum
-     row throws `NotSupportedException` while `HardwareProtected` is `true`, before any call, so a host that accepts
-     software keys sets it to `false`, and its keys take the `-s` suffix. Google Cloud KMS holds no ML-KEM or X-Wing
-     row while its KEMs are in Preview, so its `DecapsulateAsync` throws `NotSupportedException`.
+     row throws `InvalidOperationException` while `HardwareProtected` is `true`, before any call, with a message that
+     tells the host to set it to `false`: the provider serves the row, and only the option stands in its way, as a
+     missing location or prefix does (ADR-1568 decision 6, ADR-1574 decision 2), while `NotSupportedException` marks an
+     operation that no row selects (ADR-1568 decision 1). A host that accepts software keys sets it to `false`, and its
+     keys take the `-s` suffix. Google Cloud KMS holds no ML-KEM or X-Wing row while its KEMs are in Preview, so its
+     `DecapsulateAsync` throws `NotSupportedException`.
    - Azure Key Vault (`azure-key-vault`) holds no post-quantum row.
 10. **Permissions.** This amends ADR-1576 decision 5. An AWS KMS identity that decapsulates with an ML-KEM key needs
     `kms:Decapsulate`; the permissions ADR-1576 lists cover creating, reading and signing with every post-quantum
