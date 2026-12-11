@@ -84,4 +84,22 @@ public class WriteARemoteKeyProviderSamples
             StringComparison.Ordinal
         );
     }
+
+    [Fact]
+    public async Task AddExampleKmsRemoteKeyProvider_WithAPaddedEndpoint_FailsValidation()
+    {
+        var configuration = CreateConfiguration(" https://kms.example.com");
+        var services = new ServiceCollection();
+        services.AddSecretsLibrary().AddExampleKmsRemoteKeyProvider(configuration);
+        await using var provider = services.BuildServiceProvider();
+
+        var options = provider.GetRequiredService<IOptions<ExampleKmsOptions>>();
+
+        var exception = Assert.Throws<OptionsValidationException>(() => options.Value);
+        Assert.Contains(
+            "Endpoint must be an HTTPS address",
+            exception.Message,
+            StringComparison.Ordinal
+        );
+    }
 }

@@ -21,6 +21,9 @@ public static class ExampleKmsRegistration
             IConfiguration configuration
         )
         {
+            ArgumentNullException.ThrowIfNull(builder);
+            ArgumentNullException.ThrowIfNull(configuration);
+
             var services = builder.ServiceCollection;
             var section = configuration.GetSection(ExampleKmsOptions.DefaultSectionName);
             services
