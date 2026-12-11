@@ -21,7 +21,9 @@ page names each side, so you know what to add around it.
   code that exports a key's native object signs with it whatever its window says.
 - **A remote key acts only as its row says.** A key in a key management service signs, decrypts or agrees keys only as
   its row's kind, and a call with another algorithm throws. It never holds the private half, and it checks only that a
-  result fits its buffer: verifying a signature against its public half is the consumer's, as ADR-1575 decision 6 says.
+  result fits its buffer. NCode.Jose's `SignatureAlgorithm.SignAsync` verifies each remote signature with the key's
+  public half and throws a `JoseException` for one that fails, as ADR-1575 decision 6 says; code that calls the key's
+  own `SignAsync` gets the signature unverified and has to verify it itself.
 - **A refused configured key never leaks.** When a configured key is refused, the message names the entry by its path
   and key id with one of a fixed set of reasons. It never holds the entry's material or its password.
 - **No secret reaches telemetry.** No attribute, span name or event carries key material, a key identifier, a signing

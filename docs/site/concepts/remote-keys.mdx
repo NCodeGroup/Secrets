@@ -22,8 +22,11 @@ A remote key is an RSA or elliptic-curve key of the key model that also implemen
   decrypts, and an elliptic-curve key signs or agrees keys.
 - It acts only as its row says: a call with another algorithm, or an operation the row's kind doesn't do, throws an
   `InvalidOperationException`.
-- It doesn't verify what the service returns: it checks only that the result fits its buffer. Verifying a signature
-  against the key's public half is the consumer's, as ADR-1575 decision 6 says.
+- It doesn't verify what the service returns: it checks only that the result fits its buffer. NCode.Jose does, as
+  ADR-1575 decision 6 says: its `SignatureAlgorithm.SignAsync` checks a remote signature's length, verifies it with the
+  key's public half and throws a `JoseException` for one that fails, and its `IRemoteKeyProver.ProveAsync` proves that a
+  key holds the private half of its public half. Code that calls the key's own `SignAsync` gets the signature unverified
+  and has to verify it itself.
 - Its `Binding` names the provider, the reference and the row it stands for. Its stored form is the reference, which
   holds no private material.
 
