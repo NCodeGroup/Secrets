@@ -8,6 +8,12 @@ abstract NCode.Secrets.KeyTypes.SecretKeyTypeDescriptor.GenerateKeyMaterial<TWri
 abstract NCode.Secrets.KeyTypes.SecretKeyTypeDescriptor.KeyClrType.get -> System.Type!
 abstract NCode.Secrets.KeyTypes.SecretKeyTypeDescriptor.KeyType.get -> string!
 abstract NCode.Secrets.KeyTypes.SecretKeyTypeDescriptor.ValidateGeneration(NCode.Secrets.KeyMaterial.SecretKeyGenerationParameters! parameters) -> string?
+NCode.Secrets.Collections.SecretKeyCollectionExtensions
+NCode.Secrets.Collections.SecretKeyCollectionExtensions.extension(System.Collections.Generic.IEnumerable<NCode.Secrets.Keys.SecretKey!>!)
+NCode.Secrets.Collections.SecretKeyCollectionExtensions.extension(System.Collections.Generic.IEnumerable<NCode.Secrets.Keys.SecretKey!>!).GetActive(NCode.Secrets.Collections.SecretKeyCriteria criteria, System.DateTimeOffset now) -> System.Collections.Generic.IReadOnlyList<NCode.Secrets.Keys.SecretKey!>!
+NCode.Secrets.Collections.SecretKeyCollectionExtensions.extension(System.Collections.Generic.IEnumerable<NCode.Secrets.Keys.SecretKey!>!).GetValid(NCode.Secrets.Collections.SecretKeyCriteria criteria, System.DateTimeOffset now) -> System.Collections.Generic.IReadOnlyList<NCode.Secrets.Keys.SecretKey!>!
+NCode.Secrets.Collections.SecretKeyCollectionExtensions.extension(System.Collections.Generic.IEnumerable<NCode.Secrets.Keys.SecretKey!>!).Match(NCode.Secrets.Collections.SecretKeyCriteria criteria) -> System.Collections.Generic.IReadOnlyList<NCode.Secrets.Keys.SecretKey!>!
+NCode.Secrets.Collections.SecretKeyCollectionExtensions.extension(System.Collections.Generic.IEnumerable<NCode.Secrets.Keys.SecretKey!>!).TryGetCurrent(NCode.Secrets.Collections.SecretKeyCriteria criteria, System.DateTimeOffset now, out NCode.Secrets.Keys.SecretKey? secretKey) -> bool
 NCode.Secrets.Collections.SecretKeyCriteriaExtensions
 NCode.Secrets.Collections.SecretKeyCriteriaExtensions.extension(NCode.Secrets.Keys.SecretKey!)
 NCode.Secrets.Collections.SecretKeyCriteriaExtensions.extension(NCode.Secrets.Keys.SecretKey!).Matches(NCode.Secrets.Collections.SecretKeyCriteria criteria) -> bool
@@ -36,6 +42,10 @@ override NCode.Secrets.KeyTypes.AsymmetricSecretKeyTypeDescriptor.DeserializeKey
 override NCode.Secrets.KeyTypes.AsymmetricSecretKeyTypeDescriptor.ExportPublicKey(NCode.Secrets.Keys.SecretKey! secretKey) -> NCode.Secrets.KeyMaterial.ExportedPublicKey?
 override NCode.Secrets.KeyTypes.AsymmetricSecretKeyTypeDescriptor.ImportPublicKeyMaterial<TWriter>(NCode.Secrets.KeyMaterial.SecretKeyImportParameters! parameters, ref TWriter keyMaterial) -> NCode.Secrets.KeyMaterial.ImportedSecretKeyMaterial!
 override NCode.Secrets.KeyTypes.AsymmetricSecretKeyTypeDescriptor.PublicKeyImportFormats.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+static NCode.Secrets.Collections.SecretKeyCollectionExtensions.GetActive(this System.Collections.Generic.IEnumerable<NCode.Secrets.Keys.SecretKey!>! secretKeys, NCode.Secrets.Collections.SecretKeyCriteria criteria, System.DateTimeOffset now) -> System.Collections.Generic.IReadOnlyList<NCode.Secrets.Keys.SecretKey!>!
+static NCode.Secrets.Collections.SecretKeyCollectionExtensions.GetValid(this System.Collections.Generic.IEnumerable<NCode.Secrets.Keys.SecretKey!>! secretKeys, NCode.Secrets.Collections.SecretKeyCriteria criteria, System.DateTimeOffset now) -> System.Collections.Generic.IReadOnlyList<NCode.Secrets.Keys.SecretKey!>!
+static NCode.Secrets.Collections.SecretKeyCollectionExtensions.Match(this System.Collections.Generic.IEnumerable<NCode.Secrets.Keys.SecretKey!>! secretKeys, NCode.Secrets.Collections.SecretKeyCriteria criteria) -> System.Collections.Generic.IReadOnlyList<NCode.Secrets.Keys.SecretKey!>!
+static NCode.Secrets.Collections.SecretKeyCollectionExtensions.TryGetCurrent(this System.Collections.Generic.IEnumerable<NCode.Secrets.Keys.SecretKey!>! secretKeys, NCode.Secrets.Collections.SecretKeyCriteria criteria, System.DateTimeOffset now, out NCode.Secrets.Keys.SecretKey? secretKey) -> bool
 static NCode.Secrets.Collections.SecretKeyCriteriaExtensions.Matches(this NCode.Secrets.Keys.SecretKey! secretKey, NCode.Secrets.Collections.SecretKeyCriteria criteria) -> bool
 static NCode.Secrets.DefaultRegistration.AddSecretsLibrary(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection) -> NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!
 static NCode.Secrets.KeyTypes.SecretKeyTypeDescriptor.ExportPkcs8<TWriter>(System.Security.Cryptography.AsymmetricAlgorithm! algorithm, ref TWriter keyMaterial) -> NCode.Secrets.KeyMaterial.GeneratedSecretKeyMaterial!
