@@ -5,6 +5,10 @@
     {
       "id": "ncode-secrets",
       "title": "NCode.Secrets"
+    },
+    {
+      "id": "ncode-secrets-abstractions",
+      "title": "NCode.Secrets.Abstractions"
     }
   ],
   "entries": [
@@ -246,6 +250,351 @@
       "package": "NCode.Secrets",
       "api": [
         "NCode.Secrets.SecretsTelemetry"
+      ]
+    },
+    {
+      "id": "secret-encodings",
+      "group": "ncode-secrets-abstractions",
+      "type": "SecretEncodings",
+      "member": null,
+      "signatures": [
+        "public static class SecretEncodings"
+      ],
+      "summary": "Names the encodings of stored key material, such as `pkcs8`, `spki` and `remote`, and classifies one with `IsPublic`, `IsRemote`, `IsUnprotected` and `IsVerifier`.",
+      "page": "/concepts/key-types/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.SecretEncodings"
+      ]
+    },
+    {
+      "id": "secret-key-types",
+      "group": "ncode-secrets-abstractions",
+      "type": "SecretKeyTypes",
+      "member": null,
+      "signatures": [
+        "public static class SecretKeyTypes"
+      ],
+      "summary": "Names the built-in key types: `symmetric`, `rsa`, `ecc`, `akp`, `ml-kem` and `slh-dsa`.",
+      "page": "/concepts/keys/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.SecretKeyTypes"
+      ]
+    },
+    {
+      "id": "secret-key-uses",
+      "group": "ncode-secrets-abstractions",
+      "type": "SecretKeyUses",
+      "member": null,
+      "signatures": [
+        "public static class SecretKeyUses"
+      ],
+      "summary": "Names the uses of a key, `sig` and `enc`, the JSON Web Key `use` values.",
+      "page": "/concepts/keys/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.SecretKeyUses"
+      ]
+    },
+    {
+      "id": "secrets-library",
+      "group": "ncode-secrets-abstractions",
+      "type": "SecretsLibrary",
+      "member": null,
+      "signatures": [
+        "public readonly struct SecretsLibrary : IRegistrationMarker<SecretsLibrary>"
+      ],
+      "summary": "Marks the builder that `AddSecretsLibrary()` returns, which the registrations of the configured keys and the providers extend.",
+      "page": "/start/quick-start/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.SecretsLibrary"
+      ]
+    },
+    {
+      "id": "akp-secret-key",
+      "group": "ncode-secrets-abstractions",
+      "type": "AkpSecretKey",
+      "member": null,
+      "signatures": [
+        "public abstract class AkpSecretKey : AsymmetricSecretKey"
+      ],
+      "summary": "An ML-DSA key (FIPS 204), whose private key `ExportMLDsa()` returns.",
+      "page": "/concepts/keys/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.Keys.AkpSecretKey"
+      ]
+    },
+    {
+      "id": "asymmetric-secret-key",
+      "group": "ncode-secrets-abstractions",
+      "type": "AsymmetricSecretKey",
+      "member": null,
+      "signatures": [
+        "public abstract class AsymmetricSecretKey : SecretKey"
+      ],
+      "summary": "The base of every key with a public half: `HasPrivateKey`, `ExportSubjectPublicKeyInfoPem()` and the key's certificate and its issuers'.",
+      "page": "/concepts/keys/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.Keys.AsymmetricSecretKey"
+      ]
+    },
+    {
+      "id": "ecc-secret-key",
+      "group": "ncode-secrets-abstractions",
+      "type": "EccSecretKey",
+      "member": null,
+      "signatures": [
+        "public abstract class EccSecretKey : AsymmetricSecretKey"
+      ],
+      "summary": "An elliptic-curve key with its `CurveName`, whose native keys `ExportECDsa()` and `ExportECDiffieHellman()` return.",
+      "page": "/concepts/keys/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.Keys.EccSecretKey"
+      ]
+    },
+    {
+      "id": "i-remote-secret-key",
+      "group": "ncode-secrets-abstractions",
+      "type": "IRemoteSecretKey",
+      "member": null,
+      "signatures": [
+        "public interface IRemoteSecretKey"
+      ],
+      "summary": "A key whose private half a key management service holds: it signs, decrypts or agrees keys through the service, as the row of its `Binding` says.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.Keys.IRemoteSecretKey"
+      ]
+    },
+    {
+      "id": "key-lifecycle",
+      "group": "ncode-secrets-abstractions",
+      "type": "KeyLifecycle",
+      "member": null,
+      "signatures": [
+        "public static class KeyLifecycle"
+      ],
+      "summary": "The one rule that judges a key's windows at an instant: `IsActive` from its activation to its retirement, and `IsExpired` from its expiry.",
+      "page": "/concepts/lifecycle/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.Keys.KeyLifecycle"
+      ]
+    },
+    {
+      "id": "key-metadata",
+      "group": "ncode-secrets-abstractions",
+      "type": "KeyMetadata",
+      "member": null,
+      "signatures": [
+        "public readonly record struct KeyMetadata"
+      ],
+      "summary": "What every key carries: `KeyId`, `Use`, `Algorithm`, `ActivatesWhen`, `RetiresWhen` and `ExpiresWhen`.",
+      "page": "/concepts/keys/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.Keys.KeyMetadata"
+      ]
+    },
+    {
+      "id": "key-metadata-extensions",
+      "group": "ncode-secrets-abstractions",
+      "type": "KeyMetadataExtensions",
+      "member": null,
+      "signatures": [
+        "public static class KeyMetadataExtensions"
+      ],
+      "summary": "Adds `IsActive(now)` and `IsExpired(now)` to a key's metadata, which judge it by `KeyLifecycle`.",
+      "page": "/concepts/lifecycle/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.Keys.KeyMetadataExtensions"
+      ]
+    },
+    {
+      "id": "ml-kem-secret-key",
+      "group": "ncode-secrets-abstractions",
+      "type": "MlKemSecretKey",
+      "member": null,
+      "signatures": [
+        "public abstract class MlKemSecretKey : AsymmetricSecretKey"
+      ],
+      "summary": "An ML-KEM key encapsulation key (FIPS 203), whose decapsulation key `ExportMLKem()` returns.",
+      "page": "/concepts/keys/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.Keys.MlKemSecretKey"
+      ]
+    },
+    {
+      "id": "rsa-secret-key",
+      "group": "ncode-secrets-abstractions",
+      "type": "RsaSecretKey",
+      "member": null,
+      "signatures": [
+        "public abstract class RsaSecretKey : AsymmetricSecretKey"
+      ],
+      "summary": "An RSA key, whose native key `ExportRSA()` returns.",
+      "page": "/concepts/keys/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.Keys.RsaSecretKey"
+      ]
+    },
+    {
+      "id": "secret-key",
+      "group": "ncode-secrets-abstractions",
+      "type": "SecretKey",
+      "member": null,
+      "signatures": [
+        "public abstract class SecretKey"
+      ],
+      "summary": "The base of every key: its `KeyId`, `KeyType`, `KeySizeBits` and `Metadata`.",
+      "page": "/concepts/keys/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.Keys.SecretKey"
+      ]
+    },
+    {
+      "id": "slh-dsa-secret-key",
+      "group": "ncode-secrets-abstractions",
+      "type": "SlhDsaSecretKey",
+      "member": null,
+      "signatures": [
+        "public abstract class SlhDsaSecretKey : AsymmetricSecretKey"
+      ],
+      "summary": "An SLH-DSA key (FIPS 205), whose private key `ExportSlhDsa()` returns.",
+      "page": "/concepts/keys/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.Keys.SlhDsaSecretKey"
+      ]
+    },
+    {
+      "id": "symmetric-secret-key",
+      "group": "ncode-secrets-abstractions",
+      "type": "SymmetricSecretKey",
+      "member": null,
+      "signatures": [
+        "public abstract class SymmetricSecretKey : SecretKey"
+      ],
+      "summary": "A symmetric key, which writes its bytes into a buffer writer the caller passes to `ExportPrivateKey`.",
+      "page": "/concepts/keys/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.Keys.SymmetricSecretKey"
+      ]
+    },
+    {
+      "id": "ecc-curve-domain",
+      "group": "ncode-secrets-abstractions",
+      "type": "EccCurveDomain",
+      "member": null,
+      "signatures": [
+        "public sealed class EccCurveDomain"
+      ],
+      "summary": "The domain of a short-Weierstrass curve, which checks whether a point lies on it without the platform's cryptography provider.",
+      "page": "/concepts/key-types/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.KeyTypes.EccCurveDomain"
+      ]
+    },
+    {
+      "id": "ecc-curve-specification",
+      "group": "ncode-secrets-abstractions",
+      "type": "EccCurveSpecification",
+      "member": null,
+      "signatures": [
+        "public sealed class EccCurveSpecification"
+      ],
+      "summary": "A curve that an `ecc` key can use: its name, its size and its `ECCurve`. `P256`, `P384` and `P521` are built in.",
+      "page": "/concepts/key-types/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.KeyTypes.EccCurveSpecification"
+      ]
+    },
+    {
+      "id": "i-ecc-curve-catalog",
+      "group": "ncode-secrets-abstractions",
+      "type": "IEccCurveCatalog",
+      "member": null,
+      "signatures": [
+        "public interface IEccCurveCatalog"
+      ],
+      "summary": "Holds the curves that an `ecc` key can use, and finds one with `TryGetByName`, `TryGetByCurve` or `GetByCurveSizeBits`.",
+      "page": "/concepts/key-types/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.KeyTypes.IEccCurveCatalog"
+      ]
+    },
+    {
+      "id": "i-remote-secret-key-type-descriptor",
+      "group": "ncode-secrets-abstractions",
+      "type": "IRemoteSecretKeyTypeDescriptor",
+      "member": null,
+      "signatures": [
+        "public interface IRemoteSecretKeyTypeDescriptor"
+      ],
+      "summary": "Implemented by a descriptor whose keys a key management service can hold, which makes such a key with `CreateRemoteKey`.",
+      "page": "/guides/extend-the-model/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.KeyTypes.IRemoteSecretKeyTypeDescriptor"
+      ]
+    },
+    {
+      "id": "i-secret-key-type-catalog",
+      "group": "ncode-secrets-abstractions",
+      "type": "ISecretKeyTypeCatalog",
+      "member": null,
+      "signatures": [
+        "public interface ISecretKeyTypeCatalog"
+      ],
+      "summary": "Holds the registered descriptors: `Descriptors` lists them, and `TryGet` finds one by its key type.",
+      "page": "/concepts/key-types/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.KeyTypes.ISecretKeyTypeCatalog"
+      ]
+    },
+    {
+      "id": "i-secret-key-type-descriptor",
+      "group": "ncode-secrets-abstractions",
+      "type": "ISecretKeyTypeDescriptor",
+      "member": null,
+      "signatures": [
+        "public interface ISecretKeyTypeDescriptor"
+      ],
+      "summary": "A key type's one seam: it validates, generates, imports, reads and exports the keys of its type.",
+      "page": "/concepts/key-types/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.KeyTypes.ISecretKeyTypeDescriptor"
+      ]
+    },
+    {
+      "id": "secret-key-type-descriptor-extensions",
+      "group": "ncode-secrets-abstractions",
+      "type": "SecretKeyTypeDescriptorExtensions",
+      "member": null,
+      "signatures": [
+        "public static class SecretKeyTypeDescriptorExtensions"
+      ],
+      "summary": "Adds `ImportPublicKey(metadata, parameters)` to a descriptor, which imports public key material into a key of its type.",
+      "page": "/concepts/key-types/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.KeyTypes.SecretKeyTypeDescriptorExtensions"
       ]
     }
   ]
