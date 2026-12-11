@@ -16,6 +16,7 @@ using NCode.Buffers;
 using NCode.Secrets.GoogleCloudKms.Facades;
 using NCode.Secrets.GoogleCloudKms.Options;
 using NCode.Secrets.RemoteKeys;
+using FieldMask = Google.Protobuf.WellKnownTypes.FieldMask;
 
 namespace NCode.Secrets.GoogleCloudKms;
 
@@ -470,10 +471,7 @@ internal class GoogleCloudKmsRemoteKeyProvider(
                     var updateRequest = new UpdateCryptoKeyRequest
                     {
                         CryptoKey = cryptoKey,
-                        UpdateMask = new Google.Protobuf.WellKnownTypes.FieldMask
-                        {
-                            Paths = { "labels" },
-                        },
+                        UpdateMask = new FieldMask { Paths = { "labels" } },
                     };
                     return await client.UpdateCryptoKeyAsync(updateRequest, callSettings);
                 },
