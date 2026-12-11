@@ -42,7 +42,7 @@ and both records leave their remote form out. These forces shape it:
   and each refuses a key of another usage or purpose. Under implicit rejection, a ciphertext made for another key,
   or altered, decapsulates to a pseudo-random secret rather than an error.
 - **A platform may lack the algorithm.** `MLDsa`, `MLKem` and `SlhDsa` throw `PlatformNotSupportedException` where
-  the platform's cryptography lacks them, such as SLH-DSA on Windows 11 with .NET 10 (ADR-1597), while
+  the platform's cryptography lacks them, such as SLH-DSA on Windows 11 (ADR-1597), while
   `PublicKey.CreateFromSubjectPublicKeyInfo` reads an SPKI's algorithm identifier and key on any platform.
 
 ## Decision
@@ -132,8 +132,8 @@ no platform support for its algorithm; the local work with its public half does.
 
 ## Options considered
 
-- **A record that supersedes ADR-1575.** Rejected: its decisions 2, 3 and 5 hold for every remote key type, its
-  decision 6 holds with a proof of its own, and this record changes only which types and kinds there are.
+- **A record that supersedes ADR-1575.** Rejected: its decisions 2, 3 and 5 hold for every remote key type and its
+  decision 6 holds with a proof of its own, so only the key types, the row kinds and these proofs are decided here.
 - **A contract for decapsulation beside `IRemoteSecretKey`.** Rejected: ADR-1568 decision 5 gives each row kind one
   operation on the contract, and every remote key refuses the operations outside its kind, so a second contract
   would have callers test a key for two.
