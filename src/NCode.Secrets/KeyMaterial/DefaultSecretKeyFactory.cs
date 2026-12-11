@@ -25,8 +25,9 @@ internal class DefaultSecretKeyFactory(
 {
     /// <summary>
     /// The algorithm identifier of an <c>RSA</c> key in <c>PKCS#8</c>, <c>rsaEncryption</c> (RFC 8017, appendix A.1),
-    /// by which <see cref="CreatePkcs8"/> reads a key's family. See ADR-1596 decision 3.
+    /// by which <see cref="CreatePkcs8"/> reads a key's family.
     /// </summary>
+    // See ADR-1596 decision 3.
     private const string RsaEncryptionOid = "1.2.840.113549.1.1.1";
 
     /// <summary>
@@ -82,8 +83,9 @@ internal class DefaultSecretKeyFactory(
     /// Gets the flags <see cref="CreatePkcs12"/> loads a <c>PKCS#12</c> file with:
     /// <see cref="X509KeyStorageFlags.Exportable"/>, so the private key exports as <c>PKCS#8</c> on Windows, and
     /// <see cref="X509KeyStorageFlags.EphemeralKeySet"/>, which keeps it out of the platform's key store, except on
-    /// macOS, which refuses that flag. See ADR-1596 decision 5.
+    /// macOS, which refuses that flag.
     /// </summary>
+    // See ADR-1596 decision 5.
     private static X509KeyStorageFlags Pkcs12KeyStorageFlags =>
         OperatingSystem.IsMacOS()
             ? X509KeyStorageFlags.Exportable
