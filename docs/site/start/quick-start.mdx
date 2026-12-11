@@ -1,6 +1,6 @@
 ---
 title: Quick start
-description: Install NCode.Secrets, create a P-256 key, sign with it, and verify with a key made from its public half.
+description: Install NCode.Secrets, sign with a post-quantum key, ML-DSA-65, then sign with a P-256 key and verify with a key made from its public half.
 ---
 
 ## Install
@@ -9,19 +9,34 @@ description: Install NCode.Secrets, create a P-256 key, sign with it, and verify
 dotnet add package NCode.Secrets
 ```
 
-## Use it
+## Sign with a post-quantum key
 
 `AddSecretsLibrary()` registers the key model, and `ISecretKeyFactory` creates keys from material you hold. The sample
-creates a P-256 key with `CreateEcc` and signs with the `ECDsa` that `ExportECDsa()` returns. That key holds the private
-material in plaintext while it lives, so the sample disposes it right after the signature. It exports the public half
-with `ExportSubjectPublicKeyInfoPem()`, makes a second key from that half alone with `CreateEccPublicKey`, and verifies
-the signature with it. `HasPrivateKey` is `false` on the second key, so it verifies and never signs.
+creates a post-quantum signing key, ML-DSA-65 (FIPS 204), with `CreateAkp`, then signs and verifies with the `MLDsa`
+that `ExportMLDsa()` returns. That `MLDsa` holds the private material in plaintext while it lives, so the sample
+disposes it right after the signature. Last, it prints the key's public half, which
+`ExportSubjectPublicKeyInfoPem()` exports.
+
+ML-DSA runs on Linux with OpenSSL 3.5 or later, and on Windows 11 24H2 or later and Windows Server 2025 with the
+November 2025 update. Elsewhere, `MLDsa.GenerateKey` throws a `PlatformNotSupportedException`, as
+[Post-quantum keys](/concepts/post-quantum-keys/#where-each-runs) says.
+
+```cs snippet=SitePostQuantumQuickStart
+```
+
+## Sign with an elliptic-curve key
+
+The sample creates a P-256 key with `CreateEcc` and signs with the `ECDsa` that `ExportECDsa()` returns. That key holds
+the private material in plaintext while it lives, so the sample disposes it right after the signature. It exports the
+public half with `ExportSubjectPublicKeyInfoPem()`, makes a second key from that half alone with `CreateEccPublicKey`,
+and verifies the signature with it. `HasPrivateKey` is `false` on the second key, so it verifies and never signs.
 
 ```cs snippet=SiteQuickStart
 ```
 
 ## Next
 
+- [Post-quantum keys](/concepts/post-quantum-keys/) says which post-quantum key fits which job, and where each runs.
 - [The key model](/concepts/keys/) names the kinds of key and what each one exports.
 - [Generate a key](/guides/generate-a-key/) makes a new key instead of importing one.
 - [Import a key](/guides/import-a-key/) makes a key from a PEM, a PKCS#8 key, a PKCS#12 file or a certificate.
