@@ -70,6 +70,8 @@ for each task:
   change.
 - [Use a key management service](https://secrets.ncode.io/guides/use-a-key-management-service/): AWS KMS, Azure Key
   Vault or Google Cloud KMS.
+- [Extend the key model](https://secrets.ncode.io/guides/extend-the-model/) with a key type or a key management
+  service of your own.
 - [Trace and measure remote key calls](https://secrets.ncode.io/guides/trace-remote-key-calls/);
   [docs/metrics.md](docs/metrics.md) lists every metric and span.
 

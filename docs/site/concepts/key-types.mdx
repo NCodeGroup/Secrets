@@ -26,7 +26,8 @@ Registering one descriptor adds a key type for generation, public import, readin
 generator or reader switches on the key type.
 
 `AddSecretsLibrary()` registers the six built-in types: `symmetric`, `rsa`, `ecc`, `akp`, `ml-kem` and `slh-dsa`. A
-package that adds a type registers its descriptor beside them.
+package that adds a type registers its descriptor beside them, as [Extend the key model](/guides/extend-the-model/)
+shows.
 
 ## One catalog
 
@@ -85,5 +86,6 @@ An `ecc` key on a curve that the catalog doesn't hold has no `CurveName`, and st
 ## Related
 
 - [The key model](/concepts/keys/)
+- [Extend the key model](/guides/extend-the-model/)
 - [ADR-1560](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md)
 - [ADR-1561](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1561-a-key-is-generated-on-one-named-curve-and-only-a-symmetric-key-is-checked-by-its-type-and-size.md)
