@@ -158,7 +158,7 @@ public sealed class SlhDsaSecretKeyTypeDescriptor(
             case SecretEncodings.Pkcs8:
             {
                 using var key = SlhDsa.ImportPkcs8PrivateKey(keyMaterial);
-                var publicKey = ExportPublicKey(key);
+                var publicKey = key.ExportSlhDsaPublicKey();
                 var protectedKeyMaterial = Protector.Protect(keyMaterial);
                 return new DefaultSlhDsaSecretKey(
                     Protector,
@@ -173,7 +173,7 @@ public sealed class SlhDsaSecretKeyTypeDescriptor(
             case SecretEncodings.Spki:
             {
                 using var key = SlhDsa.ImportSubjectPublicKeyInfo(keyMaterial);
-                var publicKey = ExportPublicKey(key);
+                var publicKey = key.ExportSlhDsaPublicKey();
                 return new PublicSlhDsaSecretKey(
                     metadata,
                     key.Algorithm,
@@ -204,18 +204,6 @@ public sealed class SlhDsaSecretKeyTypeDescriptor(
             SubjectPublicKeyInfo = subjectPublicKeyInfo.WrittenMemory,
             Pem = slhDsa.ExportSubjectPublicKeyInfoPem(),
         };
-    }
-
-    /// <summary>
-    /// Reads the raw public key of the specified key.
-    /// </summary>
-    /// <param name="key">The <see cref="SlhDsa"/> key to read.</param>
-    /// <returns>The raw public key bytes.</returns>
-    private static byte[] ExportPublicKey(SlhDsa key)
-    {
-        var publicKey = new byte[key.Algorithm.PublicKeySizeInBytes];
-        key.ExportSlhDsaPublicKey(publicKey);
-        return publicKey;
     }
 
     /// <summary>

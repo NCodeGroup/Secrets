@@ -164,7 +164,7 @@ public sealed class MlKemSecretKeyTypeDescriptor(
             case SecretEncodings.Pkcs8:
             {
                 using var key = MLKem.ImportPkcs8PrivateKey(keyMaterial);
-                var publicKey = ExportPublicKey(key);
+                var publicKey = key.ExportEncapsulationKey();
                 var protectedKeyMaterial = Protector.Protect(keyMaterial);
                 return new DefaultMlKemSecretKey(
                     Protector,
@@ -179,7 +179,7 @@ public sealed class MlKemSecretKeyTypeDescriptor(
             case SecretEncodings.Spki:
             {
                 using var key = MLKem.ImportSubjectPublicKeyInfo(keyMaterial);
-                var publicKey = ExportPublicKey(key);
+                var publicKey = key.ExportEncapsulationKey();
                 return new PublicMlKemSecretKey(
                     metadata,
                     key.Algorithm,
@@ -211,18 +211,6 @@ public sealed class MlKemSecretKeyTypeDescriptor(
             SubjectPublicKeyInfo = subjectPublicKeyInfo.WrittenMemory,
             Pem = mlKem.ExportSubjectPublicKeyInfoPem(),
         };
-    }
-
-    /// <summary>
-    /// Reads the raw encapsulation key of the specified key.
-    /// </summary>
-    /// <param name="key">The <see cref="MLKem"/> key to read.</param>
-    /// <returns>The raw encapsulation key bytes.</returns>
-    private static byte[] ExportPublicKey(MLKem key)
-    {
-        var publicKey = new byte[key.Algorithm.EncapsulationKeySizeInBytes];
-        key.ExportEncapsulationKey(publicKey);
-        return publicKey;
     }
 
     /// <summary>
