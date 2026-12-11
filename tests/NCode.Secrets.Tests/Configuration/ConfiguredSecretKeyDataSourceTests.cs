@@ -121,6 +121,22 @@ public class ConfiguredSecretKeyDataSourceTests : BaseTests
     }
 
     [Fact]
+    public async Task LoadAsync_WithACancelledToken_ThrowsTheCancellationUnwrapped()
+    {
+        var configuration = CreateConfiguration(K1);
+        using var dataSource = CreateDataSource(configuration);
+        using var cancellationTokenSource = new CancellationTokenSource();
+        await cancellationTokenSource.CancelAsync();
+        var cancellationToken = cancellationTokenSource.Token;
+
+        var exception = await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+            await dataSource.LoadAsync(cancellationToken)
+        );
+
+        Assert.Equal(cancellationToken, exception.CancellationToken);
+    }
+
+    [Fact]
     public async Task LoadAsync_WithAKeyNoPropertyTakes_Throws()
     {
         var configuration = CreateConfiguration([

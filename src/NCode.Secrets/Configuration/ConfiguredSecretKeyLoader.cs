@@ -48,6 +48,8 @@ internal sealed class ConfiguredSecretKeyLoader(
 
         for (var index = 0; index < entries.Count; ++index)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+
             var entry = entries[index];
 
             try

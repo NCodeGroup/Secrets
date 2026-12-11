@@ -4,6 +4,7 @@
 using System.Collections.Immutable;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using NCode.Buffers;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 using NCode.Secrets.KeyTypes;
@@ -42,7 +43,7 @@ public class ConfiguredSecretKeyLoaderTests : BaseTests
     private string WriteFile(string name, string text)
     {
         var path = Path.Combine(Folder, name);
-        File.WriteAllText(path, text, NCode.Buffers.SecureEncoding.UTF8);
+        File.WriteAllText(path, text, SecureEncoding.UTF8);
         return path;
     }
 
@@ -122,6 +123,29 @@ public class ConfiguredSecretKeyLoaderTests : BaseTests
             ExpiresWhen = expiresWhen,
         };
         Assert.Equal(expected, key.Metadata);
+    }
+
+    [Fact]
+    public async Task LoadAsync_WithARelativePemFile_ReadsItFromTheBaseDirectory()
+    {
+        using var rsa = RSA.Create(2048);
+        var pem = rsa.ExportPkcs8PrivateKeyPem();
+        var name = $"ncode-secrets-{Guid.NewGuid():N}.pem";
+        var path = Path.Combine(AppContext.BaseDirectory, name);
+        File.WriteAllText(path, pem, SecureEncoding.UTF8);
+        try
+        {
+            var entry = new ConfiguredSecretKeyOptions { KeyId = "relative", PemFile = name };
+
+            var keys = await CreateLoader().LoadAsync([entry], CancellationToken.None);
+
+            var single = Assert.Single(keys);
+            Assert.Equal("relative", single.KeyId);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 
     [Fact]
@@ -366,6 +390,22 @@ public class ConfiguredSecretKeyLoaderTests : BaseTests
             exception.Message
         );
         Assert.Same(refusal, exception.InnerException);
+    }
+
+    [Fact]
+    public async Task LoadAsync_WithACancelledToken_ThrowsTheCancellationUnwrapped()
+    {
+        using var cancellationTokenSource = new CancellationTokenSource();
+        await cancellationTokenSource.CancelAsync();
+        var cancellationToken = cancellationTokenSource.Token;
+        var entry = new ConfiguredSecretKeyOptions { KeyId = "oct-1", SymmetricKey = "AQID" };
+        var loader = CreateLoader();
+
+        var exception = await Assert.ThrowsAsync<OperationCanceledException>(async () =>
+            await loader.LoadAsync([entry], cancellationToken)
+        );
+
+        Assert.Equal(cancellationToken, exception.CancellationToken);
     }
 
     [Fact]
