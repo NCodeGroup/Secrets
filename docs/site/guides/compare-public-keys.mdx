@@ -1,0 +1,60 @@
+---
+title: Compare and pin public keys
+description: Tell whether a key holds its private half, compare two keys by their public half and compute the hash an RFC 7469 pin holds.
+sidebar:
+  order: 3
+---
+
+import { Pitfalls } from '@ncodegroup/docs/components';
+
+You hold two asymmetric keys, or one key and a pin a partner gave you, and need to know whether they share a public
+half. `AsymmetricSecretKey` says whether it holds its private half, and the extensions of
+`AsymmetricSecretKeyExtensions` in `NCode.Secrets.Keys` compare public halves and hash them. The library identifies a
+public half by its `SubjectPublicKeyInfo` (SPKI) DER, which every asymmetric key exports.
+
+## The code
+
+The sample compares a key that holds its private half with one made from the public half alone, then computes the
+SHA-256 of the key's SPKI, which is the value an RFC 7469 pin holds.
+
+```cs snippet=SiteComparePublicKeys
+```
+
+## The members
+
+- `HasPrivateKey` is `true` for a key made from private material, and `false` for a key made from a public key or from
+  a certificate without its private key, and for a remote key, whose key management service holds its private half.
+  A key whose `HasPrivateKey` is `false` verifies and never signs.
+- `HasSamePublicKey` compares two keys' SPKI DER byte for byte, whatever holds their private halves, so a key and the
+  public key a host publishes for it compare equal.
+- `TryComputeSubjectPublicKeyInfoHash` hashes the SPKI DER with the hash algorithm the caller passes, into a span the
+  caller supplies. It returns `false` when the span is too small for the hash.
+
+## Pitfalls
+
+<Pitfalls>
+
+- **Comparing keys by their `KeyId`.**
+  - *You write* `a.KeyId == b.KeyId` to decide that two keys are the same key.
+  - *What happens:* two keys can carry the same identifier and hold different public halves, and one key can carry
+    two identifiers, so the comparison says nothing about the key itself.
+  - *Write instead:* call `a.HasSamePublicKey(b)`.
+- **Passing a span that is too small for the hash.**
+  - *You write* `TryComputeSubjectPublicKeyInfoHash` with a 16-byte span for a SHA-256 hash.
+  - *What happens:* the call returns `false` and writes nothing, so a pin read from the span is empty.
+  - *Write instead:* size the span from the hash, such as `stackalloc byte[SHA256.HashSizeInBytes]`, and test the
+    result.
+- **Assuming a key with a public half can sign.**
+  - *You write* code that signs with a key without reading `HasPrivateKey`.
+  - *What happens:* a key made from a public key, a certificate without its private key, or a key management
+    service's public half has the same type as one that signs, so only the property tells them apart.
+  - *Write instead:* read `HasPrivateKey` before the signing path, or ask a collection for a key that
+    `RequirePrivateKey` matches.
+
+</Pitfalls>
+
+## Related
+
+- [The key model](/concepts/keys/)
+- [Import a key](/guides/import-a-key/)
+- [ADR-1595](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1595-every-asymmetric-key-says-whether-it-holds-its-private-half-and-a-collections-current-key-is-the-active-match-that-activated-last.md)
