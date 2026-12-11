@@ -14,6 +14,7 @@ namespace NCode.Secrets.Keys;
 // ML-KEM's PKCS#8, SubjectPublicKeyInfo and PEM members are [Experimental] (SYSLIB5006).
 // See ADR-1597: a test of the algorithm runs where the platform supports it, and a refusal test asserts
 // PlatformNotSupportedException where not.
+// The suppression spans the test class, which names [Experimental] post-quantum members throughout, and ends after it.
 #pragma warning disable SYSLIB5006
 
 public sealed class MlKemSecretKeyTests : IAsyncDisposable
@@ -1079,3 +1080,4 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
 
     #endregion
 }
+#pragma warning restore SYSLIB5006
