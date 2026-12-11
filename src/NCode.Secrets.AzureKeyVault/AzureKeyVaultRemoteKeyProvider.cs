@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Buffers;
+using System.Net;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using Azure;
@@ -78,6 +79,13 @@ internal class AzureKeyVaultRemoteKeyProvider(
     /// The name of the tag that carries the deployment that created a key.
     /// </summary>
     internal const string DeploymentTagName = "deployment";
+
+    /// <summary>
+    /// The message of the <see cref="ArgumentException"/> for a key identifier that is not that of a Key Vault key
+    /// version.
+    /// </summary>
+    private const string NotKeyVersionIdMessage =
+        "The key identifier is not that of a Key Vault key version.";
 
     /// <summary>
     /// Gets the name of a tag: the configured tag prefix, a hyphen and the tag's own name, such as <c>my-app-owner</c>.
@@ -193,10 +201,7 @@ internal class AzureKeyVaultRemoteKeyProvider(
         var keyId = request.KeyId;
         if (!AzureKeyVaultKeyId.IsKeyVersionId(keyId))
         {
-            throw new ArgumentException(
-                "The key identifier is not that of a Key Vault key version.",
-                nameof(request)
-            );
+            throw new ArgumentException(NotKeyVersionIdMessage, nameof(request));
         }
 
         var keyUri = new Uri(keyId);
@@ -259,10 +264,7 @@ internal class AzureKeyVaultRemoteKeyProvider(
         var keyId = request.KeyId;
         if (!AzureKeyVaultKeyId.IsKeyVersionId(keyId))
         {
-            throw new ArgumentException(
-                "The key identifier is not that of a Key Vault key version.",
-                nameof(request)
-            );
+            throw new ArgumentException(NotKeyVersionIdMessage, nameof(request));
         }
 
         var row = request.Algorithm;
@@ -339,10 +341,7 @@ internal class AzureKeyVaultRemoteKeyProvider(
         var keyId = request.KeyId;
         if (!AzureKeyVaultKeyId.IsKeyVersionId(keyId))
         {
-            throw new ArgumentException(
-                "The key identifier is not that of a Key Vault key version.",
-                nameof(request)
-            );
+            throw new ArgumentException(NotKeyVersionIdMessage, nameof(request));
         }
 
         var row = request.Algorithm;
@@ -364,7 +363,8 @@ internal class AzureKeyVaultRemoteKeyProvider(
                 cancellationToken
             );
         }
-        catch (RequestFailedException exception) when (exception.Status == 400)
+        catch (RequestFailedException exception)
+            when (exception.Status == (int)HttpStatusCode.BadRequest)
         {
             throw new CryptographicException(
                 $"Azure Key Vault key '{keyId}' refused the ciphertext.",
@@ -431,10 +431,7 @@ internal class AzureKeyVaultRemoteKeyProvider(
 
         if (!AzureKeyVaultKeyId.IsKeyVersionId(keyId))
         {
-            throw new ArgumentException(
-                "The key identifier is not that of a Key Vault key version.",
-                nameof(keyId)
-            );
+            throw new ArgumentException(NotKeyVersionIdMessage, nameof(keyId));
         }
 
         // The key lives in the vault that its identifier names, which stays right when the configured vault changes.
@@ -459,7 +456,8 @@ internal class AzureKeyVaultRemoteKeyProvider(
                 cancellationToken
             );
         }
-        catch (RequestFailedException exception) when (exception.Status == 404)
+        catch (RequestFailedException exception)
+            when (exception.Status == (int)HttpStatusCode.NotFound)
         {
             // The key version is already deleted.
         }
@@ -483,10 +481,7 @@ internal class AzureKeyVaultRemoteKeyProvider(
 
         if (!AzureKeyVaultKeyId.IsKeyVersionId(keyId))
         {
-            throw new ArgumentException(
-                "The key identifier is not that of a Key Vault key version.",
-                nameof(keyId)
-            );
+            throw new ArgumentException(NotKeyVersionIdMessage, nameof(keyId));
         }
 
         // The key lives in the vault that its identifier names, which stays right when the configured vault changes.
@@ -520,7 +515,8 @@ internal class AzureKeyVaultRemoteKeyProvider(
                 cancellationToken
             );
         }
-        catch (RequestFailedException exception) when (exception.Status == 404)
+        catch (RequestFailedException exception)
+            when (exception.Status == (int)HttpStatusCode.NotFound)
         {
             // The key version is already deleted.
         }
