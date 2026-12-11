@@ -25,7 +25,10 @@ internal class DefaultSecretKeyCollection(IEnumerable<SecretKey> items) : ISecre
 
     private Dictionary<string, SecretKey> LoadSecretKeysByKeyId()
     {
-        var dictionary = new Dictionary<string, SecretKey>(StringComparer.Ordinal);
+        var dictionary = new Dictionary<string, SecretKey>(
+            SecretKeys.Count,
+            StringComparer.Ordinal
+        );
 
         foreach (var secretKey in SecretKeys)
         {

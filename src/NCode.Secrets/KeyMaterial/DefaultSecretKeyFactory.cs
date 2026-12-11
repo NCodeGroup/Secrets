@@ -219,7 +219,7 @@ internal class DefaultSecretKeyFactory(
                 paramName
             );
 
-        var issuers = new List<ReadOnlyMemory<byte>>();
+        var issuers = new List<ReadOnlyMemory<byte>>(certificates.Count);
         foreach (var certificate in certificates)
         {
             if (
