@@ -17,6 +17,11 @@ package uses no ASP.NET Core Data Protection.
 returns `IServiceBuilder<SecretsLibrary>`, which `AddJoseLibrary()` and the remote key providers' registrations, such
 as `AddAwsKmsRemoteKeyProvider(configuration)`, extend. Its registrations keep any made before them.
 
+`AddConfiguredSecretKeys(configuration)` on that builder loads the keys a host lists in `SecretProtection:Keys`, each
+from a PEM or PKCS#12 file, base64url symmetric material or a remote key reference, into the default
+`ISecretKeyCollectionProvider`. They load as the host starts, where an entry the key model refuses fails the start, and
+reload on each change of the configuration.
+
 ## Related Packages
 
 - `NCode.Secrets.Abstractions` holds the contracts this package implements.
@@ -24,6 +29,9 @@ as `AddAwsKmsRemoteKeyProvider(configuration)`, extend. Its registrations keep a
 ## Documentation
 
 - [NCode.Secrets](https://github.com/NCodeGroup/Secrets#readme), the product's overview.
+- [ADR-1598](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1598-keys-listed-in-configuration-load-as-the-host-starts-and-reload-on-change-and-an-entry-the-model-refuses-fails-the-load.md):
+  keys listed in configuration load as the host starts and reload on change, and an entry the model refuses fails the
+  load.
 - [ADR-1582](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1582-a-generated-key-returns-its-public-half-beside-it-and-only-material-without-a-secret-is-stored-unencrypted.md):
   a generated key returns its public half beside it, and only material without a secret is stored unencrypted.
 - [ADR-1578](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1578-one-resolver-reads-every-remote-key-one-prover-proves-it-and-one-exception-refuses-it.md):
