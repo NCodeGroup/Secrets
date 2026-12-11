@@ -42,12 +42,9 @@ internal sealed class SymmetricSecretKeyTypeDescriptor(ISecretKeyFactory secretK
     )
     {
         var keySizeBits = parameters.KeySizeBits;
-        if (keySizeBits <= 0 || keySizeBits % 8 != 0)
+        if (ValidateKeySizeBits(keySizeBits) is { } error)
         {
-            throw new ArgumentException(
-                "The symmetric key size (in bits) must be a positive multiple of 8.",
-                nameof(parameters)
-            );
+            throw new ArgumentException(error, nameof(parameters));
         }
 
         var keySizeBytes = keySizeBits >> 3;

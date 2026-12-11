@@ -292,6 +292,24 @@ public class SecretKeyTypeDescriptorTests : BaseTests
     }
 
     [Fact]
+    public void Symmetric_GenerateKeyMaterial_WhenTheSizeIsBelow128Bits_Throws()
+    {
+        var descriptor = Symmetric();
+        var parameters = Params(64);
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            Generate(descriptor, parameters, out _)
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
+        Assert.StartsWith(
+            "The symmetric key size '64' bits is invalid; expected a multiple of 8 that is at least 128 bits.",
+            exception.Message,
+            StringComparison.Ordinal
+        );
+    }
+
+    [Fact]
     public void Ecc_GenerateKeyMaterial_ByCurveName_UsesCurveSize()
     {
         var descriptor = Ecc();
