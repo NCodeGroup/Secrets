@@ -88,12 +88,13 @@ public class RemoteKeyDescriptorCatalogExtensionsTests : BaseTests
     [Fact]
     public void TryGetProvider_WhenTheCatalogIsNull_ThrowsArgumentNullException()
     {
-        Assert.Throws<ArgumentNullException>(() =>
+        var exception = Assert.Throws<ArgumentNullException>(() =>
             ((IRemoteKeyDescriptorCatalog)null!).TryGetProvider(
                 RemoteKeyProviderNames.AwsKms,
                 out _
             )
         );
+        Assert.Equal("catalog", exception.ParamName);
     }
 
     #endregion

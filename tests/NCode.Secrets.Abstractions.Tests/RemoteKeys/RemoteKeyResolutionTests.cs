@@ -54,7 +54,8 @@ public class RemoteKeyResolutionTests : BaseTests
             Algorithm = CreateSigningRow(),
         };
 
-        Assert.Throws<ArgumentException>(() => resolution.Bind(string.Empty));
+        var exception = Assert.Throws<ArgumentException>(() => resolution.Bind(string.Empty));
+        Assert.Equal("keyId", exception.ParamName);
     }
 
     #endregion
