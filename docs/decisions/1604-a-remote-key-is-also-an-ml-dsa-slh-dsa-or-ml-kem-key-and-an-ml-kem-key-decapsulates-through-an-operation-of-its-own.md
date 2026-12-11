@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-11
 - **Deciders:** NCode Group
-- **Amends:** 1568, 1575, 1576, 1590, 1597, 1599
+- **Amends:** 1568, 1575, 1576, 1578, 1590, 1597, 1599
 
 ## Context
 
@@ -104,7 +104,10 @@ no platform support for its algorithm; the local work with its public half does.
    remote ML-KEM key encapsulates a random secret to its public half with `MLKem` and checks that the service
    decapsulates the same secret. These checks are NCode.Jose's, not this library's: its `SignatureAlgorithm.SignAsync`
    verifies a remote signature and its `IRemoteKeyProver` proves a key (ADR-1578 decision 3), so this record decides
-   what they check for a post-quantum key, and NCodeGroup/Jose builds it. This amends ADR-1575 decision 6.
+   what they check for a post-quantum key, and NCodeGroup/Jose builds it. The prover selects the ML-KEM proof by the
+   row's kind, `RemoteKeyEncapsulationAlgorithm`, since the row's `Algorithm` names a parameter set and ADR-1578
+   decision 3 selects a proof by a registered signature or key-management algorithm. This amends ADR-1575 decision 6
+   and ADR-1578 decision 3.
 8. **A missing algorithm refuses only the local work.** Neither the factory nor a remote key checks `IsSupported`.
    Reading, checking, storing, binding, loading, listing, retagging and destroying a remote post-quantum key, and
    its calls to the service, run on any platform. The work that runs the algorithm on the host, which is computing

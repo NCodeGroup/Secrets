@@ -1,6 +1,6 @@
 # 1578. One resolver reads every remote key, one prover proves it, and one exception refuses it
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1604)
 - **Date:** 2026-12-06
 - **Deciders:** NCode Group
 
