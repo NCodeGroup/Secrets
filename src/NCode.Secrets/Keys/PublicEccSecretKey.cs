@@ -22,6 +22,9 @@ internal sealed class PublicEccSecretKey(
     private ReadOnlyMemory<byte> SubjectPublicKeyInfo { get; } = subjectPublicKeyInfo;
 
     /// <inheritdoc />
+    public override bool HasPrivateKey => false;
+
+    /// <inheritdoc />
     public override ECDsa ExportECDsa()
     {
         var ecdsa = ECDsa.Create();

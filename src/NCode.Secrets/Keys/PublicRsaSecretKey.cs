@@ -21,6 +21,9 @@ internal sealed class PublicRsaSecretKey(
     private ReadOnlyMemory<byte> SubjectPublicKeyInfo { get; } = subjectPublicKeyInfo;
 
     /// <inheritdoc />
+    public override bool HasPrivateKey => false;
+
+    /// <inheritdoc />
     public override RSA ExportRSA()
     {
         var rsa = RSA.Create();

@@ -8,15 +8,39 @@ namespace NCode.Secrets.Keys;
 
 public class PublicEccSecretKeyTests
 {
+    #region HasPrivateKey Property Tests
+
+    // See ADR-1595 decision 1.
+    [Fact]
+    public void HasPrivateKey_Always_IsFalse()
+    {
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var subjectPublicKeyInfo = ecdsa.ExportSubjectPublicKeyInfo();
+        var key = new PublicEccSecretKey(
+            new KeyMetadata { KeyId = "kid" },
+            EccCurveSpecification.P256.CurveName,
+            256,
+            subjectPublicKeyInfo,
+            certificateRawData: null
+        );
+
+        Assert.False(key.HasPrivateKey);
+    }
+
+    #endregion
+
+    #region GetECCurve Tests
+
     [Fact]
     public void GetECCurve_WhenSameSizeAsP256_ReturnsActualCurve()
     {
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.brainpoolP256r1);
+        var subjectPublicKeyInfo = ecdsa.ExportSubjectPublicKeyInfo();
         var key = new PublicEccSecretKey(
             new KeyMetadata { KeyId = "kid" },
             curveName: null,
             256,
-            ecdsa.ExportSubjectPublicKeyInfo(),
+            subjectPublicKeyInfo,
             certificateRawData: null
         );
 
@@ -42,6 +66,10 @@ public class PublicEccSecretKeyTests
         Assert.True(EccCurveSpecification.IsSameNamedCurve(second, ECCurve.NamedCurves.nistP256));
     }
 
+    #endregion
+
+    #region Scaffolding
+
     private sealed class CountingEccSecretKey(ECDsa ecdsa)
         : EccSecretKey(
             new KeyMetadata { KeyId = "kid" },
@@ -52,6 +80,8 @@ public class PublicEccSecretKeyTests
     {
         public int ExportCount { get; private set; }
 
+        public override bool HasPrivateKey => true;
+
         public override ECDsa ExportECDsa()
         {
             ExportCount++;
@@ -61,4 +91,6 @@ public class PublicEccSecretKeyTests
         public override ECDiffieHellman ExportECDiffieHellman() =>
             throw new NotSupportedException();
     }
+
+    #endregion
 }

@@ -26,6 +26,9 @@ internal sealed class RemoteRsaSecretKey(
     public RemoteKeyBinding Binding { get; } = binding;
 
     /// <inheritdoc />
+    public override bool HasPrivateKey => false;
+
+    /// <inheritdoc />
     public override RSA ExportRSA()
     {
         var rsa = RSA.Create();

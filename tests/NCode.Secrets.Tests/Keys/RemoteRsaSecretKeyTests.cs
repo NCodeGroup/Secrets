@@ -223,6 +223,19 @@ public class RemoteRsaSecretKeyTests : BaseTests
 
     #endregion
 
+    #region HasPrivateKey Property Tests
+
+    // See ADR-1595 decision 1.
+    [Fact]
+    public void HasPrivateKey_Always_IsFalse()
+    {
+        var key = CreateKey();
+
+        Assert.False(key.HasPrivateKey);
+    }
+
+    #endregion
+
     #region ToString Tests
 
     [Fact]

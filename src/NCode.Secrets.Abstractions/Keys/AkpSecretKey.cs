@@ -44,9 +44,6 @@ public abstract class AkpSecretKey(
     /// <c>ML-DSA-65</c>).</summary>
     public string AlgorithmName => Algorithm.Name;
 
-    /// <summary>Gets a value indicating whether this key holds the private key (and can therefore sign).</summary>
-    public abstract bool HasPrivateKey { get; }
-
     /// <summary>Gets the raw ML-DSA public key as read-only memory (the JWK <c>pub</c> material).</summary>
     protected ReadOnlyMemory<byte> RawPublicKey { get; } = publicKey;
 
