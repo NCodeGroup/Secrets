@@ -375,6 +375,76 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
 
     #endregion
 
+    #region CreateSlhDsaEncryptedPem Tests
+
+    private const string Password = "correct horse battery staple";
+
+    private static PbeParameters Pbe { get; } =
+        new(PbeEncryptionAlgorithm.Aes256Cbc, HashAlgorithmName.SHA256, iterationCount: 1000);
+
+    [Theory]
+    [MemberData(nameof(ParameterSetNames))]
+    public void CreateSlhDsaEncryptedPem_RoundTripsTheKey(string name)
+    {
+        if (!SlhDsa.IsSupported)
+            return;
+
+        using var slhDsa = SlhDsa.GenerateKey(GetAlgorithm(name));
+        var pem = slhDsa.ExportEncryptedPkcs8PrivateKeyPem(Password, Pbe);
+
+        var key = Factory.CreateSlhDsaEncryptedPem(new KeyMetadata(), pem, Password);
+
+        Assert.Equal(name, key.AlgorithmName);
+        using var exported = key.ExportSlhDsa();
+        Assert.Equal(slhDsa.ExportPkcs8PrivateKey(), exported.ExportPkcs8PrivateKey());
+    }
+
+    [Fact]
+    public void CreateSlhDsaEncryptedPem_WithAnUnencryptedPrivateKey_Throws()
+    {
+        if (!SlhDsa.IsSupported)
+            return;
+
+        using var slhDsa = SlhDsa.GenerateKey(SlhDsaAlgorithm.SlhDsaSha2_128s);
+        var pem = slhDsa.ExportPkcs8PrivateKeyPem();
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            Factory.CreateSlhDsaEncryptedPem(new KeyMetadata(), pem, Password)
+        );
+
+        Assert.Equal("chars", exception.ParamName);
+    }
+
+    [Fact]
+    public void CreateSlhDsaEncryptedPem_WithAWrongPassword_Throws()
+    {
+        if (!SlhDsa.IsSupported)
+            return;
+
+        using var slhDsa = SlhDsa.GenerateKey(SlhDsaAlgorithm.SlhDsaSha2_128s);
+        var pem = slhDsa.ExportEncryptedPkcs8PrivateKeyPem(Password, Pbe);
+
+        Assert.ThrowsAny<CryptographicException>(() =>
+            Factory.CreateSlhDsaEncryptedPem(new KeyMetadata(), pem, "wrong password")
+        );
+    }
+
+    [Fact]
+    public void CreateSlhDsaEncryptedPem_WhereThePlatformLacksTheAlgorithm_Throws()
+    {
+        if (SlhDsa.IsSupported)
+            return;
+
+        // The BCL refuses the platform before it decrypts, so any encrypted block shows the refusal.
+        var pem = PemEncoding.WriteString("ENCRYPTED PRIVATE KEY", [0x30, 0x00]);
+
+        Assert.Throws<PlatformNotSupportedException>(() =>
+            Factory.CreateSlhDsaEncryptedPem(new KeyMetadata(), pem, Password)
+        );
+    }
+
+    #endregion
+
     #region CreateSlhDsaSpki Tests
 
     [Theory]
