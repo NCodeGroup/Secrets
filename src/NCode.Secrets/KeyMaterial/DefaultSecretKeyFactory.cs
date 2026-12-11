@@ -1,7 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Diagnostics;
+using System.Formats.Asn1;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using NCode.Buffers;
@@ -23,6 +23,74 @@ internal class DefaultSecretKeyFactory(
     IEccCurveCatalog eccCurveCatalog
 ) : ISecretKeyFactory
 {
+    /// <summary>
+    /// The algorithm identifier of an <c>RSA</c> key in <c>PKCS#8</c>, <c>rsaEncryption</c> (RFC 8017, appendix A.1),
+    /// by which <see cref="CreatePkcs8"/> reads a key's family.
+    /// </summary>
+    // See ADR-1596 decision 3.
+    private const string RsaEncryptionOid = "1.2.840.113549.1.1.1";
+
+    /// <summary>
+    /// The algorithm identifier of an elliptic-curve key in <c>PKCS#8</c>, <c>id-ecPublicKey</c> (RFC 5480, section
+    /// 2.1.1).
+    /// </summary>
+    private const string EcPublicKeyOid = "1.2.840.10045.2.1";
+
+    /// <summary>
+    /// The algorithm identifier of an <c>ML-DSA-44</c> key in <c>PKCS#8</c>, <c>id-ml-dsa-44</c> (RFC 9881).
+    /// </summary>
+    private const string MlDsa44Oid = "2.16.840.1.101.3.4.3.17";
+
+    /// <summary>
+    /// The algorithm identifier of an <c>ML-DSA-65</c> key in <c>PKCS#8</c>, <c>id-ml-dsa-65</c> (RFC 9881).
+    /// </summary>
+    private const string MlDsa65Oid = "2.16.840.1.101.3.4.3.18";
+
+    /// <summary>
+    /// The algorithm identifier of an <c>ML-DSA-87</c> key in <c>PKCS#8</c>, <c>id-ml-dsa-87</c> (RFC 9881).
+    /// </summary>
+    private const string MlDsa87Oid = "2.16.840.1.101.3.4.3.19";
+
+    /// <summary>
+    /// The <c>PEM</c> label of an unencrypted <c>PKCS#8</c> private key of any family. A block whose label is none of
+    /// the four private-key labels, such as a certificate, is skipped.
+    /// </summary>
+    private const string Pkcs8PemLabel = "PRIVATE KEY";
+
+    /// <summary>
+    /// The <c>PEM</c> label of an encrypted <c>PKCS#8</c> private key of any family.
+    /// </summary>
+    private const string EncryptedPkcs8PemLabel = "ENCRYPTED PRIVATE KEY";
+
+    /// <summary>
+    /// The <c>PEM</c> label of a <c>PKCS#1</c> <c>RSA</c> private key.
+    /// </summary>
+    private const string RsaPemLabel = "RSA PRIVATE KEY";
+
+    /// <summary>
+    /// The <c>PEM</c> label of a SEC 1 elliptic-curve private key.
+    /// </summary>
+    private const string EcPemLabel = "EC PRIVATE KEY";
+
+    /// <summary>
+    /// The message of the <see cref="ArgumentException"/> that a typed encrypted <c>PEM</c> import throws for a
+    /// <c>PEM</c> that holds no encrypted private key, or more than one.
+    /// </summary>
+    private const string NotOneEncryptedPrivateKeyMessage =
+        "The PEM holds no encrypted private key, or more than one.";
+
+    /// <summary>
+    /// Gets the flags <see cref="CreatePkcs12"/> loads a <c>PKCS#12</c> file with:
+    /// <see cref="X509KeyStorageFlags.Exportable"/>, so the private key exports as <c>PKCS#8</c> on Windows, and
+    /// <see cref="X509KeyStorageFlags.EphemeralKeySet"/>, which keeps it out of the platform's key store, except on
+    /// macOS, which refuses that flag.
+    /// </summary>
+    // See ADR-1596 decision 5.
+    private static X509KeyStorageFlags Pkcs12KeyStorageFlags =>
+        OperatingSystem.IsMacOS()
+            ? X509KeyStorageFlags.Exportable
+            : X509KeyStorageFlags.Exportable | X509KeyStorageFlags.EphemeralKeySet;
+
     private ISecretKeyMaterialProtector Protector { get; } = secretKeyMaterialProtector;
 
     private IEccCurveCatalog EccCurveCatalog { get; } = eccCurveCatalog;
@@ -81,6 +149,26 @@ internal class DefaultSecretKeyFactory(
     {
         ArgumentNullException.ThrowIfNull(certificates);
 
+        return Create(metadata, certificates, nameof(certificates));
+    }
+
+    /// <summary>
+    /// Creates the key of the one certificate in the collection that has a private key, with the collection's other
+    /// certificates as its issuers' certificates.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="certificates">The key's certificate, with its private key, and its issuers' certificates.</param>
+    /// <param name="paramName">The name of the public member's parameter that the certificates come from, which the
+    /// <see cref="ArgumentException"/> names.</param>
+    /// <returns>The newly created <see cref="AsymmetricSecretKey"/> instance.</returns>
+    /// <exception cref="ArgumentException">The collection does not hold exactly one certificate with a private
+    /// key.</exception>
+    private AsymmetricSecretKey Create(
+        KeyMetadata metadata,
+        X509Certificate2Collection certificates,
+        string paramName
+    )
+    {
         X509Certificate2? leaf = null;
         foreach (var certificate in certificates)
         {
@@ -90,7 +178,7 @@ internal class DefaultSecretKeyFactory(
             if (leaf is not null)
                 throw new ArgumentException(
                     "The certificate collection holds more than one certificate with a private key.",
-                    nameof(certificates)
+                    paramName
                 );
 
             leaf = certificate;
@@ -99,7 +187,7 @@ internal class DefaultSecretKeyFactory(
         if (leaf is null)
             throw new ArgumentException(
                 "The certificate collection holds no certificate with a private key.",
-                nameof(certificates)
+                paramName
             );
 
         var issuers = new List<ReadOnlyMemory<byte>>();
@@ -116,6 +204,29 @@ internal class DefaultSecretKeyFactory(
         }
 
         return Create(metadata, leaf, issuers);
+    }
+
+    /// <inheritdoc />
+    public AsymmetricSecretKey CreatePkcs12(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        ReadOnlySpan<char> password
+    )
+    {
+        var certificates = X509CertificateLoader.LoadPkcs12Collection(
+            bytes,
+            password,
+            Pkcs12KeyStorageFlags
+        );
+        try
+        {
+            return Create(metadata, certificates, nameof(bytes));
+        }
+        finally
+        {
+            foreach (var certificate in certificates)
+                certificate.Dispose();
+        }
     }
 
     private AsymmetricSecretKey Create(
@@ -252,6 +363,46 @@ internal class DefaultSecretKeyFactory(
         }
     }
 
+    /// <summary>
+    /// Throws when an import read fewer bytes than its caller passed, so bytes that follow a key are rejected instead
+    /// of dropped.
+    /// </summary>
+    /// <param name="bytesRead">The number of bytes the import read.</param>
+    /// <param name="length">The number of bytes the caller passed.</param>
+    /// <param name="encoding">What the bytes hold, such as <c>PKCS#8 private key</c>, which the message names.</param>
+    /// <exception cref="CryptographicException">The import read fewer bytes than the caller passed.</exception>
+    private static void ThrowIfBytesRemain(int bytesRead, int length, string encoding)
+    {
+        if (bytesRead != length)
+            throw new CryptographicException(
+                $"The {encoding} is followed by bytes it does not account for."
+            );
+    }
+
+    /// <summary>
+    /// Imports the one encrypted private key of a <c>PEM</c> into the given key, and names <paramref name="chars"/> in
+    /// the <see cref="ArgumentException"/> for a <c>PEM</c> that holds no encrypted private key, or more than one.
+    /// </summary>
+    /// <param name="key">The key of the family to import the private key as.</param>
+    /// <param name="chars">The encrypted private key using <c>PEM</c> encoding.</param>
+    /// <param name="password">The password that decrypts the private key.</param>
+    /// <exception cref="ArgumentException">The <c>PEM</c> holds no encrypted private key, or more than one.</exception>
+    private static void ImportEncryptedPem(
+        AsymmetricAlgorithm key,
+        ReadOnlySpan<char> chars,
+        ReadOnlySpan<char> password
+    )
+    {
+        try
+        {
+            key.ImportFromEncryptedPem(chars, password);
+        }
+        catch (ArgumentException exception)
+        {
+            throw new ArgumentException(NotOneEncryptedPrivateKeyMessage, nameof(chars), exception);
+        }
+    }
+
     #endregion
 
     #region RSA
@@ -310,7 +461,36 @@ internal class DefaultSecretKeyFactory(
     {
         using var key = RSA.Create();
         key.ImportPkcs8PrivateKey(bytes, out var bytesRead);
-        Debug.Assert(bytesRead == bytes.Length);
+        ThrowIfBytesRemain(bytesRead, bytes.Length, "PKCS#8 private key");
+
+        return CreateRsa(metadata, key, certificate);
+    }
+
+    /// <inheritdoc />
+    public RsaSecretKey CreateRsaEncryptedPem(
+        KeyMetadata metadata,
+        ReadOnlySpan<char> chars,
+        ReadOnlySpan<char> password,
+        X509Certificate2? certificate = null
+    )
+    {
+        using var key = RSA.Create();
+        ImportEncryptedPem(key, chars, password);
+        return CreateRsa(metadata, key, certificate);
+    }
+
+    /// <inheritdoc />
+    public RsaSecretKey CreateRsaEncryptedPkcs8(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        ReadOnlySpan<char> password,
+        X509Certificate2? certificate = null
+    )
+    {
+        using var key = RSA.Create();
+        key.ImportEncryptedPkcs8PrivateKey(password, bytes, out var bytesRead);
+        ThrowIfBytesRemain(bytesRead, bytes.Length, "encrypted PKCS#8 private key");
+
         return CreateRsa(metadata, key, certificate);
     }
 
@@ -323,7 +503,8 @@ internal class DefaultSecretKeyFactory(
     {
         using var key = RSA.Create();
         key.ImportSubjectPublicKeyInfo(bytes, out var bytesRead);
-        Debug.Assert(bytesRead == bytes.Length);
+        ThrowIfBytesRemain(bytesRead, bytes.Length, "SubjectPublicKeyInfo public key");
+
         return CreateRsaPublicKey(metadata, key, certificate);
     }
 
@@ -418,7 +599,36 @@ internal class DefaultSecretKeyFactory(
     {
         using var key = ECDiffieHellman.Create();
         key.ImportPkcs8PrivateKey(bytes, out var bytesRead);
-        Debug.Assert(bytesRead == bytes.Length);
+        ThrowIfBytesRemain(bytesRead, bytes.Length, "PKCS#8 private key");
+
+        return CreateEcc(metadata, key, certificate);
+    }
+
+    /// <inheritdoc />
+    public EccSecretKey CreateEccEncryptedPem(
+        KeyMetadata metadata,
+        ReadOnlySpan<char> chars,
+        ReadOnlySpan<char> password,
+        X509Certificate2? certificate = null
+    )
+    {
+        using var key = ECDiffieHellman.Create();
+        ImportEncryptedPem(key, chars, password);
+        return CreateEcc(metadata, key, certificate);
+    }
+
+    /// <inheritdoc />
+    public EccSecretKey CreateEccEncryptedPkcs8(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        ReadOnlySpan<char> password,
+        X509Certificate2? certificate = null
+    )
+    {
+        using var key = ECDiffieHellman.Create();
+        key.ImportEncryptedPkcs8PrivateKey(password, bytes, out var bytesRead);
+        ThrowIfBytesRemain(bytesRead, bytes.Length, "encrypted PKCS#8 private key");
+
         return CreateEcc(metadata, key, certificate);
     }
 
@@ -431,7 +641,8 @@ internal class DefaultSecretKeyFactory(
     {
         using var key = ECDsa.Create();
         key.ImportSubjectPublicKeyInfo(bytes, out var bytesRead);
-        Debug.Assert(bytesRead == bytes.Length);
+        ThrowIfBytesRemain(bytesRead, bytes.Length, "SubjectPublicKeyInfo public key");
+
         return CreateEccPublicKey(metadata, key, certificate);
     }
 
@@ -543,6 +754,79 @@ internal class DefaultSecretKeyFactory(
     }
 
     /// <inheritdoc />
+    public AkpSecretKey CreateAkpEncryptedPem(
+        KeyMetadata metadata,
+        ReadOnlySpan<char> chars,
+        ReadOnlySpan<char> password,
+        X509Certificate2? certificate = null
+    )
+    {
+        using var key = ImportMLDsaEncryptedPem(chars, password);
+        return CreateAkp(metadata, key, certificate);
+    }
+
+    /// <summary>
+    /// Imports the one encrypted private key of a <c>PEM</c> as an <c>ML-DSA</c> key, and names
+    /// <paramref name="chars"/> in the <see cref="ArgumentException"/> for a <c>PEM</c> that holds no encrypted private
+    /// key, or more than one.
+    /// </summary>
+    /// <param name="chars">The encrypted private key using <c>PEM</c> encoding.</param>
+    /// <param name="password">The password that decrypts the private key.</param>
+    /// <returns>The <c>ML-DSA</c> key.</returns>
+    /// <exception cref="ArgumentException">The <c>PEM</c> holds no encrypted private key, or more than one.</exception>
+    private static MLDsa ImportMLDsaEncryptedPem(
+        ReadOnlySpan<char> chars,
+        ReadOnlySpan<char> password
+    )
+    {
+        try
+        {
+            return MLDsa.ImportFromEncryptedPem(chars, password);
+        }
+        catch (ArgumentException exception)
+        {
+            throw new ArgumentException(NotOneEncryptedPrivateKeyMessage, nameof(chars), exception);
+        }
+    }
+
+    /// <inheritdoc />
+    public AkpSecretKey CreateAkpEncryptedPkcs8(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        ReadOnlySpan<char> password,
+        X509Certificate2? certificate = null
+    )
+    {
+        using var key = MLDsa.ImportEncryptedPkcs8PrivateKey(password, bytes);
+        return CreateAkp(metadata, key, certificate);
+    }
+
+    /// <summary>
+    /// Decrypts an encrypted <c>PKCS#8</c> private key as an <c>ML-DSA</c> key.
+    /// </summary>
+    /// <param name="bytes">The encrypted private key using <c>PKCS#8</c> encoding.</param>
+    /// <param name="password">The password that decrypts the private key.</param>
+    /// <param name="failures">The failures of the families tried so far, which a failed decryption adds to.</param>
+    /// <returns>The <c>ML-DSA</c> key, or <see langword="null"/> when the private key doesn't decrypt as
+    /// one.</returns>
+    private static MLDsa? TryImportMLDsaEncryptedPkcs8(
+        ReadOnlySpan<byte> bytes,
+        ReadOnlySpan<char> password,
+        List<CryptographicException> failures
+    )
+    {
+        try
+        {
+            return MLDsa.ImportEncryptedPkcs8PrivateKey(password, bytes);
+        }
+        catch (CryptographicException exception)
+        {
+            failures.Add(exception);
+            return null;
+        }
+    }
+
+    /// <inheritdoc />
     public AkpSecretKey CreateAkpSpki(
         KeyMetadata metadata,
         ReadOnlySpan<byte> bytes,
@@ -578,6 +862,263 @@ internal class DefaultSecretKeyFactory(
         var publicKey = new byte[key.Algorithm.PublicKeySizeInBytes];
         key.ExportMLDsaPublicKey(publicKey);
         return publicKey;
+    }
+
+    #endregion
+
+    #region Family Detection
+
+    /// <inheritdoc />
+    public AsymmetricSecretKey CreatePkcs8(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        X509Certificate2? certificate = null
+    )
+    {
+        var algorithm = ReadPkcs8Algorithm(bytes);
+        return algorithm switch
+        {
+            RsaEncryptionOid => CreateRsaPkcs8(metadata, bytes, certificate),
+            EcPublicKeyOid => CreateEccPkcs8(metadata, bytes, certificate),
+            MlDsa44Oid or MlDsa65Oid or MlDsa87Oid => CreateAkpPkcs8(metadata, bytes, certificate),
+            _ => throw new NotSupportedException(
+                $"The PKCS#8 private key's algorithm '{algorithm}' is of a family the model has no key type for."
+            ),
+        };
+    }
+
+    /// <summary>
+    /// Reads the object identifier of a <c>PKCS#8</c> <c>PrivateKeyInfo</c>'s algorithm identifier (RFC 5208): a
+    /// <c>SEQUENCE</c> of a version and an <c>AlgorithmIdentifier</c> <c>SEQUENCE</c> whose first element is the object
+    /// identifier. The family's own import checks the rest of the key.
+    /// </summary>
+    /// <param name="pkcs8">The private key using <c>PKCS#8</c> encoding.</param>
+    /// <returns>The algorithm's object identifier, in dotted-decimal form.</returns>
+    /// <exception cref="CryptographicException">The fields read are not a valid encoding.</exception>
+    private static string ReadPkcs8Algorithm(ReadOnlySpan<byte> pkcs8)
+    {
+        try
+        {
+            AsnDecoder.ReadSequence(
+                pkcs8,
+                AsnEncodingRules.BER,
+                out var contentOffset,
+                out var contentLength,
+                out _
+            );
+            var content = pkcs8.Slice(contentOffset, contentLength);
+            AsnDecoder.ReadEncodedValue(
+                content,
+                AsnEncodingRules.BER,
+                out _,
+                out _,
+                out var versionLength
+            );
+            var afterVersion = content[versionLength..];
+            AsnDecoder.ReadSequence(
+                afterVersion,
+                AsnEncodingRules.BER,
+                out var algorithmOffset,
+                out var algorithmLength,
+                out _
+            );
+            var algorithmIdentifier = afterVersion.Slice(algorithmOffset, algorithmLength);
+            return AsnDecoder.ReadObjectIdentifier(
+                algorithmIdentifier,
+                AsnEncodingRules.BER,
+                out _
+            );
+        }
+        catch (AsnContentException exception)
+        {
+            throw new CryptographicException(
+                "The PKCS#8 private key is not a valid encoding.",
+                exception
+            );
+        }
+    }
+
+    /// <inheritdoc />
+    public AsymmetricSecretKey CreatePem(
+        KeyMetadata metadata,
+        ReadOnlySpan<char> chars,
+        X509Certificate2? certificate = null
+    )
+    {
+        var label = FindPrivateKeyPem(chars, out var block, out var base64Data);
+        var privateKey = chars[block];
+        switch (label)
+        {
+            case RsaPemLabel:
+                return CreateRsaPem(metadata, privateKey, certificate);
+            case EcPemLabel:
+                return CreateEccPem(metadata, privateKey, certificate);
+            case EncryptedPkcs8PemLabel:
+                throw new ArgumentException(
+                    "The PEM holds an encrypted private key, which CreateEncryptedPem imports with its password.",
+                    nameof(chars)
+                );
+        }
+
+        var base64 = chars[base64Data];
+        using var _ = BinaryTextEncoding.RentDecoded(
+            base64,
+            BinaryTextFormat.Base64,
+            isSensitive: true,
+            out Span<byte> pkcs8
+        );
+        return CreatePkcs8(metadata, pkcs8, certificate);
+    }
+
+    /// <summary>
+    /// Finds the one private key among a <c>PEM</c>'s blocks, skipping each block with another label, such as a
+    /// certificate or a public key.
+    /// </summary>
+    /// <param name="chars">The <c>PEM</c> to search.</param>
+    /// <param name="block">The range of the private key's whole block, as offsets into
+    /// <paramref name="chars"/>.</param>
+    /// <param name="base64Data">The range of the private key's base64 text, as offsets into
+    /// <paramref name="chars"/>.</param>
+    /// <returns>The private key's label: <see cref="Pkcs8PemLabel"/>, <see cref="EncryptedPkcs8PemLabel"/>,
+    /// <see cref="RsaPemLabel"/> or <see cref="EcPemLabel"/>.</returns>
+    /// <exception cref="ArgumentException">The <c>PEM</c> holds no private key, or more than one.</exception>
+    private static string FindPrivateKeyPem(
+        ReadOnlySpan<char> chars,
+        out Range block,
+        out Range base64Data
+    )
+    {
+        string? privateKeyLabel = null;
+        block = default;
+        base64Data = default;
+        var offset = 0;
+        var remaining = chars;
+        while (PemEncoding.TryFind(remaining, out var fields))
+        {
+            string? label = remaining[fields.Label] switch
+            {
+                Pkcs8PemLabel => Pkcs8PemLabel,
+                EncryptedPkcs8PemLabel => EncryptedPkcs8PemLabel,
+                RsaPemLabel => RsaPemLabel,
+                EcPemLabel => EcPemLabel,
+                _ => null,
+            };
+            if (label is not null)
+            {
+                if (privateKeyLabel is not null)
+                    throw new ArgumentException(
+                        "The PEM holds more than one private key.",
+                        nameof(chars)
+                    );
+
+                privateKeyLabel = label;
+                var blockStart = offset + fields.Location.Start.Value;
+                var blockEnd = offset + fields.Location.End.Value;
+                block = blockStart..blockEnd;
+                var start = offset + fields.Base64Data.Start.Value;
+                var end = offset + fields.Base64Data.End.Value;
+                base64Data = start..end;
+            }
+
+            offset += fields.Location.End.Value;
+            remaining = chars[offset..];
+        }
+
+        return privateKeyLabel
+            ?? throw new ArgumentException("The PEM holds no private key.", nameof(chars));
+    }
+
+    /// <inheritdoc />
+    public AsymmetricSecretKey CreateEncryptedPkcs8(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        ReadOnlySpan<char> password,
+        X509Certificate2? certificate = null
+    )
+    {
+        // The algorithm identifier is inside the ciphertext, and the BCL decrypts a key only as the family it imports,
+        // so each family's decryption is tried in turn; a failure after a family decrypts the key is thrown as it is.
+        // See ADR-1596 decision 4.
+        var failures = new List<CryptographicException>();
+
+        using var rsa = RSA.Create();
+        if (TryImportEncryptedPkcs8(rsa, bytes, password, failures))
+            return CreateRsa(metadata, rsa, certificate);
+
+        using var ecdh = ECDiffieHellman.Create();
+        if (TryImportEncryptedPkcs8(ecdh, bytes, password, failures))
+            return CreateEcc(metadata, ecdh, certificate);
+
+        if (MLDsa.IsSupported)
+        {
+            using var mlDsa = TryImportMLDsaEncryptedPkcs8(bytes, password, failures);
+            if (mlDsa is not null)
+                return CreateAkp(metadata, mlDsa, certificate);
+        }
+
+        var innerException = new AggregateException(failures);
+        throw new CryptographicException(
+            "The password does not decrypt the private key, or the key is of a family the model has no key type for.",
+            innerException
+        );
+    }
+
+    /// <summary>
+    /// Decrypts an encrypted <c>PKCS#8</c> private key as the family of the given key, which takes the private key,
+    /// and rejects bytes that follow it.
+    /// </summary>
+    /// <param name="key">The key of the family to decrypt the private key as.</param>
+    /// <param name="bytes">The encrypted private key using <c>PKCS#8</c> encoding.</param>
+    /// <param name="password">The password that decrypts the private key.</param>
+    /// <param name="failures">The failures of the families tried so far, which a failed decryption adds to.</param>
+    /// <returns><see langword="true"/> when the private key decrypts as the key's family; otherwise
+    /// <see langword="false"/>.</returns>
+    /// <exception cref="CryptographicException">The private key decrypts, and bytes follow it.</exception>
+    private static bool TryImportEncryptedPkcs8(
+        AsymmetricAlgorithm key,
+        ReadOnlySpan<byte> bytes,
+        ReadOnlySpan<char> password,
+        List<CryptographicException> failures
+    )
+    {
+        int bytesRead;
+        try
+        {
+            key.ImportEncryptedPkcs8PrivateKey(password, bytes, out bytesRead);
+        }
+        catch (CryptographicException exception)
+        {
+            failures.Add(exception);
+            return false;
+        }
+
+        ThrowIfBytesRemain(bytesRead, bytes.Length, "encrypted PKCS#8 private key");
+        return true;
+    }
+
+    /// <inheritdoc />
+    public AsymmetricSecretKey CreateEncryptedPem(
+        KeyMetadata metadata,
+        ReadOnlySpan<char> chars,
+        ReadOnlySpan<char> password,
+        X509Certificate2? certificate = null
+    )
+    {
+        var label = FindPrivateKeyPem(chars, out _, out var base64Data);
+        if (label != EncryptedPkcs8PemLabel)
+            throw new ArgumentException(
+                "The PEM holds a private key that is not encrypted, which CreatePem imports.",
+                nameof(chars)
+            );
+
+        var base64 = chars[base64Data];
+        using var lease = BinaryTextEncoding.RentDecoded(
+            base64,
+            BinaryTextFormat.Base64,
+            isSensitive: false,
+            out Span<byte> encryptedPkcs8
+        );
+        return CreateEncryptedPkcs8(metadata, encryptedPkcs8, password, certificate);
     }
 
     #endregion

@@ -69,6 +69,31 @@ var key = factory.CreateRsaPem(
     File.ReadAllText("partner-private-key.pem"));
 ```
 
+A key file protected by a password imports with its password, which the factory takes as a `ReadOnlySpan<char>`:
+`CreateRsaEncryptedPem`, `CreateEccEncryptedPem` and `CreateAkpEncryptedPem` take an encrypted PKCS#8 PEM,
+`CreateRsaEncryptedPkcs8`, `CreateEccEncryptedPkcs8` and `CreateAkpEncryptedPkcs8` its DER, and `CreatePkcs12` a
+PKCS#12 (`.pfx`) file, whose other certificates become the key's issuers. `CreatePem`, `CreatePkcs8`,
+`CreateEncryptedPem` and `CreateEncryptedPkcs8` read the key's family from its PEM label or PKCS#8 algorithm
+identifier, for a caller that doesn't know it
+([ADR-1596](docs/decisions/1596-a-protected-key-is-imported-through-the-key-factory-and-its-family-is-read-from-its-pem-label-or-pkcs8-algorithm.md)).
+
+```csharp
+// Hold the password in a char[] and clear it afterwards: a string can't be cleared.
+char[] password = passwordSource.Read();
+
+var partnerKey = factory.CreateEncryptedPem(
+    new KeyMetadata { KeyId = "partner-2026", Use = "sig" },
+    File.ReadAllText("partner-private-key.pem"),
+    password);
+
+var clientKey = factory.CreatePkcs12(
+    new KeyMetadata { Use = "sig" },
+    File.ReadAllBytes("client.pfx"),
+    password);
+
+Array.Clear(password);
+```
+
 ### Give a key a lifetime
 
 A key signs and encrypts only in its active window, from `ActivatesWhen` to `RetiresWhen`, and verifies and decrypts

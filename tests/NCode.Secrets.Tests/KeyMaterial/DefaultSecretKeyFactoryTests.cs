@@ -127,6 +127,30 @@ public class DefaultSecretKeyFactoryTests : BaseTests
         Assert.Equal(expectedModulus, exported.ExportParameters(false).Modulus);
     }
 
+    [Fact]
+    public void CreateRsaPkcs8_WithBytesAfterTheKey_Throws()
+    {
+        var factory = CreateSecretKeyFactory();
+        using var rsa = RSA.Create(2048);
+        byte[] pkcs8 = [.. rsa.ExportPkcs8PrivateKey(), 0x00];
+
+        Assert.ThrowsAny<CryptographicException>(() =>
+            factory.CreateRsaPkcs8(new KeyMetadata(), pkcs8)
+        );
+    }
+
+    [Fact]
+    public void CreateRsaSpki_WithBytesAfterTheKey_Throws()
+    {
+        var factory = CreateSecretKeyFactory();
+        using var rsa = RSA.Create(2048);
+        byte[] spki = [.. rsa.ExportSubjectPublicKeyInfo(), 0x00];
+
+        Assert.ThrowsAny<CryptographicException>(() =>
+            factory.CreateRsaSpki(new KeyMetadata(), spki)
+        );
+    }
+
     #endregion
 
     #region ECC Tests
@@ -233,6 +257,30 @@ public class DefaultSecretKeyFactoryTests : BaseTests
 
         using var exported = key.ExportECDiffieHellman();
         Assert.Equal(256, exported.KeySize);
+    }
+
+    [Fact]
+    public void CreateEccPkcs8_WithBytesAfterTheKey_Throws()
+    {
+        var factory = CreateSecretKeyFactory();
+        using var ecdh = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+        byte[] pkcs8 = [.. ecdh.ExportPkcs8PrivateKey(), 0x00];
+
+        Assert.ThrowsAny<CryptographicException>(() =>
+            factory.CreateEccPkcs8(new KeyMetadata(), pkcs8)
+        );
+    }
+
+    [Fact]
+    public void CreateEccSpki_WithBytesAfterTheKey_Throws()
+    {
+        var factory = CreateSecretKeyFactory();
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        byte[] spki = [.. ecdsa.ExportSubjectPublicKeyInfo(), 0x00];
+
+        Assert.ThrowsAny<CryptographicException>(() =>
+            factory.CreateEccSpki(new KeyMetadata(), spki)
+        );
     }
 
     #endregion
@@ -458,7 +506,7 @@ public class DefaultSecretKeyFactoryTests : BaseTests
     }
 
     // A CA, a certificate it issued with its private key, and the CA's public certificate.
-    private static (X509Certificate2 Leaf, X509Certificate2 Issuer) CreateIssuedCertificate(
+    internal static (X509Certificate2 Leaf, X509Certificate2 Issuer) CreateIssuedCertificate(
         ECDsa leafKey
     )
     {
@@ -550,6 +598,30 @@ public class DefaultSecretKeyFactoryTests : BaseTests
         );
 
         Assert.Equal("certificates", exception.ParamName);
+    }
+
+    [Fact]
+    public void Create_FromCertificateCollectionWithANonExportableKey_ThrowsOnWindows()
+    {
+        // Windows refuses to export a private key loaded without the Exportable flag.
+        if (!OperatingSystem.IsWindows())
+            return;
+
+        var factory = CreateSecretKeyFactory();
+        using var leafKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var (leaf, issuer) = CreateIssuedCertificate(leafKey);
+        using var _ = leaf;
+        using var __ = issuer;
+        var pfx = leaf.Export(X509ContentType.Pkcs12, "password");
+        using var nonExportable = X509CertificateLoader.LoadPkcs12(
+            pfx,
+            "password",
+            X509KeyStorageFlags.EphemeralKeySet
+        );
+
+        Assert.ThrowsAny<CryptographicException>(() =>
+            factory.Create(new KeyMetadata(), [issuer, nonExportable])
+        );
     }
 
     [Fact]

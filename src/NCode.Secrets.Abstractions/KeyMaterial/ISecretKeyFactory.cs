@@ -59,13 +59,43 @@ public interface ISecretKeyFactory
     /// from a PKCS#12 file: the one certificate with a private key is the key's own certificate, and the others are the
     /// certificates of the authorities that issued it (<see cref="AsymmetricSecretKey.IssuerCertificatesRawData"/>).
     /// </summary>
+    /// <remarks>
+    /// The private key is exported as <c>PKCS#8</c>, and Windows exports only a key loaded with
+    /// <see cref="X509KeyStorageFlags.Exportable"/>: load the collection with that flag, or call
+    /// <see cref="CreatePkcs12"/>, which loads a <c>PKCS#12</c> file that way.
+    /// </remarks>
     /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
     /// <param name="certificates">The key's certificate, with its private key, and its issuers' certificates.</param>
     /// <returns>The newly created <see cref="AsymmetricSecretKey"/> instance.</returns>
     /// <exception cref="ArgumentException">The collection does not hold exactly one certificate with a private
     /// key.</exception>
+    /// <exception cref="CryptographicException">The private key can't be exported, such as one loaded on Windows
+    /// without <see cref="X509KeyStorageFlags.Exportable"/>.</exception>
     // See ADR-1581 decision 2.
     AsymmetricSecretKey Create(KeyMetadata metadata, X509Certificate2Collection certificates);
+
+    /// <summary>
+    /// Factory method to create an <see cref="AsymmetricSecretKey"/> from the bytes of a <c>PKCS#12</c> (<c>.pfx</c>)
+    /// file and its password, as <see cref="Create(KeyMetadata, X509Certificate2Collection)"/> creates it from the
+    /// file's certificates: the one certificate with a private key is the key's own, and the others are its issuers'.
+    /// The file is loaded with <see cref="X509CertificateLoader"/> and its default <c>PKCS#12</c> limits.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="bytes">The bytes of the <c>PKCS#12</c> file.</param>
+    /// <param name="password">The password that decrypts the file.</param>
+    /// <returns>The newly created <see cref="AsymmetricSecretKey"/> instance.</returns>
+    /// <exception cref="CryptographicException">The password does not decrypt the file, or the file is malformed or
+    /// exceeds the default <c>PKCS#12</c> limits.</exception>
+    /// <exception cref="ArgumentException">The file does not hold exactly one certificate with a private
+    /// key.</exception>
+    /// <exception cref="NotSupportedException">The certificate's key is not an <c>RSA</c> or elliptic-curve
+    /// key.</exception>
+    // See ADR-1596.
+    AsymmetricSecretKey CreatePkcs12(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        ReadOnlySpan<char> password
+    );
 
     /// <summary>
     /// Factory method to create a verify-only <see cref="RsaSecretKey"/> from the <b>public</b> half of an <c>RSA</c>
@@ -91,6 +121,8 @@ public interface ISecretKeyFactory
     /// DER.</param>
     /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
     /// <returns>The newly created secret key.</returns>
+    /// <exception cref="CryptographicException">The bytes are not a valid <c>RSA</c> public key, or bytes follow the
+    /// key.</exception>
     RsaSecretKey CreateRsaSpki(
         KeyMetadata metadata,
         ReadOnlySpan<byte> bytes,
@@ -122,6 +154,8 @@ public interface ISecretKeyFactory
     /// DER.</param>
     /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
     /// <returns>The newly created secret key.</returns>
+    /// <exception cref="CryptographicException">The bytes are not a valid elliptic-curve public key, or bytes follow
+    /// the key.</exception>
     EccSecretKey CreateEccSpki(
         KeyMetadata metadata,
         ReadOnlySpan<byte> bytes,
@@ -159,9 +193,50 @@ public interface ISecretKeyFactory
     /// <param name="bytes">The cryptographic key material using <c>PKCS#8</c> encoding.</param>
     /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
     /// <returns>The newly created secret key.</returns>
+    /// <exception cref="CryptographicException">The bytes are not a valid <c>RSA</c> private key, or bytes follow the
+    /// key.</exception>
     RsaSecretKey CreateRsaPkcs8(
         KeyMetadata metadata,
         ReadOnlySpan<byte> bytes,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
+    /// Factory method to create an <see cref="RsaSecretKey"/> from an <c>RSA</c> private key in an encrypted
+    /// <c>PKCS#8</c> <c>PEM</c> (<c>-----BEGIN ENCRYPTED PRIVATE KEY-----</c>) and its password.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="chars">The encrypted private key using <c>PEM</c> encoding.</param>
+    /// <param name="password">The password that decrypts the private key.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="ArgumentException">The <c>PEM</c> holds no encrypted private key, or more than one.</exception>
+    /// <exception cref="CryptographicException">The password does not decrypt the private key, or the key is not an
+    /// <c>RSA</c> key.</exception>
+    // See ADR-1596.
+    RsaSecretKey CreateRsaEncryptedPem(
+        KeyMetadata metadata,
+        ReadOnlySpan<char> chars,
+        ReadOnlySpan<char> password,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
+    /// Factory method to create an <see cref="RsaSecretKey"/> from an <c>RSA</c> private key in an encrypted
+    /// <c>PKCS#8</c> DER (<c>EncryptedPrivateKeyInfo</c>) and its password.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="bytes">The encrypted private key using <c>PKCS#8</c> encoding.</param>
+    /// <param name="password">The password that decrypts the private key.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="CryptographicException">The password does not decrypt the private key, the key is not an
+    /// <c>RSA</c> key, or bytes follow the key.</exception>
+    // See ADR-1596.
+    RsaSecretKey CreateRsaEncryptedPkcs8(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        ReadOnlySpan<char> password,
         X509Certificate2? certificate = null
     );
 
@@ -201,9 +276,50 @@ public interface ISecretKeyFactory
     /// <param name="bytes">The cryptographic key material using <c>PKCS#8</c> encoding.</param>
     /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
     /// <returns>The newly created secret key.</returns>
+    /// <exception cref="CryptographicException">The bytes are not a valid elliptic-curve private key, or bytes follow
+    /// the key.</exception>
     EccSecretKey CreateEccPkcs8(
         KeyMetadata metadata,
         ReadOnlySpan<byte> bytes,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
+    /// Factory method to create an <see cref="EccSecretKey"/> from an elliptic-curve private key in an encrypted
+    /// <c>PKCS#8</c> <c>PEM</c> (<c>-----BEGIN ENCRYPTED PRIVATE KEY-----</c>) and its password.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="chars">The encrypted private key using <c>PEM</c> encoding.</param>
+    /// <param name="password">The password that decrypts the private key.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="ArgumentException">The <c>PEM</c> holds no encrypted private key, or more than one.</exception>
+    /// <exception cref="CryptographicException">The password does not decrypt the private key, or the key is not an
+    /// elliptic-curve key.</exception>
+    // See ADR-1596.
+    EccSecretKey CreateEccEncryptedPem(
+        KeyMetadata metadata,
+        ReadOnlySpan<char> chars,
+        ReadOnlySpan<char> password,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
+    /// Factory method to create an <see cref="EccSecretKey"/> from an elliptic-curve private key in an encrypted
+    /// <c>PKCS#8</c> DER (<c>EncryptedPrivateKeyInfo</c>) and its password.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="bytes">The encrypted private key using <c>PKCS#8</c> encoding.</param>
+    /// <param name="password">The password that decrypts the private key.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="CryptographicException">The password does not decrypt the private key, the key is not an
+    /// elliptic-curve key, or bytes follow the key.</exception>
+    // See ADR-1596.
+    EccSecretKey CreateEccEncryptedPkcs8(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        ReadOnlySpan<char> password,
         X509Certificate2? certificate = null
     );
 
@@ -270,6 +386,47 @@ public interface ISecretKeyFactory
     );
 
     /// <summary>
+    /// Factory method to create an <see cref="AkpSecretKey"/> from an <c>ML-DSA</c> private key in an encrypted
+    /// <c>PKCS#8</c> <c>PEM</c> (<c>-----BEGIN ENCRYPTED PRIVATE KEY-----</c>) and its password.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="chars">The encrypted private key using <c>PEM</c> encoding.</param>
+    /// <param name="password">The password that decrypts the private key.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="ArgumentException">The <c>PEM</c> holds no encrypted private key, or more than one.</exception>
+    /// <exception cref="CryptographicException">The password does not decrypt the private key, or the key is not an
+    /// <c>ML-DSA</c> key.</exception>
+    /// <exception cref="PlatformNotSupportedException">The platform does not support <c>ML-DSA</c>.</exception>
+    // See ADR-1596.
+    AkpSecretKey CreateAkpEncryptedPem(
+        KeyMetadata metadata,
+        ReadOnlySpan<char> chars,
+        ReadOnlySpan<char> password,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
+    /// Factory method to create an <see cref="AkpSecretKey"/> from an <c>ML-DSA</c> private key in an encrypted
+    /// <c>PKCS#8</c> DER (<c>EncryptedPrivateKeyInfo</c>) and its password.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="bytes">The encrypted private key using <c>PKCS#8</c> encoding.</param>
+    /// <param name="password">The password that decrypts the private key.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="CryptographicException">The password does not decrypt the private key, or the key is not an
+    /// <c>ML-DSA</c> key.</exception>
+    /// <exception cref="PlatformNotSupportedException">The platform does not support <c>ML-DSA</c>.</exception>
+    // See ADR-1596.
+    AkpSecretKey CreateAkpEncryptedPkcs8(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        ReadOnlySpan<char> password,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
     /// Factory method to create a verify-only <see cref="AkpSecretKey"/> from the <b>public</b> half of an
     /// <c>ML-DSA</c> key encoded as <c>SubjectPublicKeyInfo</c> (SPKI) DER (RFC 9881). The resulting key can verify
     /// <c>ML-DSA</c> signatures but not produce them, and holds no private material.
@@ -284,6 +441,97 @@ public interface ISecretKeyFactory
     AkpSecretKey CreateAkpSpki(
         KeyMetadata metadata,
         ReadOnlySpan<byte> bytes,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
+    /// Factory method to create an <see cref="AsymmetricSecretKey"/> from an unencrypted <c>PKCS#8</c> private key of
+    /// any family the model has a key type for, read from the key's algorithm identifier: an <see cref="RsaSecretKey"/>
+    /// for <c>rsaEncryption</c>, an <see cref="EccSecretKey"/> for <c>id-ecPublicKey</c>, and an
+    /// <see cref="AkpSecretKey"/> for <c>id-ml-dsa-44</c>, <c>id-ml-dsa-65</c> and <c>id-ml-dsa-87</c>.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="bytes">The private key using <c>PKCS#8</c> encoding.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="CryptographicException">The bytes are not a valid <c>PKCS#8</c> private key.</exception>
+    /// <exception cref="NotSupportedException">The key's algorithm is of a family the model has no key type
+    /// for.</exception>
+    /// <exception cref="PlatformNotSupportedException">The key is an <c>ML-DSA</c> key, and the platform does not
+    /// support <c>ML-DSA</c>.</exception>
+    // See ADR-1596 decision 3.
+    AsymmetricSecretKey CreatePkcs8(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
+    /// Factory method to create an <see cref="AsymmetricSecretKey"/> from an unencrypted <c>PEM</c> private key of any
+    /// family the model has a key type for, read from the key's <c>PEM</c> label: an <see cref="RsaSecretKey"/> for
+    /// <c>RSA PRIVATE KEY</c>, an <see cref="EccSecretKey"/> for <c>EC PRIVATE KEY</c>, and the family that
+    /// <see cref="CreatePkcs8"/> reads from the algorithm identifier for <c>PRIVATE KEY</c>. Blocks with other labels,
+    /// such as a certificate, are skipped.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="chars">The private key using <c>PEM</c> encoding.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="ArgumentException">The <c>PEM</c> holds no private key, more than one, or an encrypted one,
+    /// which <c>CreateEncryptedPem</c> imports.</exception>
+    /// <exception cref="CryptographicException">The private key is not a valid key of its family.</exception>
+    /// <exception cref="NotSupportedException">The key's algorithm is of a family the model has no key type
+    /// for.</exception>
+    /// <exception cref="PlatformNotSupportedException">The key is an <c>ML-DSA</c> key, and the platform does not
+    /// support <c>ML-DSA</c>.</exception>
+    // See ADR-1596 decision 3.
+    AsymmetricSecretKey CreatePem(
+        KeyMetadata metadata,
+        ReadOnlySpan<char> chars,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
+    /// Factory method to create an <see cref="AsymmetricSecretKey"/> from an encrypted <c>PKCS#8</c> private key
+    /// (<c>EncryptedPrivateKeyInfo</c>) of any family the model has a key type for, and its password. The key's
+    /// algorithm identifier is inside its ciphertext, so the key is decrypted as an <c>RSA</c>, an elliptic-curve and
+    /// then an <c>ML-DSA</c> key, where the platform supports <c>ML-DSA</c>, until one succeeds.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="bytes">The encrypted private key using <c>PKCS#8</c> encoding.</param>
+    /// <param name="password">The password that decrypts the private key.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="CryptographicException">The password does not decrypt the private key, the key is of a family
+    /// the model has no key type for, or bytes follow the key.</exception>
+    // See ADR-1596 decision 4.
+    AsymmetricSecretKey CreateEncryptedPkcs8(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        ReadOnlySpan<char> password,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
+    /// Factory method to create an <see cref="AsymmetricSecretKey"/> from an encrypted <c>PKCS#8</c> <c>PEM</c>
+    /// (<c>-----BEGIN ENCRYPTED PRIVATE KEY-----</c>) of any family the model has a key type for, and its password, as
+    /// <see cref="CreateEncryptedPkcs8"/> creates it from the <c>PEM</c>'s DER. Blocks with other labels, such as a
+    /// certificate, are skipped.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="chars">The encrypted private key using <c>PEM</c> encoding.</param>
+    /// <param name="password">The password that decrypts the private key.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="ArgumentException">The <c>PEM</c> holds no private key, more than one, or one that is not
+    /// encrypted, which <see cref="CreatePem"/> imports.</exception>
+    /// <exception cref="CryptographicException">The password does not decrypt the private key, the key is of a family
+    /// the model has no key type for, or bytes follow the key.</exception>
+    // See ADR-1596 decision 4.
+    AsymmetricSecretKey CreateEncryptedPem(
+        KeyMetadata metadata,
+        ReadOnlySpan<char> chars,
+        ReadOnlySpan<char> password,
         X509Certificate2? certificate = null
     );
 
