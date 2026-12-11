@@ -53,6 +53,18 @@ public class RemoteKeyOperationTests : BaseTests
     }
 
     [Fact]
+    public void Complete_AfterStart_LeavesNoCurrentActivity()
+    {
+        using var recorder = new RemoteKeyTelemetryRecorder(ProviderName);
+        var operation = RemoteKeyOperation.Start("sign", CreateBinding(ProviderName));
+        Assert.NotNull(Activity.Current);
+
+        operation.Complete();
+
+        Assert.Null(Activity.Current);
+    }
+
+    [Fact]
     public void Complete_ForAnotherProvider_IsNotSeenByTheRecorderOfTheProvider()
     {
         using var recorder = new RemoteKeyTelemetryRecorder(ProviderName);
@@ -88,6 +100,18 @@ public class RemoteKeyOperationTests : BaseTests
         var tags = CreateTags(outcome);
         tags["error.type"] = exceptionType.FullName;
         recorder.AssertSingleCall(tags, ActivityStatusCode.Error);
+    }
+
+    [Fact]
+    public void Fail_AfterStart_LeavesNoCurrentActivity()
+    {
+        using var recorder = new RemoteKeyTelemetryRecorder(ProviderName);
+        var operation = RemoteKeyOperation.Start("sign", CreateBinding(ProviderName));
+        Assert.NotNull(Activity.Current);
+
+        operation.Fail(new IOException());
+
+        Assert.Null(Activity.Current);
     }
 
     #endregion

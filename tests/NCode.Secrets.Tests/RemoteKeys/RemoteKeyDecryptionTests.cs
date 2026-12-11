@@ -219,6 +219,25 @@ public class RemoteKeyDecryptionTests : BaseTests
         recorder.AssertSingleCall(tags, ActivityStatusCode.Error);
     }
 
+    [Fact]
+    public async Task DecryptAsync_WhenTheRowDoesNotDecrypt_RecordsNoCall()
+    {
+        var binding = CreateTelemetryBinding(SigningRow);
+        using var recorder = new RemoteKeyTelemetryRecorder("decryption-telemetry-kms");
+
+        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await RemoteKeyDecryption.DecryptAsync(
+                binding,
+                Ciphertext,
+                new byte[8],
+                CancellationToken.None
+            )
+        );
+
+        Assert.Empty(recorder.Activities);
+        Assert.Empty(recorder.Measurements);
+    }
+
     #endregion
 
     #region DeriveSharedSecretAsync Tests
@@ -352,6 +371,25 @@ public class RemoteKeyDecryptionTests : BaseTests
         var tags = CreateTelemetryTags("derive_shared_secret", "ECDH-ES", "canceled");
         tags["error.type"] = "System.OperationCanceledException";
         recorder.AssertSingleCall(tags, ActivityStatusCode.Error);
+    }
+
+    [Fact]
+    public async Task DeriveSharedSecretAsync_WhenTheRowDoesNotAgree_RecordsNoCall()
+    {
+        var binding = CreateTelemetryBinding(SigningRow);
+        using var recorder = new RemoteKeyTelemetryRecorder("decryption-telemetry-kms");
+
+        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await RemoteKeyDecryption.DeriveSharedSecretAsync(
+                binding,
+                PeerPublicKey,
+                new byte[6],
+                CancellationToken.None
+            )
+        );
+
+        Assert.Empty(recorder.Activities);
+        Assert.Empty(recorder.Measurements);
     }
 
     #endregion
