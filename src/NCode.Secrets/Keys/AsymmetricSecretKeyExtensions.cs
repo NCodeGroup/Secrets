@@ -12,7 +12,7 @@ namespace NCode.Secrets.Keys;
 /// Provides extension methods that identify the public half of an <see cref="AsymmetricSecretKey"/> by its
 /// <c>SubjectPublicKeyInfo</c> (SPKI) DER, which holds no private key material.
 /// </summary>
-// See ADR-1595 decision 4.
+// See ADR-1595 decision 4 and ADR-0112 decision 1.
 [PublicAPI]
 public static class AsymmetricSecretKeyExtensions
 {
@@ -20,23 +20,34 @@ public static class AsymmetricSecretKeyExtensions
     extension(AsymmetricSecretKey secretKey)
     {
         /// <summary>
-        /// Computes the hash of the key's <c>SubjectPublicKeyInfo</c> DER, such as the SHA-256 hash that an HTTP public
-        /// key pin carries (RFC 7469 §2.4). Two keys with the same public half have the same hash, whether or not they
-        /// hold the private half, and whether or not it is held remotely.
+        /// Computes the hash of the key's <c>SubjectPublicKeyInfo</c> DER into <paramref name="destination"/>, such as
+        /// the SHA-256 hash that an HTTP public key pin carries (RFC 7469 §2.4). Two keys with the same public half
+        /// have the same hash, whether or not they hold the private half, and whether or not it is held remotely.
         /// </summary>
         /// <param name="hashAlgorithm">The hash algorithm, such as <see cref="HashAlgorithmName.SHA256"/>.</param>
-        /// <returns>The hash of the key's <c>SubjectPublicKeyInfo</c> DER.</returns>
+        /// <param name="destination">The buffer to write the hash to.</param>
+        /// <param name="bytesWritten">When this method returns <c>true</c>, the number of bytes written.</param>
+        /// <returns>
+        /// <c>true</c> when <paramref name="destination"/> is large enough for the hash; otherwise, <c>false</c>.
+        /// </returns>
         /// <exception cref="ArgumentNullException">The key is <c>null</c>.</exception>
         /// <exception cref="ArgumentException">The hash algorithm's name is empty.</exception>
         /// <exception cref="CryptographicException">The hash algorithm is not supported.</exception>
-        public byte[] ComputeSubjectPublicKeyInfoHash(HashAlgorithmName hashAlgorithm)
+        public bool TryComputeSubjectPublicKeyInfoHash(
+            HashAlgorithmName hashAlgorithm,
+            Span<byte> destination,
+            out int bytesWritten
+        )
         {
             ArgumentNullException.ThrowIfNull(secretKey);
 
-            using var buffer = BufferFactory.CreateContiguousBufferWriter(isSensitive: false);
-            IBufferWriter<byte> writer = buffer;
-            secretKey.ExportSubjectPublicKeyInfo(ref writer);
-            return CryptographicOperations.HashData(hashAlgorithm, buffer.WrittenSpan);
+            using var subjectPublicKeyInfo = ExportSubjectPublicKeyInfo(secretKey);
+            return CryptographicOperations.TryHashData(
+                hashAlgorithm,
+                subjectPublicKeyInfo.WrittenSpan,
+                destination,
+                out bytesWritten
+            );
         }
 
         /// <summary>
@@ -51,15 +62,35 @@ public static class AsymmetricSecretKeyExtensions
             ArgumentNullException.ThrowIfNull(secretKey);
             ArgumentNullException.ThrowIfNull(other);
 
-            using var buffer = BufferFactory.CreateContiguousBufferWriter(isSensitive: false);
+            using var subjectPublicKeyInfo = ExportSubjectPublicKeyInfo(secretKey);
+            using var otherSubjectPublicKeyInfo = ExportSubjectPublicKeyInfo(other);
+            return subjectPublicKeyInfo.WrittenSpan.SequenceEqual(
+                otherSubjectPublicKeyInfo.WrittenSpan
+            );
+        }
+    }
+
+    /// <summary>
+    /// Exports the <c>SubjectPublicKeyInfo</c> DER of <paramref name="secretKey"/> into a rented buffer, which holds no
+    /// secret and which the caller disposes.
+    /// </summary>
+    /// <param name="secretKey">The key whose public half to export.</param>
+    /// <returns>The rented buffer that holds the <c>SubjectPublicKeyInfo</c> DER.</returns>
+    private static ContiguousBufferWriter<byte> ExportSubjectPublicKeyInfo(
+        AsymmetricSecretKey secretKey
+    )
+    {
+        var buffer = BufferFactory.CreateContiguousBufferWriter(isSensitive: false);
+        try
+        {
             IBufferWriter<byte> writer = buffer;
             secretKey.ExportSubjectPublicKeyInfo(ref writer);
-
-            using var otherBuffer = BufferFactory.CreateContiguousBufferWriter(isSensitive: false);
-            IBufferWriter<byte> otherWriter = otherBuffer;
-            other.ExportSubjectPublicKeyInfo(ref otherWriter);
-
-            return buffer.WrittenSpan.SequenceEqual(otherBuffer.WrittenSpan);
+            return buffer;
+        }
+        catch
+        {
+            buffer.Dispose();
+            throw;
         }
     }
 }

@@ -43,9 +43,11 @@ matches in their active window, the current key is the one that activated last.*
    `KeyMetadataExtensions`. `TryGetCurrent` returns the active match whose `ActivatesWhen` is latest, where a key
    without one activated first, and of matches that activated at the same instant, the first in the sequence. A
    successor so takes over at its activation on every host, without waiting for its predecessor to retire.
-4. **A public half is identified by its SPKI DER.** `AsymmetricSecretKeyExtensions.ComputeSubjectPublicKeyInfoHash`
-   hashes the SPKI DER with the caller's hash algorithm, such as the SHA-256 of an RFC 7469 pin, and
-   `HasSamePublicKey` compares two keys' SPKI DER byte for byte, whatever holds their private halves.
+4. **A public half is identified by its SPKI DER.**
+   `AsymmetricSecretKeyExtensions.TryComputeSubjectPublicKeyInfoHash` hashes the SPKI DER with the caller's hash
+   algorithm, such as the SHA-256 of an RFC 7469 pin, into a span the caller supplies, as
+   [ADR-0112](project-template/0112-binary-data-uses-spans-pooled-buffers-and-cleared-secrets.md) asks of binary
+   output, and `HasSamePublicKey` compares two keys' SPKI DER byte for byte, whatever holds their private halves.
 5. **One call generates a key.** `SecretKeyGenerationExtensions.GenerateKey` on a descriptor calls its
    `ValidateGeneration` first and throws `ArgumentException` with its reason, then generates the material into a
    buffer rented as sensitive and deserializes it, so the key's private material is protected in memory as

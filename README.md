@@ -107,8 +107,9 @@ if (keys.TryGetCurrent(criteria, DateTimeOffset.UtcNow, out var signingKey))
 var verifyingKeys = keys.GetValid(criteria with { RequirePrivateKey = false }, DateTimeOffset.UtcNow);
 ```
 
-An asymmetric key's `HasPrivateKey` says whether it holds its private half, `ComputeSubjectPublicKeyInfoHash` hashes
-its public half, such as for an RFC 7469 pin, and `HasSamePublicKey` compares two keys' public halves.
+An asymmetric key's `HasPrivateKey` says whether it holds its private half, `TryComputeSubjectPublicKeyInfoHash`
+writes the hash of its public half into the caller's buffer, such as for an RFC 7469 pin, and `HasSamePublicKey`
+compares two keys' public halves.
 
 ### Generate a key
 

@@ -22,8 +22,8 @@ NCode.Secrets.DefaultRegistration.extension(Microsoft.Extensions.DependencyInjec
 NCode.Secrets.DefaultRegistration.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).AddSecretsLibrary() -> NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!
 NCode.Secrets.Keys.AsymmetricSecretKeyExtensions
 NCode.Secrets.Keys.AsymmetricSecretKeyExtensions.extension(NCode.Secrets.Keys.AsymmetricSecretKey!)
-NCode.Secrets.Keys.AsymmetricSecretKeyExtensions.extension(NCode.Secrets.Keys.AsymmetricSecretKey!).ComputeSubjectPublicKeyInfoHash(System.Security.Cryptography.HashAlgorithmName hashAlgorithm) -> byte[]!
 NCode.Secrets.Keys.AsymmetricSecretKeyExtensions.extension(NCode.Secrets.Keys.AsymmetricSecretKey!).HasSamePublicKey(NCode.Secrets.Keys.AsymmetricSecretKey! other) -> bool
+NCode.Secrets.Keys.AsymmetricSecretKeyExtensions.extension(NCode.Secrets.Keys.AsymmetricSecretKey!).TryComputeSubjectPublicKeyInfoHash(System.Security.Cryptography.HashAlgorithmName hashAlgorithm, System.Span<byte> destination, out int bytesWritten) -> bool
 NCode.Secrets.KeyTypes.AkpSecretKeyTypeDescriptor
 NCode.Secrets.KeyTypes.AkpSecretKeyTypeDescriptor.AkpSecretKeyTypeDescriptor(NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector! secretKeyMaterialProtector) -> void
 NCode.Secrets.KeyTypes.AkpSecretKeyTypeDescriptor.DeserializeKeyMaterial(NCode.Secrets.Keys.KeyMetadata metadata, string! secretEncoding, System.ReadOnlySpan<byte> keyMaterial) -> NCode.Secrets.Keys.SecretKey!
@@ -58,8 +58,8 @@ static NCode.Secrets.Collections.SecretKeyCollectionExtensions.Match(this System
 static NCode.Secrets.Collections.SecretKeyCollectionExtensions.TryGetCurrent(this System.Collections.Generic.IEnumerable<NCode.Secrets.Keys.SecretKey!>! secretKeys, NCode.Secrets.Collections.SecretKeyCriteria criteria, System.DateTimeOffset now, out NCode.Secrets.Keys.SecretKey? secretKey) -> bool
 static NCode.Secrets.Collections.SecretKeyCriteriaExtensions.Matches(this NCode.Secrets.Keys.SecretKey! secretKey, NCode.Secrets.Collections.SecretKeyCriteria criteria) -> bool
 static NCode.Secrets.DefaultRegistration.AddSecretsLibrary(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection) -> NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!
-static NCode.Secrets.Keys.AsymmetricSecretKeyExtensions.ComputeSubjectPublicKeyInfoHash(this NCode.Secrets.Keys.AsymmetricSecretKey! secretKey, System.Security.Cryptography.HashAlgorithmName hashAlgorithm) -> byte[]!
 static NCode.Secrets.Keys.AsymmetricSecretKeyExtensions.HasSamePublicKey(this NCode.Secrets.Keys.AsymmetricSecretKey! secretKey, NCode.Secrets.Keys.AsymmetricSecretKey! other) -> bool
+static NCode.Secrets.Keys.AsymmetricSecretKeyExtensions.TryComputeSubjectPublicKeyInfoHash(this NCode.Secrets.Keys.AsymmetricSecretKey! secretKey, System.Security.Cryptography.HashAlgorithmName hashAlgorithm, System.Span<byte> destination, out int bytesWritten) -> bool
 static NCode.Secrets.KeyTypes.SecretKeyGenerationExtensions.GenerateKey(this NCode.Secrets.KeyTypes.ISecretKeyTypeDescriptor! descriptor, NCode.Secrets.Keys.KeyMetadata metadata, NCode.Secrets.KeyMaterial.SecretKeyGenerationParameters! parameters) -> NCode.Secrets.Keys.SecretKey!
 static NCode.Secrets.KeyTypes.SecretKeyTypeCatalogExtensions.GenerateKey(this NCode.Secrets.KeyTypes.ISecretKeyTypeCatalog! catalog, string! keyType, NCode.Secrets.Keys.KeyMetadata metadata, NCode.Secrets.KeyMaterial.SecretKeyGenerationParameters! parameters) -> NCode.Secrets.Keys.SecretKey!
 static NCode.Secrets.KeyTypes.SecretKeyTypeDescriptor.ExportPkcs8<TWriter>(System.Security.Cryptography.AsymmetricAlgorithm! algorithm, ref TWriter keyMaterial) -> NCode.Secrets.KeyMaterial.GeneratedSecretKeyMaterial!
