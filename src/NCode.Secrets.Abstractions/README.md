@@ -34,6 +34,9 @@ their implementations. A key type a package contributes is an `ISecretKeyTypeDes
   a key signs and encrypts only in its active window, and verifies and decrypts only in its validity window.
 - [ADR-1596](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1596-a-protected-key-is-imported-through-the-key-factory-and-its-family-is-read-from-its-pem-label-or-pkcs8-algorithm.md):
   a protected key is imported through the key factory, and its family is read from its PEM label or PKCS#8 algorithm.
+- [ADR-1603](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1603-the-key-models-helpers-live-in-ncode-secrets-and-every-await-in-its-packages-takes-configureawait-false.md):
+  the package holds the key model's contracts and the rules they define over their own data, and the helpers that act
+  on them live in NCode.Secrets.
 - [NCodeGroup/Jose ADR-1592](https://github.com/NCodeGroup/Jose/blob/v0.8.1/docs/decisions/1592-the-key-model-is-the-product-ncode-secrets-in-a-repository-of-its-own-and-a-keys-json-web-key-form-is-ncode-joses.md):
   the key model is the product NCode.Secrets in a repository of its own, and a key's JSON Web Key form is NCode.Jose's.
 - NCode.Secrets is pre-release: its API and formats change without a deprecation cycle until 1.0.0

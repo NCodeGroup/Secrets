@@ -51,7 +51,7 @@ internal readonly struct RemoteKeyOperation(Activity? activity, TagList tags, lo
         var remoteKeyOperation = Start(operation, binding);
         try
         {
-            var result = await call(cancellationToken);
+            var result = await call(cancellationToken).ConfigureAwait(false);
             remoteKeyOperation.Complete();
             return result;
         }

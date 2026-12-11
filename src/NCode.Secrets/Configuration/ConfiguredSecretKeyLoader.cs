@@ -54,7 +54,7 @@ internal sealed class ConfiguredSecretKeyLoader(
 
             try
             {
-                var key = await LoadEntryAsync(entry, cancellationToken);
+                var key = await LoadEntryAsync(entry, cancellationToken).ConfigureAwait(false);
                 keys.Add(key);
             }
             catch (Exception exception)
@@ -117,7 +117,8 @@ internal sealed class ConfiguredSecretKeyLoader(
         };
 
         if (entry.RemoteKey is not null)
-            return await LoadRemoteKeyAsync(metadata, entry.RemoteKey, cancellationToken);
+            return await LoadRemoteKeyAsync(metadata, entry.RemoteKey, cancellationToken)
+                .ConfigureAwait(false);
 
         if (!string.IsNullOrEmpty(entry.PemFile))
             return LoadPemFile(metadata, entry.PemFile, entry.Password);
@@ -243,6 +244,8 @@ internal sealed class ConfiguredSecretKeyLoader(
 
         var resolution = RemoteKeyResolver.Resolve(selector);
         var binding = resolution.Bind(reference.KeyId);
-        return await RemoteKeyResolver.ReadKeyAsync(binding, metadata, cancellationToken);
+        return await RemoteKeyResolver
+            .ReadKeyAsync(binding, metadata, cancellationToken)
+            .ConfigureAwait(false);
     }
 }

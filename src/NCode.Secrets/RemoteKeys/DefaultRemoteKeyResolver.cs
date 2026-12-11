@@ -72,12 +72,14 @@ internal sealed class DefaultRemoteKeyResolver(
     {
         // Each call to the service is traced and measured, and a public half the resolver refuses records the
         // refusal (ADR-1599).
-        return await RemoteKeyOperation.RunAsync(
-            RemoteKeyTelemetry.GetPublicKeyOperation,
-            binding,
-            token => ReadPublicKeyAsync(binding, metadata, token),
-            cancellationToken
-        );
+        return await RemoteKeyOperation
+            .RunAsync(
+                RemoteKeyTelemetry.GetPublicKeyOperation,
+                binding,
+                token => ReadPublicKeyAsync(binding, metadata, token),
+                cancellationToken
+            )
+            .ConfigureAwait(false);
     }
 
     /// <summary>
@@ -103,11 +105,9 @@ internal sealed class DefaultRemoteKeyResolver(
             KeyId = binding.Reference.KeyId,
             Algorithm = binding.Algorithm,
         };
-        await binding.Provider.GetPublicKeyAsync(
-            publicKeyRequest,
-            publicKeyBuffer,
-            cancellationToken
-        );
+        await binding
+            .Provider.GetPublicKeyAsync(publicKeyRequest, publicKeyBuffer, cancellationToken)
+            .ConfigureAwait(false);
 
         // The written span is read after the last await.
         return CreateKey(binding, metadata, publicKeyBuffer.WrittenSpan);
