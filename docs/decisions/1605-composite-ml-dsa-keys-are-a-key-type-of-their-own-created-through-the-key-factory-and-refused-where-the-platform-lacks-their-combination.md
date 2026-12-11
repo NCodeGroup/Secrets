@@ -38,8 +38,9 @@ whose decision 7 leaves composite keys open. These forces shape them:
   and `ImportCompositeMLDsaPublicKey` throw `PlatformNotSupportedException`, while `ImportPkcs8PrivateKey` throws
   `CryptographicException` for an Ed25519 combination and imports a brainpool combination that then signs, on Windows
   and on Linux alike. `ImportEncryptedPkcs8PrivateKey` throws the same `CryptographicException` for an Ed25519
-  combination as it does for a wrong password, and imports a brainpool combination too, on Windows. Experiment run on
-  2026-12-11.
+  combination as it does for a wrong password, and imports a brainpool combination too, on Windows. On Ubuntu 24.04,
+  where no combination is supported, it throws `PlatformNotSupportedException` for a valid key, whatever the password.
+  Experiment run on 2026-12-11.
 
 ## Decision
 
@@ -111,7 +112,8 @@ decisions 2 and 3, whose detection reads one more key type.
   platform supports every algorithm.
 - Each test takes the supported branch where `CompositeMLDsa.IsAlgorithmSupported` is true for its combination and
   asserts the refusal where it is false, as it is for the Ed25519, Ed448 and brainpool combinations on Windows and
-  Linux.
+  Linux: `PlatformNotSupportedException`, except for an encrypted Ed25519 or Ed448 key where the platform supports
+  some combinations, whose `CryptographicException` decision 7 passes on.
 - The story that builds the key type is a sub-issue of [epic #41](https://github.com/NCodeGroup/Secrets/issues/41).
 - Smell: a composite key built from its internal classes or descriptor where the factory would do, or a call into
   `CompositeMLDsa` that skips the support check.
