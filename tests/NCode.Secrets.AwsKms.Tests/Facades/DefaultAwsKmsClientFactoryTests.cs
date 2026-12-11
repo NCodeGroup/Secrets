@@ -68,9 +68,10 @@ public class DefaultAwsKmsClientFactoryTests
     {
         using var factory = CreateFactory();
 
-        await Assert.ThrowsAsync<ArgumentNullException>(() =>
+        var exception = await Assert.ThrowsAsync<ArgumentNullException>(() =>
             factory.ExecuteAsync<int>(Region, null!, CancellationToken.None).AsTask()
         );
+        Assert.Equal("operation", exception.ParamName);
     }
 
     #endregion
@@ -145,9 +146,10 @@ public class DefaultAwsKmsClientFactoryTests
     {
         using var factory = CreateFactory();
 
-        await Assert.ThrowsAsync<ArgumentNullException>(() =>
+        var exception = await Assert.ThrowsAsync<ArgumentNullException>(() =>
             factory.ExecuteWithoutRetryAsync<int>(Region, null!, CancellationToken.None).AsTask()
         );
+        Assert.Equal("operation", exception.ParamName);
     }
 
     #endregion
