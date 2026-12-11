@@ -24,7 +24,10 @@ public class ConfiguredSecretKeyDataSourceTests : BaseTests
             .AddInMemoryCollection(values.Select(x => KeyValuePair.Create(x.Key, x.Value)))
             .Build();
 
-    private ConfiguredSecretKeyDataSource CreateDataSource(IConfiguration configuration)
+    private ConfiguredSecretKeyDataSource CreateDataSource(
+        IConfiguration configuration,
+        params IEnumerable<IValidateOptions<ConfiguredSecretKeysOptions>> otherValidators
+    )
     {
         var factory = new DefaultSecretKeyFactory(
             SecretKeyMaterialProtector,
@@ -33,7 +36,12 @@ public class ConfiguredSecretKeyDataSourceTests : BaseTests
         var resolver = CreateStrictMock<IRemoteKeyResolver>();
         var loader = new ConfiguredSecretKeyLoader(factory, resolver.Object);
         var section = configuration.GetSection(ConfiguredSecretKeysOptions.DefaultSectionName);
-        return new ConfiguredSecretKeyDataSource(section, loader, Logger);
+        IValidateOptions<ConfiguredSecretKeysOptions>[] validators =
+        [
+            new ConfiguredSecretKeysOptionsValidator(),
+            .. otherValidators,
+        ];
+        return new ConfiguredSecretKeyDataSource(section, loader, validators, Logger);
     }
 
     private static (string Key, string? Value)[] K1 =>
@@ -91,6 +99,25 @@ public class ConfiguredSecretKeyDataSourceTests : BaseTests
         );
 
         Assert.Equal(["SecretProtection:Keys:0:KeyId must be set."], exception.Failures);
+    }
+
+    [Fact]
+    public async Task LoadAsync_WhenAnotherValidatorRefusesTheEntries_ThrowsItsFailure()
+    {
+        var configuration = CreateConfiguration(K1);
+        var failure = ValidateOptionsResult.Fail("A host's own rule refuses the entries.");
+        var validator = CreateStrictMock<IValidateOptions<ConfiguredSecretKeysOptions>>();
+        validator
+            .Setup(x => x.Validate(Options.DefaultName, It.IsAny<ConfiguredSecretKeysOptions>()))
+            .Returns(failure)
+            .Verifiable();
+        using var dataSource = CreateDataSource(configuration, validator.Object);
+
+        var exception = await Assert.ThrowsAsync<OptionsValidationException>(async () =>
+            await dataSource.LoadAsync(CancellationToken.None)
+        );
+
+        Assert.Equal(["A host's own rule refuses the entries."], exception.Failures);
     }
 
     [Fact]

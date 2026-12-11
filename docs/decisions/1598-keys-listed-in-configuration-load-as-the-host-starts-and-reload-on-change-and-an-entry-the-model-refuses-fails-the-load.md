@@ -45,9 +45,12 @@ it had when a reload is refused.**
    and whose `KeyType`, `KeySizeBits` and `Curve`, with the entry's `Algorithm`, choose the provider's row. A relative
    path is read from the application's base directory. A file's bytes are read into a buffer rented as sensitive and
    cleared once the key is created, and its PEM text is decoded into another such buffer.
-3. **The validation.** When the host starts, and before each reload, every entry sets a key id no other entry shares,
-   exactly one source, a password only beside a file, and a remote key's reference, key type, size and algorithm. Each
-   failure names the entry by its path, such as `SecretProtection:Keys:0:KeyId must be set.`
+3. **The validation.** When the host starts, and before each load and reload, every
+   `IValidateOptions<ConfiguredSecretKeysOptions>` the container holds runs, so a validator a host adds holds on a
+   reload as it does at the start. The built-in one checks that the list and every entry are set, and that every entry
+   sets a key id no other entry shares, exactly one source, a password only beside a file, and a remote key's
+   reference, key type, size and algorithm. Each failure names the entry by its path, such as
+   `SecretProtection:Keys:0:KeyId must be set.`
 4. **The failure rule.** An entry the key model refuses, such as a missing file, a wrong password, material that is not
    a key, or a remote key its resolver refuses, fails the whole load, never part of it, with an
    `InvalidOperationException` whose message names the entry by its path and key id and gives one of a fixed set of

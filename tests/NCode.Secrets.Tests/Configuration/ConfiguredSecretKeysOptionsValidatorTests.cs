@@ -30,6 +30,29 @@ public class ConfiguredSecretKeysOptionsValidatorTests
     }
 
     [Fact]
+    public void Validate_WithoutAKeyList_Fails()
+    {
+        var options = new ConfiguredSecretKeysOptions { Keys = null! };
+
+        var failures = Validate(options);
+
+        Assert.Equal(["SecretProtection:Keys must be set."], failures);
+    }
+
+    [Fact]
+    public void Validate_WithANullEntry_FailsNamingItAndValidatesTheRest()
+    {
+        var options = CreateOptions(null!, new ConfiguredSecretKeyOptions { PemFile = "key.pem" });
+
+        var failures = Validate(options);
+
+        Assert.Equal(
+            ["SecretProtection:Keys:0 must be set.", "SecretProtection:Keys:1:KeyId must be set."],
+            failures
+        );
+    }
+
+    [Fact]
     public void Validate_WithOneSourceEach_Succeeds()
     {
         var options = CreateOptions(
