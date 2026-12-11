@@ -22,7 +22,7 @@ public sealed partial class ExampleKmsOptionsValidator : IValidateOptions<Exampl
         return isHttps
             ? ValidateOptionsResult.Success
             : ValidateOptionsResult.Fail(
-                "SecretProtection:RemoteKeyProviders:ExampleKms:Endpoint must be an HTTPS address, such as https://kms.example.com."
+                $"{ExampleKmsOptions.DefaultSectionName}:Endpoint must be an HTTPS address, such as https://kms.example.com."
             );
     }
 }
