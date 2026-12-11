@@ -56,6 +56,9 @@ NCode.Secrets.Configuration.ConfiguredSecretKeysOptions
 NCode.Secrets.Configuration.ConfiguredSecretKeysOptions.ConfiguredSecretKeysOptions() -> void
 NCode.Secrets.Configuration.ConfiguredSecretKeysOptions.Keys.get -> System.Collections.Generic.List<NCode.Secrets.Configuration.ConfiguredSecretKeyOptions!>!
 NCode.Secrets.Configuration.ConfiguredSecretKeysOptions.Keys.set -> void
+NCode.Secrets.ConfiguredSecretKeysRegistration
+NCode.Secrets.ConfiguredSecretKeysRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!)
+NCode.Secrets.ConfiguredSecretKeysRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!).AddConfiguredSecretKeys(Microsoft.Extensions.Configuration.IConfiguration! configuration) -> NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!
 NCode.Secrets.DefaultRegistration
 NCode.Secrets.DefaultRegistration.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!)
 NCode.Secrets.DefaultRegistration.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).AddSecretsLibrary() -> NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!
@@ -96,6 +99,7 @@ static NCode.Secrets.Collections.SecretKeyCollectionExtensions.GetValid(this Sys
 static NCode.Secrets.Collections.SecretKeyCollectionExtensions.Match(this System.Collections.Generic.IEnumerable<NCode.Secrets.Keys.SecretKey!>! secretKeys, NCode.Secrets.Collections.SecretKeyCriteria criteria) -> System.Collections.Generic.IReadOnlyList<NCode.Secrets.Keys.SecretKey!>!
 static NCode.Secrets.Collections.SecretKeyCollectionExtensions.TryGetCurrent(this System.Collections.Generic.IEnumerable<NCode.Secrets.Keys.SecretKey!>! secretKeys, NCode.Secrets.Collections.SecretKeyCriteria criteria, System.DateTimeOffset now, out NCode.Secrets.Keys.SecretKey? secretKey) -> bool
 static NCode.Secrets.Collections.SecretKeyCriteriaExtensions.Matches(this NCode.Secrets.Keys.SecretKey! secretKey, NCode.Secrets.Collections.SecretKeyCriteria criteria) -> bool
+static NCode.Secrets.ConfiguredSecretKeysRegistration.AddConfiguredSecretKeys(this NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>! builder, Microsoft.Extensions.Configuration.IConfiguration! configuration) -> NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!
 static NCode.Secrets.DefaultRegistration.AddSecretsLibrary(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection) -> NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!
 static NCode.Secrets.Keys.AsymmetricSecretKeyExtensions.HasSamePublicKey(this NCode.Secrets.Keys.AsymmetricSecretKey! secretKey, NCode.Secrets.Keys.AsymmetricSecretKey! other) -> bool
 static NCode.Secrets.Keys.AsymmetricSecretKeyExtensions.TryComputeSubjectPublicKeyInfoHash(this NCode.Secrets.Keys.AsymmetricSecretKey! secretKey, System.Security.Cryptography.HashAlgorithmName hashAlgorithm, System.Span<byte> destination, out int bytesWritten) -> bool
