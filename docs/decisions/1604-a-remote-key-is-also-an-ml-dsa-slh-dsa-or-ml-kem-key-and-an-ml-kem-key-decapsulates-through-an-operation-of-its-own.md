@@ -88,11 +88,12 @@ no platform support for its algorithm; the local work with its public half does.
    `RemoteKeyEncapsulationAlgorithm` (`enc`), whose `KeyEncapsulationAlgorithm` is the service's name for the
    mechanism, `ML_KEM` for AWS KMS. A remote ML-KEM key throws `InvalidOperationException` for signing, decryption
    and agreement, and every other remote key for decapsulation, as ADR-1575 decision 4 has a key act only as its
-   row's kind. A provider whose service doesn't decapsulate throws `NotSupportedException`. A secret of another
-   length than the parameter set's 32 bytes fails as an integrity check does, with `IOException`, and each call is
-   traced and measured as the operation `decapsulate`
+   row's kind. A provider that holds no ML-KEM row, as Azure Key Vault's and Google Cloud KMS's don't, throws
+   `NotSupportedException` for it, and no row selects it. A secret of another length than the parameter set's 32
+   bytes fails as an integrity check does, with `IOException`, and each call is traced and measured as the operation
+   `decapsulate`
    ([ADR-1599](1599-remote-key-calls-are-traced-and-measured-through-one-static-activity-source-and-meter-and-no-secret-reaches-telemetry.md)).
-   This amends ADR-1568 decisions 1 and 5.
+   This amends ADR-1568 decisions 1 and 5 and ADR-1575 decision 4.
 7. **Each result is checked before it is used.** As ADR-1575 decision 6 says for the other remote keys, a remote
    ML-DSA or SLH-DSA signature is verified with the key's public half before it is used, and a decapsulated secret
    is authenticated by what it keys, since implicit rejection makes a wrong one look like any other. A proof of a
@@ -120,14 +121,14 @@ no platform support for its algorithm; the local work with its public half does.
      a PEM key, and writes the SPKI that RFC 9881 or RFC 9909 gives the raw key. `CreateKeyAsync` of a post-quantum
      row throws `NotSupportedException` while `HardwareProtected` is `true`, before any call, so a host that accepts
      software keys sets it to `false`, and its keys take the `-s` suffix. Google Cloud KMS holds no ML-KEM or X-Wing
-     row while its KEMs are in Preview.
+     row while its KEMs are in Preview, so its `DecapsulateAsync` throws `NotSupportedException`.
    - Azure Key Vault (`azure-key-vault`) holds no post-quantum row.
-10. **Permissions.** This amends ADR-1576 decision 5. AWS KMS needs `kms:Decapsulate` to decapsulate with an ML-KEM
-    key, beside the permissions ADR-1576 lists, which cover creating, reading and signing with every post-quantum
-    key; no provider call needs `kms:Encapsulate`, since a key's public half encapsulates on the host. Google Cloud
-    KMS needs no other permission: `cloudkms.cryptoKeyVersions.useToSign` and
-    `cloudkms.cryptoKeyVersions.viewPublicKey` serve its post-quantum keys, and
-    `cloudkms.cryptoKeyVersions.useToDecapsulate` serves an ML-KEM row alone.
+10. **Permissions.** This amends ADR-1576 decision 5. An AWS KMS identity that decapsulates with an ML-KEM key needs
+    `kms:Decapsulate`; the permissions ADR-1576 lists cover creating, reading and signing with every post-quantum
+    key, and no provider call needs `kms:Encapsulate`, since a key's public half encapsulates on the host. A Google
+    Cloud KMS identity that creates, reads and signs with a post-quantum key needs the permissions ADR-1576 lists,
+    `cloudkms.cryptoKeyVersions.useToSign` and `cloudkms.cryptoKeyVersions.viewPublicKey` among them, and no
+    provider call needs `cloudkms.cryptoKeyVersions.useToDecapsulate` while Google Cloud KMS holds no ML-KEM row.
 
 ## Options considered
 
