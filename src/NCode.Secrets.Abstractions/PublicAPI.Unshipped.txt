@@ -1,12 +1,14 @@
 #nullable enable
+~override NCode.Secrets.Collections.SecretKeyCriteria.Equals(object obj) -> bool
+~override NCode.Secrets.Collections.SecretKeyCriteria.ToString() -> string
 ~override NCode.Secrets.Keys.KeyMetadata.Equals(object obj) -> bool
 ~override NCode.Secrets.Keys.KeyMetadata.ToString() -> string
 ~override NCode.Secrets.RemoteKeys.RemoteKeyAlgorithmSelector.Equals(object obj) -> bool
 ~override NCode.Secrets.RemoteKeys.RemoteKeyAlgorithmSelector.ToString() -> string
 ~override NCode.Secrets.RemoteKeys.RemoteKeyReference.Equals(object obj) -> bool
 abstract NCode.Secrets.Keys.AkpSecretKey.ExportMLDsa() -> System.Security.Cryptography.MLDsa!
-abstract NCode.Secrets.Keys.AsymmetricSecretKey.HasPrivateKey.get -> bool
 abstract NCode.Secrets.Keys.AsymmetricSecretKey.ExportSubjectPublicKeyInfo<TWriter>(ref TWriter destination) -> void
+abstract NCode.Secrets.Keys.AsymmetricSecretKey.HasPrivateKey.get -> bool
 abstract NCode.Secrets.Keys.EccSecretKey.ExportECDiffieHellman() -> System.Security.Cryptography.ECDiffieHellman!
 abstract NCode.Secrets.Keys.EccSecretKey.ExportECDsa() -> System.Security.Cryptography.ECDsa!
 abstract NCode.Secrets.Keys.RsaSecretKey.ExportRSA() -> System.Security.Cryptography.RSA!
@@ -45,6 +47,19 @@ NCode.Secrets.Collections.ISecretKeyCollectionProviderFactory
 NCode.Secrets.Collections.ISecretKeyCollectionProviderFactory.Create(NCode.LiveCollections.ICollectionDataSource<NCode.Secrets.Keys.SecretKey!>! dataSource, bool owns) -> NCode.Secrets.Collections.ISecretKeyCollectionProvider!
 NCode.Secrets.Collections.ISecretKeyCollectionProviderFactory.Create(System.Collections.Generic.IEnumerable<NCode.LiveCollections.ICollectionDataSource<NCode.Secrets.Keys.SecretKey!>!>! dataSources, bool owns) -> NCode.Secrets.Collections.ISecretKeyCollectionProvider!
 NCode.Secrets.Collections.ISecretKeyCollectionProviderFactory.CreateStatic(System.Collections.Generic.IEnumerable<NCode.Secrets.Keys.SecretKey!>! secretKeys) -> NCode.Secrets.Collections.ISecretKeyCollectionProvider!
+NCode.Secrets.Collections.SecretKeyCriteria
+NCode.Secrets.Collections.SecretKeyCriteria.Algorithm.get -> string?
+NCode.Secrets.Collections.SecretKeyCriteria.Algorithm.init -> void
+NCode.Secrets.Collections.SecretKeyCriteria.Equals(NCode.Secrets.Collections.SecretKeyCriteria other) -> bool
+NCode.Secrets.Collections.SecretKeyCriteria.KeyId.get -> string?
+NCode.Secrets.Collections.SecretKeyCriteria.KeyId.init -> void
+NCode.Secrets.Collections.SecretKeyCriteria.KeyType.get -> string?
+NCode.Secrets.Collections.SecretKeyCriteria.KeyType.init -> void
+NCode.Secrets.Collections.SecretKeyCriteria.RequirePrivateKey.get -> bool
+NCode.Secrets.Collections.SecretKeyCriteria.RequirePrivateKey.init -> void
+NCode.Secrets.Collections.SecretKeyCriteria.SecretKeyCriteria() -> void
+NCode.Secrets.Collections.SecretKeyCriteria.Use.get -> string?
+NCode.Secrets.Collections.SecretKeyCriteria.Use.init -> void
 NCode.Secrets.Collections.SecretKeyExpiresWhenComparer
 NCode.Secrets.Collections.SecretKeyExpiresWhenComparer.Compare(NCode.Secrets.Keys.SecretKey? x, NCode.Secrets.Keys.SecretKey? y) -> int
 NCode.Secrets.Collections.SecretKeyExpiresWhenComparer.SecretKeyExpiresWhenComparer() -> void
@@ -389,6 +404,7 @@ NCode.Secrets.SecretKeyTypes
 NCode.Secrets.SecretKeyUses
 NCode.Secrets.SecretsLibrary
 NCode.Secrets.SecretsLibrary.SecretsLibrary() -> void
+override NCode.Secrets.Collections.SecretKeyCriteria.GetHashCode() -> int
 override NCode.Secrets.Keys.AkpSecretKey.ExportSubjectPublicKeyInfo<TWriter>(ref TWriter destination) -> void
 override NCode.Secrets.Keys.AkpSecretKey.KeyType.get -> string!
 override NCode.Secrets.Keys.AsymmetricSecretKey.KeySizeBits.get -> int
@@ -425,6 +441,8 @@ override NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm.Use.get -> string!
 override sealed NCode.Secrets.RemoteKeys.RemoteDecryptionAlgorithm.Equals(NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm? other) -> bool
 override sealed NCode.Secrets.RemoteKeys.RemoteKeyAgreementAlgorithm.Equals(NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm? other) -> bool
 override sealed NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm.Equals(NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm? other) -> bool
+static NCode.Secrets.Collections.SecretKeyCriteria.operator !=(NCode.Secrets.Collections.SecretKeyCriteria left, NCode.Secrets.Collections.SecretKeyCriteria right) -> bool
+static NCode.Secrets.Collections.SecretKeyCriteria.operator ==(NCode.Secrets.Collections.SecretKeyCriteria left, NCode.Secrets.Collections.SecretKeyCriteria right) -> bool
 static NCode.Secrets.Collections.SecretKeyExpiresWhenComparer.Singleton.get -> NCode.Secrets.Collections.SecretKeyExpiresWhenComparer!
 static NCode.Secrets.KeyMaterial.KeySizesUtility.IsLegalSize(System.Collections.Generic.IEnumerable<System.Security.Cryptography.KeySizes!>! legalSizes, int size) -> bool
 static NCode.Secrets.KeyMaterial.KeySizesUtility.IsLegalSize(System.Security.Cryptography.KeySizes! legalSize, int size) -> bool
