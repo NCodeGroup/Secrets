@@ -8,7 +8,7 @@ using Microsoft.Extensions.Options;
 using NCode.Registration;
 using NCode.Secrets.RemoteKeys;
 
-namespace NCode.Secrets.Site;
+namespace NCode.Secrets.Tests.Site;
 
 // begin-snippet: SiteRemoteKeyProviderRegistration
 // Registers the example-kms provider, the source that describes it, its options and the client it calls through,

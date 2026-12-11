@@ -4,7 +4,7 @@
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Options;
 
-namespace NCode.Secrets.Site;
+namespace NCode.Secrets.Tests.Site;
 
 // begin-snippet: SiteRemoteKeyProviderOptionsValidator
 // Fails the host's start on an endpoint that isn't an HTTPS address, and names the setting, as the built-in

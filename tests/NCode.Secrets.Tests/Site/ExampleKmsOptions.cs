@@ -1,7 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-namespace NCode.Secrets.Site;
+namespace NCode.Secrets.Tests.Site;
 
 // begin-snippet: SiteRemoteKeyProviderOptions
 // The options of the example-kms provider, which its registration binds strictly from their section.

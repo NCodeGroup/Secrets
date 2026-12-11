@@ -8,7 +8,7 @@ using Microsoft.Extensions.Options;
 using NCode.Secrets.Keys;
 using NCode.Secrets.RemoteKeys;
 
-namespace NCode.Secrets.Site;
+namespace NCode.Secrets.Tests.Site;
 
 // The samples of docs/site/guides/write-a-remote-key-provider.mdx.
 public class WriteARemoteKeyProviderSamples
