@@ -1,6 +1,6 @@
 {
   "$schema": "https://raw.githubusercontent.com/NCodeGroup/docs/main/schema/api-map.schema.json",
-  "$comment": "The API map ApiMap draws on /reference/api-map/: add a group, then its entries.",
+  "$comment": "The API map that ApiMap draws on /reference/api-map/: a group for each package and an entry for each public type, which build/check-api-map.mjs checks against each src/*/PublicAPI.Unshipped.txt.",
   "groups": [
     {
       "id": "ncode-secrets",
