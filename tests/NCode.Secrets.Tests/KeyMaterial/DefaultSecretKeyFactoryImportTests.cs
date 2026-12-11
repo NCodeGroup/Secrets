@@ -100,4 +100,40 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
             factory.CreateEccEncryptedPem(new KeyMetadata(), pem, "wrong password")
         );
     }
+
+    [Fact]
+    public void CreateAkpEncryptedPkcs8_RoundTripsTheKey()
+    {
+        if (!MLDsa.IsSupported)
+            return;
+
+        var factory = CreateSecretKeyFactory();
+        using var mlDsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa65);
+        var encrypted = mlDsa.ExportEncryptedPkcs8PrivateKey(Password, Pbe);
+
+        var key = factory.CreateAkpEncryptedPkcs8(new KeyMetadata(), encrypted, Password);
+
+        Assert.True(key.HasPrivateKey);
+        Assert.Equal("ML-DSA-65", key.AlgorithmName);
+        using var exported = key.ExportMLDsa();
+        Assert.Equal(mlDsa.ExportSubjectPublicKeyInfo(), exported.ExportSubjectPublicKeyInfo());
+    }
+
+    [Fact]
+    public void CreateAkpEncryptedPem_RoundTripsTheKey()
+    {
+        if (!MLDsa.IsSupported)
+            return;
+
+        var factory = CreateSecretKeyFactory();
+        using var mlDsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa44);
+        var pem = mlDsa.ExportEncryptedPkcs8PrivateKeyPem(Password, Pbe);
+
+        var key = factory.CreateAkpEncryptedPem(new KeyMetadata(), pem, Password);
+
+        Assert.True(key.HasPrivateKey);
+        Assert.Equal("ML-DSA-44", key.AlgorithmName);
+        using var exported = key.ExportMLDsa();
+        Assert.Equal(mlDsa.ExportSubjectPublicKeyInfo(), exported.ExportSubjectPublicKeyInfo());
+    }
 }

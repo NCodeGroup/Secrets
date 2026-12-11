@@ -597,6 +597,30 @@ internal class DefaultSecretKeyFactory(
     }
 
     /// <inheritdoc />
+    public AkpSecretKey CreateAkpEncryptedPem(
+        KeyMetadata metadata,
+        ReadOnlySpan<char> chars,
+        ReadOnlySpan<char> password,
+        X509Certificate2? certificate = null
+    )
+    {
+        using var key = MLDsa.ImportFromEncryptedPem(chars, password);
+        return CreateAkp(metadata, key, certificate);
+    }
+
+    /// <inheritdoc />
+    public AkpSecretKey CreateAkpEncryptedPkcs8(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        ReadOnlySpan<char> password,
+        X509Certificate2? certificate = null
+    )
+    {
+        using var key = MLDsa.ImportEncryptedPkcs8PrivateKey(password, bytes);
+        return CreateAkp(metadata, key, certificate);
+    }
+
+    /// <inheritdoc />
     public AkpSecretKey CreateAkpSpki(
         KeyMetadata metadata,
         ReadOnlySpan<byte> bytes,
