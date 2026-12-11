@@ -28,12 +28,12 @@ internal sealed class AwsKmsRemoteKeyDescriptors(IOptions<AwsKmsRemoteKeyProvide
     : IRemoteKeyDescriptorSource
 {
     /// <summary>
-    /// The sizes in bits of the RSA keys that the provider creates.
+    /// Gets the sizes in bits of the RSA keys that the provider creates.
     /// </summary>
     private static int[] RsaKeySizesBits { get; } = [2048, 3072, 4096];
 
     /// <summary>
-    /// The digests of the signing rows, each with its size in bits and the curve whose size matches it.
+    /// Gets the digests of the signing rows, each with its size in bits and the curve whose size matches it.
     /// </summary>
     private static (
         int HashSizeBits,
@@ -47,25 +47,25 @@ internal sealed class AwsKmsRemoteKeyDescriptors(IOptions<AwsKmsRemoteKeyProvide
     ];
 
     /// <summary>
-    /// The JOSE content key decryption algorithms of the RSA rows, each with the name of the service's encryption
-    /// algorithm that implements it.
+    /// Gets the JOSE content key decryption algorithms of the RSA rows, each with the name of the service's
+    /// encryption algorithm that implements it.
     /// </summary>
     private static (string Algorithm, string EncryptionAlgorithm)[] DecryptionAlgorithms { get; } =
     [("RSA-OAEP", "RSAES_OAEP_SHA_1"), ("RSA-OAEP-256", "RSAES_OAEP_SHA_256")];
 
     /// <summary>
-    /// The JOSE key agreement algorithms of the ECC rows.
+    /// Gets the JOSE key agreement algorithms of the ECC rows.
     /// </summary>
     private static string[] KeyAgreementAlgorithmNames { get; } =
     ["ECDH-ES", "ECDH-ES+A128KW", "ECDH-ES+A192KW", "ECDH-ES+A256KW"];
 
     /// <summary>
-    /// The rows of every algorithm that the provider describes, created once because they never change.
+    /// Gets the rows of every algorithm that the provider describes, created once because they never change.
     /// </summary>
     private static IReadOnlyList<RemoteKeyAlgorithm> Rows { get; } = CreateRows();
 
     /// <summary>
-    /// The provider options, whose region decides whether the provider creates keys.
+    /// Gets the provider options, whose region decides whether the provider creates keys.
     /// </summary>
     private IOptions<AwsKmsRemoteKeyProviderOptions> Options { get; } = options;
 

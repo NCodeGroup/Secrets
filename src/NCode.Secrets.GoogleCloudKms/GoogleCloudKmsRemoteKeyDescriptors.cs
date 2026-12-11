@@ -37,17 +37,17 @@ internal sealed class GoogleCloudKmsRemoteKeyDescriptors(
 ) : IRemoteKeyDescriptorSource
 {
     /// <summary>
-    /// The sizes in bits of the RSA keys that the provider creates.
+    /// Gets the sizes in bits of the RSA keys that the provider creates.
     /// </summary>
     private static int[] RsaKeySizesBits { get; } = [2048, 3072, 4096];
 
     /// <summary>
-    /// The rows of every algorithm that the provider describes, created once because they never change.
+    /// Gets the rows of every algorithm that the provider describes, created once because they never change.
     /// </summary>
     private static IReadOnlyList<RemoteKeyAlgorithm> Rows { get; } = CreateRows();
 
     /// <summary>
-    /// The provider options, whose key ring decides whether the provider creates keys.
+    /// Gets the provider options, whose key ring decides whether the provider creates keys.
     /// </summary>
     private IOptions<GoogleCloudKmsRemoteKeyProviderOptions> Options { get; } = options;
 

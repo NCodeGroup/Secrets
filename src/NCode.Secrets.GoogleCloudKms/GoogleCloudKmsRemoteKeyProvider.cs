@@ -87,22 +87,23 @@ internal class GoogleCloudKmsRemoteKeyProvider(
     internal static string GetLabelKey(string labelPrefix, string name) => $"{labelPrefix}-{name}";
 
     /// <summary>
-    /// The delay after the first poll that finds a key version not yet enabled; the delay doubles after each later poll.
+    /// Gets the delay after the first poll that finds a key version not yet enabled; the delay doubles after each later
+    /// poll.
     /// </summary>
     private static TimeSpan InitialPollDelay { get; } = TimeSpan.FromMilliseconds(250);
 
     /// <summary>
-    /// The longest delay between two polls for a key version to be enabled.
+    /// Gets the longest delay between two polls for a key version to be enabled.
     /// </summary>
     private static TimeSpan MaxPollDelay { get; } = TimeSpan.FromSeconds(4);
 
     /// <summary>
-    /// The total time to wait for a key version to be enabled before giving up.
+    /// Gets the total time to wait for a key version to be enabled before giving up.
     /// </summary>
     private static TimeSpan PollTimeout { get; } = TimeSpan.FromSeconds(60);
 
     /// <summary>
-    /// The members of the client library's algorithm enumeration, by their wire names.
+    /// Gets the members of the client library's algorithm enumeration, by their wire names.
     /// </summary>
     // The wire name of each algorithm, such as RSA_SIGN_PSS_3072_SHA256, is the original name of the enum member in
     // the protocol buffer definition.
@@ -112,17 +113,18 @@ internal class GoogleCloudKmsRemoteKeyProvider(
     > KeySpecs { get; } = CreateKeySpecs();
 
     /// <summary>
-    /// The factory of the clients through which the provider calls the service.
+    /// Gets the factory of the clients through which the provider calls the service.
     /// </summary>
     private IGoogleCloudKmsClientFactory ClientFactory { get; } = clientFactory;
 
     /// <summary>
-    /// The provider options, which name the key ring, the label prefix and the protection level of the keys it creates.
+    /// Gets the provider options, which name the key ring, the label prefix and the protection level of the keys it
+    /// creates.
     /// </summary>
     private IOptions<GoogleCloudKmsRemoteKeyProviderOptions> ProviderOptions { get; } = options;
 
     /// <summary>
-    /// The time provider that paces the polling of a key version that is not yet enabled.
+    /// Gets the time provider that paces the polling of a key version that is not yet enabled.
     /// </summary>
     private TimeProvider TimeProvider { get; } = timeProvider;
 
