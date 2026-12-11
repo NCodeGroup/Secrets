@@ -4,11 +4,12 @@
 [![CI](https://github.com/NCodeGroup/Secrets/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NCodeGroup/Secrets/actions/workflows/ci.yml?query=branch%3Amain) [![Target framework](https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2FNCodeGroup%2FSecrets%2Fmain%2Fsrc%2FNCode.Secrets%2FNCode.Secrets.csproj&query=%2F%2FTargetFramework%20%7C%20%2F%2FTargetFrameworks&label=target&logo=dotnet&color=512BD4)](https://www.nuget.org/packages/NCode.Secrets#supportedframeworks-body-tab) [![License](https://img.shields.io/github/license/NCodeGroup/Secrets)](https://github.com/NCodeGroup/Secrets/blob/main/LICENSE.txt)
 <!-- /template:package-header -->
 
-The key model of NCode.Secrets: RSA, elliptic-curve, symmetric and post-quantum AKP keys, their collections, providers
-and factories, and the resolution of remote keys that a key management service holds. An AKP key (RFC 9964) signs with
-ML-DSA (FIPS 204). A key's private material stays encrypted in memory under a key the library makes once per process,
-through `ISecretKeyMaterialProtector`; a host replaces it by registering its own before `AddSecretsLibrary()`, and the
-package uses no ASP.NET Core Data Protection.
+The key model of NCode.Secrets: RSA, elliptic-curve, symmetric and post-quantum AKP, ML-KEM and SLH-DSA keys, their
+collections, providers and factories, and the resolution of remote keys that a key management service holds. An AKP
+key (RFC 9964) signs with ML-DSA (FIPS 204), an ML-KEM key (FIPS 203) encapsulates a shared secret, and an SLH-DSA key
+(FIPS 205) signs with a stateless hash-based signature. A key's private material stays encrypted in memory under a key
+the library makes once per process, through `ISecretKeyMaterialProtector`; a host replaces it by registering its own
+before `AddSecretsLibrary()`, and the package uses no ASP.NET Core Data Protection.
 
 ## Registration
 

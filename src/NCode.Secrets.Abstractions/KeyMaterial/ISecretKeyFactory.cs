@@ -15,10 +15,10 @@ namespace NCode.Secrets.KeyMaterial;
 /// </summary>
 /// <remarks>
 /// This is a low-level convenience primitive for the <b>built-in</b> key families (symmetric, RSA, ECC and the
-/// post-quantum AKP keys of ML-DSA); its typed methods serve callers that already know which family they want. It is
-/// deliberately a closed set and is <b>not</b> the extensibility seam — a custom key type is added by registering an
-/// <see cref="ISecretKeyTypeDescriptor"/> that constructs its own <see cref="SecretKey"/> subtype, without routing
-/// through this factory.
+/// post-quantum AKP, ML-KEM and SLH-DSA keys); its typed methods serve callers that already know which family they
+/// want. It is deliberately a closed set and is <b>not</b> the extensibility seam — a custom key type is added by
+/// registering an <see cref="ISecretKeyTypeDescriptor"/> that constructs its own <see cref="SecretKey"/> subtype,
+/// without routing through this factory.
 /// </remarks>
 [PublicAPI]
 public interface ISecretKeyFactory
@@ -573,4 +573,179 @@ public interface ISecretKeyFactory
         ReadOnlySpan<byte> subjectPublicKeyInfo,
         RemoteKeyBinding binding
     );
+
+    /// <summary>
+    /// Factory method to create an <see cref="MlKemSecretKey"/> that decapsulates with <c>ML-KEM</c> (FIPS 203) from an
+    /// <see cref="MLKem"/> key with its decapsulation key, such as one from
+    /// <see cref="MLKem.GenerateKey(MLKemAlgorithm)"/>. The key's parameter set is the <see cref="MLKem"/> key's, and
+    /// its private key stays encrypted in memory.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="key">The <c>ML-KEM</c> key, with its decapsulation key.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="CryptographicException">The key holds no decapsulation key.</exception>
+    // See ADR-1597.
+    MlKemSecretKey CreateMlKem(
+        KeyMetadata metadata,
+        MLKem key,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
+    /// Factory method to create an encapsulate-only <see cref="MlKemSecretKey"/> from the <b>public</b> half of an
+    /// <c>ML-KEM</c> key. The resulting key can encapsulate a shared secret but not decapsulate one, and holds no
+    /// private material.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="publicKey">The <c>ML-KEM</c> key whose public half the secret key holds.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    // See ADR-1597.
+    MlKemSecretKey CreateMlKemPublicKey(
+        KeyMetadata metadata,
+        MLKem publicKey,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
+    /// Factory method to create an <see cref="MlKemSecretKey"/> from an <c>ML-KEM</c> private key using <c>PEM</c>
+    /// encoding.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="chars">The <c>ML-KEM</c> private key using <c>PEM</c> encoding.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="PlatformNotSupportedException">The platform does not support <c>ML-KEM</c>.</exception>
+    // See ADR-1597.
+    MlKemSecretKey CreateMlKemPem(
+        KeyMetadata metadata,
+        ReadOnlySpan<char> chars,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
+    /// Factory method to create an <see cref="MlKemSecretKey"/> from an <c>ML-KEM</c> private key using <c>PKCS#8</c>
+    /// encoding (RFC 9935).
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="bytes">The <c>ML-KEM</c> private key using <c>PKCS#8</c> encoding.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="PlatformNotSupportedException">The platform does not support <c>ML-KEM</c>.</exception>
+    // See ADR-1597.
+    MlKemSecretKey CreateMlKemPkcs8(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
+    /// Factory method to create an encapsulate-only <see cref="MlKemSecretKey"/> from the <b>public</b> half of an
+    /// <c>ML-KEM</c> key encoded as <c>SubjectPublicKeyInfo</c> (SPKI) DER (RFC 9935). The resulting key can
+    /// encapsulate a shared secret but not decapsulate one, and holds no private material.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="bytes">The <c>ML-KEM</c> public key material encoded as <c>SubjectPublicKeyInfo</c> (SPKI)
+    /// DER.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="PlatformNotSupportedException">The platform does not support <c>ML-KEM</c>.</exception>
+    // See ADR-1597.
+    MlKemSecretKey CreateMlKemSpki(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        X509Certificate2? certificate = null
+    );
+
+    // .NET 10's SlhDsa type is [Experimental] (SYSLIB5006), but FIPS 205 fixes the algorithm and RFC 9909 its
+    // encodings.
+    // See ADR-1597.
+#pragma warning disable SYSLIB5006
+
+    /// <summary>
+    /// Factory method to create an <see cref="SlhDsaSecretKey"/> that signs with <c>SLH-DSA</c> (FIPS 205)
+    /// from an <see cref="SlhDsa"/> key with its private key, such as one from
+    /// <see cref="SlhDsa.GenerateKey(SlhDsaAlgorithm)"/>. The key's parameter set is the <see cref="SlhDsa"/> key's,
+    /// and its private key stays encrypted in memory.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="key">The <c>SLH-DSA</c> key, with its private key.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="CryptographicException">The key holds no private key.</exception>
+    // See ADR-1597.
+    SlhDsaSecretKey CreateSlhDsa(
+        KeyMetadata metadata,
+        SlhDsa key,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
+    /// Factory method to create a verify-only <see cref="SlhDsaSecretKey"/> from the <b>public</b> half of an
+    /// <c>SLH-DSA</c> key. The resulting key can verify <c>SLH-DSA</c> signatures but not produce them, and holds no
+    /// private material.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="publicKey">The <c>SLH-DSA</c> key whose public half the secret key holds.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    // See ADR-1597.
+    SlhDsaSecretKey CreateSlhDsaPublicKey(
+        KeyMetadata metadata,
+        SlhDsa publicKey,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
+    /// Factory method to create an <see cref="SlhDsaSecretKey"/> from an <c>SLH-DSA</c> private key using <c>PEM</c>
+    /// encoding.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="chars">The <c>SLH-DSA</c> private key using <c>PEM</c> encoding.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="PlatformNotSupportedException">The platform does not support <c>SLH-DSA</c>.</exception>
+    // See ADR-1597.
+    SlhDsaSecretKey CreateSlhDsaPem(
+        KeyMetadata metadata,
+        ReadOnlySpan<char> chars,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
+    /// Factory method to create an <see cref="SlhDsaSecretKey"/> from an <c>SLH-DSA</c> private key using <c>PKCS#8</c>
+    /// encoding (RFC 9909).
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="bytes">The <c>SLH-DSA</c> private key using <c>PKCS#8</c> encoding.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="PlatformNotSupportedException">The platform does not support <c>SLH-DSA</c>.</exception>
+    // See ADR-1597.
+    SlhDsaSecretKey CreateSlhDsaPkcs8(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
+    /// Factory method to create a verify-only <see cref="SlhDsaSecretKey"/> from the <b>public</b> half of an
+    /// <c>SLH-DSA</c> key encoded as <c>SubjectPublicKeyInfo</c> (SPKI) DER (RFC 9909). The resulting key can verify
+    /// <c>SLH-DSA</c> signatures but not produce them, and holds no private material.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="bytes">The <c>SLH-DSA</c> public key material encoded as <c>SubjectPublicKeyInfo</c> (SPKI)
+    /// DER.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="PlatformNotSupportedException">The platform does not support <c>SLH-DSA</c>.</exception>
+    // See ADR-1597.
+    SlhDsaSecretKey CreateSlhDsaSpki(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        X509Certificate2? certificate = null
+    );
+
+#pragma warning restore SYSLIB5006
 }
