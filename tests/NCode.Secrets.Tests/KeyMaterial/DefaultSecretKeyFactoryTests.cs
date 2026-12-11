@@ -127,6 +127,30 @@ public class DefaultSecretKeyFactoryTests : BaseTests
         Assert.Equal(expectedModulus, exported.ExportParameters(false).Modulus);
     }
 
+    [Fact]
+    public void CreateRsaPkcs8_WithBytesAfterTheKey_Throws()
+    {
+        var factory = CreateSecretKeyFactory();
+        using var rsa = RSA.Create(2048);
+        byte[] pkcs8 = [.. rsa.ExportPkcs8PrivateKey(), 0x00];
+
+        Assert.ThrowsAny<CryptographicException>(() =>
+            factory.CreateRsaPkcs8(new KeyMetadata(), pkcs8)
+        );
+    }
+
+    [Fact]
+    public void CreateRsaSpki_WithBytesAfterTheKey_Throws()
+    {
+        var factory = CreateSecretKeyFactory();
+        using var rsa = RSA.Create(2048);
+        byte[] spki = [.. rsa.ExportSubjectPublicKeyInfo(), 0x00];
+
+        Assert.ThrowsAny<CryptographicException>(() =>
+            factory.CreateRsaSpki(new KeyMetadata(), spki)
+        );
+    }
+
     #endregion
 
     #region ECC Tests
@@ -233,6 +257,30 @@ public class DefaultSecretKeyFactoryTests : BaseTests
 
         using var exported = key.ExportECDiffieHellman();
         Assert.Equal(256, exported.KeySize);
+    }
+
+    [Fact]
+    public void CreateEccPkcs8_WithBytesAfterTheKey_Throws()
+    {
+        var factory = CreateSecretKeyFactory();
+        using var ecdh = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+        byte[] pkcs8 = [.. ecdh.ExportPkcs8PrivateKey(), 0x00];
+
+        Assert.ThrowsAny<CryptographicException>(() =>
+            factory.CreateEccPkcs8(new KeyMetadata(), pkcs8)
+        );
+    }
+
+    [Fact]
+    public void CreateEccSpki_WithBytesAfterTheKey_Throws()
+    {
+        var factory = CreateSecretKeyFactory();
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        byte[] spki = [.. ecdsa.ExportSubjectPublicKeyInfo(), 0x00];
+
+        Assert.ThrowsAny<CryptographicException>(() =>
+            factory.CreateEccSpki(new KeyMetadata(), spki)
+        );
     }
 
     #endregion

@@ -1,7 +1,6 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Diagnostics;
 using System.Formats.Asn1;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
@@ -355,7 +354,11 @@ internal class DefaultSecretKeyFactory(
     {
         using var key = RSA.Create();
         key.ImportPkcs8PrivateKey(bytes, out var bytesRead);
-        Debug.Assert(bytesRead == bytes.Length);
+        if (bytesRead != bytes.Length)
+            throw new CryptographicException(
+                "The PKCS#8 private key is followed by bytes it does not account for."
+            );
+
         return CreateRsa(metadata, key, certificate);
     }
 
@@ -399,7 +402,11 @@ internal class DefaultSecretKeyFactory(
     {
         using var key = RSA.Create();
         key.ImportSubjectPublicKeyInfo(bytes, out var bytesRead);
-        Debug.Assert(bytesRead == bytes.Length);
+        if (bytesRead != bytes.Length)
+            throw new CryptographicException(
+                "The SubjectPublicKeyInfo public key is followed by bytes it does not account for."
+            );
+
         return CreateRsaPublicKey(metadata, key, certificate);
     }
 
@@ -494,7 +501,11 @@ internal class DefaultSecretKeyFactory(
     {
         using var key = ECDiffieHellman.Create();
         key.ImportPkcs8PrivateKey(bytes, out var bytesRead);
-        Debug.Assert(bytesRead == bytes.Length);
+        if (bytesRead != bytes.Length)
+            throw new CryptographicException(
+                "The PKCS#8 private key is followed by bytes it does not account for."
+            );
+
         return CreateEcc(metadata, key, certificate);
     }
 
@@ -538,7 +549,11 @@ internal class DefaultSecretKeyFactory(
     {
         using var key = ECDsa.Create();
         key.ImportSubjectPublicKeyInfo(bytes, out var bytesRead);
-        Debug.Assert(bytesRead == bytes.Length);
+        if (bytesRead != bytes.Length)
+            throw new CryptographicException(
+                "The SubjectPublicKeyInfo public key is followed by bytes it does not account for."
+            );
+
         return CreateEccPublicKey(metadata, key, certificate);
     }
 

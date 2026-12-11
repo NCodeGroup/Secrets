@@ -114,6 +114,8 @@ public interface ISecretKeyFactory
     /// DER.</param>
     /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
     /// <returns>The newly created secret key.</returns>
+    /// <exception cref="CryptographicException">The bytes are not a valid <c>RSA</c> public key, or bytes follow the
+    /// key.</exception>
     RsaSecretKey CreateRsaSpki(
         KeyMetadata metadata,
         ReadOnlySpan<byte> bytes,
@@ -145,6 +147,8 @@ public interface ISecretKeyFactory
     /// DER.</param>
     /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
     /// <returns>The newly created secret key.</returns>
+    /// <exception cref="CryptographicException">The bytes are not a valid elliptic-curve public key, or bytes follow
+    /// the key.</exception>
     EccSecretKey CreateEccSpki(
         KeyMetadata metadata,
         ReadOnlySpan<byte> bytes,
@@ -182,6 +186,8 @@ public interface ISecretKeyFactory
     /// <param name="bytes">The cryptographic key material using <c>PKCS#8</c> encoding.</param>
     /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
     /// <returns>The newly created secret key.</returns>
+    /// <exception cref="CryptographicException">The bytes are not a valid <c>RSA</c> private key, or bytes follow the
+    /// key.</exception>
     RsaSecretKey CreateRsaPkcs8(
         KeyMetadata metadata,
         ReadOnlySpan<byte> bytes,
@@ -263,6 +269,8 @@ public interface ISecretKeyFactory
     /// <param name="bytes">The cryptographic key material using <c>PKCS#8</c> encoding.</param>
     /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
     /// <returns>The newly created secret key.</returns>
+    /// <exception cref="CryptographicException">The bytes are not a valid elliptic-curve private key, or bytes follow
+    /// the key.</exception>
     EccSecretKey CreateEccPkcs8(
         KeyMetadata metadata,
         ReadOnlySpan<byte> bytes,
