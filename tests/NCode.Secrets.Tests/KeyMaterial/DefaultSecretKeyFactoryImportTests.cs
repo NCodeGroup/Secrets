@@ -46,6 +46,18 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
         Assert.Equal(rsa.ExportSubjectPublicKeyInfo(), exported.ExportSubjectPublicKeyInfo());
     }
 
+    [Fact]
+    public void CreateRsaEncryptedPem_WithAnUnencryptedPrivateKey_Throws()
+    {
+        var factory = CreateSecretKeyFactory();
+        using var rsa = RSA.Create(2048);
+        var pem = rsa.ExportPkcs8PrivateKeyPem();
+
+        Assert.Throws<ArgumentException>(() =>
+            factory.CreateRsaEncryptedPem(new KeyMetadata(), pem, Password)
+        );
+    }
+
     #endregion
 
     #region CreateRsaEncryptedPkcs8 Tests
@@ -106,6 +118,18 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
         );
     }
 
+    [Fact]
+    public void CreateEccEncryptedPem_WithAnUnencryptedPrivateKey_Throws()
+    {
+        var factory = CreateSecretKeyFactory();
+        using var ecdh = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+        var pem = ecdh.ExportPkcs8PrivateKeyPem();
+
+        Assert.Throws<ArgumentException>(() =>
+            factory.CreateEccEncryptedPem(new KeyMetadata(), pem, Password)
+        );
+    }
+
     #endregion
 
     #region CreateEccEncryptedPkcs8 Tests
@@ -146,6 +170,21 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
         Assert.Equal(mlDsa.ExportSubjectPublicKeyInfo(), exported.ExportSubjectPublicKeyInfo());
     }
 
+    [Fact]
+    public void CreateAkpEncryptedPem_WithAnUnencryptedPrivateKey_Throws()
+    {
+        if (!MLDsa.IsSupported)
+            return;
+
+        var factory = CreateSecretKeyFactory();
+        using var mlDsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa44);
+        var pem = mlDsa.ExportPkcs8PrivateKeyPem();
+
+        Assert.Throws<ArgumentException>(() =>
+            factory.CreateAkpEncryptedPem(new KeyMetadata(), pem, Password)
+        );
+    }
+
     #endregion
 
     #region CreateAkpEncryptedPkcs8 Tests
@@ -166,6 +205,21 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
         Assert.Equal("ML-DSA-65", key.AlgorithmName);
         using var exported = key.ExportMLDsa();
         Assert.Equal(mlDsa.ExportSubjectPublicKeyInfo(), exported.ExportSubjectPublicKeyInfo());
+    }
+
+    [Fact]
+    public void CreateAkpEncryptedPkcs8_WithAWrongPassword_Throws()
+    {
+        if (!MLDsa.IsSupported)
+            return;
+
+        var factory = CreateSecretKeyFactory();
+        using var mlDsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa65);
+        var encrypted = mlDsa.ExportEncryptedPkcs8PrivateKey(Password, Pbe);
+
+        Assert.ThrowsAny<CryptographicException>(() =>
+            factory.CreateAkpEncryptedPkcs8(new KeyMetadata(), encrypted, "wrong password")
+        );
     }
 
     #endregion
@@ -242,6 +296,32 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
         Assert.ThrowsAny<CryptographicException>(() =>
             factory.CreatePkcs12(new KeyMetadata(), pfx, "wrong password")
         );
+    }
+
+    [Fact]
+    public void CreatePkcs12_WithNoPrivateKey_Throws()
+    {
+        var factory = CreateSecretKeyFactory();
+        using var rsa = RSA.Create(2048);
+        var request = new CertificateRequest(
+            "CN=test",
+            rsa,
+            HashAlgorithmName.SHA256,
+            RSASignaturePadding.Pkcs1
+        );
+        using var certificate = request.CreateSelfSigned(
+            DateTimeOffset.UtcNow.AddDays(-1),
+            DateTimeOffset.UtcNow.AddDays(1)
+        );
+        var rawData = certificate.RawData;
+        using var publicCertificate = X509CertificateLoader.LoadCertificate(rawData);
+        var pfx = publicCertificate.Export(X509ContentType.Pkcs12, Password);
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            factory.CreatePkcs12(new KeyMetadata(), pfx, Password)
+        );
+
+        Assert.Equal("certificates", exception.ParamName);
     }
 
     #endregion
