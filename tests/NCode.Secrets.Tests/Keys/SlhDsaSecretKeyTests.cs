@@ -445,6 +445,53 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
 
     #endregion
 
+    #region CreateSlhDsaEncryptedPkcs8 Tests
+
+    [Theory]
+    [MemberData(nameof(ParameterSetNames))]
+    public void CreateSlhDsaEncryptedPkcs8_RoundTripsTheKey(string name)
+    {
+        if (!SlhDsa.IsSupported)
+            return;
+
+        using var slhDsa = SlhDsa.GenerateKey(GetAlgorithm(name));
+        var encrypted = slhDsa.ExportEncryptedPkcs8PrivateKey(Password, Pbe);
+
+        var key = Factory.CreateSlhDsaEncryptedPkcs8(new KeyMetadata(), encrypted, Password);
+
+        Assert.Equal(name, key.AlgorithmName);
+        using var exported = key.ExportSlhDsa();
+        Assert.Equal(slhDsa.ExportPkcs8PrivateKey(), exported.ExportPkcs8PrivateKey());
+    }
+
+    [Fact]
+    public void CreateSlhDsaEncryptedPkcs8_WithAWrongPassword_Throws()
+    {
+        if (!SlhDsa.IsSupported)
+            return;
+
+        using var slhDsa = SlhDsa.GenerateKey(SlhDsaAlgorithm.SlhDsaSha2_128s);
+        var encrypted = slhDsa.ExportEncryptedPkcs8PrivateKey(Password, Pbe);
+
+        Assert.ThrowsAny<CryptographicException>(() =>
+            Factory.CreateSlhDsaEncryptedPkcs8(new KeyMetadata(), encrypted, "wrong password")
+        );
+    }
+
+    [Fact]
+    public void CreateSlhDsaEncryptedPkcs8_WhereThePlatformLacksTheAlgorithm_Throws()
+    {
+        if (SlhDsa.IsSupported)
+            return;
+
+        // The BCL refuses the platform before it decrypts, so any bytes show the refusal.
+        Assert.Throws<PlatformNotSupportedException>(() =>
+            Factory.CreateSlhDsaEncryptedPkcs8(new KeyMetadata(), [0x30, 0x00], Password)
+        );
+    }
+
+    #endregion
+
     #region CreateSlhDsaSpki Tests
 
     [Theory]
