@@ -28,8 +28,14 @@ internal sealed class AzureKeyVaultRemoteKeyDescriptors(
     IOptions<AzureKeyVaultRemoteKeyProviderOptions> options
 ) : IRemoteKeyDescriptorSource
 {
+    /// <summary>
+    /// The sizes in bits of the RSA keys that the provider creates.
+    /// </summary>
     private static int[] RsaKeySizesBits { get; } = [2048, 3072, 4096];
 
+    /// <summary>
+    /// The digests of the signing rows, each with its size in bits and the curve whose size matches it.
+    /// </summary>
     private static (
         int HashSizeBits,
         HashAlgorithmName Digest,
@@ -41,12 +47,25 @@ internal sealed class AzureKeyVaultRemoteKeyDescriptors(
         (512, HashAlgorithmName.SHA512, EccCurveSpecification.P521),
     ];
 
+    /// <summary>
+    /// The JOSE content key decryption algorithms of the RSA rows, each of which is also the name of the service's
+    /// encryption algorithm that implements it.
+    /// </summary>
     private static string[] DecryptionAlgorithms { get; } = ["RSA-OAEP", "RSA-OAEP-256"];
 
+    /// <summary>
+    /// The prefixes of the JOSE RSA signing algorithms: <c>RS</c> for PKCS #1 v1.5 and <c>PS</c> for PSS.
+    /// </summary>
     private static string[] RsaSigningPrefixes { get; } = ["RS", "PS"];
 
+    /// <summary>
+    /// The rows of every algorithm that the provider describes, created once because they never change.
+    /// </summary>
     private static IReadOnlyList<RemoteKeyAlgorithm> Rows { get; } = CreateRows();
 
+    /// <summary>
+    /// The provider options, whose vault URI decides whether the provider creates keys.
+    /// </summary>
     private IOptions<AzureKeyVaultRemoteKeyProviderOptions> Options { get; } = options;
 
     /// <inheritdoc />
@@ -62,6 +81,11 @@ internal sealed class AzureKeyVaultRemoteKeyDescriptors(
     /// <inheritdoc />
     public IEnumerable<RemoteKeyAlgorithm> Algorithms => Rows;
 
+    /// <summary>
+    /// Creates the rows of every algorithm that the provider describes: the RS and PS rows of each digest and RSA key
+    /// size, the ES rows and the decryption rows.
+    /// </summary>
+    /// <returns>The rows, in that order.</returns>
     private static List<RemoteKeyAlgorithm> CreateRows()
     {
         // The RS and PS rows of each digest and size, the ES rows and the decryption rows.

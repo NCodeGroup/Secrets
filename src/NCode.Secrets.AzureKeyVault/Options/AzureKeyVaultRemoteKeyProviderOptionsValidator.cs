@@ -17,13 +17,26 @@ namespace NCode.Secrets.AzureKeyVault.Options;
 internal sealed partial class AzureKeyVaultRemoteKeyProviderOptionsValidator
     : IValidateOptions<AzureKeyVaultRemoteKeyProviderOptions>
 {
+    /// <summary>
+    /// The longest tag prefix, in characters, that the provider accepts.
+    /// </summary>
     private const int MaximumTagPrefixLength = 32;
 
+    /// <summary>
+    /// Gets the regular expression that a vault URI must match: an HTTPS address with a dotted host name and an
+    /// optional trailing slash.
+    /// </summary>
+    /// <returns>The generated <see cref="Regex"/> for the URI of a Key Vault or Managed HSM.</returns>
     // '\z' rather than '$', which also matches before a trailing newline; the pattern accepts ASCII letters and digits
     // only.
     [GeneratedRegex(@"^https://[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+/?\z")]
     private static partial Regex VaultUriPattern();
 
+    /// <summary>
+    /// Gets the regular expression that a tag prefix must match: lowercase letters and digits in groups separated by
+    /// single hyphens, beginning with a letter.
+    /// </summary>
+    /// <returns>The generated <see cref="Regex"/> for a tag prefix.</returns>
     [GeneratedRegex(@"^[a-z][a-z0-9]*(-[a-z0-9]+)*\z")]
     private static partial Regex TagPrefixPattern();
 
