@@ -9,29 +9,11 @@ using NCode.Secrets.Collections;
 
 namespace NCode.Secrets.Site;
 
-// The sample of docs/site/guides/load-keys-from-configuration.mdx. The host reads appsettings.json from this
-// folder, and the key file the configuration names from the application's base directory.
+// The sample of docs/site/guides/load-keys-from-configuration.mdx. The test project copies Site/appsettings.json to its
+// output folder, where the host reads it, and the key file the configuration names is read from the application's base
+// directory.
 public class LoadKeysFromConfigurationSamples
 {
-    // This file's folder, found from the test's output folder: the repository root holds NCode.Secrets.slnx.
-    private static string SiteFolder
-    {
-        get
-        {
-            var folder = new DirectoryInfo(AppContext.BaseDirectory);
-            while (!HoldsSolution(folder))
-                folder = folder.Parent
-                    ?? throw new InvalidOperationException("The repository root was not found.");
-            return Path.Combine(folder.FullName, "tests", "NCode.Secrets.Tests", "Site");
-        }
-    }
-
-    private static bool HoldsSolution(DirectoryInfo folder)
-    {
-        var solutionPath = Path.Combine(folder.FullName, "NCode.Secrets.slnx");
-        return File.Exists(solutionPath);
-    }
-
     [Fact]
     public async Task SiteLoadConfiguredKeysSample_Runs()
     {
@@ -43,8 +25,9 @@ public class LoadKeysFromConfigurationSamples
         File.WriteAllText(keyFile, privateKeyPem, SecureEncoding.UTF8);
         try
         {
+            var siteFolder = Path.Combine(AppContext.BaseDirectory, "Site");
             var builder = Host.CreateApplicationBuilder(
-                new HostApplicationBuilderSettings { ContentRootPath = SiteFolder }
+                new HostApplicationBuilderSettings { ContentRootPath = siteFolder }
             );
 
             // begin-snippet: SiteLoadConfiguredKeys

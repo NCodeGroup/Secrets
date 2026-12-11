@@ -10,15 +10,17 @@ using NCode.Secrets.Keys;
 namespace NCode.Secrets.Site;
 
 // The samples of docs/site/guides/import-a-key.mdx.
-public sealed class ImportAKeySamples : IDisposable
+public sealed class ImportAKeySamples : IAsyncLifetime
 {
     private DirectoryInfo Folder { get; } = Directory.CreateTempSubdirectory("ncode-secrets-site-");
 
     private ServiceProvider Provider { get; } = SiteSamples.CreateServiceProvider();
 
-    public void Dispose()
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    public async Task DisposeAsync()
     {
-        Provider.Dispose();
+        await Provider.DisposeAsync();
         Folder.Delete(recursive: true);
     }
 

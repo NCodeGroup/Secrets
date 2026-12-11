@@ -13,12 +13,12 @@ namespace NCode.Secrets.Site;
 public class QuickStartSamples
 {
     [Fact]
-    public void SiteQuickStartSample_Runs()
+    public async Task SiteQuickStartSample_Runs()
     {
         // begin-snippet: SiteQuickStart
         var services = new ServiceCollection();
         services.AddSecretsLibrary();
-        using var provider = services.BuildServiceProvider();
+        await using var provider = services.BuildServiceProvider();
         var factory = provider.GetRequiredService<ISecretKeyFactory>();
 
         // Create a signing key. Its private material is encrypted in memory from here on.

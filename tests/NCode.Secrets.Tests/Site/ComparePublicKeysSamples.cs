@@ -12,9 +12,9 @@ namespace NCode.Secrets.Site;
 public class ComparePublicKeysSamples
 {
     [Fact]
-    public void SiteComparePublicKeysSample_Runs()
+    public async Task SiteComparePublicKeysSample_Runs()
     {
-        using var provider = SiteSamples.CreateServiceProvider();
+        await using var provider = SiteSamples.CreateServiceProvider();
         var factory = provider.GetRequiredService<ISecretKeyFactory>();
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var signingKey = factory.CreateEcc(new KeyMetadata { KeyId = "signing-2027" }, ecdsa);

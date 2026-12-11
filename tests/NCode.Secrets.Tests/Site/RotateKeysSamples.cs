@@ -13,9 +13,9 @@ namespace NCode.Secrets.Site;
 public class RotateKeysSamples
 {
     [Fact]
-    public void SiteRotateKeysSample_Runs()
+    public async Task SiteRotateKeysSample_Runs()
     {
-        using var provider = SiteSamples.CreateServiceProvider();
+        await using var provider = SiteSamples.CreateServiceProvider();
 
         // begin-snippet: SiteRotateKeys
         var catalog = provider.GetRequiredService<ISecretKeyTypeCatalog>();

@@ -12,9 +12,9 @@ namespace NCode.Secrets.Site;
 public class GenerateAKeySamples
 {
     [Fact]
-    public void SiteGenerateKeySample_Runs()
+    public async Task SiteGenerateKeySample_Runs()
     {
-        using var provider = SiteSamples.CreateServiceProvider();
+        await using var provider = SiteSamples.CreateServiceProvider();
 
         // begin-snippet: SiteGenerateKey
         var catalog = provider.GetRequiredService<ISecretKeyTypeCatalog>();
