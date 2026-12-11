@@ -22,7 +22,10 @@ These forces shape what the contracts package holds and how the packages await:
   ([ADR-1540](1540-a-secret-keys-private-material-stays-encrypted-in-memory-under-a-per-process-aes-gcm-key-behind-the-key-models-seam.md)).
 - **The template's rule and the model's own.** Project-template
   [ADR-0133](project-template/0133-abstractions-are-framework-free-and-tiered.md) keeps an abstractions package to
-  interfaces, options, value types, constants and exceptions, with no helper logic, and
+  interfaces, options, value types, constants and exceptions, with no helper logic,
+  [ADR-0132](project-template/0132-implementation-packages-depend-only-on-abstractions.md)
+  has an implementation package reference only abstractions packages, so a provider package takes the contracts
+  package alone, and
   [ADR-1595](1595-every-asymmetric-key-says-whether-it-holds-its-private-half-and-a-collections-current-key-is-the-active-match-that-activated-last.md)
   decision 6 puts the key model's helpers that choose, compare and generate keys in `NCode.Secrets`.
 - **Members of the contracts themselves.** The abstract key types carry members every key of their kind has, such as
