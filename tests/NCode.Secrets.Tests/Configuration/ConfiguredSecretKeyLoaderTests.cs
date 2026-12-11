@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Immutable;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using NCode.Secrets.KeyMaterial;
@@ -193,6 +194,16 @@ public class ConfiguredSecretKeyLoaderTests : BaseTests
     }
 
     [Fact]
+    public async Task LoadAsync_ReturnsAnImmutableArray()
+    {
+        var entry = new ConfiguredSecretKeyOptions { KeyId = "oct-1", SymmetricKey = "AQID" };
+
+        var keys = await CreateLoader().LoadAsync([entry], CancellationToken.None);
+
+        Assert.IsType<ImmutableArray<SecretKey>>(keys);
+    }
+
+    [Fact]
     public async Task LoadAsync_WithARemoteKey_ReadsItThroughTheResolver()
     {
         var provider = CreateStrictMock<IRemoteKeyProvider>();
@@ -358,22 +369,47 @@ public class ConfiguredSecretKeyLoaderTests : BaseTests
     }
 
     [Fact]
-    public async Task LoadAsync_WhenTheResolverIsCancelled_DoesNotWrapTheCancellation()
+    public async Task LoadAsync_WhenTheCallerCancels_DoesNotWrapTheCancellation()
     {
-        var cancellation = new OperationCanceledException();
+        using var cancellationTokenSource = new CancellationTokenSource();
+        var cancellationToken = cancellationTokenSource.Token;
+        var cancellation = new OperationCanceledException(cancellationToken);
         var resolver = CreateStrictMock<IRemoteKeyResolver>();
         resolver
             .Setup(x => x.Resolve(It.IsAny<RemoteKeyAlgorithmSelector>()))
+            .Callback(cancellationTokenSource.Cancel)
             .Throws(cancellation)
             .Verifiable();
         var loader = CreateLoader(resolver.Object);
         var entry = CreateRemoteEntry("aws-kms:key-1");
 
         var exception = await Assert.ThrowsAsync<OperationCanceledException>(async () =>
-            await loader.LoadAsync([entry], CancellationToken.None)
+            await loader.LoadAsync([entry], cancellationToken)
         );
 
         Assert.Same(cancellation, exception);
+    }
+
+    [Fact]
+    public async Task LoadAsync_WhenTheRemoteKeyTimesOut_RefusesTheEntry()
+    {
+        var timeout = new TaskCanceledException("The service did not answer in time.");
+        var resolver = CreateStrictMock<IRemoteKeyResolver>();
+        resolver
+            .Setup(x => x.Resolve(It.IsAny<RemoteKeyAlgorithmSelector>()))
+            .Throws(timeout)
+            .Verifiable();
+        var loader = CreateLoader(resolver.Object);
+        var entry = CreateRemoteEntry("aws-kms:key-1");
+
+        var exception = await LoadRefusedAsync(loader, entry, CancellationToken.None);
+
+        var prefix = E(0, "kms-1");
+        Assert.Equal(
+            $"{prefix} is refused: its read was cancelled or timed out.",
+            exception.Message
+        );
+        Assert.Same(timeout, exception.InnerException);
     }
 
     [Fact]

@@ -1,6 +1,8 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Buffers;
+using System.Collections.Immutable;
 using System.Security.Cryptography;
 using NCode.Buffers;
 using NCode.Secrets.KeyMaterial;
@@ -42,7 +44,7 @@ internal sealed class ConfiguredSecretKeyLoader(
         CancellationToken cancellationToken
     )
     {
-        var keys = new List<SecretKey>(entries.Count);
+        var keys = ImmutableArray.CreateBuilder<SecretKey>(entries.Count);
 
         for (var index = 0; index < entries.Count; ++index)
         {
@@ -53,8 +55,12 @@ internal sealed class ConfiguredSecretKeyLoader(
                 var key = await LoadEntryAsync(entry, cancellationToken);
                 keys.Add(key);
             }
-            catch (Exception exception) when (exception is not OperationCanceledException)
+            catch (Exception exception)
+                when (exception is not OperationCanceledException
+                    || !cancellationToken.IsCancellationRequested
+                )
             {
+                // Only the caller's own cancellation passes through: a callee's timeout refuses the entry.
                 // A local failure's text may quote the material it couldn't read (ADR-1598 decision 4).
                 var reason = GetReason(exception);
                 var innerException = entry.RemoteKey is not null ? exception : null;
@@ -65,18 +71,21 @@ internal sealed class ConfiguredSecretKeyLoader(
             }
         }
 
-        return keys;
+        return keys.MoveToImmutable();
     }
 
     /// <summary>
     /// Maps an exception to the fixed reason a refusal names, which never quotes the exception's text.
     /// </summary>
+    /// <param name="exception">The exception that refused the entry.</param>
+    /// <returns>The reason the refusal names.</returns>
     private static string GetReason(Exception exception) =>
         exception switch
         {
             FileNotFoundException or DirectoryNotFoundException => "its file does not exist",
             IOException or UnauthorizedAccessException => "its file cannot be read",
             RemoteKeyRefusedException => "the remote key resolver refuses it",
+            OperationCanceledException => "its read was cancelled or timed out",
             CryptographicException =>
                 "its material is not a key the key model reads, or its password is wrong",
             ArgumentException or FormatException or NotSupportedException =>
@@ -87,6 +96,9 @@ internal sealed class ConfiguredSecretKeyLoader(
     /// <summary>
     /// Loads one entry into a secret key from the one source of key material that the entry sets.
     /// </summary>
+    /// <param name="entry">The configured key entry.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The entry's key.</returns>
     private async ValueTask<SecretKey> LoadEntryAsync(
         ConfiguredSecretKeyOptions entry,
         CancellationToken cancellationToken
@@ -118,57 +130,79 @@ internal sealed class ConfiguredSecretKeyLoader(
     }
 
     /// <summary>
-    /// Reads the bytes of a file, resolving a relative path against the application's base directory.
+    /// Reads the bytes of a file into a buffer rented as sensitive, resolving a relative path against the application's
+    /// base directory.
     /// </summary>
-    private static byte[] ReadFile(string path)
+    /// <param name="path">The file's path, absolute or relative to the application's base directory.</param>
+    /// <param name="bytes">When this method returns, the file's bytes, in the rented buffer.</param>
+    /// <returns>The owner of the rented buffer, which clears it when disposed.</returns>
+    private static IMemoryOwner<byte> ReadFile(string path, out Span<byte> bytes)
     {
         var fullPath = Path.GetFullPath(path, AppContext.BaseDirectory);
-        return File.ReadAllBytes(fullPath);
+
+        // No buffer of its own: every byte of the file goes straight into the sensitive buffer.
+        using var stream = new FileStream(
+            fullPath,
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.Read,
+            bufferSize: 0
+        );
+
+        var length = checked((int)stream.Length);
+        var owner = BufferFactory.Rent(length, isSensitive: true, out bytes);
+        try
+        {
+            stream.ReadExactly(bytes);
+            return owner;
+        }
+        catch
+        {
+            owner.Dispose();
+            throw;
+        }
     }
 
     /// <summary>
     /// Creates an asymmetric key from a PEM file, decrypting it when a password is set.
     /// </summary>
+    /// <param name="metadata">The key's metadata.</param>
+    /// <param name="path">The PEM file's path.</param>
+    /// <param name="password">The password of an encrypted PEM file, or <see langword="null"/>.</param>
+    /// <returns>The file's key.</returns>
     private AsymmetricSecretKey LoadPemFile(KeyMetadata metadata, string path, string? password)
     {
-        var bytes = ReadFile(path);
-        try
-        {
-            using var _ = SecureEncoding.UTF8.RentChars(
-                bytes,
-                isSensitive: true,
-                out Span<char> chars
-            );
+        using var bytesOwner = ReadFile(path, out Span<byte> bytes);
+        using var charsOwner = SecureEncoding.UTF8.RentChars(
+            bytes,
+            isSensitive: true,
+            out Span<char> chars
+        );
 
-            return string.IsNullOrEmpty(password)
-                ? SecretKeyFactory.CreatePem(metadata, chars)
-                : SecretKeyFactory.CreateEncryptedPem(metadata, chars, password);
-        }
-        finally
-        {
-            CryptographicOperations.ZeroMemory(bytes);
-        }
+        return string.IsNullOrEmpty(password)
+            ? SecretKeyFactory.CreatePem(metadata, chars)
+            : SecretKeyFactory.CreateEncryptedPem(metadata, chars, password);
     }
 
     /// <summary>
     /// Creates an asymmetric key from a PKCS#12 file, opening it with the password when one is set.
     /// </summary>
+    /// <param name="metadata">The key's metadata.</param>
+    /// <param name="path">The PKCS#12 file's path.</param>
+    /// <param name="password">The file's password, or <see langword="null"/>.</param>
+    /// <returns>The file's key.</returns>
     private AsymmetricSecretKey LoadPkcs12File(KeyMetadata metadata, string path, string? password)
     {
-        var bytes = ReadFile(path);
-        try
-        {
-            return SecretKeyFactory.CreatePkcs12(metadata, bytes, password);
-        }
-        finally
-        {
-            CryptographicOperations.ZeroMemory(bytes);
-        }
+        using var bytesOwner = ReadFile(path, out Span<byte> bytes);
+        return SecretKeyFactory.CreatePkcs12(metadata, bytes, password);
     }
 
     /// <summary>
     /// Creates a symmetric key from base64url text of its material.
     /// </summary>
+    /// <param name="metadata">The key's metadata.</param>
+    /// <param name="symmetricKey">The key's material as base64url without padding.</param>
+    /// <returns>The symmetric key.</returns>
     private SymmetricSecretKey LoadSymmetricKey(KeyMetadata metadata, string symmetricKey)
     {
         using var _ = BinaryTextEncoding.RentDecoded(
@@ -183,6 +217,10 @@ internal sealed class ConfiguredSecretKeyLoader(
     /// <summary>
     /// Reads a key that a key management service holds, through the resolver that serves the reference's provider.
     /// </summary>
+    /// <param name="metadata">The key's metadata.</param>
+    /// <param name="remoteKey">The entry's remote key reference and the values that choose its row.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The remote key.</returns>
     private async ValueTask<SecretKey> LoadRemoteKeyAsync(
         KeyMetadata metadata,
         ConfiguredRemoteKeyOptions remoteKey,

@@ -43,8 +43,8 @@ it had when a reload is refused.**
    material: a `PemFile`, encrypted when `Password` is set; a `Pkcs12File`, with its `Password`; a `SymmetricKey` in
    base64url; or a `RemoteKey`, whose `Reference` is the provider's name and the key's identifier separated by a colon,
    and whose `KeyType`, `KeySizeBits` and `Curve`, with the entry's `Algorithm`, choose the provider's row. A relative
-   path is read from the application's base directory. A file's bytes are cleared once the key is created, and its PEM
-   text is decoded into a buffer rented as sensitive.
+   path is read from the application's base directory. A file's bytes are read into a buffer rented as sensitive and
+   cleared once the key is created, and its PEM text is decoded into another such buffer.
 3. **The validation.** When the host starts, and before each reload, every entry sets a key id no other entry shares,
    exactly one source, a password only beside a file, and a remote key's reference, key type, size and algorithm. Each
    failure names the entry by its path, such as `SecretProtection:Keys:0:KeyId must be set.`
@@ -53,7 +53,9 @@ it had when a reload is refused.**
    `InvalidOperationException` whose message names the entry by its path and key id and gives one of a fixed set of
    reasons, such as `its file does not exist`. The message never holds the entry's material or password. A local entry's
    exception carries no inner exception, since a library's own text may quote what it couldn't read; a remote entry's
-   keeps the service's exception, since a remote key's private material never leaves its service.
+   keeps the service's exception, since a remote key's private material never leaves its service. Only a cancellation of
+   the load's own token passes through unwrapped; a cancellation that token didn't cause, such as a remote service's
+   timeout, refuses the entry.
 5. **When the keys load.** A hosted lifecycle service loads them in `StartingAsync`, before any hosted service's
    `StartAsync`, so a refused entry fails the start. Reading the data source before then throws. Each signal of the
    configuration's reload token loads the keys again, one load at a time: a load that succeeds replaces the keys and
