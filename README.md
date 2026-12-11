@@ -30,6 +30,8 @@ material of every key encrypted in memory. They matter now: data recorded today 
 computer breaks RSA and elliptic-curve keys, and NIST deprecates those algorithms after 2030 and disallows them after
 2035
 ([NIST IR 8547](https://www.nist.gov/news-events/news/2026/10/nist-report-provides-guidelines-transition-post-quantum-cryptography)).
+An RSA or elliptic-curve key can also stay in AWS KMS, Azure Key Vault or Google Cloud KMS, which never let its private
+half out, and a host adds a key management service of its own with one provider and one descriptor source.
 
 Outside issues and pull requests are welcome: [CONTRIBUTING.md](CONTRIBUTING.md) says how to propose a change.
 
@@ -39,6 +41,13 @@ Add the package to a project:
 
 ```shell
 dotnet add package NCode.Secrets
+```
+
+To hold keys in a key management service, add its provider's package too: `NCode.Secrets.AwsKms`,
+`NCode.Secrets.AzureKeyVault` or `NCode.Secrets.GoogleCloudKms`, such as:
+
+```shell
+dotnet add package NCode.Secrets.AwsKms
 ```
 
 ## Quick start
@@ -102,6 +111,19 @@ collections, then a guide for each task.
   or an elliptic curve to ML-DSA through the key rotation the library has.
 - [Generate a key](https://secrets.ncode.io/guides/generate-a-key/), a post-quantum one among them.
 
+### Keys in a key management service
+
+- [Remote keys](https://secrets.ncode.io/concepts/remote-keys/): a key whose private half stays in the service, and
+  the providers, rows and resolver behind it.
+- [Use a key management service](https://secrets.ncode.io/guides/use-a-key-management-service/), then its provider's
+  page: [AWS KMS](https://secrets.ncode.io/guides/use-aws-kms/),
+  [Azure Key Vault and Managed HSM](https://secrets.ncode.io/guides/use-azure-key-vault/) or
+  [Google Cloud KMS](https://secrets.ncode.io/guides/use-google-cloud-kms/).
+- [Write a remote key provider](https://secrets.ncode.io/guides/write-a-remote-key-provider/) for a key management
+  service of your own.
+- [Trace and measure remote key calls](https://secrets.ncode.io/guides/trace-remote-key-calls/);
+  [docs/metrics.md](docs/metrics.md) lists every metric and span.
+
 ### Every kind of key
 
 - [Import a key](https://secrets.ncode.io/guides/import-a-key/) from PEM, from PKCS#8 with or without a password,
@@ -110,12 +132,7 @@ collections, then a guide for each task.
 - [Rotate keys](https://secrets.ncode.io/guides/rotate-keys/) through their active and validity windows.
 - [Load keys from configuration](https://secrets.ncode.io/guides/load-keys-from-configuration/) and reload them on
   change.
-- [Use a key management service](https://secrets.ncode.io/guides/use-a-key-management-service/): AWS KMS, Azure Key
-  Vault or Google Cloud KMS.
-- [Extend the key model](https://secrets.ncode.io/guides/extend-the-model/) with a key type or a key management
-  service of your own.
-- [Trace and measure remote key calls](https://secrets.ncode.io/guides/trace-remote-key-calls/);
-  [docs/metrics.md](docs/metrics.md) lists every metric and span.
+- [Extend the key model](https://secrets.ncode.io/guides/extend-the-model/) with a key type of your own.
 
 [What it protects](https://secrets.ncode.io/security/what-it-protects/) says what the encryption in memory guards
 against and what it doesn't.
