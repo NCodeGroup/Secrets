@@ -63,3 +63,8 @@ dotnet_diagnostic.RS0030.severity = none
 # NCS0006, the named-local rule of analyzers/NCode.Secrets.Analyzers, binds production code only (ADR-1594).
 [tests/**/*.cs]
 dotnet_diagnostic.NCS0006.severity = none
+
+# CA2007: every await in the packages under src/ takes ConfigureAwait(false), since any application, a context-bound
+# one included, consumes them; tests await as application code does (ADR-1603).
+[src/**/*.cs]
+dotnet_diagnostic.CA2007.severity = error
