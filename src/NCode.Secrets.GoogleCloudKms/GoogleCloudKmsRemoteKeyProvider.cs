@@ -137,7 +137,7 @@ internal class GoogleCloudKmsRemoteKeyProvider(
         var labelPrefix = GetLabelPrefix();
 
         var row = request.Algorithm;
-        if (!KeySpecs.ContainsKey(row.KeySpec))
+        if (!TryGetAlgorithm(row.KeySpec, out _))
         {
             throw new ArgumentException(
                 $"The key specification '{row.KeySpec}' is not a Cloud KMS algorithm.",
@@ -204,7 +204,7 @@ internal class GoogleCloudKmsRemoteKeyProvider(
         ThrowIfNotCryptoKeyVersionName(keyId, nameof(request));
 
         var row = request.Algorithm;
-        if (!KeySpecs.TryGetValue(row.KeySpec, out var algorithm))
+        if (!TryGetAlgorithm(row.KeySpec, out var algorithm))
         {
             throw new ArgumentException(
                 $"The key specification '{row.KeySpec}' is not a Cloud KMS algorithm.",
