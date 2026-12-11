@@ -657,8 +657,28 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
         using var ecdh = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
         var encrypted = ecdh.ExportEncryptedPkcs8PrivateKey(Password, Pbe);
 
-        Assert.ThrowsAny<CryptographicException>(() =>
+        var exception = Assert.ThrowsAny<CryptographicException>(() =>
             factory.CreateEncryptedPkcs8(new KeyMetadata(), encrypted, "wrong password")
+        );
+
+        var failures = Assert.IsType<AggregateException>(exception.InnerException);
+        Assert.Equal(MLDsa.IsSupported ? 3 : 2, failures.InnerExceptions.Count);
+    }
+
+    [Fact]
+    public void CreateEncryptedPkcs8_WithBytesAfterTheKey_ThrowsForTheBytes()
+    {
+        var factory = CreateSecretKeyFactory();
+        using var rsa = RSA.Create(2048);
+        byte[] encrypted = [.. rsa.ExportEncryptedPkcs8PrivateKey(Password, Pbe), 0x00];
+
+        var exception = Assert.ThrowsAny<CryptographicException>(() =>
+            factory.CreateEncryptedPkcs8(new KeyMetadata(), encrypted, Password)
+        );
+
+        Assert.Equal(
+            "The encrypted PKCS#8 private key is followed by bytes it does not account for.",
+            exception.Message
         );
     }
 

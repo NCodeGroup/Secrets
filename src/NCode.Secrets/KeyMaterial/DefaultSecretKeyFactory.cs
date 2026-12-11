@@ -706,6 +706,31 @@ internal class DefaultSecretKeyFactory(
         return CreateAkp(metadata, key, certificate);
     }
 
+    /// <summary>
+    /// Decrypts an encrypted <c>PKCS#8</c> private key as an <c>ML-DSA</c> key.
+    /// </summary>
+    /// <param name="bytes">The encrypted private key using <c>PKCS#8</c> encoding.</param>
+    /// <param name="password">The password that decrypts the private key.</param>
+    /// <param name="failures">The failures of the families tried so far, which a failed decryption adds to.</param>
+    /// <returns>The <c>ML-DSA</c> key, or <see langword="null"/> when the private key doesn't decrypt as
+    /// one.</returns>
+    private static MLDsa? TryImportMLDsaEncryptedPkcs8(
+        ReadOnlySpan<byte> bytes,
+        ReadOnlySpan<char> password,
+        List<CryptographicException> failures
+    )
+    {
+        try
+        {
+            return MLDsa.ImportEncryptedPkcs8PrivateKey(password, bytes);
+        }
+        catch (CryptographicException exception)
+        {
+            failures.Add(exception);
+            return null;
+        }
+    }
+
     /// <inheritdoc />
     public AkpSecretKey CreateAkpSpki(
         KeyMetadata metadata,
@@ -901,40 +926,63 @@ internal class DefaultSecretKeyFactory(
     )
     {
         // The algorithm identifier is inside the ciphertext, and the BCL decrypts a key only as the family it imports,
-        // so each family is tried in turn. See ADR-1596 decision 4.
-        try
-        {
-            return CreateRsaEncryptedPkcs8(metadata, bytes, password, certificate);
-        }
-        catch (CryptographicException)
-        {
-            // Not an RSA key, or the wrong password: the next family is tried.
-        }
+        // so each family's decryption is tried in turn; a failure after a family decrypts the key is thrown as it is.
+        // See ADR-1596 decision 4.
+        var failures = new List<CryptographicException>();
 
-        try
-        {
-            return CreateEccEncryptedPkcs8(metadata, bytes, password, certificate);
-        }
-        catch (CryptographicException)
-        {
-            // Not an elliptic-curve key, or the wrong password: the next family is tried.
-        }
+        using var rsa = RSA.Create();
+        if (TryImportEncryptedPkcs8(rsa, bytes, password, failures))
+            return CreateRsa(metadata, rsa, certificate);
+
+        using var ecdh = ECDiffieHellman.Create();
+        if (TryImportEncryptedPkcs8(ecdh, bytes, password, failures))
+            return CreateEcc(metadata, ecdh, certificate);
 
         if (MLDsa.IsSupported)
         {
-            try
-            {
-                return CreateAkpEncryptedPkcs8(metadata, bytes, password, certificate);
-            }
-            catch (CryptographicException)
-            {
-                // Not an ML-DSA key, or the wrong password: no family is left.
-            }
+            using var mlDsa = TryImportMLDsaEncryptedPkcs8(bytes, password, failures);
+            if (mlDsa is not null)
+                return CreateAkp(metadata, mlDsa, certificate);
         }
 
+        var innerException = new AggregateException(failures);
         throw new CryptographicException(
-            "The password does not decrypt the private key, or the key is of a family the model has no key type for."
+            "The password does not decrypt the private key, or the key is of a family the model has no key type for.",
+            innerException
         );
+    }
+
+    /// <summary>
+    /// Decrypts an encrypted <c>PKCS#8</c> private key as the family of the given key, which takes the private key,
+    /// and rejects bytes that follow it.
+    /// </summary>
+    /// <param name="key">The key of the family to decrypt the private key as.</param>
+    /// <param name="bytes">The encrypted private key using <c>PKCS#8</c> encoding.</param>
+    /// <param name="password">The password that decrypts the private key.</param>
+    /// <param name="failures">The failures of the families tried so far, which a failed decryption adds to.</param>
+    /// <returns><see langword="true"/> when the private key decrypts as the key's family; otherwise
+    /// <see langword="false"/>.</returns>
+    /// <exception cref="CryptographicException">The private key decrypts, and bytes follow it.</exception>
+    private static bool TryImportEncryptedPkcs8(
+        AsymmetricAlgorithm key,
+        ReadOnlySpan<byte> bytes,
+        ReadOnlySpan<char> password,
+        List<CryptographicException> failures
+    )
+    {
+        int bytesRead;
+        try
+        {
+            key.ImportEncryptedPkcs8PrivateKey(password, bytes, out bytesRead);
+        }
+        catch (CryptographicException exception)
+        {
+            failures.Add(exception);
+            return false;
+        }
+
+        ThrowIfBytesRemain(bytesRead, bytes.Length, "encrypted PKCS#8 private key");
+        return true;
     }
 
     /// <inheritdoc />

@@ -502,8 +502,8 @@ public interface ISecretKeyFactory
     /// <param name="password">The password that decrypts the private key.</param>
     /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
     /// <returns>The newly created secret key.</returns>
-    /// <exception cref="CryptographicException">The password does not decrypt the private key, or the key is of a
-    /// family the model has no key type for.</exception>
+    /// <exception cref="CryptographicException">The password does not decrypt the private key, the key is of a family
+    /// the model has no key type for, or bytes follow the key.</exception>
     // See ADR-1596 decision 4.
     AsymmetricSecretKey CreateEncryptedPkcs8(
         KeyMetadata metadata,
@@ -525,8 +525,8 @@ public interface ISecretKeyFactory
     /// <returns>The newly created secret key.</returns>
     /// <exception cref="ArgumentException">The <c>PEM</c> holds no private key, more than one, or one that is not
     /// encrypted, which <see cref="CreatePem"/> imports.</exception>
-    /// <exception cref="CryptographicException">The password does not decrypt the private key, or the key is of a
-    /// family the model has no key type for.</exception>
+    /// <exception cref="CryptographicException">The password does not decrypt the private key, the key is of a family
+    /// the model has no key type for, or bytes follow the key.</exception>
     // See ADR-1596 decision 4.
     AsymmetricSecretKey CreateEncryptedPem(
         KeyMetadata metadata,

@@ -42,8 +42,9 @@ PKCS#12 file as a whole chain; the password is a `ReadOnlySpan<char>`.**
    unencrypted one given to `CreateEncryptedPem` throws `ArgumentException`.
 4. **An encrypted key's family.** `CreateEncryptedPkcs8` decrypts the key as RSA, then elliptic-curve, then ML-DSA
    where the platform supports it, and returns the first that succeeds; `CreateEncryptedPem` does the same with the
-   PEM's DER. When none does, it throws `CryptographicException`: a wrong password and a family without a key type
-   fail alike, as the BCL reports them alike.
+   PEM's DER. When none does, it throws `CryptographicException`, with each family's failure as its inner exception:
+   a wrong password and a family without a key type fail alike, as the BCL reports them alike. Only the decryption is
+   tried as each family: a failure after a family decrypts the key, such as bytes that follow it, is thrown as it is.
 5. **A PKCS#12 file.** `CreatePkcs12` loads the file with `X509CertificateLoader.LoadPkcs12Collection` and its default
    limits, `Exportable`, so the key exports as PKCS#8 on Windows, and `EphemeralKeySet`, so it stays out of the
    platform's key store, except on macOS, which refuses that flag. It builds the key as
