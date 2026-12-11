@@ -88,6 +88,13 @@ internal class AzureKeyVaultRemoteKeyProvider(
         "The key identifier is not that of a Key Vault key version.";
 
     /// <summary>
+    /// The number of bytes a <c>SubjectPublicKeyInfo</c> export first asks the writer for before it doubles the request.
+    /// </summary>
+    // The key model's keys write their SubjectPublicKeyInfo with the same loop and size (AsymmetricSecretKey); this
+    // assembly can't reach that helper, which isn't public.
+    private const int SubjectPublicKeyInfoInitialSizeHint = 512;
+
+    /// <summary>
     /// Gets the name of a tag: the configured tag prefix, a hyphen and the tag's own name, such as <c>my-app-owner</c>.
     /// </summary>
     /// <param name="tagPrefix">The configured tag prefix.</param>
@@ -945,7 +952,7 @@ internal class AzureKeyVaultRemoteKeyProvider(
         IBufferWriter<byte> destination
     )
     {
-        var sizeHint = 512;
+        var sizeHint = SubjectPublicKeyInfoInitialSizeHint;
         while (true)
         {
             var span = destination.GetSpan(sizeHint);
