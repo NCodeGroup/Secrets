@@ -9,6 +9,8 @@ using NCode.Secrets.KeyTypes;
 
 namespace NCode.Secrets.KeyMaterial;
 
+// ML-DSA's, ML-KEM's and SLH-DSA's PKCS#8 and SubjectPublicKeyInfo members are [Experimental] (SYSLIB5006) (ADR-1597).
+// The suppression spans the test class, which names [Experimental] post-quantum members throughout, and ends after it.
 #pragma warning disable SYSLIB5006
 
 // See ADR-1540: every key type protects its private material through the registered
@@ -198,3 +200,4 @@ public sealed class SecretKeyMaterialProtectionTests : IAsyncDisposable
         }
     }
 }
+#pragma warning restore SYSLIB5006

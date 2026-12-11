@@ -10,6 +10,7 @@ using NCode.Secrets.KeyTypes;
 namespace NCode.Secrets.KeyMaterial;
 
 // ML-DSA's PKCS#8, SubjectPublicKeyInfo and PEM members are [Experimental] (SYSLIB5006); see NCodeGroup/Jose ADR-1118.
+// The suppression spans the test class, which names [Experimental] post-quantum members throughout, and ends after it.
 #pragma warning disable SYSLIB5006
 
 // The imports of password-protected key files and the imports that detect a key's family (ADR-1596).
@@ -1000,3 +1001,4 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
 
     #endregion
 }
+#pragma warning restore SYSLIB5006
