@@ -92,3 +92,6 @@ virtual NCode.Secrets.KeyTypes.SecretKeyTypeDescriptor.ExportPublicKey(NCode.Sec
 virtual NCode.Secrets.KeyTypes.SecretKeyTypeDescriptor.ImportPublicKeyMaterial<TWriter>(NCode.Secrets.KeyMaterial.SecretKeyImportParameters! parameters, ref TWriter keyMaterial) -> NCode.Secrets.KeyMaterial.ImportedSecretKeyMaterial!
 virtual NCode.Secrets.KeyTypes.SecretKeyTypeDescriptor.PublicKeyImportFormats.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
 virtual NCode.Secrets.KeyTypes.SecretKeyTypeDescriptor.SupportsPublicKeyExport.get -> bool
+NCode.Secrets.SecretsTelemetry
+const NCode.Secrets.SecretsTelemetry.ActivitySourceName = "NCode.Secrets" -> string!
+const NCode.Secrets.SecretsTelemetry.MeterName = "NCode.Secrets" -> string!
