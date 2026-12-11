@@ -1,0 +1,114 @@
+---
+title: Remote keys
+description: A key whose private half stays in a key management service, the providers and rows that describe each service, the resolver that reads a key, and how a provider creates, lists, retags and destroys keys.
+sidebar:
+  order: 6
+---
+
+A remote key is a key whose private half a key management service holds and never lets out: AWS KMS, Azure Key Vault
+and Managed HSM, Google Cloud KMS, or a service of your own. The application holds the key's public half and a
+reference to the key, and the service signs, decrypts or agrees keys with the private half. This page names the parts:
+the key, the providers and their rows, the resolver that reads a key, and how a provider looks after the keys it
+creates.
+
+## What a remote key is
+
+A remote key is an RSA or elliptic-curve key of the key model that also implements `IRemoteSecretKey`
+([ADR-1575](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1575-a-remote-key-is-an-rsa-or-ecc-key-that-holds-its-public-half-acts-only-as-its-rows-kind-and-has-every-result-checked-locally.md)):
+
+- It holds the service's public half locally, exports it as any asymmetric key does, and verifies locally, without a
+  call to the service. `HasPrivateKey` is `false`.
+- `SignAsync`, `DecryptAsync` and `DeriveSharedSecretAsync` send the operation to the service. An RSA key signs or
+  decrypts, and an elliptic-curve key signs or agrees keys.
+- It acts only as its row says: a call with another algorithm, or an operation the row's kind doesn't do, throws an
+  `InvalidOperationException`.
+- It doesn't verify what the service returns: it checks only that the result fits its buffer. NCode.Jose does, as
+  ADR-1575 decision 6 says: its `SignatureAlgorithm.SignAsync` checks a remote signature's length, verifies it with the
+  key's public half and throws a `JoseException` for one that fails, and its `IRemoteKeyProver.ProveAsync` proves that a
+  key holds the private half of its public half. Code that calls the key's own `SignAsync` gets the signature unverified
+  and has to verify it itself.
+- Its `Binding` names the provider, the reference and the row it stands for. Its stored form is the reference, which
+  holds no private material.
+
+No post-quantum key is a remote key: [Post-quantum keys](/concepts/post-quantum-keys/#what-it-does-not-do-yet) says
+what that leaves out.
+
+## Providers, sources and rows
+
+A provider, an `IRemoteKeyProvider`, reaches one key management service. Its `Name` selects it, such as the constants
+of `RemoteKeyProviderNames`: `aws-kms`, `azure-key-vault` and `google-cloud-kms`. It reads a key's public half, signs,
+decrypts and agrees keys through the service, and creates, lists, retags and destroys keys there
+([ADR-1568](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1568-a-remote-key-provider-is-described-by-data-and-reads-signs-and-decrypts-by-key-identifier.md)).
+
+A source, an `IRemoteKeyDescriptorSource`, describes providers and their rows as data, so code that only reads what
+exists never constructs a provider:
+
+- A `RemoteKeyProviderDescriptor` names a provider and says whether it creates keys, which it does when its options
+  name a location, such as a region, a vault or a key ring.
+- A row, a `RemoteKeyAlgorithm`, names the JOSE algorithm, such as `ES256` or `RSA-OAEP`, the key's type, size and
+  curve, and the service's own name for the key. It is one of three kinds: a `RemoteSigningAlgorithm` signs, a
+  `RemoteDecryptionAlgorithm` decrypts a content key, and a `RemoteKeyAgreementAlgorithm` agrees a shared secret.
+
+`IRemoteKeyDescriptorCatalog` holds every described provider and row, and `IRemoteKeyProviderCatalog` holds the
+registered providers. Each registered provider has a source that describes it, and each described provider is
+registered, or the catalogs throw an `InvalidOperationException` when they are first resolved.
+
+## Resolve, bind and read
+
+`IRemoteKeyResolver`, which `AddSecretsLibrary()` registers, is the one path that reads a remote key
+([ADR-1578](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1578-one-resolver-reads-every-remote-key-one-prover-proves-it-and-one-exception-refuses-it.md)):
+
+1. `Resolve(selector)` finds, without a call to the service, the registered provider and its row for a
+   `RemoteKeyAlgorithmSelector`: the provider, the algorithm, the key's type, its size and its curve.
+2. `Bind(keyId)` on the `RemoteKeyResolution` it returns binds the service's identifier for a key, such as an AWS KMS
+   key ARN, to that provider and row, as a `RemoteKeyBinding`.
+3. `ReadKeyAsync(binding, metadata, cancellationToken)` reads the key's public half from the service, checks it
+   against the row, and returns the key, whose `use` and `alg` are the row's.
+
+A `RemoteKeyReference` names a key by its provider and identifier, in the text form `{Provider}:{KeyId}`, such as
+`aws-kms:arn:aws:kms:us-west-2:111122223333:key/1234abcd-12ab-34cd-56ef-1234567890ab`. A key entry in configuration
+names a remote key the same way: its `RemoteKey` holds that `Reference` and the key's type, size and curve, which with
+the entry's `Algorithm` choose the row, as [Load keys from configuration](/guides/load-keys-from-configuration/) says.
+
+## Create, list, retag and destroy
+
+A provider whose options name a location creates keys there and looks after them
+([ADR-1574](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1574-a-remote-key-provider-names-the-keys-it-creates-under-a-prefix-the-host-configures.md),
+[ADR-1577](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1577-a-remote-key-provider-lists-only-its-configured-locations-keys-retags-a-key-by-its-identifier-and-destroys-keys-recoverably.md)):
+
+- `CreateKeyAsync` creates a key for one row's kind alone, in one call that is never retried, and returns its
+  identifier before anything else can fail, so the caller owns the key from then on.
+- Each key carries tags or labels under the prefix the host configures, such as `my-app`, that name its group and its
+  deployment, so two applications in one location never list each other's keys.
+- `ListKeysAsync` lists the enabled keys of the configured location whose tags carry a group and the request's
+  deployment, and `IsInLocation` says, without a call, whether a key's identifier names that location.
+- `RetagKeyAsync` moves a key to another deployment by rewriting its deployment tag or label, where its identifier
+  names it.
+- `DestroyKeyAsync` leaves each key recoverable for a while: AWS KMS schedules its deletion, Azure Key Vault disables
+  its version, and Google Cloud KMS schedules the destruction of its version.
+
+A provider without a location creates and lists no keys, and still reads, signs with, decrypts with and destroys the
+keys each identifier names. Its `CreateKeyAsync` and `ListKeysAsync` throw an `InvalidOperationException`.
+
+## Refusals
+
+`RemoteKeyRefusedException`, whose `Message` is the reason, is the one exception by which the resolver refuses a
+request: a key type that no service can hold, a provider that is not registered or has no row for the selector, or a
+public half that is not a key of the row's type, size and curve (ADR-1578). A failure of the service or its client is
+never that exception: the `ArgumentException`, `CryptographicException` and `IOException` a provider throws reach the
+caller as they are, and an `IOException` says the call can be retried.
+
+## Traces and metrics
+
+Each call that a remote key or the resolver makes to the service is a span, a count and a duration, under the
+activity source and meter named `NCode.Secrets`, and no secret reaches them
+([ADR-1599](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1599-remote-key-calls-are-traced-and-measured-through-one-static-activity-source-and-meter-and-no-secret-reaches-telemetry.md)).
+[Trace and measure remote key calls](/guides/trace-remote-key-calls/) lists them.
+
+## Related
+
+- [Use a key management service](/guides/use-a-key-management-service/)
+- [Write a remote key provider](/guides/write-a-remote-key-provider/)
+- [The key model](/concepts/keys/)
+- [ADR-1569](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1569-each-key-management-service-has-a-remote-key-provider-package-whose-client-is-its-public-seam.md)
+- [ADR-1576](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1576-each-remote-key-provider-creates-its-rows-keys-with-the-matching-usage-and-needs-only-the-permissions-of-its-calls.md)

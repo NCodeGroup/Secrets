@@ -6,7 +6,7 @@
 <h1 align="center">NCode.Secrets</h1>
 
 <p align="center">
-  A .NET key model whose private key material stays encrypted in memory: RSA, elliptic-curve, ML-DSA, ML-KEM, SLH-DSA and symmetric keys, key types, key collections, and keys held in AWS KMS, Azure Key Vault and Google Cloud KMS.
+  Post-quantum keys for .NET: signatures with ML-DSA and SLH-DSA and key exchange with ML-KEM, beside RSA, elliptic-curve and symmetric keys, each with its private material encrypted in memory, and RSA and elliptic-curve keys held in AWS KMS, Azure Key Vault or Google Cloud KMS.
 </p>
 
 <p align="center">
@@ -20,6 +20,18 @@
 </p>
 <!-- /template:readme-header -->
 
+<p align="center">
+  <a href="https://secrets.ncode.io/concepts/post-quantum-keys/"><img alt="Post-quantum: ML-DSA, ML-KEM, SLH-DSA" src="https://img.shields.io/badge/post--quantum-ML--DSA%20%C2%B7%20ML--KEM%20%C2%B7%20SLH--DSA-2ea44f"></a>
+</p>
+
+NCode.Secrets gives .NET post-quantum keys: post-quantum signatures with ML-DSA (FIPS 204) and SLH-DSA (FIPS 205),
+and post-quantum key exchange with ML-KEM (FIPS 203), beside RSA, elliptic-curve and symmetric keys, with the private
+material of every key encrypted in memory. They matter now: data recorded today can be decrypted once a quantum
+computer breaks RSA and elliptic-curve keys, and NIST deprecates those algorithms after 2030 and disallows them after
+2035 ([NIST IR 8547](https://csrc.nist.gov/pubs/ir/8547/final)). An RSA or elliptic-curve key can also stay in AWS KMS,
+Azure Key Vault or Google Cloud KMS, which never let its private half out, and a host adds a key management service of
+its own with one provider and one descriptor source.
+
 Outside issues and pull requests are welcome: [CONTRIBUTING.md](CONTRIBUTING.md) says how to propose a change.
 
 ## Installation
@@ -30,10 +42,18 @@ Add the package to a project:
 dotnet add package NCode.Secrets
 ```
 
+To hold keys in a key management service, add its provider's package too: `NCode.Secrets.AwsKms`,
+`NCode.Secrets.AzureKeyVault` or `NCode.Secrets.GoogleCloudKms`, such as:
+
+```shell
+dotnet add package NCode.Secrets.AwsKms
+```
+
 ## Quick start
 
-`AddSecretsLibrary()` registers the key model. This program registers it, creates an RSA key through
-`ISecretKeyFactory` and prints the key's public half. The key's private material stays encrypted in memory.
+`AddSecretsLibrary()` registers the key model. This program registers it, creates a post-quantum signing key,
+ML-DSA-65, through `ISecretKeyFactory`, signs and verifies with it, and prints the key's public half. The key's
+private material stays encrypted in memory.
 
 ```csharp
 using System.Security.Cryptography;
@@ -44,36 +64,75 @@ using NCode.Secrets.Keys;
 
 var services = new ServiceCollection();
 services.AddSecretsLibrary();
-
-using var provider = services.BuildServiceProvider();
+await using var provider = services.BuildServiceProvider();
 var factory = provider.GetRequiredService<ISecretKeyFactory>();
 
-using var rsa = RSA.Create(2048);
-var key = factory.CreateRsa(new KeyMetadata { KeyId = "signing-2026", Use = "sig" }, rsa);
+// Create a post-quantum signing key, ML-DSA-65. Its private material is encrypted in memory from here on.
+AkpSecretKey signingKey;
+using (var mlDsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa65))
+{
+    signingKey = factory.CreateAkp(
+        new KeyMetadata { KeyId = "signing-2027", Use = "sig" },
+        mlDsa
+    );
+}
 
-Console.WriteLine($"{key.Metadata.KeyId}: {key.KeySizeBits}-bit {key.KeyType}");
-Console.WriteLine(key.ExportSubjectPublicKeyInfoPem());
+// Sign and verify: the BCL key holds the plaintext only until it is disposed.
+var data = "Hello, NCode.Secrets"u8.ToArray();
+byte[] signature;
+bool valid;
+using (var signer = signingKey.ExportMLDsa())
+{
+    signature = signer.SignData(data);
+    valid = signer.VerifyData(data, signature);
+}
+
+Console.WriteLine(
+    $"{signingKey.Metadata.KeyId}: {signingKey.AlgorithmName}, valid: {valid}"
+);
+var publicKeyPem = signingKey.ExportSubjectPublicKeyInfoPem();
+Console.WriteLine(publicKeyPem);
 ```
+
+ML-DSA runs on Linux with OpenSSL 3.5 or later and on Windows 11 24H2 or later and Windows Server 2025 with the
+November 2025 update; elsewhere `MLDsa.GenerateKey` throws a `PlatformNotSupportedException`.
 
 ## Usage
 
-The [documentation site](https://secrets.ncode.io/) explains the whole library: the key model and its kinds of key,
-private material encrypted in memory, key types, the active and validity windows, and key collections, then a guide
-for each task:
+The [documentation site](https://secrets.ncode.io/) explains the whole library: post-quantum keys, the key model and
+its kinds of key, private material encrypted in memory, key types, the active and validity windows, and key
+collections, then a guide for each task.
 
-- [Generate a key](https://secrets.ncode.io/guides/generate-a-key/).
+### Post-quantum keys
+
+- [Post-quantum keys](https://secrets.ncode.io/concepts/post-quantum-keys/): which one fits each job, what each costs
+  in bytes, where each runs and what the library leaves out.
+- [Move to post-quantum keys](https://secrets.ncode.io/guides/move-to-post-quantum-keys/): move a signing key from RSA
+  or an elliptic curve to ML-DSA through the key rotation the library has.
+- [Generate a key](https://secrets.ncode.io/guides/generate-a-key/), a post-quantum one among them.
+
+### Keys in a key management service
+
+- [Remote keys](https://secrets.ncode.io/concepts/remote-keys/): a key whose private half stays in the service, and
+  the providers, rows and resolver behind it.
+- [Use a key management service](https://secrets.ncode.io/guides/use-a-key-management-service/), then its provider's
+  page: [AWS KMS](https://secrets.ncode.io/guides/use-aws-kms/),
+  [Azure Key Vault and Managed HSM](https://secrets.ncode.io/guides/use-azure-key-vault/) or
+  [Google Cloud KMS](https://secrets.ncode.io/guides/use-google-cloud-kms/).
+- [Write a remote key provider](https://secrets.ncode.io/guides/write-a-remote-key-provider/) for a key management
+  service of your own.
+- [Trace and measure remote key calls](https://secrets.ncode.io/guides/trace-remote-key-calls/);
+  [docs/metrics.md](docs/metrics.md) lists every metric and span.
+
+### Every kind of key
+
 - [Import a key](https://secrets.ncode.io/guides/import-a-key/) from PEM, from PKCS#8 with or without a password,
   from PKCS#12 or from a certificate.
 - [Compare and pin public keys](https://secrets.ncode.io/guides/compare-public-keys/).
 - [Rotate keys](https://secrets.ncode.io/guides/rotate-keys/) through their active and validity windows.
 - [Load keys from configuration](https://secrets.ncode.io/guides/load-keys-from-configuration/) and reload them on
   change.
-- [Use a key management service](https://secrets.ncode.io/guides/use-a-key-management-service/): AWS KMS, Azure Key
-  Vault or Google Cloud KMS.
-- [Extend the key model](https://secrets.ncode.io/guides/extend-the-model/) with a key type or a key management
-  service of your own.
-- [Trace and measure remote key calls](https://secrets.ncode.io/guides/trace-remote-key-calls/);
-  [docs/metrics.md](docs/metrics.md) lists every metric and span.
+- [Extend the key model](https://secrets.ncode.io/guides/extend-the-model/) with a key type of your own.
 
 [What it protects](https://secrets.ncode.io/security/what-it-protects/) says what the encryption in memory guards
 against and what it doesn't.
@@ -89,23 +148,8 @@ Run from the repository root in PowerShell 7.6 or later:
 | Build | `dotnet build` |
 | Test | `dotnet test` |
 
-## AI-Assisted Workflow
-
-This repository is set up for plan-then-execute coding: Claude Opus plans each change into `PLAN.md`, a cheaper model executes it one verified step at a time, and any step that needs a decision goes back to Opus. [AGENTS.md](AGENTS.md) is the index of the instructions every agent follows.
-
-Work in Claude Code or GitHub Copilot, and switch whenever you like: both have the same commands, and `PLAN.md` is the only state they share, so one can plan and the other execute. Each bills its own subscription.
-
-| Tool | Plan | Execute | Re-plan one step | Review | Land, then finish |
-|---|---|---|---|---|---|
-| Claude Code | `/plan-feature <what to build>` (or `/plan-bugfix`, `/plan-refactor`, `/plan-tests`, …), or `/plan-issue #42` for an issue, then review `PLAN.md` | `/orchestrate-plan` | `/replan-step N` | `/review-plan-diff` | `/ship-plan`, then `/finish-plan` |
-| Copilot Chat in VS Code | The Copilot Planner agent on Opus, or `/plan-feature` or `/plan-issue #42` | Run all steps with subagents, or Execute next step | Re-plan with the planner | Review the work | `/ship-plan`, then `/finish-plan` |
-| Copilot CLI | `copilot --model claude-opus-5.5`, then `/plan-feature` or `/plan-issue #42` | `/model claude-sonnet-5.5`, then `/orchestrate-plan` | `/replan-step N` | `/review-plan-diff` | `/ship-plan`, then `/finish-plan` |
-
-In Claude Code, plan in Accept edits mode and execute in Auto.
-
-Each plan gets its own git worktree under `.claude/worktrees/`, in every tool, so several sessions can work on different plans at once.
-
-The workflow files come from a Copier template, which owns them: never edit `.template/`, `.template-version`, `.githooks/pre-push`, `.github/instructions/project-template.instructions.md`, `.copier-answers.yml`, `CLAUDE.md` or the commands, agents and skills the template generates. To change how agents work here, edit `AGENTS.md` or a file it lists. To pull in template improvements, run `.\.template\Update-Project.ps1`: it updates itself, replaces the template's files, merges template changes into the shared settings files, and never touches `AGENTS.md`, and in this README and the packages' readmes renders again only the blocks between `<!-- template:<name> -->` and `<!-- /template:<name> -->` markers, such as the header and the `## Project` list, from the answers: change them with `.\.template\Update-Project.ps1 -Data`, never by editing inside the markers. To plan the update first, with a trial run, the project files that need changing and the checks, run `/plan-template-update`. The weekly `template-update` workflow opens an issue, labeled `template-update`, when a newer template version is out, and closes it once the project has updated; `/plan-issue` plans it.
+Most changes here are planned and executed with coding agents, as
+[CONTRIBUTING.md](CONTRIBUTING.md#ai-assisted-work) says.
 
 ## Project
 

@@ -1,0 +1,75 @@
+---
+title: Move to post-quantum keys
+description: Publish an ML-DSA key ahead of its activation, let the current key switch to it at that instant, and retire the RSA or elliptic-curve key, which keeps verifying until it expires.
+sidebar:
+  order: 0
+---
+
+import { Pitfalls } from '@ncodegroup/docs/components';
+
+You sign with an RSA or elliptic-curve key, and you want post-quantum signatures, ML-DSA (FIPS 204), before those keys
+are deprecated after 2030, as [Post-quantum keys](/concepts/post-quantum-keys/#why-now) says. The move is a key
+rotation: the ML-DSA key is the successor, published ahead of its `ActivatesWhen`, and the rotation the library already
+has switches every host to it at that instant, with no deployment then. [Rotate keys](/guides/rotate-keys/) explains
+the rotation.
+
+## The code
+
+The sample has two keys. `signing-2027` is a P-256 key that signs from 1 January 2027, retires on 1 January 2028 and
+expires on 1 February 2028. `signing-2028` is an ML-DSA-65 key that signs from 1 December 2027. On 15 December 2027,
+`TryGetCurrent` returns the ML-DSA key, the active key that activated last, and `GetValid` returns both, so a token
+that the P-256 key signed still verifies. The sample reads the key type catalog from `provider`, the service provider
+built after `AddSecretsLibrary()`.
+
+```cs snippet=SiteMoveToPostQuantumKeys
+```
+
+## The steps
+
+1. **Check where it runs.** Every host that signs, and every consumer that verifies, runs where ML-DSA runs: Linux with
+   OpenSSL 3.5 or later, or Windows 11 24H2 or later and Windows Server 2025 with the November 2025 update, as
+   [Where each runs](/concepts/post-quantum-keys/#where-each-runs) says.
+2. **Publish the ML-DSA key ahead of its activation.** Add it to the keys every host loads, with an `ActivatesWhen`
+   days away, so each host and each consumer has its public half before it signs anything.
+3. **Let the activation switch the hosts.** From `ActivatesWhen`, `TryGetCurrent` returns the ML-DSA key on every host
+   that has it, and the RSA or elliptic-curve key stops being the one that signs.
+4. **Retire the old key.** Its `RetiresWhen` ends its signing, and it verifies the tokens it signed until its
+   `ExpiresWhen`. Remove it from the keys once it has expired.
+
+## Find the keys that are not post-quantum
+
+A key's `KeyType` says whether it is post-quantum: `akp` for ML-DSA, `slh-dsa` for SLH-DSA and `ml-kem` for ML-KEM,
+the `SecretKeyTypes` constants. The sample lists the keys of `keys`, any sequence of `SecretKey` such as a
+collection's, whose type is none of them, so each one left is a key to move.
+
+```cs snippet=SiteListKeysNotPostQuantum
+```
+
+## Pitfalls
+
+<Pitfalls>
+
+- **Activating the ML-DSA key before every consumer verifies ML-DSA.**
+  - *You write* an `ActivatesWhen` for the ML-DSA key while some consumers still run where ML-DSA doesn't, such as on
+    macOS.
+  - *What happens:* from the activation, those consumers receive signatures they can't verify.
+  - *Write instead:* move every consumer to a platform that has ML-DSA first, then set the activation.
+- **Expecting a key in a key management service to move.**
+  - *You write* a rotation whose successor is a remote key with an ML-DSA row.
+  - *What happens:* a remote key is an RSA or elliptic-curve key, and no provider has an ML-DSA row, so the resolver
+    refuses the key with a `RemoteKeyRefusedException`.
+  - *Write instead:* hold the ML-DSA key locally, with its private material encrypted in memory.
+- **Removing the old key when the ML-DSA key activates.**
+  - *You write* code that drops the RSA or elliptic-curve key at the successor's `ActivatesWhen`.
+  - *What happens:* a token the old key signed no longer verifies, though its validity window has not ended.
+  - *Write instead:* keep the old key until its `ExpiresWhen`, and verify with the keys `GetValid` returns.
+
+</Pitfalls>
+
+## Related
+
+- [Post-quantum keys](/concepts/post-quantum-keys/)
+- [Rotate keys](/guides/rotate-keys/)
+- [Active and validity windows](/concepts/lifecycle/)
+- [ADR-1579](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1579-a-key-signs-and-encrypts-only-in-its-active-window-and-verifies-and-decrypts-only-in-its-validity-window.md)
+- [ADR-1595](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1595-every-asymmetric-key-says-whether-it-holds-its-private-half-and-a-collections-current-key-is-the-active-match-that-activated-last.md)

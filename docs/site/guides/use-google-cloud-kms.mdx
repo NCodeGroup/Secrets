@@ -1,0 +1,118 @@
+---
+title: Use Google Cloud KMS
+description: Add the Google Cloud KMS provider, register it from configuration, grant its identity the permissions of the calls it makes, and pick a key's row from the algorithms Cloud KMS serves.
+sidebar:
+  order: 9
+---
+
+import { Pitfalls } from '@ncodegroup/docs/components';
+
+Your keys live in Google Cloud Key Management Service, and the application signs with them and decrypts content keys
+with them without ever holding a private half. `NCode.Secrets.GoogleCloudKms` is the provider that reaches Cloud KMS:
+it creates keys there, reads their public halves, signs and decrypts through them, and destroys them.
+[Remote keys](/concepts/remote-keys/) explains how a provider, its rows and the resolver fit together.
+
+## Add the package
+
+```sh
+dotnet add package NCode.Secrets.GoogleCloudKms
+```
+
+## Register the provider
+
+The sample registers the key model and the provider, then finds the provider's `ES256` row on `P-256` and binds a key
+that Cloud KMS holds by the resource name of its crypto key version. `AddGoogleCloudKmsRemoteKeyProvider` binds the
+`SecretProtection:RemoteKeyProviders:GoogleCloudKms` section of the configuration strictly, so an unknown setting is an
+error, and the host validates it as it starts.
+
+```cs snippet=SiteUseGoogleCloudKms
+```
+
+From the binding, `ReadKeyAsync` on `IRemoteKeyResolver` reads the key's public half from Cloud KMS and returns a key
+whose `SignAsync` signs through the service. `AddGoogleCloudKmsRemoteKeyProviderIfConfigured` registers the provider
+only when its section exists. The provider takes its credentials from Application Default Credentials, such as a
+service account the host runs as, never from configuration, and creates no client before its first call to the service.
+
+## Options
+
+- `KeyRing`: the resource name of the key ring in which the provider creates and lists crypto keys, such as
+  `projects/my-project/locations/us-central1/keyRings/my-key-ring`. Without it, the provider creates and lists no
+  keys, and still reads, signs with, decrypts with and destroys the key versions each name names.
+- `LabelPrefix`: the prefix of the labels the provider writes on the crypto keys it creates, which names the
+  application that owns them. It is required when `KeyRing` is set: 1 to 32 lowercase letters and digits in groups
+  separated by single hyphens, beginning with a letter, such as `my-app`.
+- `AllowedLocations`: the locations in which the provider may create keys, such as `us-central1`. When it is not empty,
+  a `KeyRing` in a location it doesn't list stops the host as it starts. Empty by default, which allows any location.
+- `HardwareProtected`: whether the provider creates keys with the `HSM` protection level, rather than `SOFTWARE`. The
+  default is `true`.
+
+## Permissions
+
+The host's identity needs only the permissions of the calls its provider makes, and only for the members it uses
+([ADR-1576](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1576-each-remote-key-provider-creates-its-rows-keys-with-the-matching-usage-and-needs-only-the-permissions-of-its-calls.md)):
+
+- to create a key: `cloudkms.cryptoKeys.create` and `cloudkms.cryptoKeyVersions.create`;
+- to use a key: `cloudkms.cryptoKeyVersions.get`, `cloudkms.cryptoKeyVersions.viewPublicKey`,
+  `cloudkms.cryptoKeyVersions.useToSign` and `cloudkms.cryptoKeyVersions.useToDecrypt`;
+- to destroy a key: `cloudkms.cryptoKeyVersions.destroy`;
+- to list keys: `cloudkms.cryptoKeys.list` and `cloudkms.cryptoKeyVersions.list`;
+- to retag a key: `cloudkms.cryptoKeys.get` and `cloudkms.cryptoKeys.update`.
+
+A grant on a key ring reaches every crypto key in it, and one on a project every key in the project, so grant
+`cloudkms.cryptoKeyVersions.destroy` and `cloudkms.cryptoKeys.update` on a key ring that holds only the application's
+keys: otherwise the identity can destroy or retag another application's keys.
+
+## Algorithms
+
+A Cloud KMS algorithm fixes the key's size, padding and digest, and each signing row signs the digest of the signing
+input. Cloud KMS returns an ECDSA signature as DER, which the key converts to the fixed-size form. Cloud KMS agrees no
+keys, so the provider has no `ECDH-ES` row.
+
+| Algorithm | Key | Operation |
+| --- | --- | --- |
+| `RS256`, `PS256` | RSA, 2048, 3072 or 4096 bits | Sign, PKCS #1 v1.5 or PSS |
+| `RS512`, `PS512` | RSA, 4096 bits | Sign, PKCS #1 v1.5 or PSS |
+| `ES256` | `P-256` | Sign |
+| `ES384` | `P-384` | Sign |
+| `RSA-OAEP`, `RSA-OAEP-256` | RSA, 2048, 3072 or 4096 bits | Decrypt a content key |
+| `RSA-OAEP-512` | RSA, 4096 bits | Decrypt a content key |
+
+## The keys it creates
+
+Each key the provider creates is a new version of the crypto key named after its group, with the suffix `-h` for a
+hardware-protected key and `-s` for a software-protected one, in `KeyRing`. The provider creates that crypto key the
+first time, with the purpose `ASYMMETRIC_SIGN` or `ASYMMETRIC_DECRYPT` and the row's algorithm, and labels it
+`<LabelPrefix>-group`, `<LabelPrefix>-algorithm` and `<LabelPrefix>-deployment`. A hardware key's version is generated
+asynchronously, so reading its public half waits until the version is enabled, for 60 seconds at most. The provider
+lists only the enabled versions of the key ring's crypto keys whose labels carry a group and the deployment asked for.
+Retagging a key relabels its crypto key, so every version of that crypto key moves to the new deployment.
+
+Destroying a key schedules the destruction of its version for the crypto key's scheduled-destruction period, the
+service's default, during which an operator can restore it.
+
+## Pitfalls
+
+<Pitfalls>
+
+- **Expecting an `ES512` or `RS384` row.**
+  - *You write* a selector for `ES512` on `P-521`, or `RS384`.
+  - *What happens:* Cloud KMS serves neither, so the resolver refuses the selector with a `RemoteKeyRefusedException`.
+  - *Write instead:* `ES256`, `ES384`, `RS256`, `PS256`, `RS512` or `PS512`.
+- **Encrypting to a Cloud KMS key with `ECDH-ES`.**
+  - *You write* a key agreement against a Cloud KMS key.
+  - *What happens:* the provider has no `ECDH-ES` row, so the resolver refuses the selector.
+  - *Write instead:* encrypt to the key with one of its `RSA-OAEP` rows.
+- **Setting `KeyRing` to a key ring's short name.**
+  - *You write* `my-key-ring`.
+  - *What happens:* the options fail validation, and the host does not start.
+  - *Write instead:* the full resource name, `projects/<project>/locations/<location>/keyRings/<key ring>`.
+
+</Pitfalls>
+
+## Related
+
+- [Use a key management service](/guides/use-a-key-management-service/)
+- [Remote keys](/concepts/remote-keys/)
+- [Trace and measure remote key calls](/guides/trace-remote-key-calls/)
+- [ADR-1574](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1574-a-remote-key-provider-names-the-keys-it-creates-under-a-prefix-the-host-configures.md)
+- [ADR-1577](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1577-a-remote-key-provider-lists-only-its-configured-locations-keys-retags-a-key-by-its-identifier-and-destroys-keys-recoverably.md)

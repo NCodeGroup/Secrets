@@ -333,7 +333,7 @@
         "public interface IRemoteSecretKey"
       ],
       "summary": "A key whose private half a key management service holds: it signs, decrypts or agrees keys through the service, as the row of its `Binding` says.",
-      "page": "/guides/use-a-key-management-service/",
+      "page": "/concepts/remote-keys/",
       "package": "NCode.Secrets.Abstractions",
       "api": [
         "NCode.Secrets.Keys.IRemoteSecretKey"
@@ -828,7 +828,7 @@
         "public interface IRemoteKeyDescriptorCatalog"
       ],
       "summary": "Lists the described providers and their rows, and finds a row with `TryGetAlgorithm`, without constructing a provider.",
-      "page": "/guides/use-a-key-management-service/",
+      "page": "/concepts/remote-keys/",
       "package": "NCode.Secrets.Abstractions",
       "api": [
         "NCode.Secrets.RemoteKeys.IRemoteKeyDescriptorCatalog"
@@ -843,7 +843,7 @@
         "public interface IRemoteKeyDescriptorSource"
       ],
       "summary": "Describes one or more providers and adds their rows. A provider registers one beside it.",
-      "page": "/guides/extend-the-model/",
+      "page": "/guides/write-a-remote-key-provider/",
       "package": "NCode.Secrets.Abstractions",
       "api": [
         "NCode.Secrets.RemoteKeys.IRemoteKeyDescriptorSource"
@@ -858,7 +858,7 @@
         "public interface IRemoteKeyProvider"
       ],
       "summary": "Reaches one key management service: it creates, lists, retags and destroys keys, reads their public half, and signs, decrypts and agrees keys with them.",
-      "page": "/guides/extend-the-model/",
+      "page": "/guides/write-a-remote-key-provider/",
       "package": "NCode.Secrets.Abstractions",
       "api": [
         "NCode.Secrets.RemoteKeys.IRemoteKeyProvider"
@@ -873,7 +873,7 @@
         "public interface IRemoteKeyProviderCatalog"
       ],
       "summary": "Finds a registered provider by its name, with `TryGetProvider`.",
-      "page": "/guides/use-a-key-management-service/",
+      "page": "/concepts/remote-keys/",
       "package": "NCode.Secrets.Abstractions",
       "api": [
         "NCode.Secrets.RemoteKeys.IRemoteKeyProviderCatalog"
@@ -888,7 +888,7 @@
         "public interface IRemoteKeyResolver"
       ],
       "summary": "Finds a key's provider and row with `Resolve`, reads its public half with `ReadKeyAsync`, and makes the key from a public half with `CreateKey`.",
-      "page": "/guides/use-a-key-management-service/",
+      "page": "/concepts/remote-keys/",
       "package": "NCode.Secrets.Abstractions",
       "api": [
         "NCode.Secrets.RemoteKeys.IRemoteKeyResolver"
@@ -903,7 +903,7 @@
         "public sealed record RemoteDecryptionAlgorithm : RemoteKeyAlgorithm"
       ],
       "summary": "A row that maps a JOSE key management algorithm to the key a service creates and the decryption it performs.",
-      "page": "/guides/use-a-key-management-service/",
+      "page": "/guides/write-a-remote-key-provider/",
       "package": "NCode.Secrets.Abstractions",
       "api": [
         "NCode.Secrets.RemoteKeys.RemoteDecryptionAlgorithm"
@@ -918,7 +918,7 @@
         "public sealed class RemoteDecryptionRequest"
       ],
       "summary": "One decryption for a provider to perform.",
-      "page": "/guides/extend-the-model/",
+      "page": "/guides/write-a-remote-key-provider/",
       "package": "NCode.Secrets.Abstractions",
       "api": [
         "NCode.Secrets.RemoteKeys.RemoteDecryptionRequest"
@@ -933,7 +933,7 @@
         "public sealed record RemoteKeyAgreementAlgorithm : RemoteKeyAlgorithm"
       ],
       "summary": "A row that maps a JOSE key management algorithm to the key a service creates and the key agreement it performs.",
-      "page": "/guides/use-a-key-management-service/",
+      "page": "/guides/write-a-remote-key-provider/",
       "package": "NCode.Secrets.Abstractions",
       "api": [
         "NCode.Secrets.RemoteKeys.RemoteKeyAgreementAlgorithm"
@@ -948,7 +948,7 @@
         "public sealed class RemoteKeyAgreementRequest"
       ],
       "summary": "One key agreement for a provider to perform.",
-      "page": "/guides/extend-the-model/",
+      "page": "/guides/write-a-remote-key-provider/",
       "package": "NCode.Secrets.Abstractions",
       "api": [
         "NCode.Secrets.RemoteKeys.RemoteKeyAgreementRequest"
@@ -963,7 +963,7 @@
         "public abstract record RemoteKeyAlgorithm"
       ],
       "summary": "The base of a row: the provider, the JOSE algorithm, the key's type, size and curve, and the service's key specification.",
-      "page": "/guides/use-a-key-management-service/",
+      "page": "/guides/write-a-remote-key-provider/",
       "package": "NCode.Secrets.Abstractions",
       "api": [
         "NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm"
@@ -978,7 +978,7 @@
         "public readonly record struct RemoteKeyAlgorithmSelector"
       ],
       "summary": "Selects a row by its provider, algorithm, key type, size and curve.",
-      "page": "/guides/extend-the-model/",
+      "page": "/concepts/remote-keys/",
       "package": "NCode.Secrets.Abstractions",
       "api": [
         "NCode.Secrets.RemoteKeys.RemoteKeyAlgorithmSelector"
@@ -993,7 +993,7 @@
         "public sealed class RemoteKeyBinding"
       ],
       "summary": "Binds a remote key to its provider, its `RemoteKeyReference` and its row.",
-      "page": "/guides/use-a-key-management-service/",
+      "page": "/concepts/remote-keys/",
       "package": "NCode.Secrets.Abstractions",
       "api": [
         "NCode.Secrets.RemoteKeys.RemoteKeyBinding"
@@ -1008,7 +1008,7 @@
         "public sealed class RemoteKeyCreationRequest"
       ],
       "summary": "A key for a provider to create: its group, deployment, owner, secret and row.",
-      "page": "/guides/extend-the-model/",
+      "page": "/guides/write-a-remote-key-provider/",
       "package": "NCode.Secrets.Abstractions",
       "api": [
         "NCode.Secrets.RemoteKeys.RemoteKeyCreationRequest"
@@ -1023,7 +1023,7 @@
         "public sealed class RemoteKeyCreationResult"
       ],
       "summary": "The identifier that a provider returns for a key it created, as soon as the service names it.",
-      "page": "/guides/extend-the-model/",
+      "page": "/guides/write-a-remote-key-provider/",
       "package": "NCode.Secrets.Abstractions",
       "api": [
         "NCode.Secrets.RemoteKeys.RemoteKeyCreationResult"
@@ -1038,7 +1038,7 @@
         "public static class RemoteKeyDescriptorCatalogExtensions"
       ],
       "summary": "Adds `TryGetProvider` and `ProvidersThatCreateKeys` to the descriptor catalog.",
-      "page": "/guides/use-a-key-management-service/",
+      "page": "/concepts/remote-keys/",
       "package": "NCode.Secrets.Abstractions",
       "api": [
         "NCode.Secrets.RemoteKeys.RemoteKeyDescriptorCatalogExtensions"
@@ -1053,7 +1053,7 @@
         "public sealed class RemoteKeyListing"
       ],
       "summary": "One key that a provider lists: its id, group, creation time, owner and secret.",
-      "page": "/guides/extend-the-model/",
+      "page": "/guides/write-a-remote-key-provider/",
       "package": "NCode.Secrets.Abstractions",
       "api": [
         "NCode.Secrets.RemoteKeys.RemoteKeyListing"
@@ -1068,7 +1068,7 @@
         "public sealed class RemoteKeyListRequest"
       ],
       "summary": "The deployment whose keys a provider lists.",
-      "page": "/guides/extend-the-model/",
+      "page": "/guides/write-a-remote-key-provider/",
       "package": "NCode.Secrets.Abstractions",
       "api": [
         "NCode.Secrets.RemoteKeys.RemoteKeyListRequest"
@@ -1083,7 +1083,7 @@
         "public sealed class RemoteKeyProviderDescriptor"
       ],
       "summary": "Describes a provider by its `Name` and whether it `CreatesKeys`, without constructing it.",
-      "page": "/guides/extend-the-model/",
+      "page": "/guides/write-a-remote-key-provider/",
       "package": "NCode.Secrets.Abstractions",
       "api": [
         "NCode.Secrets.RemoteKeys.RemoteKeyProviderDescriptor"
@@ -1098,7 +1098,7 @@
         "public static class RemoteKeyProviderNames"
       ],
       "summary": "Names the providers that the library ships: `aws-kms`, `azure-key-vault` and `google-cloud-kms`.",
-      "page": "/guides/use-a-key-management-service/",
+      "page": "/concepts/remote-keys/",
       "package": "NCode.Secrets.Abstractions",
       "api": [
         "NCode.Secrets.RemoteKeys.RemoteKeyProviderNames"
@@ -1113,7 +1113,7 @@
         "public readonly record struct RemoteKeyReference"
       ],
       "summary": "Identifies a key in a service by its provider's name and the service's key id, written `{Provider}:{KeyId}`.",
-      "page": "/guides/use-a-key-management-service/",
+      "page": "/concepts/remote-keys/",
       "package": "NCode.Secrets.Abstractions",
       "api": [
         "NCode.Secrets.RemoteKeys.RemoteKeyReference"
@@ -1128,7 +1128,7 @@
         "public static class RemoteKeyRefusals"
       ],
       "summary": "Words the reasons that a request for a remote key is refused, so that every consumer states them alike.",
-      "page": "/guides/use-a-key-management-service/",
+      "page": "/concepts/remote-keys/",
       "package": "NCode.Secrets.Abstractions",
       "api": [
         "NCode.Secrets.RemoteKeys.RemoteKeyRefusals"
@@ -1143,7 +1143,7 @@
         "public sealed class RemoteKeyRefusedException : Exception"
       ],
       "summary": "Thrown when a request for a remote key is refused: a key type that a service can't hold, a provider not registered or without the row, or a public half that doesn't match the row.",
-      "page": "/guides/use-a-key-management-service/",
+      "page": "/concepts/remote-keys/",
       "package": "NCode.Secrets.Abstractions",
       "api": [
         "NCode.Secrets.RemoteKeys.RemoteKeyRefusedException"
@@ -1158,7 +1158,7 @@
         "public sealed class RemoteKeyResolution"
       ],
       "summary": "The provider and the row that `Resolve` finds, which `Bind(keyId)` turns into a `RemoteKeyBinding`.",
-      "page": "/guides/extend-the-model/",
+      "page": "/concepts/remote-keys/",
       "package": "NCode.Secrets.Abstractions",
       "api": [
         "NCode.Secrets.RemoteKeys.RemoteKeyResolution"
@@ -1173,7 +1173,7 @@
         "public sealed class RemotePublicKeyRequest"
       ],
       "summary": "The key whose public half a provider reads, and the row the key must match.",
-      "page": "/guides/extend-the-model/",
+      "page": "/guides/write-a-remote-key-provider/",
       "package": "NCode.Secrets.Abstractions",
       "api": [
         "NCode.Secrets.RemoteKeys.RemotePublicKeyRequest"
@@ -1188,7 +1188,7 @@
         "public sealed class RemoteSignatureRequest"
       ],
       "summary": "One signature for a provider to make: the key, the row and the data.",
-      "page": "/guides/extend-the-model/",
+      "page": "/guides/write-a-remote-key-provider/",
       "package": "NCode.Secrets.Abstractions",
       "api": [
         "NCode.Secrets.RemoteKeys.RemoteSignatureRequest"
@@ -1203,7 +1203,7 @@
         "public sealed record RemoteSigningAlgorithm : RemoteKeyAlgorithm"
       ],
       "summary": "A row that maps a JOSE signature algorithm to the key a service creates and how it signs: the service's signing algorithm, the digest and the signature's encoding.",
-      "page": "/guides/extend-the-model/",
+      "page": "/guides/write-a-remote-key-provider/",
       "package": "NCode.Secrets.Abstractions",
       "api": [
         "NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm"
@@ -1218,7 +1218,7 @@
         "public static class AwsKmsKeyArn"
       ],
       "summary": "Tells whether a value is the ARN of an AWS KMS key or alias with `IsValid`, and which region it names with `GetRegion`.",
-      "page": "/guides/use-a-key-management-service/",
+      "page": "/guides/use-aws-kms/",
       "package": "NCode.Secrets.AwsKms",
       "api": [
         "NCode.Secrets.AwsKms.AwsKmsKeyArn"
@@ -1233,7 +1233,7 @@
         "public static class DefaultRegistration"
       ],
       "summary": "Adds `AddAwsKmsRemoteKeyProvider` and `AddAwsKmsRemoteKeyProviderIfConfigured` to the builder that `AddSecretsLibrary()` returns.",
-      "page": "/guides/use-a-key-management-service/",
+      "page": "/guides/use-aws-kms/",
       "package": "NCode.Secrets.AwsKms",
       "api": [
         "NCode.Secrets.AwsKms.DefaultRegistration"
@@ -1248,7 +1248,7 @@
         "public static class AwsKmsClientConfiguration"
       ],
       "summary": "Makes the configuration of every AWS KMS client, which retries a failed call in the SDK, and of the client that creates a key, which never retries.",
-      "page": "/guides/use-a-key-management-service/",
+      "page": "/guides/use-aws-kms/",
       "package": "NCode.Secrets.AwsKms",
       "api": [
         "NCode.Secrets.AwsKms.Facades.AwsKmsClientConfiguration"
@@ -1263,7 +1263,7 @@
         "public sealed class DefaultAwsKmsClientFactory : IAwsKmsClientFactory, IDisposable"
       ],
       "summary": "The default `IAwsKmsClientFactory`: one client for each region, made on first use and shared by every caller.",
-      "page": "/guides/use-a-key-management-service/",
+      "page": "/guides/use-aws-kms/",
       "package": "NCode.Secrets.AwsKms",
       "api": [
         "NCode.Secrets.AwsKms.Facades.DefaultAwsKmsClientFactory"
@@ -1278,7 +1278,7 @@
         "public interface IAwsKmsClientFactory"
       ],
       "summary": "Runs calls with the AWS KMS client of a region. The provider makes every call through it, and a test replaces it so that nothing calls AWS.",
-      "page": "/guides/use-a-key-management-service/",
+      "page": "/guides/use-aws-kms/",
       "package": "NCode.Secrets.AwsKms",
       "api": [
         "NCode.Secrets.AwsKms.Facades.IAwsKmsClientFactory"
@@ -1293,7 +1293,7 @@
         "public sealed class AwsKmsRemoteKeyProviderOptions"
       ],
       "summary": "The provider's options, from `SecretProtection:RemoteKeyProviders:AwsKms`: `Region`, `TagPrefix`, `AllowedRegions` and `PendingWindowInDays`.",
-      "page": "/guides/use-a-key-management-service/",
+      "page": "/guides/use-aws-kms/",
       "package": "NCode.Secrets.AwsKms",
       "api": [
         "NCode.Secrets.AwsKms.Options.AwsKmsRemoteKeyProviderOptions"
@@ -1308,7 +1308,7 @@
         "public static class AzureKeyVaultKeyId"
       ],
       "summary": "Tells whether a value is the identifier of a key or of a key version in Azure Key Vault or Managed HSM, and drops its version with `GetKeyIdWithoutVersion`.",
-      "page": "/guides/use-a-key-management-service/",
+      "page": "/guides/use-azure-key-vault/",
       "package": "NCode.Secrets.AzureKeyVault",
       "api": [
         "NCode.Secrets.AzureKeyVault.AzureKeyVaultKeyId"
@@ -1323,7 +1323,7 @@
         "public static class DefaultRegistration"
       ],
       "summary": "Adds `AddAzureKeyVaultRemoteKeyProvider` and `AddAzureKeyVaultRemoteKeyProviderIfConfigured` to the builder that `AddSecretsLibrary()` returns.",
-      "page": "/guides/use-a-key-management-service/",
+      "page": "/guides/use-azure-key-vault/",
       "package": "NCode.Secrets.AzureKeyVault",
       "api": [
         "NCode.Secrets.AzureKeyVault.DefaultRegistration"
@@ -1338,7 +1338,7 @@
         "public sealed class AzureDirectoryClients"
       ],
       "summary": "Holds the credential of one Microsoft Entra directory, or of the deployment's own identity, and the cryptography and key clients that use it.",
-      "page": "/guides/use-a-key-management-service/",
+      "page": "/guides/use-azure-key-vault/",
       "package": "NCode.Secrets.AzureKeyVault",
       "api": [
         "NCode.Secrets.AzureKeyVault.Facades.AzureDirectoryClients"
@@ -1353,7 +1353,7 @@
         "public sealed class DefaultAzureKeyVaultClientFactory : IAzureKeyVaultClientFactory"
       ],
       "summary": "The default `IAzureKeyVaultClientFactory`: one cryptography client for each key version and key clients for each vault, under the deployment's own identity.",
-      "page": "/guides/use-a-key-management-service/",
+      "page": "/guides/use-azure-key-vault/",
       "package": "NCode.Secrets.AzureKeyVault",
       "api": [
         "NCode.Secrets.AzureKeyVault.Facades.DefaultAzureKeyVaultClientFactory"
@@ -1368,7 +1368,7 @@
         "public interface IAzureKeyVaultClientFactory"
       ],
       "summary": "Runs calls with the cryptography client of a key and the key client of a vault. The provider makes every call through it, and a test replaces it so that nothing calls Azure.",
-      "page": "/guides/use-a-key-management-service/",
+      "page": "/guides/use-azure-key-vault/",
       "package": "NCode.Secrets.AzureKeyVault",
       "api": [
         "NCode.Secrets.AzureKeyVault.Facades.IAzureKeyVaultClientFactory"
@@ -1383,7 +1383,7 @@
         "public sealed class AzureKeyVaultRemoteKeyProviderOptions"
       ],
       "summary": "The provider's options, from `SecretProtection:RemoteKeyProviders:AzureKeyVault`: `VaultUri`, `TagPrefix` and `HardwareProtected`.",
-      "page": "/guides/use-a-key-management-service/",
+      "page": "/guides/use-azure-key-vault/",
       "package": "NCode.Secrets.AzureKeyVault",
       "api": [
         "NCode.Secrets.AzureKeyVault.Options.AzureKeyVaultRemoteKeyProviderOptions"
@@ -1398,7 +1398,7 @@
         "public static class DefaultRegistration"
       ],
       "summary": "Adds `AddGoogleCloudKmsRemoteKeyProvider` and `AddGoogleCloudKmsRemoteKeyProviderIfConfigured` to the builder that `AddSecretsLibrary()` returns.",
-      "page": "/guides/use-a-key-management-service/",
+      "page": "/guides/use-google-cloud-kms/",
       "package": "NCode.Secrets.GoogleCloudKms",
       "api": [
         "NCode.Secrets.GoogleCloudKms.DefaultRegistration"
@@ -1413,7 +1413,7 @@
         "public sealed class DefaultGoogleCloudKmsClientFactory : IGoogleCloudKmsClientFactory"
       ],
       "summary": "The default `IGoogleCloudKmsClientFactory`: one client for the deployment, made on first use and shared by every caller.",
-      "page": "/guides/use-a-key-management-service/",
+      "page": "/guides/use-google-cloud-kms/",
       "package": "NCode.Secrets.GoogleCloudKms",
       "api": [
         "NCode.Secrets.GoogleCloudKms.Facades.DefaultGoogleCloudKmsClientFactory"
@@ -1428,7 +1428,7 @@
         "public interface IGoogleCloudKmsClientFactory"
       ],
       "summary": "Runs calls with the Google Cloud KMS client. The provider makes every call through it, and a test replaces it so that nothing calls Google Cloud.",
-      "page": "/guides/use-a-key-management-service/",
+      "page": "/guides/use-google-cloud-kms/",
       "package": "NCode.Secrets.GoogleCloudKms",
       "api": [
         "NCode.Secrets.GoogleCloudKms.Facades.IGoogleCloudKmsClientFactory"
@@ -1443,7 +1443,7 @@
         "public static class GoogleCloudKmsChecksum"
       ],
       "summary": "Computes, with `Compute`, the CRC32C checksum that Google Cloud KMS checks on a request and reports on a response.",
-      "page": "/guides/use-a-key-management-service/",
+      "page": "/guides/use-google-cloud-kms/",
       "package": "NCode.Secrets.GoogleCloudKms",
       "api": [
         "NCode.Secrets.GoogleCloudKms.GoogleCloudKmsChecksum"
@@ -1458,7 +1458,7 @@
         "public static class GoogleCloudKmsKeyName"
       ],
       "summary": "Tells whether a value is the resource name of a key ring, a crypto key or a crypto key version, and reads its location and its crypto key.",
-      "page": "/guides/use-a-key-management-service/",
+      "page": "/guides/use-google-cloud-kms/",
       "package": "NCode.Secrets.GoogleCloudKms",
       "api": [
         "NCode.Secrets.GoogleCloudKms.GoogleCloudKmsKeyName"
@@ -1473,7 +1473,7 @@
         "public sealed class GoogleCloudKmsRemoteKeyProviderOptions"
       ],
       "summary": "The provider's options, from `SecretProtection:RemoteKeyProviders:GoogleCloudKms`: `KeyRing`, `LabelPrefix`, `AllowedLocations` and `HardwareProtected`.",
-      "page": "/guides/use-a-key-management-service/",
+      "page": "/guides/use-google-cloud-kms/",
       "package": "NCode.Secrets.GoogleCloudKms",
       "api": [
         "NCode.Secrets.GoogleCloudKms.Options.GoogleCloudKmsRemoteKeyProviderOptions"

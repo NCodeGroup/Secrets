@@ -23,6 +23,18 @@ takes the key type's name, the key's metadata and the parameters.
 and when the key type is not registered. The private material of the key it returns stays encrypted in memory, and a
 generated asymmetric key keeps its public half beside it.
 
+## Post-quantum keys
+
+The same call generates a post-quantum key. The sample generates a post-quantum signing key, ML-DSA-65 (FIPS 204),
+and a post-quantum key exchange key, ML-KEM-768 (FIPS 203). `Curve` names the parameter set, and `KeySizeBits` is the
+size of its public key in bits: 15616 for `ML-DSA-65` and 9472 for `ML-KEM-768`.
+
+```cs snippet=SiteGeneratePostQuantumKeys
+```
+
+A platform without the algorithm refuses the key with a `PlatformNotSupportedException`.
+[Post-quantum keys](/concepts/post-quantum-keys/) says where each one runs and which one fits which job.
+
 ## The parameters
 
 `SecretKeyGenerationParameters` holds `KeySizeBits` and an optional `Curve`. Each key type accepts these:

@@ -1,0 +1,119 @@
+---
+title: Use AWS KMS
+description: Add the AWS KMS provider, register it from configuration, grant its identity the permissions of the calls it makes, and pick a key's row from the algorithms AWS KMS serves.
+sidebar:
+  order: 7
+---
+
+import { Pitfalls } from '@ncodegroup/docs/components';
+
+Your keys live in AWS Key Management Service, and the application signs, decrypts and agrees keys with them without
+ever holding a private half. `NCode.Secrets.AwsKms` is the provider that reaches AWS KMS: it creates keys there, reads
+their public halves, signs, decrypts and agrees keys through them, and schedules their deletion.
+[Remote keys](/concepts/remote-keys/) explains how a provider, its rows and the resolver fit together.
+
+## Add the package
+
+```sh
+dotnet add package NCode.Secrets.AwsKms
+```
+
+## Register the provider
+
+The sample registers the key model and the provider, then finds the provider's `ES256` row on `P-256` and binds a key
+that AWS KMS holds by its ARN. `AddAwsKmsRemoteKeyProvider` binds the `SecretProtection:RemoteKeyProviders:AwsKms`
+section of the configuration strictly, so an unknown setting is an error, and the host validates it as it starts.
+
+```cs snippet=SiteUseAwsKms
+```
+
+From the binding, `ReadKeyAsync` on `IRemoteKeyResolver` reads the key's public half from AWS KMS and returns a key
+whose `SignAsync` signs through the service. `AddAwsKmsRemoteKeyProviderIfConfigured` registers the provider only when
+its section exists. The provider takes its credentials from the AWS SDK's default credential chain, such as an
+instance role, never from configuration, and creates no client before its first call to the service.
+
+## Options
+
+- `Region`: the AWS region in which the provider creates and lists keys, such as `us-west-2`. Without it, the provider
+  creates and lists no keys, and still reads, signs with, decrypts with, agrees with and destroys keys in the region
+  each key's ARN names.
+- `TagPrefix`: the prefix of the tags the provider writes on the keys it creates, which names the application that
+  owns them. It is required when `Region` is set: 1 to 32 lowercase letters and digits in groups separated by single
+  hyphens, beginning with a letter, and not `aws`, such as `my-app`.
+- `AllowedRegions`: the regions in which the provider may create keys. When it is not empty, a `Region` it doesn't
+  list stops the host as it starts. Empty by default, which allows any region.
+- `PendingWindowInDays`: from 7 to 30, the days AWS KMS waits before it deletes a key the provider destroys. The
+  default is 30.
+
+## Permissions
+
+The host's identity needs only the permissions of the calls its provider makes, and only for the members it uses
+([ADR-1576](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1576-each-remote-key-provider-creates-its-rows-keys-with-the-matching-usage-and-needs-only-the-permissions-of-its-calls.md)):
+
+- to create a key: `kms:CreateKey` and `kms:TagResource`;
+- to use a key: `kms:GetPublicKey`, `kms:Sign`, `kms:Decrypt` and `kms:DeriveSharedSecret`;
+- to destroy a key: `kms:ScheduleKeyDeletion` and `kms:DescribeKey`;
+- to list keys: `kms:ListKeys`, `kms:ListResourceTags` and `kms:DescribeKey`;
+- to retag a key: `kms:TagResource`.
+
+Grant `kms:ScheduleKeyDeletion` with an IAM policy condition on the `<TagPrefix>:deployment` resource tag, so the
+identity destroys only its own deployment's keys, and limit `kms:TagResource` with conditions on the tags it may write,
+since a tag it writes can widen that grant.
+
+## Algorithms
+
+Each signing row signs the digest of the signing input, and AWS KMS returns an ECDSA signature as DER, which the key
+converts to the fixed-size form.
+
+| Algorithm | Key | Operation |
+| --- | --- | --- |
+| `RS256`, `RS384`, `RS512` | RSA, 2048, 3072 or 4096 bits | Sign, PKCS #1 v1.5 |
+| `PS256`, `PS384`, `PS512` | RSA, 2048, 3072 or 4096 bits | Sign, PSS |
+| `ES256` | `P-256` | Sign |
+| `ES384` | `P-384` | Sign |
+| `ES512` | `P-521` | Sign |
+| `RSA-OAEP`, `RSA-OAEP-256` | RSA, 2048, 3072 or 4096 bits | Decrypt a content key |
+| `ECDH-ES` | `P-256`, `P-384` or `P-521` | Agree a shared secret |
+| `ECDH-ES+A128KW` | `P-256`, `P-384` or `P-521` | Agree a shared secret |
+| `ECDH-ES+A192KW` | `P-256`, `P-384` or `P-521` | Agree a shared secret |
+| `ECDH-ES+A256KW` | `P-256`, `P-384` or `P-521` | Agree a shared secret |
+
+## The keys it creates
+
+AWS KMS keeps no versions of an asymmetric key, so each key the provider creates is a new KMS key in `Region`, created
+for its row's kind alone, with the key usage `SIGN_VERIFY`, `ENCRYPT_DECRYPT` or `KEY_AGREEMENT`, in the service's
+default key store. The provider tags it `<TagPrefix>:owner`, `<TagPrefix>:secret`, `<TagPrefix>:algorithm`,
+`<TagPrefix>:group` and `<TagPrefix>:deployment`, and describes it as `<TagPrefix> key <secret> of <owner>`. It lists
+only the enabled keys of `Region` whose tags carry a group and the deployment asked for.
+
+Destroying a key schedules its deletion after `PendingWindowInDays`, during which an operator can restore it. A key
+already pending deletion completes without an error.
+
+## Pitfalls
+
+<Pitfalls>
+
+- **Setting `Region` without `TagPrefix`.**
+  - *You write* a `Region` and leave `TagPrefix` out.
+  - *What happens:* the options fail validation, and the host does not start.
+  - *Write instead:* a prefix that names your application, such as `my-app`.
+- **Choosing `aws` as the prefix.**
+  - *You write* `TagPrefix` set to `aws`.
+  - *What happens:* the validator refuses it, and the host does not start.
+  - *Write instead:* the name of your application.
+- **Granting `kms:ScheduleKeyDeletion` on every key.**
+  - *You write* a policy that lets the host's identity schedule the deletion of any key in the account.
+  - *What happens:* the identity can schedule the deletion of keys that aren't its deployment's, such as another
+    application's in the same account.
+  - *Write instead:* a condition on the resource tag `<TagPrefix>:deployment`, so the identity deletes only its own
+    deployment's keys.
+
+</Pitfalls>
+
+## Related
+
+- [Use a key management service](/guides/use-a-key-management-service/)
+- [Remote keys](/concepts/remote-keys/)
+- [Trace and measure remote key calls](/guides/trace-remote-key-calls/)
+- [ADR-1574](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1574-a-remote-key-provider-names-the-keys-it-creates-under-a-prefix-the-host-configures.md)
+- [ADR-1577](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1577-a-remote-key-provider-lists-only-its-configured-locations-keys-retags-a-key-by-its-identifier-and-destroys-keys-recoverably.md)

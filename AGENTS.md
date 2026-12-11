@@ -1,6 +1,6 @@
 # NCode.Secrets
 
-A .NET key model whose private key material stays encrypted in memory: RSA, elliptic-curve, ML-DSA, ML-KEM, SLH-DSA and symmetric keys, key types, key collections, and keys held in AWS KMS, Azure Key Vault and Google Cloud KMS.
+Post-quantum keys for .NET: signatures with ML-DSA and SLH-DSA and key exchange with ML-KEM, beside RSA, elliptic-curve and symmetric keys, each with its private material encrypted in memory, and RSA and elliptic-curve keys held in AWS KMS, Azure Key Vault or Google Cloud KMS.
 
 Instructions for every coding agent in this repository. This file is an index: read each file it lists, in order, then the sections below. Where the project's instructions differ from the template's, the project's win. Claude Code reads this file through `CLAUDE.md` and imports each `@` file. GitHub Copilot reads it directly and loads every `.github/instructions/*.instructions.md` file on its own.
 
@@ -29,7 +29,7 @@ Run from the repository root in PowerShell 7.6 or later.
 - Build: `dotnet build`
 - Test: `dotnet test`
 - Models: planning and re-planning run on Opus and every other stage on Sonnet, so start a coordinating command, such as `/run-issues`, on Sonnet (ADR-0097 in `docs/decisions/project-template/`).
-- Gate: `./build/gate.ps1` (the full gate CI runs: the build guards' check, then the Definition of Done) or `./build/gate.ps1 -Fast` (Debug, no pack); `./build/dod.ps1` alone is the Definition of Done, and `dotnet csharpier format .` fixes its Format stage; it ends with `Definition of Done: PASSED`. Record a public API change with `./build/Update-PublicApi.ps1`
+- Gate: `./build/gate.ps1` (the full gate CI runs: the build guards' check, then, when Node.js is on `PATH`, the API map check and the readme samples check with its test, then the Definition of Done) or `./build/gate.ps1 -Fast` (Debug, no pack); `./build/dod.ps1` alone is the Definition of Done, and `dotnet csharpier format .` fixes its Format stage; it ends with `Definition of Done: PASSED`. Record a public API change with `./build/Update-PublicApi.ps1`
 
 ## Landing
 
@@ -66,4 +66,4 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
 - A plan whose issue's acceptance lists a deliverable, such as an API map entry for every public type or a named guide, builds it in that plan's pull request: a follow-up in its place makes NCode Review flag the `Closes` line as a should-fix.
 - SLH-DSA isn't supported by the .NET cryptography on a Windows development machine, so run SLH-DSA tests in the `mcr.microsoft.com/dotnet/sdk` Linux image with the repository mounted at `/src`, and write platform-dependent tests to return early when the capability is missing (ADR-1597).
 - Never write the `BEGIN PRIVATE KEY` armor line, or any other private-key armor, into a committed file, including a test, a page or a plan's text: the secret scanner flags it. Build keys and certificates in the test itself.
-- Run the docs site's checks with Node 26 from nvs and `DOCS_BROWSER` set to an installed Chrome: `node build/site.mjs build` and `node build/site.mjs check`, and `node build/check-api-map.mjs`, which the gate runs when Node is on `PATH`.
+- Run the docs site's checks with Node 26 from nvs and `DOCS_BROWSER` set to an installed Chrome: `node build/site.mjs build` and `node build/site.mjs check`, and `node build/check-api-map.mjs` and `node build/check-readme-samples.mjs`, which the gate runs when Node is on `PATH`.

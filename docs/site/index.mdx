@@ -1,13 +1,15 @@
 ---
 title: NCode.Secrets
 description: >-
-  A .NET key model whose private key material stays encrypted in memory: RSA, elliptic-curve, ML-DSA, ML-KEM, SLH-DSA
-  and symmetric keys, key types, key collections, and keys held in AWS KMS, Azure Key Vault and Google Cloud KMS.
+  Post-quantum keys for .NET: signatures with ML-DSA and SLH-DSA and key exchange with ML-KEM, beside RSA,
+  elliptic-curve and symmetric keys, each with its private material encrypted in memory, and RSA and elliptic-curve
+  keys held in AWS KMS, Azure Key Vault or Google Cloud KMS.
 hero:
-  title: Keys whose private material stays encrypted in memory
+  title: Post-quantum keys for .NET
   tagline: >-
-    A .NET key model for RSA, elliptic-curve, symmetric and post-quantum keys, held locally or in a key management
-    service.
+    Post-quantum signatures with ML-DSA and SLH-DSA and post-quantum key exchange with ML-KEM, beside RSA,
+    elliptic-curve and symmetric keys, with the private material of every key encrypted in memory. An RSA or
+    elliptic-curve key can also stay in AWS KMS, Azure Key Vault, Google Cloud KMS or a service of your own.
   actions:
     - text: Quick start
       link: /start/quick-start/
@@ -18,15 +20,15 @@ hero:
       variant: secondary
 ---
 
-import { Badges, Card, CardGrid, LinkCard } from '@ncodegroup/docs/components';
+import { Badges, Card, CardGrid, LinkCard, Situations } from '@ncodegroup/docs/components';
 
 ## Start here
 
 <CardGrid>
-  <LinkCard title="Quick start" description="Install the package, create a key, sign and verify." href="/start/quick-start/" />
-  <LinkCard title="The key model" description="The SecretKey, its kinds and the metadata every key carries." href="/concepts/keys/" />
-  <LinkCard title="Import a key" description="Make a key from a PEM, a PKCS#8 key, a PKCS#12 file or a certificate." href="/guides/import-a-key/" />
-  <LinkCard title="What it protects" description="What stays encrypted in memory, and what is the host's to protect." href="/security/what-it-protects/" />
+  <LinkCard title="Post-quantum keys" description="Which post-quantum key fits each job, what it costs and where it runs." href="/concepts/post-quantum-keys/" />
+  <LinkCard title="Quick start" description="Install the package, create a post-quantum key, sign and verify." href="/start/quick-start/" />
+  <LinkCard title="Keys in a key management service" description="Sign and decrypt with keys whose private half never leaves AWS KMS, Azure Key Vault or Google Cloud KMS." href="/concepts/remote-keys/" />
+  <LinkCard title="Write a remote key provider" description="Reach a key management service of your own with one provider and one descriptor source." href="/guides/write-a-remote-key-provider/" />
 </CardGrid>
 
 ## What it does, and what it does not
@@ -34,14 +36,17 @@ import { Badges, Card, CardGrid, LinkCard } from '@ncodegroup/docs/components';
 <CardGrid>
 <Card title="It does">
 
-- Hold RSA, elliptic-curve, symmetric, ML-DSA, ML-KEM and SLH-DSA keys.
+- Hold post-quantum keys: signatures with ML-DSA and SLH-DSA, and key exchange with ML-KEM.
+- Hold RSA, elliptic-curve and symmetric keys.
 - Keep a key's private material encrypted in memory.
 - Import PEM, PKCS#8 with or without a password, PKCS#12 and certificates.
 - Generate a key of every registered key type.
 - Pick the current key by its lifecycle.
 - Load keys from configuration, and reload them when it changes.
-- Use keys that AWS KMS, Azure Key Vault and Google Cloud KMS hold.
-- Take a key type or a key management service of your own, as [Extend the key model](/guides/extend-the-model/) shows.
+- Use RSA and elliptic-curve keys that AWS KMS, Azure Key Vault and Google Cloud KMS hold, whose private half never
+  leaves the service.
+- Take a key management service of your own, as [Write a remote key provider](/guides/write-a-remote-key-provider/)
+  shows, and a key type of your own, as [Extend the key model](/guides/extend-the-model/) shows.
 
 </Card>
 <Card title="It does not">
@@ -54,19 +59,48 @@ import { Badges, Card, CardGrid, LinkCard } from '@ncodegroup/docs/components';
 </Card>
 </CardGrid>
 
+## Find your situation
+
+<Situations>
+
+- **I need keys that hold up against a quantum computer, and I need to…**
+  - [choose the post-quantum key for each job](/concepts/post-quantum-keys/)
+  - [move a signing key to ML-DSA](/guides/move-to-post-quantum-keys/)
+  - [generate a post-quantum key](/guides/generate-a-key/#post-quantum-keys)
+- **My keys live in a key management service, and I need to…**
+  - [understand remote keys](/concepts/remote-keys/)
+  - [use AWS KMS](/guides/use-aws-kms/)
+  - [use Azure Key Vault](/guides/use-azure-key-vault/)
+  - [use Google Cloud KMS](/guides/use-google-cloud-kms/)
+  - [write a provider for a service of my own](/guides/write-a-remote-key-provider/)
+  - [trace and measure its calls](/guides/trace-remote-key-calls/)
+- **I hold keys in files or in configuration, and I need to…**
+  - [import a key](/guides/import-a-key/)
+  - [load keys from configuration](/guides/load-keys-from-configuration/)
+  - [rotate keys](/guides/rotate-keys/)
+- **I review the library, and I need to know…**
+  - [the key model](/concepts/keys/)
+  - [what it protects](/security/what-it-protects/)
+
+</Situations>
+
 ## In the package
 
 <Badges />
 
 - Five packages hold the library:
-  - `NCode.Secrets` holds the key model: RSA, elliptic-curve, symmetric and post-quantum AKP, ML-KEM and SLH-DSA keys,
-    their collections, providers and factories, and the resolution of remote keys that a key management service holds.
+  - `NCode.Secrets` holds the key model: post-quantum signature keys, ML-DSA and SLH-DSA, and post-quantum key
+    exchange keys, ML-KEM, beside RSA, elliptic-curve and symmetric keys, their collections, providers and factories,
+    and the resolution of remote keys that a key management service holds.
   - `NCode.Secrets.Abstractions` holds the contracts of the key model: `SecretKey` and its kinds, key generation and
     import parameters, `ISecretKeyFactory`, the key collections and their providers, the key type and curve catalogs,
     and the remote-key contracts.
-  - `NCode.Secrets.AwsKms` is the opt-in AWS Key Management Service remote key provider.
-  - `NCode.Secrets.AzureKeyVault` is the opt-in Azure Key Vault and Managed HSM remote key provider.
-  - `NCode.Secrets.GoogleCloudKms` is the opt-in Google Cloud Key Management Service remote key provider.
+  - `NCode.Secrets.AwsKms` holds keys in AWS Key Management Service: it creates them there, signs, decrypts and agrees
+    keys through them, and schedules their deletion.
+  - `NCode.Secrets.AzureKeyVault` holds keys in Azure Key Vault or Managed HSM: it creates them there, signs and
+    unwraps content keys through them, and disables them.
+  - `NCode.Secrets.GoogleCloudKms` holds keys in Google Cloud Key Management Service: it creates them there, signs and
+    decrypts content keys through them, and destroys them.
 - Each package targets `net10.0`.
 - The library is pre-release: the API changes without a deprecation cycle until 1.0.0.
 - Apache License 2.0.
