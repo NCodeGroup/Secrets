@@ -27,8 +27,14 @@ namespace NCode.Secrets.AwsKms;
 internal sealed class AwsKmsRemoteKeyDescriptors(IOptions<AwsKmsRemoteKeyProviderOptions> options)
     : IRemoteKeyDescriptorSource
 {
+    /// <summary>
+    /// The sizes in bits of the RSA keys that the provider creates.
+    /// </summary>
     private static int[] RsaKeySizesBits { get; } = [2048, 3072, 4096];
 
+    /// <summary>
+    /// The digests of the signing rows, each with its size in bits and the curve whose size matches it.
+    /// </summary>
     private static (
         int HashSizeBits,
         HashAlgorithmName Digest,
@@ -40,14 +46,27 @@ internal sealed class AwsKmsRemoteKeyDescriptors(IOptions<AwsKmsRemoteKeyProvide
         (512, HashAlgorithmName.SHA512, EccCurveSpecification.P521),
     ];
 
+    /// <summary>
+    /// The JOSE content key decryption algorithms of the RSA rows, each with the name of the service's encryption
+    /// algorithm that implements it.
+    /// </summary>
     private static (string Algorithm, string EncryptionAlgorithm)[] DecryptionAlgorithms { get; } =
     [("RSA-OAEP", "RSAES_OAEP_SHA_1"), ("RSA-OAEP-256", "RSAES_OAEP_SHA_256")];
 
+    /// <summary>
+    /// The JOSE key agreement algorithms of the ECC rows.
+    /// </summary>
     private static string[] KeyAgreementAlgorithmNames { get; } =
     ["ECDH-ES", "ECDH-ES+A128KW", "ECDH-ES+A192KW", "ECDH-ES+A256KW"];
 
+    /// <summary>
+    /// The rows of every algorithm that the provider describes, created once because they never change.
+    /// </summary>
     private static IReadOnlyList<RemoteKeyAlgorithm> Rows { get; } = CreateRows();
 
+    /// <summary>
+    /// The provider options, whose region decides whether the provider creates keys.
+    /// </summary>
     private IOptions<AwsKmsRemoteKeyProviderOptions> Options { get; } = options;
 
     /// <inheritdoc />
@@ -63,6 +82,11 @@ internal sealed class AwsKmsRemoteKeyDescriptors(IOptions<AwsKmsRemoteKeyProvide
     /// <inheritdoc />
     public IEnumerable<RemoteKeyAlgorithm> Algorithms => Rows;
 
+    /// <summary>
+    /// Creates the rows of every algorithm that the provider describes: the RS and PS rows of each digest and RSA key
+    /// size, the ES rows, the decryption rows and the key agreement rows.
+    /// </summary>
+    /// <returns>The rows, in that order.</returns>
     private static List<RemoteKeyAlgorithm> CreateRows()
     {
         // The RS and PS rows of each digest and size, the ES rows, the decryption rows and the key agreement rows.
@@ -156,6 +180,14 @@ internal sealed class AwsKmsRemoteKeyDescriptors(IOptions<AwsKmsRemoteKeyProvide
         return rows;
     }
 
+    /// <summary>
+    /// Creates the signing row of an RSA key.
+    /// </summary>
+    /// <param name="algorithm">The JOSE algorithm, such as <c>RS256</c> or <c>PS256</c>.</param>
+    /// <param name="keySizeBits">The size of the RSA key in bits.</param>
+    /// <param name="signingAlgorithm">The name of the service's signing algorithm.</param>
+    /// <param name="digest">The digest that the service signs.</param>
+    /// <returns>The row for the algorithm at the key size.</returns>
     private static RemoteSigningAlgorithm CreateRsaRow(
         string algorithm,
         int keySizeBits,

@@ -19,15 +19,36 @@ namespace NCode.Secrets.AwsKms.Options;
 internal sealed partial class AwsKmsRemoteKeyProviderOptionsValidator
     : IValidateOptions<AwsKmsRemoteKeyProviderOptions>
 {
+    /// <summary>
+    /// The fewest days that the service allows a key to stay pending deletion.
+    /// </summary>
     private const int MinimumPendingWindowInDays = 7;
+
+    /// <summary>
+    /// The most days that the service allows a key to stay pending deletion.
+    /// </summary>
     private const int MaximumPendingWindowInDays = 30;
+
+    /// <summary>
+    /// The longest tag prefix, in characters, that the provider accepts.
+    /// </summary>
     private const int MaximumTagPrefixLength = 32;
 
+    /// <summary>
+    /// Gets the regular expression that a region's system name must match: lowercase letters and digits in at least two
+    /// groups separated by single hyphens, such as <c>us-west-2</c>.
+    /// </summary>
+    /// <returns>The generated <see cref="Regex"/> for the system name of a region.</returns>
     // '\z' rather than '$', which also matches before a trailing newline, and '[0-9]' rather than '\d', which accepts
     // any Unicode digit.
     [GeneratedRegex(@"^[a-z0-9]+(-[a-z0-9]+)+\z")]
     private static partial Regex RegionPattern();
 
+    /// <summary>
+    /// Gets the regular expression that a tag prefix must match: lowercase letters and digits in groups separated by
+    /// single hyphens, beginning with a letter.
+    /// </summary>
+    /// <returns>The generated <see cref="Regex"/> for a tag prefix.</returns>
     [GeneratedRegex(@"^[a-z][a-z0-9]*(-[a-z0-9]+)*\z")]
     private static partial Regex TagPrefixPattern();
 
