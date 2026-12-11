@@ -73,6 +73,7 @@ public class AwsKmsRemoteKeyProviderOptionsValidatorTests
 
         Assert.True(result.Failed);
         Assert.Contains("Region", result.FailureMessage);
+        Assert.Contains($"It is '{region}'.", result.FailureMessage);
     }
 
     [Fact]
@@ -111,6 +112,7 @@ public class AwsKmsRemoteKeyProviderOptionsValidatorTests
         Assert.True(result.Failed);
         Assert.Contains("Region", result.FailureMessage);
         Assert.Contains("eu-central-1, us-west-2", result.FailureMessage);
+        Assert.Contains("It is 'us-east-1'.", result.FailureMessage);
     }
 
     [Fact]
@@ -191,6 +193,7 @@ public class AwsKmsRemoteKeyProviderOptionsValidatorTests
 
         Assert.True(result.Failed);
         Assert.Contains("PendingWindowInDays", result.FailureMessage);
+        Assert.Contains($"It is {days}.", result.FailureMessage);
     }
 
     [Fact]
@@ -276,6 +279,7 @@ public class AwsKmsRemoteKeyProviderOptionsValidatorTests
 
         Assert.True(result.Failed);
         Assert.Contains("TagPrefix", result.FailureMessage);
+        Assert.Contains($"It is '{tagPrefix}'.", result.FailureMessage);
     }
 
     #endregion

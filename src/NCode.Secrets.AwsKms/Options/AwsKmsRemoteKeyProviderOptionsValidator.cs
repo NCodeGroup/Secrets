@@ -42,7 +42,7 @@ internal sealed partial class AwsKmsRemoteKeyProviderOptionsValidator
         {
             failures ??= [];
             failures.Add(
-                "SecretProtection:RemoteKeyProviders:AwsKms:Region must be the system name of an AWS region, such as us-west-2."
+                $"SecretProtection:RemoteKeyProviders:AwsKms:Region must be the system name of an AWS region, such as us-west-2. It is '{options.Region}'."
             );
         }
 
@@ -55,7 +55,7 @@ internal sealed partial class AwsKmsRemoteKeyProviderOptionsValidator
             failures ??= [];
             var allowedRegionsText = string.Join(", ", options.AllowedRegions);
             failures.Add(
-                $"SecretProtection:RemoteKeyProviders:AwsKms:Region must be one of the allowed AWS regions: {allowedRegionsText}."
+                $"SecretProtection:RemoteKeyProviders:AwsKms:Region must be one of the allowed AWS regions: {allowedRegionsText}. It is '{options.Region}'."
             );
         }
 
@@ -67,7 +67,7 @@ internal sealed partial class AwsKmsRemoteKeyProviderOptionsValidator
         {
             failures ??= [];
             failures.Add(
-                $"SecretProtection:RemoteKeyProviders:AwsKms:PendingWindowInDays must be from {MinimumPendingWindowInDays} to {MaximumPendingWindowInDays}."
+                $"SecretProtection:RemoteKeyProviders:AwsKms:PendingWindowInDays must be from {MinimumPendingWindowInDays} to {MaximumPendingWindowInDays}. It is {options.PendingWindowInDays}."
             );
         }
 
@@ -82,7 +82,7 @@ internal sealed partial class AwsKmsRemoteKeyProviderOptionsValidator
         {
             failures ??= [];
             failures.Add(
-                $"SecretProtection:RemoteKeyProviders:AwsKms:TagPrefix must be 1 to {MaximumTagPrefixLength} lowercase letters and digits in groups separated by single hyphens, beginning with a letter, and not aws, such as my-app."
+                $"SecretProtection:RemoteKeyProviders:AwsKms:TagPrefix must be 1 to {MaximumTagPrefixLength} lowercase letters and digits in groups separated by single hyphens, beginning with a letter, and not aws, such as my-app. It is '{options.TagPrefix}'."
             );
         }
 
