@@ -33,6 +33,10 @@ Each provider's name is a constant of `RemoteKeyProviderNames`: `aws-kms`, `azur
 A provider that has no location set, such as no `Region`, creates and lists no keys, and still reads, signs with and
 decrypts with the keys that each key's identifier names, and destroys them, or for Azure Key Vault disables them.
 
+Each provider describes what it supports as rows. A row names an algorithm, such as `RS256` or `RSA-OAEP`, a key type, a
+size and a curve, and says whether a key that matches it signs, decrypts or agrees keys, and a remote key acts only as
+its row says.
+
 ### AWS KMS
 
 `AddAwsKmsRemoteKeyProvider` binds `SecretProtection:RemoteKeyProviders:AwsKms`. Its options:
@@ -54,7 +58,7 @@ Managed HSM. Its options:
 - `HardwareProtected`, whether the keys the provider creates are protected by a hardware security module. The default
   is true.
 
-Key Vault agrees no keys, so a host encrypts to a Key Vault key with one of its `RSA-OAEP` rows.
+Key Vault does no key agreement, so a host encrypts to a Key Vault key with one of its `RSA-OAEP` rows.
 
 ### Google Cloud KMS
 
@@ -65,7 +69,7 @@ Key Vault agrees no keys, so a host encrypts to a Key Vault key with one of its 
 - `AllowedLocations`, the locations in which the provider may create keys, where an empty list allows any location;
 - `HardwareProtected`, whether the keys the provider creates have the `HSM` protection level. The default is true.
 
-Cloud KMS agrees no keys, so a host encrypts to a Cloud KMS key with one of its `RSA-OAEP` rows.
+Cloud KMS does no key agreement, so a host encrypts to a Cloud KMS key with one of its `RSA-OAEP` rows.
 
 ## What a remote key does
 

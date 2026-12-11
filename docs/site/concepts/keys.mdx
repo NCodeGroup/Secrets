@@ -7,8 +7,9 @@ sidebar:
 
 Every key NCode.Secrets holds is a `SecretKey` in the `NCode.Secrets.Keys` namespace. A key says what it is, which
 metadata it carries and, for an asymmetric key, how to hand out its public half. The private material of a key stays
-encrypted in memory, and a key gives it out only as a native key object that you dispose right after use. This page
-names the kinds of key and what each one exports.
+encrypted in memory, and a key gives it out only through an export: a native key object that you dispose right after
+use, or for a symmetric key the bytes that it writes into a buffer writer you supply. This page names the kinds of key
+and what each one exports.
 
 ## What every key has
 
@@ -46,9 +47,10 @@ The post-quantum keys take their parameter set by name: `ML-DSA-44`, `ML-DSA-65`
 `SLH-DSA-SHA2-128s`, for an `slh-dsa` key. A platform without an algorithm refuses its key with a
 `PlatformNotSupportedException`.
 
-An export returns a new native key object. It holds a copy of the private material in plaintext for as long as it is
-alive, so dispose it as soon as the operation is done. [What it protects](/security/what-it-protects/) says what that
-leaves open.
+An export of an asymmetric key returns a new native key object. It holds a copy of the private material in plaintext for
+as long as it is alive, so dispose it as soon as the operation is done. A symmetric key writes its private bytes, in
+plaintext, into the buffer writer you pass to `ExportPrivateKey`, so clear that writer's buffer when the operation is
+done. [What it protects](/security/what-it-protects/) says what that leaves open.
 
 ## Asymmetric keys
 

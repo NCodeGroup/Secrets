@@ -38,8 +38,8 @@ partner gave you.
 
 - **Comparing keys by their `KeyId`.**
   - *You write* `a.KeyId == b.KeyId` to decide that two keys are the same key.
-  - *What happens:* two keys can carry the same identifier and hold different public halves, and the same public half can
-    sit under two identifiers, so the comparison says nothing about the key itself.
+  - *What happens:* two keys can carry the same identifier and hold different public halves, and the same public half
+    can sit under two identifiers, so the comparison says nothing about the key itself.
   - *Write instead:* call `a.HasSamePublicKey(b)`.
 - **Passing a span that is too small for the hash.**
   - *You write* `TryComputeSubjectPublicKeyInfoHash` with a 16-byte span for a SHA-256 hash.

@@ -13,8 +13,8 @@ protection works and how a host replaces it.
 ## Why it is encrypted
 
 A key stays in memory for as long as the application holds it, and each use reads its material. Plaintext kept for
-that long ends up in every dump, swap or hibernation file, crash report and heap page the garbage collector copied. Encrypting the material is
-defence in depth: it narrows what such an image gives away to the key that encrypted it.
+that long ends up in every dump, swap or hibernation file, crash report and heap page the garbage collector copied.
+Encrypting the material is defence in depth: it narrows what such an image gives away to the key that encrypted it.
 
 ## The seam
 
@@ -55,8 +55,9 @@ host's is the one every key uses.
 ## What it leaves open
 
 The protector guards the stored material, not the process. Code that runs in the process can call the protector or read
-its key, and a native key object that you export holds a plaintext copy of the material for as long as it is alive.
-[What it protects, and what it does not](/security/what-it-protects/) lists both limits.
+its key, and a native key object that you export holds a plaintext copy of the material for as long as it is alive, and
+so does the buffer a symmetric key writes its bytes into until you clear it. [What it protects, and what it does
+not](/security/what-it-protects/) lists both limits.
 
 ## Related
 

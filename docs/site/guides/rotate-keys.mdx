@@ -16,7 +16,8 @@ collection's filters pick the key to sign with and the keys to verify with from 
 The sample has two keys. `signing-2027` is active from 1 January 2027, retires on 1 January 2028 and expires on 1
 February 2028. `signing-2028` is active from 1 December 2027. On 15 December 2027 both keys are active, so
 `TryGetCurrent` returns `signing-2028`, the one that activated last, and `GetValid` returns both, so a token that
-`signing-2027` signed still verifies.
+`signing-2027` signed still verifies. The sample reads the key type catalog from `provider`, the service provider built
+after `AddSecretsLibrary()`.
 
 ```cs snippet=SiteRotateKeys
 ```

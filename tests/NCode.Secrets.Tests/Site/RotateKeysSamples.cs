@@ -21,7 +21,7 @@ public class RotateKeysSamples
         var catalog = provider.GetRequiredService<ISecretKeyTypeCatalog>();
         var p256 = new SecretKeyGenerationParameters { KeySizeBits = 256, Curve = "P-256" };
 
-        var current = catalog.GenerateKey(
+        var predecessor = catalog.GenerateKey(
             SecretKeyTypes.Ecc,
             new KeyMetadata
             {
@@ -43,7 +43,7 @@ public class RotateKeysSamples
             p256
         );
 
-        SecretKey[] keys = [current, successor];
+        SecretKey[] keys = [predecessor, successor];
         var criteria = new SecretKeyCriteria { RequirePrivateKey = true };
 
         // On 15 December 2027 both keys are active: the one that activated last signs, and both verify.
@@ -54,6 +54,6 @@ public class RotateKeysSamples
 
         Assert.True(hasCurrent);
         Assert.Same(successor, signingKey);
-        Assert.Equal([current, successor], verifyingKeys);
+        Assert.Equal([predecessor, successor], verifyingKeys);
     }
 }
