@@ -1,0 +1,72 @@
+---
+title: NCode.Secrets
+description: >-
+  A .NET key model whose private key material stays encrypted in memory: RSA, elliptic-curve, ML-DSA, ML-KEM, SLH-DSA
+  and symmetric keys, key types, key collections, and keys held in AWS KMS, Azure Key Vault and Google Cloud KMS.
+hero:
+  title: Keys whose private material stays encrypted in memory
+  tagline: >-
+    A .NET key model for RSA, elliptic-curve, symmetric and post-quantum keys, held locally or in a key management
+    service.
+  actions:
+    - text: Quick start
+      link: /start/quick-start/
+      icon: right-arrow
+      variant: primary
+    - text: API map
+      link: /reference/api-map/
+      variant: secondary
+---
+
+import { Badges, Card, CardGrid, LinkCard } from '@ncodegroup/docs/components';
+
+## Start here
+
+<CardGrid>
+  <LinkCard title="Quick start" description="Install the package, create a key, sign and verify." href="/start/quick-start/" />
+  <LinkCard title="The key model" description="The SecretKey, its kinds and the metadata every key carries." href="/concepts/keys/" />
+  <LinkCard title="Import a key" description="Make a key from a PEM, a PKCS#8 key, a PKCS#12 file or a certificate." href="/guides/import-a-key/" />
+  <LinkCard title="What it protects" description="What stays encrypted in memory, and what is the host's to protect." href="/security/what-it-protects/" />
+</CardGrid>
+
+## What it does, and what it does not
+
+<CardGrid>
+<Card title="It does">
+
+- Hold RSA, elliptic-curve, symmetric, ML-DSA, ML-KEM and SLH-DSA keys.
+- Keep a key's private material encrypted in memory.
+- Import PEM, PKCS#8 with or without a password, PKCS#12 and certificates.
+- Generate a key of every registered key type.
+- Pick the current key by its lifecycle.
+- Load keys from configuration, and reload them when it changes.
+- Use keys that AWS KMS, Azure Key Vault and Google Cloud KMS hold.
+- Take a key type or a key management service of your own, as [Extend the key model](/guides/extend-the-model/) shows.
+
+</Card>
+<Card title="It does not">
+
+- Write tokens or messages. NCode.Jose does, on this model.
+- Protect a key from code that runs in the process.
+- Store keys.
+- Use ASP.NET Core Data Protection.
+
+</Card>
+</CardGrid>
+
+## In the package
+
+<Badges />
+
+- Five packages hold the library:
+  - `NCode.Secrets` holds the key model: RSA, elliptic-curve, symmetric and post-quantum AKP, ML-KEM and SLH-DSA keys,
+    their collections, providers and factories, and the resolution of remote keys that a key management service holds.
+  - `NCode.Secrets.Abstractions` holds the contracts of the key model: `SecretKey` and its kinds, key generation and
+    import parameters, `ISecretKeyFactory`, the key collections and their providers, the key type and curve catalogs,
+    and the remote-key contracts.
+  - `NCode.Secrets.AwsKms` is the opt-in AWS Key Management Service remote key provider.
+  - `NCode.Secrets.AzureKeyVault` is the opt-in Azure Key Vault and Managed HSM remote key provider.
+  - `NCode.Secrets.GoogleCloudKms` is the opt-in Google Cloud Key Management Service remote key provider.
+- Each package targets `net10.0`.
+- The library is pre-release: the API changes without a deprecation cycle until 1.0.0.
+- Apache License 2.0.

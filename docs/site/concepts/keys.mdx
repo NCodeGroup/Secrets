@@ -1,0 +1,92 @@
+---
+title: The key model
+description: The SecretKey that every key is, its KeyId, KeyType and metadata, the six kinds of key, what an asymmetric key can export, and the two seams that create keys.
+sidebar:
+  order: 1
+---
+
+Every key NCode.Secrets holds is a `SecretKey` in the `NCode.Secrets.Keys` namespace. A key says what it is, which
+metadata it carries and, for an asymmetric key, how to hand out its public half. The private material of a key stays
+encrypted in memory, and a key gives it out only through an export: a native key object that you dispose right after
+use, or for a symmetric key the bytes that it writes into a buffer writer you supply. This page names the kinds of key
+and what each one exports.
+
+## What every key has
+
+A `SecretKey` has these members:
+
+- `KeyId`: the identifier of the key, which a collection looks it up by.
+- `KeyType`: the name of the key's type, one of the `SecretKeyTypes` constants.
+- `KeySizeBits`: the size of the key in bits.
+- `Metadata`: a `KeyMetadata`.
+
+`KeyMetadata` carries the facts about a key that are not its material:
+
+- `KeyId`: the identifier.
+- `Use`: `sig` for a key that signs and verifies, or `enc` for a key that encrypts and decrypts, as the
+  `SecretKeyUses` constants name them.
+- `Algorithm`: the algorithm the key is meant for.
+- `ActivatesWhen`, `RetiresWhen` and `ExpiresWhen`: the instants that bound the key's life. A key signs and encrypts
+  from `ActivatesWhen` until `RetiresWhen`, and verifies and decrypts until `ExpiresWhen`.
+
+## The kinds of key
+
+There is one class for each key type, and the type's name is a `SecretKeyTypes` constant:
+
+- `SymmetricSecretKey`, `symmetric`: a secret of bytes. It exports its private bytes through `ExportPrivateKey`.
+- `RsaSecretKey`, `rsa`: an RSA key. `ExportRSA()` returns an `RSA`.
+- `EccSecretKey`, `ecc`: an elliptic-curve key, on a named curve that `CurveName` returns. `ExportECDsa()` returns an
+  `ECDsa` and `ExportECDiffieHellman()` returns an `ECDiffieHellman`.
+- `AkpSecretKey`, `akp`: an ML-DSA key (FIPS 204, RFC 9964) that signs. `ExportMLDsa()` returns an `MLDsa`.
+- `MlKemSecretKey`, `ml-kem`: an ML-KEM key (FIPS 203) that encapsulates a key. `ExportMLKem()` returns an `MLKem`.
+- `SlhDsaSecretKey`, `slh-dsa`: an SLH-DSA key (FIPS 205) that signs with a stateless hash-based signature.
+  `ExportSlhDsa()` returns an `SlhDsa`.
+
+The post-quantum keys take their parameter set by name: `ML-DSA-44`, `ML-DSA-65` or `ML-DSA-87` for an `akp` key;
+`ML-KEM-512`, `ML-KEM-768` or `ML-KEM-1024` for an `ml-kem` key; and one of twelve SHA2 and SHAKE sets, such as
+`SLH-DSA-SHA2-128s`, for an `slh-dsa` key. A platform without an algorithm refuses its key with a
+`PlatformNotSupportedException`.
+
+An export of an asymmetric key returns a new native key object. It holds a copy of the private material in plaintext for
+as long as it is alive, so dispose it as soon as the operation is done. A symmetric key writes its private bytes, in
+plaintext, into the buffer writer you pass to `ExportPrivateKey`, so clear that writer's buffer when the operation is
+done. [What it protects](/security/what-it-protects/) says what that leaves open.
+
+## Asymmetric keys
+
+`RsaSecretKey`, `EccSecretKey`, `AkpSecretKey`, `MlKemSecretKey` and `SlhDsaSecretKey` derive from
+`AsymmetricSecretKey`, which adds:
+
+- `HasPrivateKey`: whether the key holds its private half.
+- `ExportSubjectPublicKeyInfoPem()`: the public half as a `SubjectPublicKeyInfo` PEM, for a key of any kind.
+- `HasCertificate` and `ExportCertificate()`: whether an X.509 certificate came with the key, and that certificate.
+- `ExportIssuerCertificates()`: the certificates of the issuers that came with the key, from a chain.
+
+A key made from a public half alone has `HasPrivateKey` false. It verifies, and it never signs.
+
+## Remote keys
+
+A key whose private half a key management service holds implements `IRemoteSecretKey`. It is an RSA or elliptic-curve
+key that holds its public half locally, verifies locally, and sends each sign, decrypt or shared-secret request to the
+service. [Trace and measure remote key calls](/guides/trace-remote-key-calls/) shows how to watch those calls.
+
+## Creating keys
+
+Two seams make a key:
+
+- `ISecretKeyFactory`, in `NCode.Secrets.KeyMaterial`, creates a key from material you hold: a native key object, a PEM,
+  a PKCS#8 or `SubjectPublicKeyInfo` encoding, a PKCS#12 file, a certificate or a password.
+- `ISecretKeyTypeCatalog`, in `NCode.Secrets.KeyTypes`, generates a key of a named type from
+  `SecretKeyGenerationParameters`.
+
+`AddSecretsLibrary()` registers both. [Key types](/concepts/key-types/) says how the catalog holds the types.
+
+## Related
+
+- [Key types](/concepts/key-types/)
+- [What it protects, and what it does not](/security/what-it-protects/)
+- [ADR-1560](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md)
+- [ADR-1582](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1582-a-generated-key-returns-its-public-half-beside-it-and-only-material-without-a-secret-is-stored-unencrypted.md)
+- [ADR-1590](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1590-an-akp-key-is-created-through-the-key-factory-as-an-rsa-or-elliptic-curve-key-is.md)
+- [ADR-1595](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1595-every-asymmetric-key-says-whether-it-holds-its-private-half-and-a-collections-current-key-is-the-active-match-that-activated-last.md)
+- [ADR-1597](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1597-ml-kem-and-slh-dsa-keys-are-key-types-of-their-own-created-through-the-key-factory-as-an-akp-key-is.md)

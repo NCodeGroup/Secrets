@@ -1,0 +1,64 @@
+---
+title: What it protects
+description: What NCode.Secrets keeps from a memory dump, a crash report, a log and a telemetry backend, what it leaves to the host, and how to report a vulnerability.
+sidebar:
+  order: 1
+---
+
+NCode.Secrets keeps the private material of a key encrypted while the key sits in memory, and it keeps that material out
+of messages and telemetry. It does not stop code in your own process from using a key, and it does not store keys. This
+page names each side, so you know what to add around it.
+
+## What it protects
+
+- **Private material stays encrypted in memory.** A key that holds private material holds it as AES-256-GCM
+  ciphertext under a key that is random for each process. Plaintext exists only in a pinned, zeroed rental, for one
+  operation. A memory dump, a crash report, a swap or hibernation file, or a heap page the garbage collector copied
+  holds ciphertext, so reading a key from such an image takes finding the per-process key in it and applying it.
+- **One rule judges when a key is used.** `KeyLifecycle` and the filters `GetActive`, `GetValid` and `TryGetCurrent`
+  leave a key published ahead of its activation, a retired key and an expired key out of the keys that sign and
+  encrypt, and an expired key out of the keys that verify and decrypt. They judge the keys a consumer asks them about:
+  code that exports a key's native object signs with it whatever its window says.
+- **A remote key acts only as its row says.** A key in a key management service signs, decrypts or agrees keys only as
+  its row's kind, and a call with another algorithm throws. It never holds the private half, and it checks only that a
+  result fits its buffer: verifying a signature against its public half is the consumer's, as ADR-1575 decision 6 says.
+- **A refused configured key never leaks.** When a configured key is refused, the message names the entry by its path
+  and key id with one of a fixed set of reasons. It never holds the entry's material or its password.
+- **No secret reaches telemetry.** No attribute, span name or event carries key material, a key identifier, a signing
+  input, a signature, a plaintext, a ciphertext, a shared secret or an exception's message.
+- **Imports refuse bytes after the key.** A PKCS#8 or `SubjectPublicKeyInfo` import throws when bytes follow the key,
+  so a payload that hides data behind a valid key doesn't pass as that key.
+
+## What it does not protect
+
+- **Code that runs in the process.** Code in the process can call the seam that unprotects a key or read the
+  per-process key, so it can use every key the process holds.
+- **The copies a native key handle makes.** An `RSA`, `ECDsa`, `ECDiffieHellman` or `MLDsa` that a key exports holds a
+  copy of the plaintext while it is alive, which the platform's cryptographic library holds and zeroes on its own terms.
+  Dispose it as soon as the operation is done.
+- **The bytes a symmetric key exports.** `ExportPrivateKey` writes the key's plaintext bytes into the buffer writer the
+  caller passes, so that buffer holds them until the caller clears it.
+- **A password or key the host keeps in a `string`.** A `string` prints in full and can't be cleared, so a password
+  that comes from one, or a key held as one, is outside what the library protects.
+- **Key storage.** The library stores no key. Where the key files, the configuration and the service credentials live,
+  and who can read them, is the host's to decide.
+
+## Report a vulnerability
+
+Report a vulnerability privately, on the repository's **Security** tab with **Report a vulnerability**. Never put it in
+a public issue, pull request or discussion. The report reaches the maintainers only, and the fix is discussed in a
+private security advisory until it is released.
+
+After a report, you get an acknowledgement within 14 days, then whether it is confirmed. A fix is developed in private
+and released as soon as it is ready, with an entry under `### Security` in the changelog, and the advisory is
+published once the fix is released. [The security policy](https://github.com/NCodeGroup/Secrets/blob/main/SECURITY.md)
+has what a report includes, the supported versions and how to verify a package.
+
+## Related
+
+- [Trace and measure remote key calls](/guides/trace-remote-key-calls/)
+- [ADR-1540](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1540-a-secret-keys-private-material-stays-encrypted-in-memory-under-a-per-process-aes-gcm-key-behind-the-key-models-seam.md)
+- [ADR-1575](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1575-a-remote-key-is-an-rsa-or-ecc-key-that-holds-its-public-half-acts-only-as-its-rows-kind-and-has-every-result-checked-locally.md)
+- [ADR-1579](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1579-a-key-signs-and-encrypts-only-in-its-active-window-and-verifies-and-decrypts-only-in-its-validity-window.md)
+- [ADR-1598](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1598-keys-listed-in-configuration-load-as-the-host-starts-and-reload-on-change-and-an-entry-the-model-refuses-fails-the-load.md)
+- [ADR-1599](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1599-remote-key-calls-are-traced-and-measured-through-one-static-activity-source-and-meter-and-no-secret-reaches-telemetry.md)

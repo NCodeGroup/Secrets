@@ -1,0 +1,1528 @@
+{
+  "$schema": "https://raw.githubusercontent.com/NCodeGroup/docs/main/schema/api-map.schema.json",
+  "$comment": "The API map that ApiMap draws on /reference/api-map/: a group for each package and an entry for each public type, which build/check-api-map.mjs checks against each src/*/PublicAPI.Unshipped.txt.",
+  "groups": [
+    {
+      "id": "ncode-secrets",
+      "title": "NCode.Secrets"
+    },
+    {
+      "id": "ncode-secrets-abstractions",
+      "title": "NCode.Secrets.Abstractions"
+    },
+    {
+      "id": "ncode-secrets-aws-kms",
+      "title": "NCode.Secrets.AwsKms"
+    },
+    {
+      "id": "ncode-secrets-azure-key-vault",
+      "title": "NCode.Secrets.AzureKeyVault"
+    },
+    {
+      "id": "ncode-secrets-google-cloud-kms",
+      "title": "NCode.Secrets.GoogleCloudKms"
+    }
+  ],
+  "entries": [
+    {
+      "id": "secret-key-collection-extensions",
+      "group": "ncode-secrets",
+      "type": "SecretKeyCollectionExtensions",
+      "member": null,
+      "signatures": [
+        "public static class SecretKeyCollectionExtensions"
+      ],
+      "summary": "Chooses keys from a sequence by a `SecretKeyCriteria` and each key's windows at an instant, with `Match`, `GetActive`, `GetValid` and `TryGetCurrent`.",
+      "page": "/concepts/collections/",
+      "package": "NCode.Secrets",
+      "api": [
+        "NCode.Secrets.Collections.SecretKeyCollectionExtensions"
+      ]
+    },
+    {
+      "id": "secret-key-criteria-extensions",
+      "group": "ncode-secrets",
+      "type": "SecretKeyCriteriaExtensions",
+      "member": null,
+      "signatures": [
+        "public static class SecretKeyCriteriaExtensions"
+      ],
+      "summary": "Adds `Matches(criteria)` to a key: the one rule that decides whether a key meets a `SecretKeyCriteria`.",
+      "page": "/concepts/collections/",
+      "package": "NCode.Secrets",
+      "api": [
+        "NCode.Secrets.Collections.SecretKeyCriteriaExtensions"
+      ]
+    },
+    {
+      "id": "configured-remote-key-options",
+      "group": "ncode-secrets",
+      "type": "ConfiguredRemoteKeyOptions",
+      "member": null,
+      "signatures": [
+        "public sealed class ConfiguredRemoteKeyOptions"
+      ],
+      "summary": "A configured entry's reference to a key that a key management service holds, with the key type, size and curve that choose the provider's row.",
+      "page": "/guides/load-keys-from-configuration/",
+      "package": "NCode.Secrets",
+      "api": [
+        "NCode.Secrets.Configuration.ConfiguredRemoteKeyOptions"
+      ]
+    },
+    {
+      "id": "configured-secret-key-options",
+      "group": "ncode-secrets",
+      "type": "ConfiguredSecretKeyOptions",
+      "member": null,
+      "signatures": [
+        "public sealed class ConfiguredSecretKeyOptions"
+      ],
+      "summary": "One key entry of the configuration: the key's metadata and exactly one source of its material, `PemFile`, `Pkcs12File`, `SymmetricKey` or `RemoteKey`.",
+      "page": "/guides/load-keys-from-configuration/",
+      "package": "NCode.Secrets",
+      "api": [
+        "NCode.Secrets.Configuration.ConfiguredSecretKeyOptions"
+      ]
+    },
+    {
+      "id": "configured-secret-keys-options",
+      "group": "ncode-secrets",
+      "type": "ConfiguredSecretKeysOptions",
+      "member": null,
+      "signatures": [
+        "public sealed class ConfiguredSecretKeysOptions"
+      ],
+      "summary": "The key entries a host lists in the `SecretProtection:Keys` section of its configuration.",
+      "page": "/guides/load-keys-from-configuration/",
+      "package": "NCode.Secrets",
+      "api": [
+        "NCode.Secrets.Configuration.ConfiguredSecretKeysOptions"
+      ]
+    },
+    {
+      "id": "configured-secret-keys-registration",
+      "group": "ncode-secrets",
+      "type": "ConfiguredSecretKeysRegistration",
+      "member": null,
+      "signatures": [
+        "public static class ConfiguredSecretKeysRegistration"
+      ],
+      "summary": "Adds `AddConfiguredSecretKeys(configuration)` to the builder that `AddSecretsLibrary()` returns, which loads the keys listed in configuration and reloads them when it changes.",
+      "page": "/guides/load-keys-from-configuration/",
+      "package": "NCode.Secrets",
+      "api": [
+        "NCode.Secrets.ConfiguredSecretKeysRegistration"
+      ]
+    },
+    {
+      "id": "default-registration",
+      "group": "ncode-secrets",
+      "type": "DefaultRegistration",
+      "member": null,
+      "signatures": [
+        "public static class DefaultRegistration"
+      ],
+      "summary": "Adds `AddSecretsLibrary()` to an `IServiceCollection`: it registers the key model and returns the builder that the other registrations extend.",
+      "page": "/start/quick-start/",
+      "package": "NCode.Secrets",
+      "api": [
+        "NCode.Secrets.DefaultRegistration"
+      ]
+    },
+    {
+      "id": "asymmetric-secret-key-extensions",
+      "group": "ncode-secrets",
+      "type": "AsymmetricSecretKeyExtensions",
+      "member": null,
+      "signatures": [
+        "public static class AsymmetricSecretKeyExtensions"
+      ],
+      "summary": "Adds `HasSamePublicKey`, which compares the public halves of two keys, and `TryComputeSubjectPublicKeyInfoHash`, which hashes a key's public half for a pin.",
+      "page": "/guides/compare-public-keys/",
+      "package": "NCode.Secrets",
+      "api": [
+        "NCode.Secrets.Keys.AsymmetricSecretKeyExtensions"
+      ]
+    },
+    {
+      "id": "akp-secret-key-type-descriptor",
+      "group": "ncode-secrets",
+      "type": "AkpSecretKeyTypeDescriptor",
+      "member": null,
+      "signatures": [
+        "public sealed class AkpSecretKeyTypeDescriptor : ISecretKeyTypeDescriptor"
+      ],
+      "summary": "The built-in descriptor of the `akp` key type, ML-DSA keys: it generates them, imports their public keys and reads their stored material.",
+      "page": "/concepts/key-types/",
+      "package": "NCode.Secrets",
+      "api": [
+        "NCode.Secrets.KeyTypes.AkpSecretKeyTypeDescriptor"
+      ]
+    },
+    {
+      "id": "asymmetric-secret-key-type-descriptor",
+      "group": "ncode-secrets",
+      "type": "AsymmetricSecretKeyTypeDescriptor",
+      "member": null,
+      "signatures": [
+        "public abstract class AsymmetricSecretKeyTypeDescriptor : SecretKeyTypeDescriptor"
+      ],
+      "summary": "A base for the descriptor of an asymmetric key type, which takes an `ISecretKeyFactory` and supplies the import of a PEM or a certificate and the read of PKCS#8, `SubjectPublicKeyInfo` and X.509 material.",
+      "page": "/guides/extend-the-model/",
+      "package": "NCode.Secrets",
+      "api": [
+        "NCode.Secrets.KeyTypes.AsymmetricSecretKeyTypeDescriptor"
+      ]
+    },
+    {
+      "id": "ml-kem-secret-key-type-descriptor",
+      "group": "ncode-secrets",
+      "type": "MlKemSecretKeyTypeDescriptor",
+      "member": null,
+      "signatures": [
+        "public sealed class MlKemSecretKeyTypeDescriptor : ISecretKeyTypeDescriptor"
+      ],
+      "summary": "The built-in descriptor of the `ml-kem` key type: it generates ML-KEM keys, imports their public keys and reads their stored material.",
+      "page": "/concepts/key-types/",
+      "package": "NCode.Secrets",
+      "api": [
+        "NCode.Secrets.KeyTypes.MlKemSecretKeyTypeDescriptor"
+      ]
+    },
+    {
+      "id": "secret-key-generation-extensions",
+      "group": "ncode-secrets",
+      "type": "SecretKeyGenerationExtensions",
+      "member": null,
+      "signatures": [
+        "public static class SecretKeyGenerationExtensions"
+      ],
+      "summary": "Adds `GenerateKey(metadata, parameters)` to a descriptor: it checks the parameters, generates the material and returns the new key.",
+      "page": "/guides/generate-a-key/",
+      "package": "NCode.Secrets",
+      "api": [
+        "NCode.Secrets.KeyTypes.SecretKeyGenerationExtensions"
+      ]
+    },
+    {
+      "id": "secret-key-type-catalog-extensions",
+      "group": "ncode-secrets",
+      "type": "SecretKeyTypeCatalogExtensions",
+      "member": null,
+      "signatures": [
+        "public static class SecretKeyTypeCatalogExtensions"
+      ],
+      "summary": "Adds `GenerateKey(keyType, metadata, parameters)` to the catalog, which generates a key of any registered key type.",
+      "page": "/guides/generate-a-key/",
+      "package": "NCode.Secrets",
+      "api": [
+        "NCode.Secrets.KeyTypes.SecretKeyTypeCatalogExtensions"
+      ]
+    },
+    {
+      "id": "secret-key-type-descriptor",
+      "group": "ncode-secrets",
+      "type": "SecretKeyTypeDescriptor",
+      "member": null,
+      "signatures": [
+        "public abstract class SecretKeyTypeDescriptor : ISecretKeyTypeDescriptor"
+      ],
+      "summary": "A base for a key type's descriptor that takes no dependencies, for a key type that builds its own `SecretKey`.",
+      "page": "/guides/extend-the-model/",
+      "package": "NCode.Secrets",
+      "api": [
+        "NCode.Secrets.KeyTypes.SecretKeyTypeDescriptor"
+      ]
+    },
+    {
+      "id": "slh-dsa-secret-key-type-descriptor",
+      "group": "ncode-secrets",
+      "type": "SlhDsaSecretKeyTypeDescriptor",
+      "member": null,
+      "signatures": [
+        "public sealed class SlhDsaSecretKeyTypeDescriptor : ISecretKeyTypeDescriptor"
+      ],
+      "summary": "The built-in descriptor of the `slh-dsa` key type: it generates SLH-DSA keys, imports their public keys and reads their stored material.",
+      "page": "/concepts/key-types/",
+      "package": "NCode.Secrets",
+      "api": [
+        "NCode.Secrets.KeyTypes.SlhDsaSecretKeyTypeDescriptor"
+      ]
+    },
+    {
+      "id": "secrets-telemetry",
+      "group": "ncode-secrets",
+      "type": "SecretsTelemetry",
+      "member": null,
+      "signatures": [
+        "public static class SecretsTelemetry"
+      ],
+      "summary": "Names the activity source and the meter, both `NCode.Secrets`, through which the calls to a key management service are traced and measured.",
+      "page": "/guides/trace-remote-key-calls/",
+      "package": "NCode.Secrets",
+      "api": [
+        "NCode.Secrets.SecretsTelemetry"
+      ]
+    },
+    {
+      "id": "secret-encodings",
+      "group": "ncode-secrets-abstractions",
+      "type": "SecretEncodings",
+      "member": null,
+      "signatures": [
+        "public static class SecretEncodings"
+      ],
+      "summary": "Names the encodings of stored key material, such as `pkcs8`, `spki` and `remote`, and classifies one with `IsPublic`, `IsRemote`, `IsUnprotected` and `IsVerifier`.",
+      "page": "/concepts/key-types/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.SecretEncodings"
+      ]
+    },
+    {
+      "id": "secret-key-types",
+      "group": "ncode-secrets-abstractions",
+      "type": "SecretKeyTypes",
+      "member": null,
+      "signatures": [
+        "public static class SecretKeyTypes"
+      ],
+      "summary": "Names the built-in key types: `symmetric`, `rsa`, `ecc`, `akp`, `ml-kem` and `slh-dsa`.",
+      "page": "/concepts/keys/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.SecretKeyTypes"
+      ]
+    },
+    {
+      "id": "secret-key-uses",
+      "group": "ncode-secrets-abstractions",
+      "type": "SecretKeyUses",
+      "member": null,
+      "signatures": [
+        "public static class SecretKeyUses"
+      ],
+      "summary": "Names the uses of a key, `sig` and `enc`, the JSON Web Key `use` values.",
+      "page": "/concepts/keys/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.SecretKeyUses"
+      ]
+    },
+    {
+      "id": "secrets-library",
+      "group": "ncode-secrets-abstractions",
+      "type": "SecretsLibrary",
+      "member": null,
+      "signatures": [
+        "public readonly struct SecretsLibrary : IRegistrationMarker<SecretsLibrary>"
+      ],
+      "summary": "Marks the builder that `AddSecretsLibrary()` returns, which the registrations of the configured keys and the providers extend.",
+      "page": "/start/quick-start/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.SecretsLibrary"
+      ]
+    },
+    {
+      "id": "akp-secret-key",
+      "group": "ncode-secrets-abstractions",
+      "type": "AkpSecretKey",
+      "member": null,
+      "signatures": [
+        "public abstract class AkpSecretKey : AsymmetricSecretKey"
+      ],
+      "summary": "An ML-DSA key (FIPS 204), whose private key `ExportMLDsa()` returns.",
+      "page": "/concepts/keys/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.Keys.AkpSecretKey"
+      ]
+    },
+    {
+      "id": "asymmetric-secret-key",
+      "group": "ncode-secrets-abstractions",
+      "type": "AsymmetricSecretKey",
+      "member": null,
+      "signatures": [
+        "public abstract class AsymmetricSecretKey : SecretKey"
+      ],
+      "summary": "The base of every key with a public half: `HasPrivateKey`, `ExportSubjectPublicKeyInfoPem()` and the key's certificate and its issuers'.",
+      "page": "/concepts/keys/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.Keys.AsymmetricSecretKey"
+      ]
+    },
+    {
+      "id": "ecc-secret-key",
+      "group": "ncode-secrets-abstractions",
+      "type": "EccSecretKey",
+      "member": null,
+      "signatures": [
+        "public abstract class EccSecretKey : AsymmetricSecretKey"
+      ],
+      "summary": "An elliptic-curve key with its `CurveName`, whose native keys `ExportECDsa()` and `ExportECDiffieHellman()` return.",
+      "page": "/concepts/keys/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.Keys.EccSecretKey"
+      ]
+    },
+    {
+      "id": "i-remote-secret-key",
+      "group": "ncode-secrets-abstractions",
+      "type": "IRemoteSecretKey",
+      "member": null,
+      "signatures": [
+        "public interface IRemoteSecretKey"
+      ],
+      "summary": "A key whose private half a key management service holds: it signs, decrypts or agrees keys through the service, as the row of its `Binding` says.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.Keys.IRemoteSecretKey"
+      ]
+    },
+    {
+      "id": "key-lifecycle",
+      "group": "ncode-secrets-abstractions",
+      "type": "KeyLifecycle",
+      "member": null,
+      "signatures": [
+        "public static class KeyLifecycle"
+      ],
+      "summary": "The one rule that judges a key's windows at an instant: `IsActive` from its activation to its retirement, and `IsExpired` from its expiry.",
+      "page": "/concepts/lifecycle/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.Keys.KeyLifecycle"
+      ]
+    },
+    {
+      "id": "key-metadata",
+      "group": "ncode-secrets-abstractions",
+      "type": "KeyMetadata",
+      "member": null,
+      "signatures": [
+        "public readonly record struct KeyMetadata"
+      ],
+      "summary": "What every key carries: `KeyId`, `Use`, `Algorithm`, `ActivatesWhen`, `RetiresWhen` and `ExpiresWhen`.",
+      "page": "/concepts/keys/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.Keys.KeyMetadata"
+      ]
+    },
+    {
+      "id": "key-metadata-extensions",
+      "group": "ncode-secrets-abstractions",
+      "type": "KeyMetadataExtensions",
+      "member": null,
+      "signatures": [
+        "public static class KeyMetadataExtensions"
+      ],
+      "summary": "Adds `IsActive(now)` and `IsExpired(now)` to a key's metadata, which judge it by `KeyLifecycle`.",
+      "page": "/concepts/lifecycle/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.Keys.KeyMetadataExtensions"
+      ]
+    },
+    {
+      "id": "ml-kem-secret-key",
+      "group": "ncode-secrets-abstractions",
+      "type": "MlKemSecretKey",
+      "member": null,
+      "signatures": [
+        "public abstract class MlKemSecretKey : AsymmetricSecretKey"
+      ],
+      "summary": "An ML-KEM key encapsulation key (FIPS 203), whose decapsulation key `ExportMLKem()` returns.",
+      "page": "/concepts/keys/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.Keys.MlKemSecretKey"
+      ]
+    },
+    {
+      "id": "rsa-secret-key",
+      "group": "ncode-secrets-abstractions",
+      "type": "RsaSecretKey",
+      "member": null,
+      "signatures": [
+        "public abstract class RsaSecretKey : AsymmetricSecretKey"
+      ],
+      "summary": "An RSA key, whose native key `ExportRSA()` returns.",
+      "page": "/concepts/keys/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.Keys.RsaSecretKey"
+      ]
+    },
+    {
+      "id": "secret-key",
+      "group": "ncode-secrets-abstractions",
+      "type": "SecretKey",
+      "member": null,
+      "signatures": [
+        "public abstract class SecretKey"
+      ],
+      "summary": "The base of every key: its `KeyId`, `KeyType`, `KeySizeBits` and `Metadata`.",
+      "page": "/concepts/keys/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.Keys.SecretKey"
+      ]
+    },
+    {
+      "id": "slh-dsa-secret-key",
+      "group": "ncode-secrets-abstractions",
+      "type": "SlhDsaSecretKey",
+      "member": null,
+      "signatures": [
+        "public abstract class SlhDsaSecretKey : AsymmetricSecretKey"
+      ],
+      "summary": "An SLH-DSA key (FIPS 205), whose private key `ExportSlhDsa()` returns.",
+      "page": "/concepts/keys/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.Keys.SlhDsaSecretKey"
+      ]
+    },
+    {
+      "id": "symmetric-secret-key",
+      "group": "ncode-secrets-abstractions",
+      "type": "SymmetricSecretKey",
+      "member": null,
+      "signatures": [
+        "public abstract class SymmetricSecretKey : SecretKey"
+      ],
+      "summary": "A symmetric key, which writes its bytes into a buffer writer the caller passes to `ExportPrivateKey`.",
+      "page": "/concepts/keys/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.Keys.SymmetricSecretKey"
+      ]
+    },
+    {
+      "id": "ecc-curve-domain",
+      "group": "ncode-secrets-abstractions",
+      "type": "EccCurveDomain",
+      "member": null,
+      "signatures": [
+        "public sealed class EccCurveDomain"
+      ],
+      "summary": "The domain of a short-Weierstrass curve, which checks whether a point lies on it without the platform's cryptography provider.",
+      "page": "/concepts/key-types/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.KeyTypes.EccCurveDomain"
+      ]
+    },
+    {
+      "id": "ecc-curve-specification",
+      "group": "ncode-secrets-abstractions",
+      "type": "EccCurveSpecification",
+      "member": null,
+      "signatures": [
+        "public sealed class EccCurveSpecification"
+      ],
+      "summary": "A curve that an `ecc` key can use: its name, its size and its `ECCurve`. `P256`, `P384` and `P521` are built in.",
+      "page": "/concepts/key-types/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.KeyTypes.EccCurveSpecification"
+      ]
+    },
+    {
+      "id": "i-ecc-curve-catalog",
+      "group": "ncode-secrets-abstractions",
+      "type": "IEccCurveCatalog",
+      "member": null,
+      "signatures": [
+        "public interface IEccCurveCatalog"
+      ],
+      "summary": "Holds the curves that an `ecc` key can use, and finds one with `TryGetByName`, `TryGetByCurve` or `GetByCurveSizeBits`.",
+      "page": "/concepts/key-types/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.KeyTypes.IEccCurveCatalog"
+      ]
+    },
+    {
+      "id": "i-remote-secret-key-type-descriptor",
+      "group": "ncode-secrets-abstractions",
+      "type": "IRemoteSecretKeyTypeDescriptor",
+      "member": null,
+      "signatures": [
+        "public interface IRemoteSecretKeyTypeDescriptor"
+      ],
+      "summary": "Implemented by a descriptor whose keys a key management service can hold, which makes such a key with `CreateRemoteKey`.",
+      "page": "/guides/extend-the-model/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.KeyTypes.IRemoteSecretKeyTypeDescriptor"
+      ]
+    },
+    {
+      "id": "i-secret-key-type-catalog",
+      "group": "ncode-secrets-abstractions",
+      "type": "ISecretKeyTypeCatalog",
+      "member": null,
+      "signatures": [
+        "public interface ISecretKeyTypeCatalog"
+      ],
+      "summary": "Holds the registered descriptors: `Descriptors` lists them, and `TryGet` finds one by its key type.",
+      "page": "/concepts/key-types/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.KeyTypes.ISecretKeyTypeCatalog"
+      ]
+    },
+    {
+      "id": "i-secret-key-type-descriptor",
+      "group": "ncode-secrets-abstractions",
+      "type": "ISecretKeyTypeDescriptor",
+      "member": null,
+      "signatures": [
+        "public interface ISecretKeyTypeDescriptor"
+      ],
+      "summary": "A key type's one seam: it validates, generates, imports, reads and exports the keys of its type.",
+      "page": "/concepts/key-types/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.KeyTypes.ISecretKeyTypeDescriptor"
+      ]
+    },
+    {
+      "id": "secret-key-type-descriptor-extensions",
+      "group": "ncode-secrets-abstractions",
+      "type": "SecretKeyTypeDescriptorExtensions",
+      "member": null,
+      "signatures": [
+        "public static class SecretKeyTypeDescriptorExtensions"
+      ],
+      "summary": "Adds `ImportPublicKey(metadata, parameters)` to a descriptor, which imports public key material into a key of its type.",
+      "page": "/concepts/key-types/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.KeyTypes.SecretKeyTypeDescriptorExtensions"
+      ]
+    },
+    {
+      "id": "exported-public-key",
+      "group": "ncode-secrets-abstractions",
+      "type": "ExportedPublicKey",
+      "member": null,
+      "signatures": [
+        "public sealed class ExportedPublicKey"
+      ],
+      "summary": "The public half that a descriptor exports: its `SubjectPublicKeyInfo` DER and its PEM.",
+      "page": "/guides/extend-the-model/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.KeyMaterial.ExportedPublicKey"
+      ]
+    },
+    {
+      "id": "generated-secret-key-material",
+      "group": "ncode-secrets-abstractions",
+      "type": "GeneratedSecretKeyMaterial",
+      "member": null,
+      "signatures": [
+        "public sealed class GeneratedSecretKeyMaterial : IDisposable"
+      ],
+      "summary": "What a descriptor generated: the material's size and encoding, its public half, and a symmetric key's material revealed once, which disposing it zeroes.",
+      "page": "/guides/extend-the-model/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.KeyMaterial.GeneratedSecretKeyMaterial"
+      ]
+    },
+    {
+      "id": "imported-secret-key-material",
+      "group": "ncode-secrets-abstractions",
+      "type": "ImportedSecretKeyMaterial",
+      "member": null,
+      "signatures": [
+        "public sealed class ImportedSecretKeyMaterial"
+      ],
+      "summary": "What a descriptor imported from public key material: its size and its encoding.",
+      "page": "/guides/extend-the-model/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.KeyMaterial.ImportedSecretKeyMaterial"
+      ]
+    },
+    {
+      "id": "i-secret-key-factory",
+      "group": "ncode-secrets-abstractions",
+      "type": "ISecretKeyFactory",
+      "member": null,
+      "signatures": [
+        "public interface ISecretKeyFactory"
+      ],
+      "summary": "Makes keys from native keys, PEM, PKCS#8, PKCS#12, `SubjectPublicKeyInfo` and certificates, and remote keys from their public half.",
+      "page": "/guides/import-a-key/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.KeyMaterial.ISecretKeyFactory"
+      ]
+    },
+    {
+      "id": "i-secret-key-material-protector",
+      "group": "ncode-secrets-abstractions",
+      "type": "ISecretKeyMaterialProtector",
+      "member": null,
+      "signatures": [
+        "public interface ISecretKeyMaterialProtector"
+      ],
+      "summary": "Protects a key's private material in memory and unprotects it for each use. A host replaces it by registering its own before `AddSecretsLibrary()`.",
+      "page": "/concepts/protected-material/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector"
+      ]
+    },
+    {
+      "id": "key-sizes-utility",
+      "group": "ncode-secrets-abstractions",
+      "type": "KeySizesUtility",
+      "member": null,
+      "signatures": [
+        "public static class KeySizesUtility"
+      ],
+      "summary": "Checks a size against one `KeySizes` or a list of them, with `IsLegalSize`.",
+      "page": "/guides/generate-a-key/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.KeyMaterial.KeySizesUtility"
+      ]
+    },
+    {
+      "id": "secret-key-extensions",
+      "group": "ncode-secrets-abstractions",
+      "type": "SecretKeyExtensions",
+      "member": null,
+      "signatures": [
+        "public static class SecretKeyExtensions"
+      ],
+      "summary": "Adds `Validate<T>(legalKeyBitSizes)` to a key: it returns the key as a `T`, and throws `ArgumentException` when the key isn't one or its size isn't legal.",
+      "page": "/concepts/keys/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.KeyMaterial.SecretKeyExtensions"
+      ]
+    },
+    {
+      "id": "secret-key-generation-parameters",
+      "group": "ncode-secrets-abstractions",
+      "type": "SecretKeyGenerationParameters",
+      "member": null,
+      "signatures": [
+        "public sealed class SecretKeyGenerationParameters"
+      ],
+      "summary": "The parameters of a key to generate: `KeySizeBits` and an optional `Curve`.",
+      "page": "/guides/generate-a-key/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.KeyMaterial.SecretKeyGenerationParameters"
+      ]
+    },
+    {
+      "id": "secret-key-import-formats",
+      "group": "ncode-secrets-abstractions",
+      "type": "SecretKeyImportFormats",
+      "member": null,
+      "signatures": [
+        "public static class SecretKeyImportFormats"
+      ],
+      "summary": "Names the formats of public key material that a descriptor imports: `pem` and `certificate`.",
+      "page": "/concepts/key-types/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.KeyMaterial.SecretKeyImportFormats"
+      ]
+    },
+    {
+      "id": "secret-key-import-parameters",
+      "group": "ncode-secrets-abstractions",
+      "type": "SecretKeyImportParameters",
+      "member": null,
+      "signatures": [
+        "public sealed class SecretKeyImportParameters"
+      ],
+      "summary": "Public key material to import: its `Format` and its `KeyMaterial` text.",
+      "page": "/concepts/key-types/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.KeyMaterial.SecretKeyImportParameters"
+      ]
+    },
+    {
+      "id": "secret-key-material-protector-extensions",
+      "group": "ncode-secrets-abstractions",
+      "type": "SecretKeyMaterialProtectorExtensions",
+      "member": null,
+      "signatures": [
+        "public static class SecretKeyMaterialProtectorExtensions"
+      ],
+      "summary": "Adds `Protect`, `Unprotect`, `RentUnprotected` and `UnprotectPkcs8PrivateKey` to a protector, for a key that holds its own material.",
+      "page": "/guides/extend-the-model/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions"
+      ]
+    },
+    {
+      "id": "i-secret-key-collection",
+      "group": "ncode-secrets-abstractions",
+      "type": "ISecretKeyCollection",
+      "member": null,
+      "signatures": [
+        "public interface ISecretKeyCollection : IReadOnlyCollection<SecretKey>"
+      ],
+      "summary": "A read-only collection of keys, the latest `ExpiresWhen` first, that finds a key by its id with `TryGetByKeyId`.",
+      "page": "/concepts/collections/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.Collections.ISecretKeyCollection"
+      ]
+    },
+    {
+      "id": "i-secret-key-collection-factory",
+      "group": "ncode-secrets-abstractions",
+      "type": "ISecretKeyCollectionFactory",
+      "member": null,
+      "signatures": [
+        "public interface ISecretKeyCollectionFactory"
+      ],
+      "summary": "Makes an `ISecretKeyCollection` from a sequence of keys.",
+      "page": "/concepts/collections/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.Collections.ISecretKeyCollectionFactory"
+      ]
+    },
+    {
+      "id": "i-secret-key-collection-provider",
+      "group": "ncode-secrets-abstractions",
+      "type": "ISecretKeyCollectionProvider",
+      "member": null,
+      "signatures": [
+        "public interface ISecretKeyCollectionProvider : ICollectionProvider<SecretKey, ISecretKeyCollection>"
+      ],
+      "summary": "The application's current `Collection` of keys, which aggregates every registered source and notifies each change.",
+      "page": "/concepts/collections/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.Collections.ISecretKeyCollectionProvider"
+      ]
+    },
+    {
+      "id": "i-secret-key-collection-provider-factory",
+      "group": "ncode-secrets-abstractions",
+      "type": "ISecretKeyCollectionProviderFactory",
+      "member": null,
+      "signatures": [
+        "public interface ISecretKeyCollectionProviderFactory"
+      ],
+      "summary": "Makes an `ISecretKeyCollectionProvider` from one or more data sources, or from a fixed list of keys with `CreateStatic`.",
+      "page": "/concepts/collections/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.Collections.ISecretKeyCollectionProviderFactory"
+      ]
+    },
+    {
+      "id": "secret-key-criteria",
+      "group": "ncode-secrets-abstractions",
+      "type": "SecretKeyCriteria",
+      "member": null,
+      "signatures": [
+        "public readonly record struct SecretKeyCriteria"
+      ],
+      "summary": "Which keys a caller wants, by `KeyId`, `KeyType`, `Use`, `Algorithm` and `RequirePrivateKey`. The default matches every key.",
+      "page": "/concepts/collections/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.Collections.SecretKeyCriteria"
+      ]
+    },
+    {
+      "id": "secret-key-expires-when-comparer",
+      "group": "ncode-secrets-abstractions",
+      "type": "SecretKeyExpiresWhenComparer",
+      "member": null,
+      "signatures": [
+        "public class SecretKeyExpiresWhenComparer : IComparer<SecretKey>"
+      ],
+      "summary": "Orders keys by `ExpiresWhen`, the latest first, and counts a key without one as never expiring.",
+      "page": "/concepts/collections/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.Collections.SecretKeyExpiresWhenComparer"
+      ]
+    },
+    {
+      "id": "i-remote-key-descriptor-catalog",
+      "group": "ncode-secrets-abstractions",
+      "type": "IRemoteKeyDescriptorCatalog",
+      "member": null,
+      "signatures": [
+        "public interface IRemoteKeyDescriptorCatalog"
+      ],
+      "summary": "Lists the described providers and their rows, and finds a row with `TryGetAlgorithm`, without constructing a provider.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.IRemoteKeyDescriptorCatalog"
+      ]
+    },
+    {
+      "id": "i-remote-key-descriptor-source",
+      "group": "ncode-secrets-abstractions",
+      "type": "IRemoteKeyDescriptorSource",
+      "member": null,
+      "signatures": [
+        "public interface IRemoteKeyDescriptorSource"
+      ],
+      "summary": "Describes one or more providers and adds their rows. A provider registers one beside it.",
+      "page": "/guides/extend-the-model/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.IRemoteKeyDescriptorSource"
+      ]
+    },
+    {
+      "id": "i-remote-key-provider",
+      "group": "ncode-secrets-abstractions",
+      "type": "IRemoteKeyProvider",
+      "member": null,
+      "signatures": [
+        "public interface IRemoteKeyProvider"
+      ],
+      "summary": "Reaches one key management service: it creates, lists, retags and destroys keys, reads their public half, and signs, decrypts and agrees keys with them.",
+      "page": "/guides/extend-the-model/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.IRemoteKeyProvider"
+      ]
+    },
+    {
+      "id": "i-remote-key-provider-catalog",
+      "group": "ncode-secrets-abstractions",
+      "type": "IRemoteKeyProviderCatalog",
+      "member": null,
+      "signatures": [
+        "public interface IRemoteKeyProviderCatalog"
+      ],
+      "summary": "Finds a registered provider by its name, with `TryGetProvider`.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.IRemoteKeyProviderCatalog"
+      ]
+    },
+    {
+      "id": "i-remote-key-resolver",
+      "group": "ncode-secrets-abstractions",
+      "type": "IRemoteKeyResolver",
+      "member": null,
+      "signatures": [
+        "public interface IRemoteKeyResolver"
+      ],
+      "summary": "Finds a key's provider and row with `Resolve`, reads its public half with `ReadKeyAsync`, and makes the key from a public half with `CreateKey`.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.IRemoteKeyResolver"
+      ]
+    },
+    {
+      "id": "remote-decryption-algorithm",
+      "group": "ncode-secrets-abstractions",
+      "type": "RemoteDecryptionAlgorithm",
+      "member": null,
+      "signatures": [
+        "public sealed record RemoteDecryptionAlgorithm : RemoteKeyAlgorithm"
+      ],
+      "summary": "A row that maps a JOSE key management algorithm to the key a service creates and the decryption it performs.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.RemoteDecryptionAlgorithm"
+      ]
+    },
+    {
+      "id": "remote-decryption-request",
+      "group": "ncode-secrets-abstractions",
+      "type": "RemoteDecryptionRequest",
+      "member": null,
+      "signatures": [
+        "public sealed class RemoteDecryptionRequest"
+      ],
+      "summary": "One decryption for a provider to perform.",
+      "page": "/guides/extend-the-model/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.RemoteDecryptionRequest"
+      ]
+    },
+    {
+      "id": "remote-key-agreement-algorithm",
+      "group": "ncode-secrets-abstractions",
+      "type": "RemoteKeyAgreementAlgorithm",
+      "member": null,
+      "signatures": [
+        "public sealed record RemoteKeyAgreementAlgorithm : RemoteKeyAlgorithm"
+      ],
+      "summary": "A row that maps a JOSE key management algorithm to the key a service creates and the key agreement it performs.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.RemoteKeyAgreementAlgorithm"
+      ]
+    },
+    {
+      "id": "remote-key-agreement-request",
+      "group": "ncode-secrets-abstractions",
+      "type": "RemoteKeyAgreementRequest",
+      "member": null,
+      "signatures": [
+        "public sealed class RemoteKeyAgreementRequest"
+      ],
+      "summary": "One key agreement for a provider to perform.",
+      "page": "/guides/extend-the-model/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.RemoteKeyAgreementRequest"
+      ]
+    },
+    {
+      "id": "remote-key-algorithm",
+      "group": "ncode-secrets-abstractions",
+      "type": "RemoteKeyAlgorithm",
+      "member": null,
+      "signatures": [
+        "public abstract record RemoteKeyAlgorithm"
+      ],
+      "summary": "The base of a row: the provider, the JOSE algorithm, the key's type, size and curve, and the service's key specification.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm"
+      ]
+    },
+    {
+      "id": "remote-key-algorithm-selector",
+      "group": "ncode-secrets-abstractions",
+      "type": "RemoteKeyAlgorithmSelector",
+      "member": null,
+      "signatures": [
+        "public readonly record struct RemoteKeyAlgorithmSelector"
+      ],
+      "summary": "Selects a row by its provider, algorithm, key type, size and curve.",
+      "page": "/guides/extend-the-model/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.RemoteKeyAlgorithmSelector"
+      ]
+    },
+    {
+      "id": "remote-key-binding",
+      "group": "ncode-secrets-abstractions",
+      "type": "RemoteKeyBinding",
+      "member": null,
+      "signatures": [
+        "public sealed class RemoteKeyBinding"
+      ],
+      "summary": "Binds a remote key to its provider, its `RemoteKeyReference` and its row.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.RemoteKeyBinding"
+      ]
+    },
+    {
+      "id": "remote-key-creation-request",
+      "group": "ncode-secrets-abstractions",
+      "type": "RemoteKeyCreationRequest",
+      "member": null,
+      "signatures": [
+        "public sealed class RemoteKeyCreationRequest"
+      ],
+      "summary": "A key for a provider to create: its group, deployment, owner, secret and row.",
+      "page": "/guides/extend-the-model/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.RemoteKeyCreationRequest"
+      ]
+    },
+    {
+      "id": "remote-key-creation-result",
+      "group": "ncode-secrets-abstractions",
+      "type": "RemoteKeyCreationResult",
+      "member": null,
+      "signatures": [
+        "public sealed class RemoteKeyCreationResult"
+      ],
+      "summary": "The identifier that a provider returns for a key it created, as soon as the service names it.",
+      "page": "/guides/extend-the-model/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.RemoteKeyCreationResult"
+      ]
+    },
+    {
+      "id": "remote-key-descriptor-catalog-extensions",
+      "group": "ncode-secrets-abstractions",
+      "type": "RemoteKeyDescriptorCatalogExtensions",
+      "member": null,
+      "signatures": [
+        "public static class RemoteKeyDescriptorCatalogExtensions"
+      ],
+      "summary": "Adds `TryGetProvider` and `ProvidersThatCreateKeys` to the descriptor catalog.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.RemoteKeyDescriptorCatalogExtensions"
+      ]
+    },
+    {
+      "id": "remote-key-listing",
+      "group": "ncode-secrets-abstractions",
+      "type": "RemoteKeyListing",
+      "member": null,
+      "signatures": [
+        "public sealed class RemoteKeyListing"
+      ],
+      "summary": "One key that a provider lists: its id, group, creation time, owner and secret.",
+      "page": "/guides/extend-the-model/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.RemoteKeyListing"
+      ]
+    },
+    {
+      "id": "remote-key-list-request",
+      "group": "ncode-secrets-abstractions",
+      "type": "RemoteKeyListRequest",
+      "member": null,
+      "signatures": [
+        "public sealed class RemoteKeyListRequest"
+      ],
+      "summary": "The deployment whose keys a provider lists.",
+      "page": "/guides/extend-the-model/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.RemoteKeyListRequest"
+      ]
+    },
+    {
+      "id": "remote-key-provider-descriptor",
+      "group": "ncode-secrets-abstractions",
+      "type": "RemoteKeyProviderDescriptor",
+      "member": null,
+      "signatures": [
+        "public sealed class RemoteKeyProviderDescriptor"
+      ],
+      "summary": "Describes a provider by its `Name` and whether it `CreatesKeys`, without constructing it.",
+      "page": "/guides/extend-the-model/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.RemoteKeyProviderDescriptor"
+      ]
+    },
+    {
+      "id": "remote-key-provider-names",
+      "group": "ncode-secrets-abstractions",
+      "type": "RemoteKeyProviderNames",
+      "member": null,
+      "signatures": [
+        "public static class RemoteKeyProviderNames"
+      ],
+      "summary": "Names the providers that the library ships: `aws-kms`, `azure-key-vault` and `google-cloud-kms`.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.RemoteKeyProviderNames"
+      ]
+    },
+    {
+      "id": "remote-key-reference",
+      "group": "ncode-secrets-abstractions",
+      "type": "RemoteKeyReference",
+      "member": null,
+      "signatures": [
+        "public readonly record struct RemoteKeyReference"
+      ],
+      "summary": "Identifies a key in a service by its provider's name and the service's key id, written `{Provider}:{KeyId}`.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.RemoteKeyReference"
+      ]
+    },
+    {
+      "id": "remote-key-refusals",
+      "group": "ncode-secrets-abstractions",
+      "type": "RemoteKeyRefusals",
+      "member": null,
+      "signatures": [
+        "public static class RemoteKeyRefusals"
+      ],
+      "summary": "Words the reasons that a request for a remote key is refused, so that every consumer states them alike.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.RemoteKeyRefusals"
+      ]
+    },
+    {
+      "id": "remote-key-refused-exception",
+      "group": "ncode-secrets-abstractions",
+      "type": "RemoteKeyRefusedException",
+      "member": null,
+      "signatures": [
+        "public sealed class RemoteKeyRefusedException : Exception"
+      ],
+      "summary": "Thrown when a request for a remote key is refused: a key type that a service can't hold, a provider not registered or without the row, or a public half that doesn't match the row.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.RemoteKeyRefusedException"
+      ]
+    },
+    {
+      "id": "remote-key-resolution",
+      "group": "ncode-secrets-abstractions",
+      "type": "RemoteKeyResolution",
+      "member": null,
+      "signatures": [
+        "public sealed class RemoteKeyResolution"
+      ],
+      "summary": "The provider and the row that `Resolve` finds, which `Bind(keyId)` turns into a `RemoteKeyBinding`.",
+      "page": "/guides/extend-the-model/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.RemoteKeyResolution"
+      ]
+    },
+    {
+      "id": "remote-public-key-request",
+      "group": "ncode-secrets-abstractions",
+      "type": "RemotePublicKeyRequest",
+      "member": null,
+      "signatures": [
+        "public sealed class RemotePublicKeyRequest"
+      ],
+      "summary": "The key whose public half a provider reads, and the row the key must match.",
+      "page": "/guides/extend-the-model/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.RemotePublicKeyRequest"
+      ]
+    },
+    {
+      "id": "remote-signature-request",
+      "group": "ncode-secrets-abstractions",
+      "type": "RemoteSignatureRequest",
+      "member": null,
+      "signatures": [
+        "public sealed class RemoteSignatureRequest"
+      ],
+      "summary": "One signature for a provider to make: the key, the row and the data.",
+      "page": "/guides/extend-the-model/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.RemoteSignatureRequest"
+      ]
+    },
+    {
+      "id": "remote-signing-algorithm",
+      "group": "ncode-secrets-abstractions",
+      "type": "RemoteSigningAlgorithm",
+      "member": null,
+      "signatures": [
+        "public sealed record RemoteSigningAlgorithm : RemoteKeyAlgorithm"
+      ],
+      "summary": "A row that maps a JOSE signature algorithm to the key a service creates and how it signs: the service's signing algorithm, the digest and the signature's encoding.",
+      "page": "/guides/extend-the-model/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm"
+      ]
+    },
+    {
+      "id": "aws-kms-key-arn",
+      "group": "ncode-secrets-aws-kms",
+      "type": "AwsKmsKeyArn",
+      "member": null,
+      "signatures": [
+        "public static class AwsKmsKeyArn"
+      ],
+      "summary": "Tells whether a value is the ARN of an AWS KMS key or alias with `IsValid`, and which region it names with `GetRegion`.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.AwsKms",
+      "api": [
+        "NCode.Secrets.AwsKms.AwsKmsKeyArn"
+      ]
+    },
+    {
+      "id": "aws-kms-default-registration",
+      "group": "ncode-secrets-aws-kms",
+      "type": "DefaultRegistration",
+      "member": null,
+      "signatures": [
+        "public static class DefaultRegistration"
+      ],
+      "summary": "Adds `AddAwsKmsRemoteKeyProvider` and `AddAwsKmsRemoteKeyProviderIfConfigured` to the builder that `AddSecretsLibrary()` returns.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.AwsKms",
+      "api": [
+        "NCode.Secrets.AwsKms.DefaultRegistration"
+      ]
+    },
+    {
+      "id": "aws-kms-client-configuration",
+      "group": "ncode-secrets-aws-kms",
+      "type": "AwsKmsClientConfiguration",
+      "member": null,
+      "signatures": [
+        "public static class AwsKmsClientConfiguration"
+      ],
+      "summary": "Makes the configuration of every AWS KMS client, which retries a failed call in the SDK, and of the client that creates a key, which never retries.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.AwsKms",
+      "api": [
+        "NCode.Secrets.AwsKms.Facades.AwsKmsClientConfiguration"
+      ]
+    },
+    {
+      "id": "default-aws-kms-client-factory",
+      "group": "ncode-secrets-aws-kms",
+      "type": "DefaultAwsKmsClientFactory",
+      "member": null,
+      "signatures": [
+        "public sealed class DefaultAwsKmsClientFactory : IAwsKmsClientFactory, IDisposable"
+      ],
+      "summary": "The default `IAwsKmsClientFactory`: one client for each region, made on first use and shared by every caller.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.AwsKms",
+      "api": [
+        "NCode.Secrets.AwsKms.Facades.DefaultAwsKmsClientFactory"
+      ]
+    },
+    {
+      "id": "i-aws-kms-client-factory",
+      "group": "ncode-secrets-aws-kms",
+      "type": "IAwsKmsClientFactory",
+      "member": null,
+      "signatures": [
+        "public interface IAwsKmsClientFactory"
+      ],
+      "summary": "Runs calls with the AWS KMS client of a region. The provider makes every call through it, and a test replaces it so that nothing calls AWS.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.AwsKms",
+      "api": [
+        "NCode.Secrets.AwsKms.Facades.IAwsKmsClientFactory"
+      ]
+    },
+    {
+      "id": "aws-kms-remote-key-provider-options",
+      "group": "ncode-secrets-aws-kms",
+      "type": "AwsKmsRemoteKeyProviderOptions",
+      "member": null,
+      "signatures": [
+        "public sealed class AwsKmsRemoteKeyProviderOptions"
+      ],
+      "summary": "The provider's options, from `SecretProtection:RemoteKeyProviders:AwsKms`: `Region`, `TagPrefix`, `AllowedRegions` and `PendingWindowInDays`.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.AwsKms",
+      "api": [
+        "NCode.Secrets.AwsKms.Options.AwsKmsRemoteKeyProviderOptions"
+      ]
+    },
+    {
+      "id": "azure-key-vault-key-id",
+      "group": "ncode-secrets-azure-key-vault",
+      "type": "AzureKeyVaultKeyId",
+      "member": null,
+      "signatures": [
+        "public static class AzureKeyVaultKeyId"
+      ],
+      "summary": "Tells whether a value is the identifier of a key or of a key version in Azure Key Vault or Managed HSM, and drops its version with `GetKeyIdWithoutVersion`.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.AzureKeyVault",
+      "api": [
+        "NCode.Secrets.AzureKeyVault.AzureKeyVaultKeyId"
+      ]
+    },
+    {
+      "id": "azure-key-vault-default-registration",
+      "group": "ncode-secrets-azure-key-vault",
+      "type": "DefaultRegistration",
+      "member": null,
+      "signatures": [
+        "public static class DefaultRegistration"
+      ],
+      "summary": "Adds `AddAzureKeyVaultRemoteKeyProvider` and `AddAzureKeyVaultRemoteKeyProviderIfConfigured` to the builder that `AddSecretsLibrary()` returns.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.AzureKeyVault",
+      "api": [
+        "NCode.Secrets.AzureKeyVault.DefaultRegistration"
+      ]
+    },
+    {
+      "id": "azure-directory-clients",
+      "group": "ncode-secrets-azure-key-vault",
+      "type": "AzureDirectoryClients",
+      "member": null,
+      "signatures": [
+        "public sealed class AzureDirectoryClients"
+      ],
+      "summary": "Holds the credential of one Microsoft Entra directory, or of the deployment's own identity, and the cryptography and key clients that use it.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.AzureKeyVault",
+      "api": [
+        "NCode.Secrets.AzureKeyVault.Facades.AzureDirectoryClients"
+      ]
+    },
+    {
+      "id": "default-azure-key-vault-client-factory",
+      "group": "ncode-secrets-azure-key-vault",
+      "type": "DefaultAzureKeyVaultClientFactory",
+      "member": null,
+      "signatures": [
+        "public sealed class DefaultAzureKeyVaultClientFactory : IAzureKeyVaultClientFactory"
+      ],
+      "summary": "The default `IAzureKeyVaultClientFactory`: one cryptography client for each key version and key clients for each vault, under the deployment's own identity.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.AzureKeyVault",
+      "api": [
+        "NCode.Secrets.AzureKeyVault.Facades.DefaultAzureKeyVaultClientFactory"
+      ]
+    },
+    {
+      "id": "i-azure-key-vault-client-factory",
+      "group": "ncode-secrets-azure-key-vault",
+      "type": "IAzureKeyVaultClientFactory",
+      "member": null,
+      "signatures": [
+        "public interface IAzureKeyVaultClientFactory"
+      ],
+      "summary": "Runs calls with the cryptography client of a key and the key client of a vault. The provider makes every call through it, and a test replaces it so that nothing calls Azure.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.AzureKeyVault",
+      "api": [
+        "NCode.Secrets.AzureKeyVault.Facades.IAzureKeyVaultClientFactory"
+      ]
+    },
+    {
+      "id": "azure-key-vault-remote-key-provider-options",
+      "group": "ncode-secrets-azure-key-vault",
+      "type": "AzureKeyVaultRemoteKeyProviderOptions",
+      "member": null,
+      "signatures": [
+        "public sealed class AzureKeyVaultRemoteKeyProviderOptions"
+      ],
+      "summary": "The provider's options, from `SecretProtection:RemoteKeyProviders:AzureKeyVault`: `VaultUri`, `TagPrefix` and `HardwareProtected`.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.AzureKeyVault",
+      "api": [
+        "NCode.Secrets.AzureKeyVault.Options.AzureKeyVaultRemoteKeyProviderOptions"
+      ]
+    },
+    {
+      "id": "google-cloud-kms-default-registration",
+      "group": "ncode-secrets-google-cloud-kms",
+      "type": "DefaultRegistration",
+      "member": null,
+      "signatures": [
+        "public static class DefaultRegistration"
+      ],
+      "summary": "Adds `AddGoogleCloudKmsRemoteKeyProvider` and `AddGoogleCloudKmsRemoteKeyProviderIfConfigured` to the builder that `AddSecretsLibrary()` returns.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.GoogleCloudKms",
+      "api": [
+        "NCode.Secrets.GoogleCloudKms.DefaultRegistration"
+      ]
+    },
+    {
+      "id": "default-google-cloud-kms-client-factory",
+      "group": "ncode-secrets-google-cloud-kms",
+      "type": "DefaultGoogleCloudKmsClientFactory",
+      "member": null,
+      "signatures": [
+        "public sealed class DefaultGoogleCloudKmsClientFactory : IGoogleCloudKmsClientFactory"
+      ],
+      "summary": "The default `IGoogleCloudKmsClientFactory`: one client for the deployment, made on first use and shared by every caller.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.GoogleCloudKms",
+      "api": [
+        "NCode.Secrets.GoogleCloudKms.Facades.DefaultGoogleCloudKmsClientFactory"
+      ]
+    },
+    {
+      "id": "i-google-cloud-kms-client-factory",
+      "group": "ncode-secrets-google-cloud-kms",
+      "type": "IGoogleCloudKmsClientFactory",
+      "member": null,
+      "signatures": [
+        "public interface IGoogleCloudKmsClientFactory"
+      ],
+      "summary": "Runs calls with the Google Cloud KMS client. The provider makes every call through it, and a test replaces it so that nothing calls Google Cloud.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.GoogleCloudKms",
+      "api": [
+        "NCode.Secrets.GoogleCloudKms.Facades.IGoogleCloudKmsClientFactory"
+      ]
+    },
+    {
+      "id": "google-cloud-kms-checksum",
+      "group": "ncode-secrets-google-cloud-kms",
+      "type": "GoogleCloudKmsChecksum",
+      "member": null,
+      "signatures": [
+        "public static class GoogleCloudKmsChecksum"
+      ],
+      "summary": "Computes, with `Compute`, the CRC32C checksum that Google Cloud KMS checks on a request and reports on a response.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.GoogleCloudKms",
+      "api": [
+        "NCode.Secrets.GoogleCloudKms.GoogleCloudKmsChecksum"
+      ]
+    },
+    {
+      "id": "google-cloud-kms-key-name",
+      "group": "ncode-secrets-google-cloud-kms",
+      "type": "GoogleCloudKmsKeyName",
+      "member": null,
+      "signatures": [
+        "public static class GoogleCloudKmsKeyName"
+      ],
+      "summary": "Tells whether a value is the resource name of a key ring, a crypto key or a crypto key version, and reads its location and its crypto key.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.GoogleCloudKms",
+      "api": [
+        "NCode.Secrets.GoogleCloudKms.GoogleCloudKmsKeyName"
+      ]
+    },
+    {
+      "id": "google-cloud-kms-remote-key-provider-options",
+      "group": "ncode-secrets-google-cloud-kms",
+      "type": "GoogleCloudKmsRemoteKeyProviderOptions",
+      "member": null,
+      "signatures": [
+        "public sealed class GoogleCloudKmsRemoteKeyProviderOptions"
+      ],
+      "summary": "The provider's options, from `SecretProtection:RemoteKeyProviders:GoogleCloudKms`: `KeyRing`, `LabelPrefix`, `AllowedLocations` and `HardwareProtected`.",
+      "page": "/guides/use-a-key-management-service/",
+      "package": "NCode.Secrets.GoogleCloudKms",
+      "api": [
+        "NCode.Secrets.GoogleCloudKms.Options.GoogleCloudKmsRemoteKeyProviderOptions"
+      ]
+    }
+  ]
+}

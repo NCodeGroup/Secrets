@@ -1,0 +1,125 @@
+---
+title: Extend the key model
+description: Add a key type of your own through its descriptor, and a key management service of your own through a remote key provider and the source that describes it.
+sidebar:
+  order: 8
+---
+
+import { Pitfalls } from '@ncodegroup/docs/components';
+
+Your application needs a kind of key that the library doesn't ship, or keeps its keys in a key management service that
+no NCode.Secrets package reaches. The key model has a seam for each, and neither needs a change to the library: a key
+type is one registered `ISecretKeyTypeDescriptor`, and a key management service is one registered `IRemoteKeyProvider`
+with the `IRemoteKeyDescriptorSource` that describes it.
+
+## Add a key type
+
+The sample adds the key type `otp-seed`, the 160-bit seed of a one-time password generator. `OtpSeedKey` derives from
+`SymmetricSecretKey`, names its own `KeyType` and holds only the protected form of its seed. `OtpSeedKeyTypeDescriptor`
+derives from `SecretKeyTypeDescriptor`, which takes no dependencies. It checks the parameters of a key to generate,
+generates the seed and reads stored material back into a key, which it protects through the registered
+`ISecretKeyMaterialProtector`, so the seed stays encrypted in memory as the material of every built-in key does.
+
+```cs snippet=SiteOtpSeedKey
+```
+
+`OtpSeedKeyTypeDescriptor` is the type that registers the key type:
+
+```cs snippet=SiteOtpSeedKeyTypeDescriptor
+```
+
+The sample registers the descriptor beside the six built-in ones, after `AddSecretsLibrary()`, and the catalog then
+generates a key of the new type by its name, as it does a built-in one:
+
+```cs snippet=SiteRegisterKeyType
+```
+
+What each member of the descriptor does:
+
+- `ValidateGeneration` returns `null` for parameters it accepts and a message for parameters it refuses, which
+  `GenerateKey` throws as an `ArgumentException`.
+- `GenerateKeyMaterial` writes the new material into the writer it is given, which `GenerateKey` rents as sensitive,
+  and returns its size and encoding.
+- `DeserializeKeyMaterial` makes the key from the material and its encoding.
+- `PublicKeyImportFormats`, `ImportPublicKeyMaterial` and `ExportPublicKey` are a public key's members. The base
+  imports no public key and exports none, so a type whose keys have a public half overrides them.
+
+A key type whose keys hold PKCS#8 and `SubjectPublicKeyInfo` material derives from `AsymmetricSecretKeyTypeDescriptor`
+instead, which takes an `ISecretKeyFactory`. A type whose keys a key management service can hold also implements
+`IRemoteSecretKeyTypeDescriptor`, as the RSA and elliptic-curve descriptors do. [Key types](/concepts/key-types/)
+describes the descriptor and the catalog.
+
+## Add a remote key provider
+
+The sample's provider, `ExampleKmsProvider`, reads the public half of a key and signs with it through the service. Here
+the service is `ExampleKmsService`, a stand-in that holds one P-256 key, so the sample runs without one. Its descriptor
+source, `ExampleKmsDescriptors`, describes the provider, which creates no keys, and its one row: `ES256` with a P-256
+key.
+
+```cs snippet=SiteRemoteKeyProvider
+```
+
+`ExampleKmsDescriptors` describes the provider and its one row:
+
+```cs snippet=SiteRemoteKeyDescriptors
+```
+
+The rest of the provider is in the second part of the class, in
+[the sample's file](https://github.com/NCodeGroup/Secrets/blob/main/tests/NCode.Secrets.Tests/Site/ExampleKmsProvider.Unsupported.cs).
+Its members that create, list, retag and destroy keys throw `InvalidOperationException`, because the provider creates
+no keys. Its members that decrypt and agree keys throw `NotSupportedException`, as `IRemoteKeyProvider` says of a
+service without those operations. `IsInLocation` returns `false`, because the provider has no configured location.
+
+The sample registers the provider and its source after `AddSecretsLibrary()`, on the `IServiceCollection` that already
+holds the stand-in service. Then `IRemoteKeyResolver` finds the provider by its name and the row by the selector,
+`ReadKeyAsync` reads the key's public half from the service, and the key signs through the service:
+
+```cs snippet=SiteUseRemoteKeyProvider
+```
+
+The rules a provider and its rows follow:
+
+- A provider's name is lowercase letters and digits in groups separated by single hyphens, such as `example-kms`.
+- Each registered provider has a source that describes it, and each described provider is registered, under one name
+  each. Otherwise the provider catalog, and the resolver that reads it, throw an `InvalidOperationException` when they
+  are first resolved.
+- A provider's constructor does no I/O, reads no options value and creates no client.
+- A `RemoteSigningAlgorithm` row names the JOSE algorithm, the key's type, size and curve, and the service's key
+  specification and signing algorithm. With a `DigestAlgorithm`, the key hashes the data and the provider signs the
+  hash; without one, the provider signs the data. With `IsDerEncodedSignature`, the key converts the DER signature the
+  service returns to the fixed-size form.
+- `Resolve` throws a `RemoteKeyRefusedException` for a provider that is not registered or has no row for the selector,
+  and `ReadKeyAsync` throws one for a public half that is not a key of the row's type, size and curve.
+- A remote key signs only with its row's algorithm, and each call it makes to the service is traced and measured, as
+  [Trace and measure remote key calls](/guides/trace-remote-key-calls/) describes.
+
+## Pitfalls
+
+<Pitfalls>
+
+- **Naming your key type after a built-in one.**
+  - *You write* a descriptor whose `KeyType` is `symmetric`.
+  - *What happens:* the catalog keeps the descriptor of each name that was registered last, so yours replaces the
+    built-in type for every caller.
+  - *Write instead:* a name of your own, such as `otp-seed`.
+- **Keeping a key's plaintext in the key.**
+  - *You write* a key class that keeps the bytes that `DeserializeKeyMaterial` receives.
+  - *What happens:* the plaintext stays in memory for as long as the key does, which the key model exists to prevent.
+  - *Write instead:* protect the bytes with `ISecretKeyMaterialProtector` and unprotect them into the caller's writer
+    for each export, as `OtpSeedKey` does.
+- **Registering a provider without its source.**
+  - *You write* the `IRemoteKeyProvider` registration alone.
+  - *What happens:* the provider catalog throws an `InvalidOperationException` that says no
+    `IRemoteKeyDescriptorSource` describes the provider.
+  - *Write instead:* register a source whose `Providers` names the provider, with a row for each algorithm it serves.
+
+</Pitfalls>
+
+## Related
+
+- [Key types](/concepts/key-types/)
+- [Private material in memory](/concepts/protected-material/)
+- [Use a key management service](/guides/use-a-key-management-service/)
+- [ADR-1560](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md)
+- [ADR-1568](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1568-a-remote-key-provider-is-described-by-data-and-reads-signs-and-decrypts-by-key-identifier.md)
+- [ADR-1578](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1578-one-resolver-reads-every-remote-key-one-prover-proves-it-and-one-exception-refuses-it.md)

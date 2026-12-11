@@ -1,0 +1,20 @@
+{
+  "$schema": "https://raw.githubusercontent.com/NCodeGroup/docs/main/schema/site.config.schema.json",
+  "title": "NCode.Secrets",
+  "description": "A .NET key model whose private key material stays encrypted in memory: RSA, elliptic-curve, ML-DSA, ML-KEM, SLH-DSA and symmetric keys, key types, key collections, and keys held in AWS KMS, Azure Key Vault and Google Cloud KMS.",
+  "product": "Secrets",
+  "package": { "id": "NCode.Secrets" },
+  "repository": { "url": "https://github.com/NCodeGroup/Secrets", "branch": "main" },
+  "site": { "url": "https://secrets.ncode.io" },
+  "sidebar": [
+    { "label": "Start", "items": [{ "slug": "index", "label": "Overview" }, "start/quick-start"] },
+    { "label": "Concepts", "items": [{ "autogenerate": { "directory": "concepts" } }] },
+    { "label": "Guides", "items": [{ "autogenerate": { "directory": "guides" } }] },
+    { "label": "Security", "items": [{ "autogenerate": { "directory": "security" } }] },
+    { "label": "Reference", "items": [{ "autogenerate": { "directory": "reference" } }] }
+  ],
+  "social": [
+    { "label": "GitHub", "href": "https://github.com/NCodeGroup/Secrets" },
+    { "label": "NuGet", "href": "https://www.nuget.org/packages/NCode.Secrets/" }
+  ]
+}

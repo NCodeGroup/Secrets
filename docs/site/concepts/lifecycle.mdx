@@ -1,0 +1,47 @@
+---
+title: Active and validity windows
+description: How ActivatesWhen, RetiresWhen and ExpiresWhen give a key an active window inside a validity window, and the one rule, KeyLifecycle, that judges both.
+sidebar:
+  order: 4
+---
+
+A key rolls over by publishing its successor before the successor signs, and by keeping its predecessor verifiable after
+the predecessor stops signing. Three instants on the key's metadata say when each role starts and stops, and one rule
+judges them. This page names the two windows and the rule.
+
+## The three instants
+
+`KeyMetadata` carries `ActivatesWhen`, `RetiresWhen` and `ExpiresWhen`, and each is optional. An instant that a key does
+not carry is no bound, so a key built in code without them is always active and never expires. A host that stores keys
+copies its stored instants onto the metadata, so the library judges the instants the store holds.
+
+## The two windows
+
+The instants make two windows, one inside the other:
+
+- The active window runs from `ActivatesWhen` to `RetiresWhen`. A key signs and encrypts only in it.
+- The validity window closes at `ExpiresWhen` and has no start of its own. A key verifies and decrypts until it
+  expires, and a host that publishes its keys publishes each one that has not expired, a successor ahead of its
+  activation included.
+
+A rollover is data. A successor activates before its predecessor retires, so both are valid at once and the successor
+signs from its activation. The predecessor stops signing at its retirement and goes on verifying the tokens or messages
+it signed until it expires.
+
+## The one rule
+
+`KeyLifecycle`, in the `NCode.Secrets.Keys` namespace, is the rule that judges both windows:
+
+- `IsActive(activatesWhen, retiresWhen, expiresWhen, now)` holds when the activation, if there is one, is at or before
+  `now`, and neither the retirement nor the expiry, if there is one, is.
+- `IsExpired(expiresWhen, now)` holds when the expiry, if there is one, is at or before `now`.
+
+`KeyMetadataExtensions` calls the rule with a key's own metadata: `IsActive(now)` and `IsExpired(now)`. A host that
+judges its stored records calls `KeyLifecycle` with their instants, so a stored key and its runtime key never disagree.
+[Collections and the current key](/concepts/collections/) shows the filters that apply the rule to a set of keys.
+
+## Related
+
+- [Collections and the current key](/concepts/collections/)
+- [The key model](/concepts/keys/)
+- [ADR-1579](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1579-a-key-signs-and-encrypts-only-in-its-active-window-and-verifies-and-decrypts-only-in-its-validity-window.md)

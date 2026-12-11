@@ -1,0 +1,126 @@
+---
+title: Use a key management service
+description: Keep a key's private half in AWS KMS, Azure Key Vault or Google Cloud KMS and use it through the key model.
+sidebar:
+  order: 6
+---
+
+import { Pitfalls } from '@ncodegroup/docs/components';
+
+Your signing or encryption key lives in a key management service, and you want the application to use it without ever
+holding its private half. Each provider package registers a remote key provider on the builder that
+`AddSecretsLibrary()` returns, and the key it reads is an `IRemoteSecretKey` that signs or decrypts through the service
+while its public half verifies locally.
+
+## The code
+
+The sample registers the key model and the AWS KMS provider. The provider binds the
+`SecretProtection:RemoteKeyProviders:AwsKms` section of the configuration strictly, and the host validates it as it
+starts. The sample's configuration holds a `Region` of `us-west-2` and a `TagPrefix` of `my-app`.
+
+```cs snippet=SiteRegisterAwsKms
+```
+
+The other providers register the same way, each through its own method and section:
+`AddAzureKeyVaultRemoteKeyProvider` for `NCode.Secrets.AzureKeyVault` and `AddGoogleCloudKmsRemoteKeyProvider` for
+`NCode.Secrets.GoogleCloudKms`. Each method has an `IfConfigured` form, such as
+`AddAwsKmsRemoteKeyProviderIfConfigured`, that registers the provider only when its section exists. A provider takes its
+credentials from its SDK's default credential chain, never from configuration.
+
+## The providers
+
+Each provider's name is a constant of `RemoteKeyProviderNames`: `aws-kms`, `azure-key-vault` and `google-cloud-kms`.
+A provider that has no location set, such as no `Region`, creates and lists no keys, and still reads, signs with and
+decrypts with the keys that each key's identifier names, and destroys them, or for Azure Key Vault disables them.
+
+Each provider describes what it supports as rows. A row names an algorithm, such as `RS256` or `RSA-OAEP`, a key type, a
+size and a curve, and says whether a key that matches it signs, decrypts or agrees keys, and a remote key acts only as
+its row says.
+
+### AWS KMS
+
+`AddAwsKmsRemoteKeyProvider` binds `SecretProtection:RemoteKeyProviders:AwsKms`. Its options:
+
+- `Region`, the AWS region in which the provider creates and lists keys, such as `us-west-2`;
+- `TagPrefix`, which names the application that owns the keys and is required when `Region` is set: 1 to 32 lowercase
+  letters and digits in groups separated by single hyphens, beginning with a letter, and not `aws`;
+- `AllowedRegions`, the regions in which the provider may create keys, where an empty list allows any region;
+- `PendingWindowInDays`, from 7 to 30, which AWS KMS waits before it deletes a key the provider destroys. The default
+  is 30.
+
+### Azure Key Vault
+
+`AddAzureKeyVaultRemoteKeyProvider` binds `SecretProtection:RemoteKeyProviders:AzureKeyVault`, for Key Vault and
+Managed HSM. Its options:
+
+- `VaultUri`, the vault in which the provider creates and lists keys, such as `https://contoso.vault.azure.net`;
+- `TagPrefix`, which names the application that owns the keys and is required when `VaultUri` is set;
+- `HardwareProtected`, whether the keys the provider creates are protected by a hardware security module. The default
+  is true.
+
+Key Vault does no key agreement, so a host encrypts to a Key Vault key with one of its `RSA-OAEP` rows.
+
+### Google Cloud KMS
+
+`AddGoogleCloudKmsRemoteKeyProvider` binds `SecretProtection:RemoteKeyProviders:GoogleCloudKms`. Its options:
+
+- `KeyRing`, the resource name of the key ring in which the provider creates and lists crypto keys;
+- `LabelPrefix`, which names the application that owns the keys and is required when `KeyRing` is set;
+- `AllowedLocations`, the locations in which the provider may create keys, where an empty list allows any location;
+- `HardwareProtected`, whether the keys the provider creates have the `HSM` protection level. The default is true.
+
+Cloud KMS does no key agreement, so a host encrypts to a Cloud KMS key with one of its `RSA-OAEP` rows.
+
+## What a remote key does
+
+An `IRemoteKeyResolver` resolves, reads and creates the keys a provider holds:
+`ReadKeyAsync(binding, metadata, cancellationToken)` returns the `SecretKey` for a `RemoteKeyBinding`. A key the
+resolver reads is an RSA or elliptic-curve key that holds its public half, and its `Binding` says which provider
+and key it stands for.
+
+A remote key's `SignAsync`, `DecryptAsync` and `DeriveSharedSecretAsync` call the service. The key acts only as its
+row's algorithm: a call with another algorithm, or one that the row's kind doesn't do, throws
+`InvalidOperationException`. The key doesn't verify what the service returns: it checks only that the length the
+provider reports fits the buffer, and verifying a signature against the key's public half is the consumer's, as
+ADR-1575 decision 6 says. `RemoteKeyRefusedException` comes from the resolver, for a key it refuses to resolve or
+read.
+
+Each call that a remote key or `IRemoteKeyResolver` makes to the service is a span, a count and a duration.
+[Trace and measure remote key calls](/guides/trace-remote-key-calls/) lists them.
+
+## Pitfalls
+
+<Pitfalls>
+
+- **Putting credentials in configuration.**
+  - *You write* an access key or a client secret in the provider's section.
+  - *What happens:* the section is bound strictly, so an unknown setting stops the host as it starts.
+  - *Write instead:* give the host an identity that its SDK's default credential chain finds, such as an instance role,
+    a managed identity or Application Default Credentials.
+- **Setting a location without its prefix.**
+  - *You write* a `Region`, `VaultUri` or `KeyRing` and leave `TagPrefix` or `LabelPrefix` out.
+  - *What happens:* the options fail validation and the host does not start.
+  - *Write instead:* set the prefix that names your application, such as `my-app`, so that two applications in one
+    location never list each other's keys.
+- **Calling a remote key with an algorithm its row does not name.**
+  - *You write* a `SignAsync` call with an algorithm the key's row does not allow.
+  - *What happens:* the key throws an `InvalidOperationException` that names the algorithm its row allows.
+  - *Write instead:* sign and decrypt with the algorithm the key's row names.
+- **Encrypting to an Azure Key Vault or Google Cloud KMS key with `ECDH-ES`.**
+  - *You write* a key agreement against one of these services.
+  - *What happens:* the provider holds no `ECDH-ES` key, so there is no such key to use.
+  - *Write instead:* encrypt to the key with one of its `RSA-OAEP` rows.
+
+</Pitfalls>
+
+## Related
+
+- [Trace and measure remote key calls](/guides/trace-remote-key-calls/)
+- [Load keys from configuration](/guides/load-keys-from-configuration/)
+- [ADR-1568](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1568-a-remote-key-provider-is-described-by-data-and-reads-signs-and-decrypts-by-key-identifier.md)
+- [ADR-1569](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1569-each-key-management-service-has-a-remote-key-provider-package-whose-client-is-its-public-seam.md)
+- [ADR-1574](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1574-a-remote-key-provider-names-the-keys-it-creates-under-a-prefix-the-host-configures.md)
+- [ADR-1575](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1575-a-remote-key-is-an-rsa-or-ecc-key-that-holds-its-public-half-acts-only-as-its-rows-kind-and-has-every-result-checked-locally.md)
+- [ADR-1576](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1576-each-remote-key-provider-creates-its-rows-keys-with-the-matching-usage-and-needs-only-the-permissions-of-its-calls.md)
+- [ADR-1577](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1577-a-remote-key-provider-lists-only-its-configured-locations-keys-retags-a-key-by-its-identifier-and-destroys-keys-recoverably.md)
+- [ADR-1578](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1578-one-resolver-reads-every-remote-key-one-prover-proves-it-and-one-exception-refuses-it.md)

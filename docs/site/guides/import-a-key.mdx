@@ -1,0 +1,95 @@
+---
+title: Import a key
+description: Import a PEM key, a password-protected key, a PKCS#12 file or a certificate into a key whose private material stays encrypted in memory.
+sidebar:
+  order: 2
+---
+
+import { Pitfalls } from '@ncodegroup/docs/components';
+
+You hold key material already, as a PEM file, an encrypted PKCS#8 key, a PKCS#12 (`.pfx`) file or a certificate, and
+need a key the library can use. `ISecretKeyFactory` imports each of them, and the private material of the key it
+returns stays encrypted in memory. The factory is in `NCode.Secrets.KeyMaterial`, and `AddSecretsLibrary()` registers
+its default.
+
+## The code
+
+The first sample reads a PEM private key from a file and imports it. `CreatePem` reads the key's family from the
+PEM's label, so the caller doesn't have to know it.
+
+```cs snippet=SiteImportPem
+```
+
+The second sample imports a key whose PEM is protected by a password. The factory takes the password as a
+`ReadOnlySpan<char>`, so the caller holds it in a `char[]` and clears the array once the key is imported.
+
+```cs snippet=SiteImportEncryptedPem
+```
+
+## The members
+
+Every import takes the key's `KeyMetadata` first, and most take an optional certificate last.
+
+- A PEM private key: `CreateRsaPem`, `CreateEccPem` and `CreateAkpPem` for one family, and `CreatePem` for any of
+  them.
+- A PKCS#8 private key as DER: `CreateRsaPkcs8`, `CreateEccPkcs8` and `CreateAkpPkcs8`, and `CreatePkcs8`.
+- A password-protected PEM: `CreateRsaEncryptedPem`, `CreateEccEncryptedPem` and `CreateAkpEncryptedPem`, and
+  `CreateEncryptedPem`. Their DER forms are `CreateRsaEncryptedPkcs8`, `CreateEccEncryptedPkcs8` and
+  `CreateAkpEncryptedPkcs8`, and `CreateEncryptedPkcs8`.
+- A PKCS#12 file: `CreatePkcs12` takes the file's bytes and its password. The file's other certificates become the
+  key's issuers.
+- A certificate: `Create` takes an `X509Certificate2`, or an `X509Certificate2Collection` that holds a certificate and
+  its issuers.
+- A public key alone: `CreateRsaSpki`, `CreateEccSpki`, `CreateAkpSpki`, `CreateMlKemSpki` and `CreateSlhDsaSpki` take
+  a subject public key info, which makes a key that verifies and never signs.
+- A symmetric key: `CreateSymmetric` takes its bytes, or a password as a `ReadOnlySpan<char>`.
+
+ML-KEM and SLH-DSA keys import by their family as the other asymmetric keys do, with `CreateMlKem…` and
+`CreateSlhDsa…` members for PEM, PKCS#8 and encrypted forms. `CreatePem`, `CreatePkcs8`, `CreateEncryptedPem` and
+`CreateEncryptedPkcs8` read the family from the PEM label or the PKCS#8 algorithm identifier, so a caller that doesn't
+know the family calls one member.
+
+## The errors
+
+- A PKCS#8 or SPKI import throws `CryptographicException` when bytes follow the key, as `CreateRsaPkcs8`,
+  `CreateRsaSpki`, `CreateEccPkcs8` and `CreateEccSpki` do.
+- `CreatePem` throws `ArgumentException` for a PEM with no private key, with more than one, or with an encrypted one;
+  `CreateEncryptedPem` does so for an unencrypted one.
+- A PKCS#8 key whose algorithm the library doesn't know throws `NotSupportedException`.
+- An encrypted key that no family decrypts throws `CryptographicException`, whose inner exception is an
+  `AggregateException` of each family's failures. A wrong password and a family without a key type fail alike, because
+  the platform reports them alike.
+
+## Pitfalls
+
+<Pitfalls>
+
+- **Holding the password in a `string`.**
+  - *You write* `string password = Console.ReadLine();` and pass `password` to `CreateEncryptedPem`.
+  - *What happens:* the string stays in memory until the runtime collects it, and the library can't clear it, so the
+    password outlives the encrypted key it opens.
+  - *Write instead:* read the password into a `char[]`, pass the array, and call `Array.Clear` once the key is
+    imported.
+- **Passing the wrong password and reading the error as a wrong family.**
+  - *You write* `CreateEncryptedPem` with a mistyped password.
+  - *What happens:* every family fails to decrypt, and the `CryptographicException` is the same one a family without a
+    key type raises.
+  - *Write instead:* check the password first, and read the inner exceptions when it is correct.
+- **Giving `CreatePem` a file with two private keys.**
+  - *You write* `CreatePem` on a PEM that holds a key and a second `PRIVATE KEY` block.
+  - *What happens:* `CreatePem` throws an `ArgumentException`, because it takes the one private key among the blocks.
+  - *Write instead:* split the file, and import each key in its own call.
+- **Importing bytes that carry more than the key.**
+  - *You write* `CreateRsaPkcs8` on a buffer that holds a key and trailing bytes.
+  - *What happens:* the import throws a `CryptographicException`, because bytes that follow the key are refused.
+  - *Write instead:* pass the slice that holds the key alone.
+
+</Pitfalls>
+
+## Related
+
+- [The key model](/concepts/keys/)
+- [Generate a key](/guides/generate-a-key/)
+- [ADR-1581](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1581-a-certificate-key-carries-its-issuers-certificates-and-one-factory-method-builds-it-from-a-whole-chain.md)
+- [ADR-1596](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1596-a-protected-key-is-imported-through-the-key-factory-and-its-family-is-read-from-its-pem-label-or-pkcs8-algorithm.md)
+- [ADR-1600](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1600-ml-kem-and-slh-dsa-keys-import-encrypted-and-by-their-family-as-the-other-asymmetric-keys-do.md)

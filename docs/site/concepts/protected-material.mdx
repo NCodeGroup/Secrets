@@ -1,0 +1,67 @@
+---
+title: Private material in memory
+description: How a key keeps its private material encrypted under a per-process AES-256-GCM key, the ISecretKeyMaterialProtector seam, and how a host replaces the default.
+sidebar:
+  order: 3
+---
+
+A key that holds private material holds it as ciphertext. Plaintext exists for one operation at a time, in a pinned
+buffer that is zeroed when the operation ends. A memory dump, a crash report or a swap file of the process therefore
+holds ciphertext, and reading a key from it takes finding the process's key and applying it. This page says how the
+protection works and how a host replaces it.
+
+## Why it is encrypted
+
+A key stays in memory for as long as the application holds it, and each use reads its material. Plaintext kept for
+that long ends up in every dump, swap or hibernation file, crash report and heap page the garbage collector copied.
+Encrypting the material is defence in depth: it narrows what such an image gives away to the key that encrypted it.
+
+## The seam
+
+`ISecretKeyMaterialProtector`, in the `NCode.Secrets.KeyMaterial` namespace, is the one seam every key type, key type
+descriptor and `ISecretKeyFactory` take to protect material. It reads a span and writes into the span its caller
+supplies, so protecting a key allocates no plaintext array. Its members are:
+
+- `GetProtectedLength(int plaintextLength)`: the length that protecting a plaintext of that length writes.
+- `Protect(ReadOnlySpan<byte> plaintext, Span<byte> destination)`: protects the plaintext and returns the bytes it
+  wrote.
+- `GetPlaintextLength(int protectedLength)`: the length that unprotecting data of that length writes.
+- `Unprotect(ReadOnlySpan<byte> protectedData, Span<byte> destination)`: unprotects the data and returns the bytes it
+  wrote. It throws a `CryptographicException` when the authentication tag doesn't verify.
+
+A key is protected once, when it is created or loaded, and unprotected into a rented, sensitive buffer each time it is
+used.
+
+## The default
+
+`AddSecretsLibrary()` registers a default protector in `NCode.Secrets`. It encrypts with AES-256-GCM:
+
+- The key is 32 bytes from `RandomNumberGenerator`, made once for the process. It sits in a pinned buffer that is zeroed
+  when the protector is disposed, and it is never stored or exported.
+- Each protection uses a fresh 12-byte random nonce and writes a 16-byte tag. The protected form is the nonce, the
+  ciphertext and the tag, 28 bytes longer than the material.
+- Each key is protected once, when it is created or loaded, so a process stays far below the number of random nonces
+  that one AES-GCM key allows.
+- Material protected in one process is unreadable in another, because each process makes its own key.
+
+The package references no ASP.NET Core Data Protection package.
+
+## Replace it
+
+A host supplies its own protection, such as one over a hardware module, by registering an `ISecretKeyMaterialProtector`
+before it calls `AddSecretsLibrary()`. The library registers its default only when no protector is registered, so the
+host's is the one every key uses.
+
+## What it leaves open
+
+The protector guards the stored material, not the process. Code that runs in the process can call the protector or read
+its key, and a native key object that you export holds a plaintext copy of the material for as long as it is alive, and
+so does the buffer a symmetric key writes its bytes into until you clear it. [What it protects, and what it does
+not](/security/what-it-protects/) lists both limits.
+
+## Related
+
+- [The key model](/concepts/keys/)
+- [What it protects, and what it does not](/security/what-it-protects/)
+- [ADR-1540](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1540-a-secret-keys-private-material-stays-encrypted-in-memory-under-a-per-process-aes-gcm-key-behind-the-key-models-seam.md)
+- [ADR-1582](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1582-a-generated-key-returns-its-public-half-beside-it-and-only-material-without-a-secret-is-stored-unencrypted.md)

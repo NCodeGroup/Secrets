@@ -1,0 +1,96 @@
+---
+title: Load keys from configuration
+description: List keys in configuration, load them as the host starts, and let a change to the configuration reload them into the key collection.
+sidebar:
+  order: 5
+---
+
+import { Pitfalls } from '@ncodegroup/docs/components';
+
+You sign or encrypt with keys the host holds, and you want to add, rotate and retire them by changing settings rather
+than code. `AddConfiguredSecretKeys(configuration)` loads the keys listed in `SecretProtection:Keys` into the default
+`ISecretKeyCollectionProvider`, as the host starts and again on each change to the configuration.
+
+## The code
+
+The configuration lists one entry, a P-256 key in a PEM file. A relative path is read from the application's base
+directory.
+
+```json file=tests/NCode.Secrets.Tests/Site/appsettings.json
+```
+
+The sample registers the key model, adds the configured keys to the builder that `AddSecretsLibrary()` returns, starts
+the host, and reads the key from the collection by its key id.
+
+```cs snippet=SiteLoadConfiguredKeys
+```
+
+## The shape of an entry
+
+`SecretProtection:Keys` is a list, bound strictly onto `ConfiguredSecretKeysOptions.Keys`, so an unknown setting is an
+error. Each entry has:
+
+- a `KeyId`, which no other entry shares;
+- its `Use`, `Algorithm` and lifecycle instants `ActivatesWhen`, `RetiresWhen` and `ExpiresWhen`;
+- exactly one source of material: a `PemFile`, encrypted when `Password` is set; a `Pkcs12File`, with its `Password`; a
+  base64url `SymmetricKey`; or a `RemoteKey`, which `IRemoteKeyResolver` reads from a key management service.
+
+A `RemoteKey` has a `Reference`, the provider's name and the key's identifier separated by a colon, and a `KeyType`,
+`KeySizeBits` and `Curve` that, with the entry's `Algorithm`, choose the provider's row, which
+[Use a key management service](/guides/use-a-key-management-service/) describes.
+
+A file's bytes are read into a buffer rented as sensitive and cleared once the key is created, and its PEM text is
+decoded into another such buffer.
+
+## When the keys load
+
+The keys load as the host starts, before any hosted service's `StartAsync`, so an entry the key model refuses fails the
+start. Reading the collection before then throws. A host that runs no hosted services, such as a bare service provider,
+never loads the keys.
+
+Before each load, every `IValidateOptions<ConfiguredSecretKeysOptions>` the container holds runs, so a validator you add
+holds on a reload as it does at the start. A failure names the entry by its path, such as
+`SecretProtection:Keys:0:KeyId must be set.`
+
+A change to the configuration loads every entry again, one load at a time. A load that succeeds replaces the keys and
+raises the collection provider's change notification. A load that is refused keeps the keys loaded before and logs the
+refusal as an error.
+
+## When an entry is refused
+
+An entry the key model refuses, such as a missing file, a wrong password, material that is not a key, or a remote key
+its resolver refuses, fails the whole load and never part of it, because a partial set would change which key is
+current without a failure. The failure is an `InvalidOperationException` whose message names the entry by its path and
+key id and gives one of a fixed set of reasons, such as `its file does not exist`. The message never holds the entry's
+material or its password.
+
+## Pitfalls
+
+<Pitfalls>
+
+- **Keeping a `Password` in a file the application ships.**
+  - *You write* a `Password` beside a `PemFile` or `Pkcs12File` in `appsettings.json`.
+  - *What happens:* the password is a `string` the configuration holds, which can't be cleared, and it ships with the
+    application.
+  - *Write instead:* bind the password from a secret store, such as a key vault's configuration provider.
+- **Expecting a bare service provider to load the keys.**
+  - *You write* `AddConfiguredSecretKeys` on a service collection that you build into a provider without a host.
+  - *What happens:* no hosted service runs, the keys never load, and reading the collection throws.
+  - *Write instead:* build a host, as the sample does, and start it before you read the keys.
+- **Expecting a refused entry to be skipped.**
+  - *You write* a list with one entry whose file is missing, and expect the others to load.
+  - *What happens:* the whole load fails. At the start, the host does not start; on a reload, the keys loaded before
+    stay.
+  - *Write instead:* fix the entry, or remove it, and let the configuration reload.
+- **Expecting a path to resolve from the current directory.**
+  - *You write* a `PemFile` relative to the folder you run the application from.
+  - *What happens:* a relative path is read from the application's base directory, so the file is not found.
+  - *Write instead:* place the file beside the application, or write an absolute path.
+
+</Pitfalls>
+
+## Related
+
+- [Collections and the current key](/concepts/collections/)
+- [Rotate keys](/guides/rotate-keys/)
+- [ADR-1598](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1598-keys-listed-in-configuration-load-as-the-host-starts-and-reload-on-change-and-an-entry-the-model-refuses-fails-the-load.md)

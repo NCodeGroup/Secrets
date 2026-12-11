@@ -1,0 +1,69 @@
+---
+title: Rotate keys
+description: Publish a successor key ahead of its activation, let TryGetCurrent switch every host to it at the activation, and keep the predecessor verifying until it expires.
+sidebar:
+  order: 4
+---
+
+import { Pitfalls } from '@ncodegroup/docs/components';
+
+You sign with a key that will retire, and you need a successor to take over without a gap and without a restart. A
+rotation is data: the successor carries an `ActivatesWhen` before its predecessor's `RetiresWhen`, and the
+collection's filters pick the key to sign with and the keys to verify with from the instant alone.
+
+## The code
+
+The sample has two keys. `signing-2027` is active from 1 January 2027, retires on 1 January 2028 and expires on 1
+February 2028. `signing-2028` is active from 1 December 2027. On 15 December 2027 both keys are active, so
+`TryGetCurrent` returns `signing-2028`, the one that activated last, and `GetValid` returns both, so a token that
+`signing-2027` signed still verifies. The sample reads the key type catalog from `provider`, the service provider built
+after `AddSecretsLibrary()`.
+
+```cs snippet=SiteRotateKeys
+```
+
+## The timeline
+
+- From 1 January 2027 until 1 December 2027, `signing-2027` is the only key in its active window and signs.
+- From 1 December 2027, `signing-2028` signs and `signing-2027` verifies, because `TryGetCurrent` returns the active
+  match that activated last.
+- From 1 January 2028, `signing-2027` has retired and no longer signs. It verifies until 1 February 2028.
+- From 1 February 2028, `signing-2027` has expired and `GetValid` no longer returns it.
+
+## Publish the successor ahead of its activation
+
+Add the successor to the keys a host loads before its `ActivatesWhen`, and let every host pick up the change. A host
+that has the successor before it activates signs with the predecessor until the activation, and a host that receives the
+successor late signs with the predecessor a little longer. From the activation, `TryGetCurrent` returns the successor on
+every host that has it, without a deployment at that instant. Keep the predecessor in the keys until its `ExpiresWhen`,
+so a consumer that holds a token it signed still verifies it.
+
+## Pitfalls
+
+<Pitfalls>
+
+- **Retiring a key before its successor activates.**
+  - *You write* a predecessor whose `RetiresWhen` is earlier than its successor's `ActivatesWhen`.
+  - *What happens:* between the two instants no key is in its active window, so `TryGetCurrent` returns `false` and
+    nothing can sign.
+  - *Write instead:* activate the successor before the predecessor retires, as the sample does with one month of
+    overlap.
+- **Publishing the successor at its activation.**
+  - *You write* a deployment that adds the successor at the instant it activates.
+  - *What happens:* a host that has not yet restarted or reloaded signs with the predecessor, and a consumer that sees
+    a token before it has the successor's public half cannot verify it.
+  - *Write instead:* publish the successor days before its `ActivatesWhen`, and let the activation switch the hosts.
+- **Removing the predecessor when it retires.**
+  - *You write* code that drops a key from the collection at its `RetiresWhen`.
+  - *What happens:* a token the key signed before it retired no longer verifies, though the key's validity window has
+    not ended.
+  - *Write instead:* keep the key until its `ExpiresWhen`, and verify with the keys `GetValid` returns.
+
+</Pitfalls>
+
+## Related
+
+- [Active and validity windows](/concepts/lifecycle/)
+- [Collections and the current key](/concepts/collections/)
+- [ADR-1579](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1579-a-key-signs-and-encrypts-only-in-its-active-window-and-verifies-and-decrypts-only-in-its-validity-window.md)
+- [ADR-1595](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1595-every-asymmetric-key-says-whether-it-holds-its-private-half-and-a-collections-current-key-is-the-active-match-that-activated-last.md)

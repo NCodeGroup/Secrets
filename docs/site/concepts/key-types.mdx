@@ -1,0 +1,91 @@
+---
+title: Key types
+description: How a key type is one registered descriptor in one catalog, how stored key material names its encoding, and how a key to generate resolves onto one curve.
+sidebar:
+  order: 2
+---
+
+A key type is the name of a family of keys, such as `rsa` or `ml-kem`. NCode.Secrets describes each key type once, in
+one descriptor, and keeps the descriptors in one catalog. This page names the parts a host can read or extend: the
+descriptor, the catalog, the encodings of stored key material, and the rule that generates a key on one named curve.
+
+## One descriptor for each type
+
+An `ISecretKeyTypeDescriptor`, in `NCode.Secrets.KeyTypes`, is a key type's one seam. It declares:
+
+- `KeyType`, the name, and `KeyClrType`, the `SecretKey` class of the type.
+- `IsAsymmetric`, whether the key has a public half, and `SupportsPublicKeyExport`.
+- `PublicKeyImportFormats`, the formats that the type's public keys import from.
+- `ValidateGeneration`, which checks the parameters of a key to generate and returns a message when it refuses them.
+- `GenerateKeyMaterial`, which generates the material of a key.
+- `ImportPublicKeyMaterial`, which imports public material and refuses material that carries a private key.
+- `DeserializeKeyMaterial`, which reads stored material back into a key.
+- `ExportPublicKey`, which exports the public half of a key.
+
+Registering one descriptor adds a key type for generation, public import, reading stored material and public export. No
+generator or reader switches on the key type.
+
+`AddSecretsLibrary()` registers the six built-in types: `symmetric`, `rsa`, `ecc`, `akp`, `ml-kem` and `slh-dsa`. A
+package that adds a type registers its descriptor beside them, as [Extend the key model](/guides/extend-the-model/)
+shows.
+
+## One catalog
+
+`ISecretKeyTypeCatalog` holds the registered descriptors. `Descriptors` lists them, and `TryGet` returns the descriptor
+of a key type by its name. A consumer that lists or selects key types reads the catalog, so a type a package registers
+reaches it with no other change. `GenerateKey` on the catalog takes the name of a type, a `KeyMetadata` and
+`SecretKeyGenerationParameters`, and returns the new key.
+
+## Bases to derive from
+
+Two public abstract bases make a descriptor shorter to write:
+
+- `SecretKeyTypeDescriptor` has no constructor dependencies. A type that builds its own `SecretKey` derives from it.
+- `AsymmetricSecretKeyTypeDescriptor` takes an `ISecretKeyFactory` and supplies the import of a PEM or a certificate and
+  the read of PKCS#8, `SubjectPublicKeyInfo` and X.509 material that the RSA and elliptic-curve descriptors share.
+
+`ISecretKeyFactory` is a low-level way to make the built-in families, and the descriptor is the seam to extend.
+
+## How stored material says how to read it
+
+A key has two facts that one name can't carry. Its type says what the key is, and its encoding says how its bytes
+decode. `SecretEncodings`, in `NCode.Secrets`, names the encodings:
+
+- `symmetric_raw`: the bytes of a symmetric key.
+- `pkcs8`: a PKCS#8 private key.
+- `spki`: a `SubjectPublicKeyInfo` public key.
+- `x509`: an X.509 certificate.
+- `verifier`: a one-way verifier of a shared secret.
+- `remote`: a reference to a key that a key management service holds.
+
+`IsPublic`, `IsRemote`, `IsUnprotected` and `IsVerifier` classify an encoding. A descriptor returns the encoding with
+the material it generates or imports, and `DeserializeKeyMaterial` takes it back, so stored material is read by its
+type and its encoding together. A certificate is an `rsa` or `ecc` key with the `x509` encoding, not a type of its own.
+
+## Elliptic curves
+
+`IEccCurveCatalog` holds the curves that an `ecc` key can use. `Curves` lists them, `TryGetByName` and `TryGetByCurve`
+find one, and `GetByCurveSizeBits` returns the curves of one size. Each is an `EccCurveSpecification`. The catalog holds
+`EccCurveSpecification.P256`, `P384` and `P521`.
+
+## Generating on one curve
+
+A key to generate resolves onto one curve, and a key type refuses a curve that doesn't match the size asked for:
+
+- An `ecc` key requested with a curve takes that curve. Its size must be `SecretKeyGenerationParameters.KeySizeBits`,
+  or the descriptor refuses it.
+- An `ecc` key requested without a curve takes the catalog's curve of that size, and only when exactly one curve has it.
+  When several do, the descriptor refuses the request and names them, so a host that adds a curve to the catalog names
+  the curve of each key it requests.
+- The `akp`, `ml-kem` and `slh-dsa` types take their parameter set by name, and refuse a name whose size isn't the
+  size asked for.
+- A symmetric key has no curve, and the type and size are all of its parameters.
+
+An `ecc` key on a curve that the catalog doesn't hold has no `CurveName`, and still exports its public half.
+
+## Related
+
+- [The key model](/concepts/keys/)
+- [Extend the key model](/guides/extend-the-model/)
+- [ADR-1560](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md)
+- [ADR-1561](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1561-a-key-is-generated-on-one-named-curve-and-only-a-symmetric-key-is-checked-by-its-type-and-size.md)
