@@ -203,6 +203,56 @@ metrics. [docs/metrics.md](docs/metrics.md) lists the names, tags and units
 
 Each package's readme lists its options.
 
+### Load keys from configuration
+
+`AddConfiguredSecretKeys(configuration)` on the builder that `AddSecretsLibrary()` returns loads the keys a host lists
+in `SecretProtection:Keys` into the default `ISecretKeyCollectionProvider`. Each entry has a `KeyId`, its `Use`,
+`Algorithm` and lifecycle instants, and one source of material: a `PemFile` or a `Pkcs12File`, with its `Password`
+when the file is protected, a base64url `SymmetricKey`, or a `RemoteKey` that `IRemoteKeyResolver` reads. The keys
+load as the host starts, and an entry the key model refuses, such as a missing file or a wrong password, fails the start
+with a message that names the entry and never its material. A change to the configuration reloads them and raises the
+collection's change notification, and a reload that is refused keeps the keys loaded before
+([ADR-1598](docs/decisions/1598-keys-listed-in-configuration-load-as-the-host-starts-and-reload-on-change-and-an-entry-the-model-refuses-fails-the-load.md)).
+
+```csharp
+services
+    .AddSecretsLibrary()
+    .AddConfiguredSecretKeys(configuration);
+```
+
+```json
+{
+  "SecretProtection": {
+    "Keys": [
+      {
+        "KeyId": "signing-2027",
+        "Use": "sig",
+        "Algorithm": "ES256",
+        "ActivatesWhen": "2027-01-01T00:00:00Z",
+        "PemFile": "/run/secrets/signing-2027.pem"
+      },
+      {
+        "KeyId": "partner-2027",
+        "Pkcs12File": "/run/secrets/partner-2027.pfx",
+        "Password": "<bound from a secret store>"
+      },
+      {
+        "KeyId": "kms-signing",
+        "Algorithm": "RS256",
+        "RemoteKey": {
+          "Reference": "aws-kms:arn:aws:kms:us-west-2:111122223333:key/1234abcd-12ab-34cd-56ef-1234567890ab",
+          "KeyType": "rsa",
+          "KeySizeBits": 3072
+        }
+      }
+    ]
+  }
+}
+```
+
+A password in configuration is a string the configuration holds, which can't be cleared: bind it from a secret store,
+such as a key vault's configuration provider, never from a file the application ships.
+
 ## Development
 
 The quickest way to start is the dev container: open the repository in a GitHub Codespace, or in VS Code with the Dev Containers extension, and [.devcontainer/devcontainer.json](.devcontainer/devcontainer.json) installs PowerShell 7 and the project's tools and packages, so the commands below run as they are. [CONTRIBUTING.md](CONTRIBUTING.md) says what to install without it.
