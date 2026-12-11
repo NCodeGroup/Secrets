@@ -37,6 +37,13 @@ internal class DefaultSecretKeyFactory(
     private const string RsaPemLabel = "RSA PRIVATE KEY";
     private const string EcPemLabel = "EC PRIVATE KEY";
 
+    /// <summary>
+    /// The message of the <see cref="ArgumentException"/> that a typed encrypted <c>PEM</c> import throws for a
+    /// <c>PEM</c> that holds no encrypted private key, or more than one.
+    /// </summary>
+    private const string NotOneEncryptedPrivateKeyMessage =
+        "The PEM holds no encrypted private key, or more than one.";
+
     // Exportable lets the private key be exported as PKCS#8 on Windows, and EphemeralKeySet keeps it out of the
     // platform's key store, which macOS refuses. See ADR-1596 decision 5.
     private static X509KeyStorageFlags Pkcs12KeyStorageFlags =>
@@ -332,6 +339,30 @@ internal class DefaultSecretKeyFactory(
             );
     }
 
+    /// <summary>
+    /// Imports the one encrypted private key of a <c>PEM</c> into the given key, and names <paramref name="chars"/> in
+    /// the <see cref="ArgumentException"/> for a <c>PEM</c> that holds no encrypted private key, or more than one.
+    /// </summary>
+    /// <param name="key">The key of the family to import the private key as.</param>
+    /// <param name="chars">The encrypted private key using <c>PEM</c> encoding.</param>
+    /// <param name="password">The password that decrypts the private key.</param>
+    /// <exception cref="ArgumentException">The <c>PEM</c> holds no encrypted private key, or more than one.</exception>
+    private static void ImportEncryptedPem(
+        AsymmetricAlgorithm key,
+        ReadOnlySpan<char> chars,
+        ReadOnlySpan<char> password
+    )
+    {
+        try
+        {
+            key.ImportFromEncryptedPem(chars, password);
+        }
+        catch (ArgumentException exception)
+        {
+            throw new ArgumentException(NotOneEncryptedPrivateKeyMessage, nameof(chars), exception);
+        }
+    }
+
     #endregion
 
     #region RSA
@@ -404,7 +435,7 @@ internal class DefaultSecretKeyFactory(
     )
     {
         using var key = RSA.Create();
-        key.ImportFromEncryptedPem(chars, password);
+        ImportEncryptedPem(key, chars, password);
         return CreateRsa(metadata, key, certificate);
     }
 
@@ -542,7 +573,7 @@ internal class DefaultSecretKeyFactory(
     )
     {
         using var key = ECDiffieHellman.Create();
-        key.ImportFromEncryptedPem(chars, password);
+        ImportEncryptedPem(key, chars, password);
         return CreateEcc(metadata, key, certificate);
     }
 
@@ -690,8 +721,32 @@ internal class DefaultSecretKeyFactory(
         X509Certificate2? certificate = null
     )
     {
-        using var key = MLDsa.ImportFromEncryptedPem(chars, password);
+        using var key = ImportMLDsaEncryptedPem(chars, password);
         return CreateAkp(metadata, key, certificate);
+    }
+
+    /// <summary>
+    /// Imports the one encrypted private key of a <c>PEM</c> as an <c>ML-DSA</c> key, and names
+    /// <paramref name="chars"/> in the <see cref="ArgumentException"/> for a <c>PEM</c> that holds no encrypted private
+    /// key, or more than one.
+    /// </summary>
+    /// <param name="chars">The encrypted private key using <c>PEM</c> encoding.</param>
+    /// <param name="password">The password that decrypts the private key.</param>
+    /// <returns>The <c>ML-DSA</c> key.</returns>
+    /// <exception cref="ArgumentException">The <c>PEM</c> holds no encrypted private key, or more than one.</exception>
+    private static MLDsa ImportMLDsaEncryptedPem(
+        ReadOnlySpan<char> chars,
+        ReadOnlySpan<char> password
+    )
+    {
+        try
+        {
+            return MLDsa.ImportFromEncryptedPem(chars, password);
+        }
+        catch (ArgumentException exception)
+        {
+            throw new ArgumentException(NotOneEncryptedPrivateKeyMessage, nameof(chars), exception);
+        }
     }
 
     /// <inheritdoc />

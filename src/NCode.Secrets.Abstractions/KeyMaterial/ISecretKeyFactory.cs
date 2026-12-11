@@ -210,7 +210,7 @@ public interface ISecretKeyFactory
     /// <param name="password">The password that decrypts the private key.</param>
     /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
     /// <returns>The newly created secret key.</returns>
-    /// <exception cref="ArgumentException">The <c>PEM</c> holds no encrypted private key.</exception>
+    /// <exception cref="ArgumentException">The <c>PEM</c> holds no encrypted private key, or more than one.</exception>
     /// <exception cref="CryptographicException">The password does not decrypt the private key, or the key is not an
     /// <c>RSA</c> key.</exception>
     // See ADR-1596.
@@ -293,7 +293,7 @@ public interface ISecretKeyFactory
     /// <param name="password">The password that decrypts the private key.</param>
     /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
     /// <returns>The newly created secret key.</returns>
-    /// <exception cref="ArgumentException">The <c>PEM</c> holds no encrypted private key.</exception>
+    /// <exception cref="ArgumentException">The <c>PEM</c> holds no encrypted private key, or more than one.</exception>
     /// <exception cref="CryptographicException">The password does not decrypt the private key, or the key is not an
     /// elliptic-curve key.</exception>
     // See ADR-1596.
@@ -394,7 +394,7 @@ public interface ISecretKeyFactory
     /// <param name="password">The password that decrypts the private key.</param>
     /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
     /// <returns>The newly created secret key.</returns>
-    /// <exception cref="ArgumentException">The <c>PEM</c> holds no encrypted private key.</exception>
+    /// <exception cref="ArgumentException">The <c>PEM</c> holds no encrypted private key, or more than one.</exception>
     /// <exception cref="CryptographicException">The password does not decrypt the private key, or the key is not an
     /// <c>ML-DSA</c> key.</exception>
     /// <exception cref="PlatformNotSupportedException">The platform does not support <c>ML-DSA</c>.</exception>

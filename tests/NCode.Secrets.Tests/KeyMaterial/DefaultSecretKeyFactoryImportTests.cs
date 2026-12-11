@@ -27,6 +27,18 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
             BinaryTextFormat.HexUpper
         );
 
+    // Ed25519Pkcs8 encrypted with Password by OpenSSL 3.5.9, from a file holding its bytes: openssl pkcs8 -topk8
+    // -inform DER -in ed25519.der -outform DER -v2 aes-256-cbc -v2prf hmacWithSHA256 -iter 1000
+    // -passout "pass:correct horse battery staple". An encrypted key of a family the model has no key type for.
+    private static byte[] Ed25519EncryptedPkcs8 { get; } =
+        BinaryTextEncoding.DecodeToArray(
+            "3081A3305F06092A864886F70D01050D3052303106092A864886F70D01050C3024041004FE18E43A13C697C5AB26CF6E"
+                + "69C4BD020203E8300C06082A864886F70D02090500301D060960864801650304012A0410A52B3559E49F24F8D2131AD9"
+                + "F40296550440D3C7900E2A9FEDCCB5010E6AA4B7394C34EE561E4AC39A716AB585E9035529565651C0A955A4C1D67EAE"
+                + "5F0C6D2FEC7E52C79143C4074633AB43E095430C642E",
+            BinaryTextFormat.HexUpper
+        );
+
     private DefaultSecretKeyFactory CreateSecretKeyFactory() =>
         new(SecretKeyMaterialProtector, new DefaultEccCurveCatalog([]));
 
@@ -53,9 +65,11 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
         using var rsa = RSA.Create(2048);
         var pem = rsa.ExportPkcs8PrivateKeyPem();
 
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             factory.CreateRsaEncryptedPem(new KeyMetadata(), pem, Password)
         );
+
+        Assert.Equal("chars", exception.ParamName);
     }
 
     [Fact]
@@ -149,9 +163,11 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
         using var ecdh = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
         var pem = ecdh.ExportPkcs8PrivateKeyPem();
 
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             factory.CreateEccEncryptedPem(new KeyMetadata(), pem, Password)
         );
+
+        Assert.Equal("chars", exception.ParamName);
     }
 
     #endregion
@@ -216,9 +232,11 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
         using var mlDsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa44);
         var pem = mlDsa.ExportPkcs8PrivateKeyPem();
 
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             factory.CreateAkpEncryptedPem(new KeyMetadata(), pem, Password)
         );
+
+        Assert.Equal("chars", exception.ParamName);
     }
 
     [Fact]
@@ -682,6 +700,16 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
         );
     }
 
+    [Fact]
+    public void CreateEncryptedPkcs8_ForAFamilyWithoutAKeyType_Throws()
+    {
+        var factory = CreateSecretKeyFactory();
+
+        Assert.ThrowsAny<CryptographicException>(() =>
+            factory.CreateEncryptedPkcs8(new KeyMetadata(), Ed25519EncryptedPkcs8, Password)
+        );
+    }
+
     #endregion
 
     #region CreateEncryptedPem Tests
@@ -769,6 +797,17 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
         );
 
         Assert.Equal("chars", exception.ParamName);
+    }
+
+    [Fact]
+    public void CreateEncryptedPem_ForAFamilyWithoutAKeyType_Throws()
+    {
+        var factory = CreateSecretKeyFactory();
+        var pem = PemEncoding.WriteString("ENCRYPTED PRIVATE KEY", Ed25519EncryptedPkcs8);
+
+        Assert.ThrowsAny<CryptographicException>(() =>
+            factory.CreateEncryptedPem(new KeyMetadata(), pem, Password)
+        );
     }
 
     #endregion
