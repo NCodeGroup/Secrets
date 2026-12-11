@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics;
 using System.Security.Cryptography;
 
 namespace NCode.Secrets.RemoteKeys;
@@ -50,6 +51,15 @@ public class RemoteKeySigningTests : BaseTests
         {
             Provider = Provider.Object,
             Reference = new RemoteKeyReference(RemoteKeyProviderNames.AwsKms, KeyId),
+            Algorithm = algorithm,
+        };
+
+    // A provider name of its own keeps the calls of tests that run at the same time out of the recorder.
+    private RemoteKeyBinding CreateTelemetryBinding(RemoteKeyAlgorithm algorithm) =>
+        new()
+        {
+            Provider = Provider.Object,
+            Reference = new RemoteKeyReference("signing-telemetry-kms", KeyId),
             Algorithm = algorithm,
         };
 
@@ -336,6 +346,119 @@ public class RemoteKeySigningTests : BaseTests
                 CancellationToken.None
             )
         );
+    }
+
+    [Fact]
+    public async Task SignAsync_RecordsTheCallWithTheSuccessOutcome()
+    {
+        Provider
+            .Setup(x =>
+                x.SignAsync(
+                    It.IsAny<RemoteSignatureRequest>(),
+                    It.IsAny<Memory<byte>>(),
+                    CancellationToken.None
+                )
+            )
+            .ReturnsAsync(4)
+            .Verifiable();
+        var binding = CreateTelemetryBinding(CreateRsaRow(HashAlgorithmName.SHA256));
+        using var recorder = new RemoteKeyTelemetryRecorder("signing-telemetry-kms");
+
+        await RemoteKeySigning.SignAsync(
+            binding,
+            SigningInput,
+            new byte[8],
+            CancellationToken.None
+        );
+
+        var tags = recorder.CreateTags("sign", "PS256", "success");
+        recorder.AssertSingleCall(tags, ActivityStatusCode.Unset);
+    }
+
+    [Fact]
+    public async Task SignAsync_WhenRowHasNoDigest_RecordsTheCallWithTheSuccessOutcome()
+    {
+        Provider
+            .Setup(x =>
+                x.SignAsync(
+                    It.IsAny<RemoteSignatureRequest>(),
+                    It.IsAny<Memory<byte>>(),
+                    CancellationToken.None
+                )
+            )
+            .ReturnsAsync(3)
+            .Verifiable();
+        var binding = CreateTelemetryBinding(CreateRsaRow(digestAlgorithm: null));
+        using var recorder = new RemoteKeyTelemetryRecorder("signing-telemetry-kms");
+
+        await RemoteKeySigning.SignAsync(
+            binding,
+            SigningInput,
+            new byte[3],
+            CancellationToken.None
+        );
+
+        var tags = recorder.CreateTags("sign", "PS256", "success");
+        recorder.AssertSingleCall(tags, ActivityStatusCode.Unset);
+    }
+
+    [Fact]
+    public async Task SignAsync_WhenTheProviderRefuses_RecordsTheRefusal()
+    {
+        Provider
+            .Setup(x =>
+                x.SignAsync(
+                    It.IsAny<RemoteSignatureRequest>(),
+                    It.IsAny<Memory<byte>>(),
+                    CancellationToken.None
+                )
+            )
+            .ThrowsAsync(new RemoteKeyRefusedException())
+            .Verifiable();
+        var binding = CreateTelemetryBinding(CreateRsaRow(HashAlgorithmName.SHA256));
+        using var recorder = new RemoteKeyTelemetryRecorder("signing-telemetry-kms");
+
+        await Assert.ThrowsAsync<RemoteKeyRefusedException>(async () =>
+            await RemoteKeySigning.SignAsync(
+                binding,
+                SigningInput,
+                new byte[8],
+                CancellationToken.None
+            )
+        );
+
+        var tags = recorder.CreateTags("sign", "PS256", "refused");
+        tags["error.type"] = "NCode.Secrets.RemoteKeys.RemoteKeyRefusedException";
+        recorder.AssertSingleCall(tags, ActivityStatusCode.Error);
+    }
+
+    [Fact]
+    public async Task SignAsync_WhenTheRowDoesNotSign_RecordsNoCall()
+    {
+        var binding = CreateTelemetryBinding(
+            new RemoteDecryptionAlgorithm
+            {
+                Provider = RemoteKeyProviderNames.AwsKms,
+                Algorithm = "RSA-OAEP-256",
+                SecretType = "rsa",
+                KeySizeBits = 2048,
+                KeySpec = "RSA_2048",
+                EncryptionAlgorithm = "RSAES_OAEP_SHA_256",
+            }
+        );
+        using var recorder = new RemoteKeyTelemetryRecorder("signing-telemetry-kms");
+
+        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await RemoteKeySigning.SignAsync(
+                binding,
+                SigningInput,
+                new byte[256],
+                CancellationToken.None
+            )
+        );
+
+        Assert.Empty(recorder.Activities);
+        Assert.Empty(recorder.Measurements);
     }
 
     #endregion

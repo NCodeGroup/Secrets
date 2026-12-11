@@ -194,6 +194,13 @@ services
 its service while its public half verifies locally
 ([ADR-1568](docs/decisions/1568-a-remote-key-provider-is-described-by-data-and-reads-signs-and-decrypts-by-key-identifier.md),
 [ADR-1575](docs/decisions/1575-a-remote-key-is-an-rsa-or-ecc-key-that-holds-its-public-half-acts-only-as-its-rows-kind-and-has-every-result-checked-locally.md)).
+
+Each call a remote key or `IRemoteKeyResolver` makes to its service is a span, a count and a duration under the
+activity source and meter `NCode.Secrets`, tagged with the provider, the operation, the algorithm and the outcome, and
+never with key material or the data it signs or decrypts: add `NCode.Secrets` to the host's OpenTelemetry tracing and
+metrics. [docs/metrics.md](docs/metrics.md) lists the names, tags and units
+([ADR-1599](docs/decisions/1599-remote-key-calls-are-traced-and-measured-through-one-static-activity-source-and-meter-and-no-secret-reaches-telemetry.md)).
+
 Each package's readme lists its options.
 
 ### Load keys from configuration

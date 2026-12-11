@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics;
 using System.Security.Cryptography;
 
 namespace NCode.Secrets.RemoteKeys;
@@ -60,6 +61,15 @@ public class RemoteKeyDecryptionTests : BaseTests
         {
             Provider = Provider.Object,
             Reference = new RemoteKeyReference(RemoteKeyProviderNames.AwsKms, KeyId),
+            Algorithm = algorithm,
+        };
+
+    // A provider name of its own keeps the calls of tests that run at the same time out of the recorder.
+    private RemoteKeyBinding CreateTelemetryBinding(RemoteKeyAlgorithm algorithm) =>
+        new()
+        {
+            Provider = Provider.Object,
+            Reference = new RemoteKeyReference("decryption-telemetry-kms", KeyId),
             Algorithm = algorithm,
         };
 
@@ -139,6 +149,82 @@ public class RemoteKeyDecryptionTests : BaseTests
         );
     }
 
+    [Fact]
+    public async Task DecryptAsync_RecordsTheCallWithTheSuccessOutcome()
+    {
+        Provider
+            .Setup(x =>
+                x.DecryptAsync(
+                    It.IsAny<RemoteDecryptionRequest>(),
+                    It.IsAny<Memory<byte>>(),
+                    CancellationToken.None
+                )
+            )
+            .ReturnsAsync(3)
+            .Verifiable();
+        var binding = CreateTelemetryBinding(DecryptionRow);
+        using var recorder = new RemoteKeyTelemetryRecorder("decryption-telemetry-kms");
+
+        await RemoteKeyDecryption.DecryptAsync(
+            binding,
+            Ciphertext,
+            new byte[8],
+            CancellationToken.None
+        );
+
+        var tags = recorder.CreateTags("decrypt", "RSA-OAEP-256", "success");
+        recorder.AssertSingleCall(tags, ActivityStatusCode.Unset);
+    }
+
+    [Fact]
+    public async Task DecryptAsync_WhenProviderReportsMoreThanTheBuffer_RecordsTheFailure()
+    {
+        Provider
+            .Setup(x =>
+                x.DecryptAsync(
+                    It.IsAny<RemoteDecryptionRequest>(),
+                    It.IsAny<Memory<byte>>(),
+                    CancellationToken.None
+                )
+            )
+            .ReturnsAsync(9)
+            .Verifiable();
+        var binding = CreateTelemetryBinding(DecryptionRow);
+        using var recorder = new RemoteKeyTelemetryRecorder("decryption-telemetry-kms");
+
+        await Assert.ThrowsAsync<CryptographicException>(async () =>
+            await RemoteKeyDecryption.DecryptAsync(
+                binding,
+                Ciphertext,
+                new byte[8],
+                CancellationToken.None
+            )
+        );
+
+        var tags = recorder.CreateTags("decrypt", "RSA-OAEP-256", "failure");
+        tags["error.type"] = "System.Security.Cryptography.CryptographicException";
+        recorder.AssertSingleCall(tags, ActivityStatusCode.Error);
+    }
+
+    [Fact]
+    public async Task DecryptAsync_WhenTheRowDoesNotDecrypt_RecordsNoCall()
+    {
+        var binding = CreateTelemetryBinding(SigningRow);
+        using var recorder = new RemoteKeyTelemetryRecorder("decryption-telemetry-kms");
+
+        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await RemoteKeyDecryption.DecryptAsync(
+                binding,
+                Ciphertext,
+                new byte[8],
+                CancellationToken.None
+            )
+        );
+
+        Assert.Empty(recorder.Activities);
+        Assert.Empty(recorder.Measurements);
+    }
+
     #endregion
 
     #region DeriveSharedSecretAsync Tests
@@ -215,6 +301,113 @@ public class RemoteKeyDecryptionTests : BaseTests
                 CancellationToken.None
             )
         );
+    }
+
+    [Fact]
+    public async Task DeriveSharedSecretAsync_RecordsTheCallWithTheSuccessOutcome()
+    {
+        Provider
+            .Setup(x =>
+                x.DeriveSharedSecretAsync(
+                    It.IsAny<RemoteKeyAgreementRequest>(),
+                    It.IsAny<Memory<byte>>(),
+                    CancellationToken.None
+                )
+            )
+            .ReturnsAsync(4)
+            .Verifiable();
+        var binding = CreateTelemetryBinding(AgreementRow);
+        using var recorder = new RemoteKeyTelemetryRecorder("decryption-telemetry-kms");
+
+        await RemoteKeyDecryption.DeriveSharedSecretAsync(
+            binding,
+            PeerPublicKey,
+            new byte[6],
+            CancellationToken.None
+        );
+
+        var tags = recorder.CreateTags("derive_shared_secret", "ECDH-ES", "success");
+        recorder.AssertSingleCall(tags, ActivityStatusCode.Unset);
+    }
+
+    [Fact]
+    public async Task DeriveSharedSecretAsync_WhenTheCallerCancels_RecordsTheCancellation()
+    {
+        var canceled = new CancellationToken(canceled: true);
+        Provider
+            .Setup(x =>
+                x.DeriveSharedSecretAsync(
+                    It.IsAny<RemoteKeyAgreementRequest>(),
+                    It.IsAny<Memory<byte>>(),
+                    canceled
+                )
+            )
+            .ThrowsAsync(new OperationCanceledException(canceled))
+            .Verifiable();
+        var binding = CreateTelemetryBinding(AgreementRow);
+        using var recorder = new RemoteKeyTelemetryRecorder("decryption-telemetry-kms");
+
+        await Assert.ThrowsAsync<OperationCanceledException>(async () =>
+            await RemoteKeyDecryption.DeriveSharedSecretAsync(
+                binding,
+                PeerPublicKey,
+                new byte[6],
+                canceled
+            )
+        );
+
+        var tags = recorder.CreateTags("derive_shared_secret", "ECDH-ES", "canceled");
+        tags["error.type"] = "System.OperationCanceledException";
+        recorder.AssertSingleCall(tags, ActivityStatusCode.Error);
+    }
+
+    [Fact]
+    public async Task DeriveSharedSecretAsync_WhenTheProviderTimesOut_RecordsTheFailure()
+    {
+        Provider
+            .Setup(x =>
+                x.DeriveSharedSecretAsync(
+                    It.IsAny<RemoteKeyAgreementRequest>(),
+                    It.IsAny<Memory<byte>>(),
+                    CancellationToken.None
+                )
+            )
+            .ThrowsAsync(new TaskCanceledException())
+            .Verifiable();
+        var binding = CreateTelemetryBinding(AgreementRow);
+        using var recorder = new RemoteKeyTelemetryRecorder("decryption-telemetry-kms");
+
+        await Assert.ThrowsAsync<TaskCanceledException>(async () =>
+            await RemoteKeyDecryption.DeriveSharedSecretAsync(
+                binding,
+                PeerPublicKey,
+                new byte[6],
+                CancellationToken.None
+            )
+        );
+
+        var tags = recorder.CreateTags("derive_shared_secret", "ECDH-ES", "failure");
+        tags["error.type"] = "System.Threading.Tasks.TaskCanceledException";
+        recorder.AssertSingleCall(tags, ActivityStatusCode.Error);
+    }
+
+    [Fact]
+    public async Task DeriveSharedSecretAsync_WhenTheRowDoesNotAgree_RecordsNoCall()
+    {
+        var binding = CreateTelemetryBinding(SigningRow);
+        using var recorder = new RemoteKeyTelemetryRecorder("decryption-telemetry-kms");
+
+        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await RemoteKeyDecryption.DeriveSharedSecretAsync(
+                binding,
+                PeerPublicKey,
+                new byte[6],
+                CancellationToken.None
+            )
+        );
+
+        Assert.Empty(recorder.Activities);
+        Assert.Empty(recorder.Measurements);
     }
 
     #endregion

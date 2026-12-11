@@ -61,6 +61,29 @@ internal sealed class DefaultRemoteKeyResolver(
         CancellationToken cancellationToken
     )
     {
+        // Each call to the service is traced and measured, and a public half the resolver refuses records the
+        // refusal (ADR-1599).
+        return await RemoteKeyOperation.RunAsync(
+            RemoteKeyTelemetry.GetPublicKeyOperation,
+            binding,
+            token => ReadPublicKeyAsync(binding, metadata, token),
+            cancellationToken
+        );
+    }
+
+    /// <summary>
+    /// Reads the key's public half through its provider and creates the key from it.
+    /// </summary>
+    /// <param name="binding">The remote key, its provider and its row.</param>
+    /// <param name="metadata">The key's metadata.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The remote key.</returns>
+    private async ValueTask<SecretKey> ReadPublicKeyAsync(
+        RemoteKeyBinding binding,
+        KeyMetadata metadata,
+        CancellationToken cancellationToken
+    )
+    {
         using var publicKeyBuffer = BufferFactory.CreateContiguousBufferWriter(
             isSensitive: false,
             binding.Algorithm.KeySizeBits >> 3

@@ -43,8 +43,17 @@ internal static class RemoteKeyDecryption
             Ciphertext = ciphertext,
         };
 
-        var written = await binding.Provider.DecryptAsync(request, plaintext, cancellationToken);
-        return CheckWritten(written, plaintext.Length, "plaintext");
+        // Each call to the service is traced and measured (ADR-1599).
+        return await RemoteKeyOperation.RunAsync(
+            RemoteKeyTelemetry.DecryptOperation,
+            binding,
+            async token =>
+            {
+                var written = await binding.Provider.DecryptAsync(request, plaintext, token);
+                return CheckWritten(written, plaintext.Length, "plaintext");
+            },
+            cancellationToken
+        );
     }
 
     /// <summary>
@@ -81,12 +90,21 @@ internal static class RemoteKeyDecryption
             PeerSubjectPublicKeyInfo = peerSubjectPublicKeyInfo,
         };
 
-        var written = await binding.Provider.DeriveSharedSecretAsync(
-            request,
-            sharedSecret,
+        // Each call to the service is traced and measured (ADR-1599).
+        return await RemoteKeyOperation.RunAsync(
+            RemoteKeyTelemetry.DeriveSharedSecretOperation,
+            binding,
+            async token =>
+            {
+                var written = await binding.Provider.DeriveSharedSecretAsync(
+                    request,
+                    sharedSecret,
+                    token
+                );
+                return CheckWritten(written, sharedSecret.Length, "shared secret");
+            },
             cancellationToken
         );
-        return CheckWritten(written, sharedSecret.Length, "shared secret");
     }
 
     private static int CheckWritten(int written, int bufferLength, string what)
