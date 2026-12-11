@@ -150,6 +150,7 @@ public class AzureKeyVaultRemoteKeyProviderOptionsValidatorTests
 
         Assert.True(result.Failed);
         Assert.Contains("TagPrefix", result.FailureMessage);
+        Assert.Contains($"It is '{tagPrefix}'.", result.FailureMessage);
     }
 
     [Fact]

@@ -55,7 +55,7 @@ internal sealed partial class AzureKeyVaultRemoteKeyProviderOptionsValidator
         {
             failures ??= [];
             failures.Add(
-                $"SecretProtection:RemoteKeyProviders:AzureKeyVault:TagPrefix must be 1 to {MaximumTagPrefixLength} lowercase letters and digits in groups separated by single hyphens, beginning with a letter, such as my-app."
+                $"SecretProtection:RemoteKeyProviders:AzureKeyVault:TagPrefix must be 1 to {MaximumTagPrefixLength} lowercase letters and digits in groups separated by single hyphens, beginning with a letter, such as my-app. It is '{options.TagPrefix}'."
             );
         }
 
