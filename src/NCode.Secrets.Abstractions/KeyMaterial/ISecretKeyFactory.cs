@@ -447,8 +447,10 @@ public interface ISecretKeyFactory
     /// <summary>
     /// Factory method to create an <see cref="AsymmetricSecretKey"/> from an unencrypted <c>PKCS#8</c> private key of
     /// any family the model has a key type for, read from the key's algorithm identifier: an <see cref="RsaSecretKey"/>
-    /// for <c>rsaEncryption</c>, an <see cref="EccSecretKey"/> for <c>id-ecPublicKey</c>, and an
-    /// <see cref="AkpSecretKey"/> for <c>id-ml-dsa-44</c>, <c>id-ml-dsa-65</c> and <c>id-ml-dsa-87</c>.
+    /// for <c>rsaEncryption</c>, an <see cref="EccSecretKey"/> for <c>id-ecPublicKey</c>, an
+    /// <see cref="AkpSecretKey"/> for <c>id-ml-dsa-44</c>, <c>id-ml-dsa-65</c> and <c>id-ml-dsa-87</c>, an
+    /// <see cref="MlKemSecretKey"/> for <c>id-alg-ml-kem-512</c>, <c>-768</c> and <c>-1024</c>, and an
+    /// <see cref="SlhDsaSecretKey"/> for the twelve <c>id-slh-dsa</c> parameter sets.
     /// </summary>
     /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
     /// <param name="bytes">The private key using <c>PKCS#8</c> encoding.</param>
@@ -457,9 +459,9 @@ public interface ISecretKeyFactory
     /// <exception cref="CryptographicException">The bytes are not a valid <c>PKCS#8</c> private key.</exception>
     /// <exception cref="NotSupportedException">The key's algorithm is of a family the model has no key type
     /// for.</exception>
-    /// <exception cref="PlatformNotSupportedException">The key is an <c>ML-DSA</c> key, and the platform does not
-    /// support <c>ML-DSA</c>.</exception>
-    // See ADR-1596 decision 3.
+    /// <exception cref="PlatformNotSupportedException">The key is an <c>ML-DSA</c>, <c>ML-KEM</c> or <c>SLH-DSA</c>
+    /// key, and the platform does not support its algorithm.</exception>
+    // See ADR-1596 decision 3 and ADR-1600 decision 2.
     AsymmetricSecretKey CreatePkcs8(
         KeyMetadata metadata,
         ReadOnlySpan<byte> bytes,
@@ -482,9 +484,9 @@ public interface ISecretKeyFactory
     /// <exception cref="CryptographicException">The private key is not a valid key of its family.</exception>
     /// <exception cref="NotSupportedException">The key's algorithm is of a family the model has no key type
     /// for.</exception>
-    /// <exception cref="PlatformNotSupportedException">The key is an <c>ML-DSA</c> key, and the platform does not
-    /// support <c>ML-DSA</c>.</exception>
-    // See ADR-1596 decision 3.
+    /// <exception cref="PlatformNotSupportedException">The key is an <c>ML-DSA</c>, <c>ML-KEM</c> or <c>SLH-DSA</c>
+    /// key, and the platform does not support its algorithm.</exception>
+    // See ADR-1596 decision 3 and ADR-1600 decision 2.
     AsymmetricSecretKey CreatePem(
         KeyMetadata metadata,
         ReadOnlySpan<char> chars,

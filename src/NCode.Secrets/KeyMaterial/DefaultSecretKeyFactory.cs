@@ -52,6 +52,34 @@ internal class DefaultSecretKeyFactory(
     private const string MlDsa87Oid = "2.16.840.1.101.3.4.3.19";
 
     /// <summary>
+    /// The algorithm identifiers of an <c>ML-KEM</c> key in <c>PKCS#8</c>, <c>id-alg-ml-kem-512</c>, <c>-768</c> and
+    /// <c>-1024</c> (RFC 9935).
+    /// </summary>
+    // See ADR-1600 decision 2.
+    private static string[] MlKemOids { get; } =
+    ["2.16.840.1.101.3.4.4.1", "2.16.840.1.101.3.4.4.2", "2.16.840.1.101.3.4.4.3"];
+
+    /// <summary>
+    /// The algorithm identifiers of an <c>SLH-DSA</c> key in <c>PKCS#8</c>, <c>id-slh-dsa-sha2-128s</c> to
+    /// <c>id-slh-dsa-shake-256f</c> (RFC 9909).
+    /// </summary>
+    private static string[] SlhDsaOids { get; } =
+    [
+        "2.16.840.1.101.3.4.3.20",
+        "2.16.840.1.101.3.4.3.21",
+        "2.16.840.1.101.3.4.3.22",
+        "2.16.840.1.101.3.4.3.23",
+        "2.16.840.1.101.3.4.3.24",
+        "2.16.840.1.101.3.4.3.25",
+        "2.16.840.1.101.3.4.3.26",
+        "2.16.840.1.101.3.4.3.27",
+        "2.16.840.1.101.3.4.3.28",
+        "2.16.840.1.101.3.4.3.29",
+        "2.16.840.1.101.3.4.3.30",
+        "2.16.840.1.101.3.4.3.31",
+    ];
+
+    /// <summary>
     /// The <c>PEM</c> label of an unencrypted <c>PKCS#8</c> private key of any family. A block whose label is none of
     /// the four private-key labels, such as a certificate, is skipped.
     /// </summary>
@@ -881,6 +909,12 @@ internal class DefaultSecretKeyFactory(
             RsaEncryptionOid => CreateRsaPkcs8(metadata, bytes, certificate),
             EcPublicKeyOid => CreateEccPkcs8(metadata, bytes, certificate),
             MlDsa44Oid or MlDsa65Oid or MlDsa87Oid => CreateAkpPkcs8(metadata, bytes, certificate),
+            _ when MlKemOids.Contains(algorithm) => CreateMlKemPkcs8(metadata, bytes, certificate),
+            _ when SlhDsaOids.Contains(algorithm) => CreateSlhDsaPkcs8(
+                metadata,
+                bytes,
+                certificate
+            ),
             _ => throw new NotSupportedException(
                 $"The PKCS#8 private key's algorithm '{algorithm}' is of a family the model has no key type for."
             ),

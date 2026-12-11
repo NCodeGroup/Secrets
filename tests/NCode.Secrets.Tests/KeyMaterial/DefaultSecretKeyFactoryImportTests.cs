@@ -39,6 +39,22 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
             BinaryTextFormat.HexUpper
         );
 
+    // A PKCS#8 private key whose algorithm identifier is id-alg-ml-kem-768 (RFC 9935) and whose key is empty: where the
+    // platform lacks ML-KEM, the BCL refuses it before it reads the key.
+    private static byte[] MlKemPkcs8WithoutAKey { get; } =
+        BinaryTextEncoding.DecodeToArray(
+            "3012020100300B06096086480165030404020400",
+            BinaryTextFormat.HexUpper
+        );
+
+    // A PKCS#8 private key whose algorithm identifier is id-slh-dsa-sha2-128s (RFC 9909) and whose key is empty: where
+    // the platform lacks SLH-DSA, the BCL refuses it before it reads the key.
+    private static byte[] SlhDsaPkcs8WithoutAKey { get; } =
+        BinaryTextEncoding.DecodeToArray(
+            "3012020100300B06096086480165030403140400",
+            BinaryTextFormat.HexUpper
+        );
+
     private DefaultSecretKeyFactory CreateSecretKeyFactory() =>
         new(SecretKeyMaterialProtector, new DefaultEccCurveCatalog([]));
 
@@ -441,6 +457,74 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
         Assert.Equal("ML-DSA-87", akpKey.AlgorithmName);
     }
 
+    [Theory]
+    [MemberData(
+        nameof(MlKemSecretKeyTests.ParameterSetNames),
+        MemberType = typeof(MlKemSecretKeyTests)
+    )]
+    public void CreatePkcs8_FromAnMlKemKey_CreatesAnMlKemKey(string name)
+    {
+        if (!MLKem.IsSupported)
+            return;
+
+        var factory = CreateSecretKeyFactory();
+        Assert.True(MlKemParameterSets.TryGetByName(name, out var algorithm));
+        using var mlKem = MLKem.GenerateKey(algorithm);
+        var pkcs8 = mlKem.ExportPkcs8PrivateKey();
+
+        var key = factory.CreatePkcs8(new KeyMetadata(), pkcs8);
+
+        var mlKemKey = Assert.IsAssignableFrom<MlKemSecretKey>(key);
+        Assert.Equal(name, mlKemKey.AlgorithmName);
+    }
+
+    [Fact]
+    public void CreatePkcs8_FromAnMlKemKey_WhereThePlatformLacksTheAlgorithm_Throws()
+    {
+        if (MLKem.IsSupported)
+            return;
+
+        var factory = CreateSecretKeyFactory();
+
+        Assert.Throws<PlatformNotSupportedException>(() =>
+            factory.CreatePkcs8(new KeyMetadata(), MlKemPkcs8WithoutAKey)
+        );
+    }
+
+    [Theory]
+    [MemberData(
+        nameof(SlhDsaSecretKeyTests.ParameterSetNames),
+        MemberType = typeof(SlhDsaSecretKeyTests)
+    )]
+    public void CreatePkcs8_FromAnSlhDsaKey_CreatesAnSlhDsaKey(string name)
+    {
+        if (!SlhDsa.IsSupported)
+            return;
+
+        var factory = CreateSecretKeyFactory();
+        Assert.True(SlhDsaParameterSets.TryGetByName(name, out var algorithm));
+        using var slhDsa = SlhDsa.GenerateKey(algorithm);
+        var pkcs8 = slhDsa.ExportPkcs8PrivateKey();
+
+        var key = factory.CreatePkcs8(new KeyMetadata(), pkcs8);
+
+        var slhDsaKey = Assert.IsAssignableFrom<SlhDsaSecretKey>(key);
+        Assert.Equal(name, slhDsaKey.AlgorithmName);
+    }
+
+    [Fact]
+    public void CreatePkcs8_FromAnSlhDsaKey_WhereThePlatformLacksTheAlgorithm_Throws()
+    {
+        if (SlhDsa.IsSupported)
+            return;
+
+        var factory = CreateSecretKeyFactory();
+
+        Assert.Throws<PlatformNotSupportedException>(() =>
+            factory.CreatePkcs8(new KeyMetadata(), SlhDsaPkcs8WithoutAKey)
+        );
+    }
+
     [Fact]
     public void CreatePkcs8_ForAFamilyWithoutAKeyType_Throws()
     {
@@ -512,6 +596,38 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
 
         var akpKey = Assert.IsAssignableFrom<AkpSecretKey>(key);
         Assert.Equal("ML-DSA-44", akpKey.AlgorithmName);
+    }
+
+    [Fact]
+    public void CreatePem_FromAnMlKemKey_CreatesAnMlKemKey()
+    {
+        if (!MLKem.IsSupported)
+            return;
+
+        var factory = CreateSecretKeyFactory();
+        using var mlKem = MLKem.GenerateKey(MLKemAlgorithm.MLKem512);
+        var pem = mlKem.ExportPkcs8PrivateKeyPem();
+
+        var key = factory.CreatePem(new KeyMetadata(), pem);
+
+        var mlKemKey = Assert.IsAssignableFrom<MlKemSecretKey>(key);
+        Assert.Equal("ML-KEM-512", mlKemKey.AlgorithmName);
+    }
+
+    [Fact]
+    public void CreatePem_FromAnSlhDsaKey_CreatesAnSlhDsaKey()
+    {
+        if (!SlhDsa.IsSupported)
+            return;
+
+        var factory = CreateSecretKeyFactory();
+        using var slhDsa = SlhDsa.GenerateKey(SlhDsaAlgorithm.SlhDsaShake128f);
+        var pem = slhDsa.ExportPkcs8PrivateKeyPem();
+
+        var key = factory.CreatePem(new KeyMetadata(), pem);
+
+        var slhDsaKey = Assert.IsAssignableFrom<SlhDsaSecretKey>(key);
+        Assert.Equal("SLH-DSA-SHAKE-128f", slhDsaKey.AlgorithmName);
     }
 
     [Fact]
