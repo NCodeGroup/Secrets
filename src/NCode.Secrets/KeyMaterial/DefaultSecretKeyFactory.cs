@@ -315,6 +315,33 @@ internal class DefaultSecretKeyFactory(
     }
 
     /// <inheritdoc />
+    public RsaSecretKey CreateRsaEncryptedPem(
+        KeyMetadata metadata,
+        ReadOnlySpan<char> chars,
+        ReadOnlySpan<char> password,
+        X509Certificate2? certificate = null
+    )
+    {
+        using var key = RSA.Create();
+        key.ImportFromEncryptedPem(chars, password);
+        return CreateRsa(metadata, key, certificate);
+    }
+
+    /// <inheritdoc />
+    public RsaSecretKey CreateRsaEncryptedPkcs8(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        ReadOnlySpan<char> password,
+        X509Certificate2? certificate = null
+    )
+    {
+        using var key = RSA.Create();
+        key.ImportEncryptedPkcs8PrivateKey(password, bytes, out var bytesRead);
+        Debug.Assert(bytesRead == bytes.Length);
+        return CreateRsa(metadata, key, certificate);
+    }
+
+    /// <inheritdoc />
     public RsaSecretKey CreateRsaSpki(
         KeyMetadata metadata,
         ReadOnlySpan<byte> bytes,

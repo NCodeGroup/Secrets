@@ -166,6 +166,45 @@ public interface ISecretKeyFactory
     );
 
     /// <summary>
+    /// Factory method to create an <see cref="RsaSecretKey"/> from an <c>RSA</c> private key in an encrypted
+    /// <c>PKCS#8</c> <c>PEM</c> (<c>-----BEGIN ENCRYPTED PRIVATE KEY-----</c>) and its password.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="chars">The encrypted private key using <c>PEM</c> encoding.</param>
+    /// <param name="password">The password that decrypts the private key.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="ArgumentException">The <c>PEM</c> holds no encrypted private key.</exception>
+    /// <exception cref="CryptographicException">The password does not decrypt the private key, or the key is not an
+    /// <c>RSA</c> key.</exception>
+    // See ADR-1596.
+    RsaSecretKey CreateRsaEncryptedPem(
+        KeyMetadata metadata,
+        ReadOnlySpan<char> chars,
+        ReadOnlySpan<char> password,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
+    /// Factory method to create an <see cref="RsaSecretKey"/> from an <c>RSA</c> private key in an encrypted
+    /// <c>PKCS#8</c> DER (<c>EncryptedPrivateKeyInfo</c>) and its password.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="bytes">The encrypted private key using <c>PKCS#8</c> encoding.</param>
+    /// <param name="password">The password that decrypts the private key.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="CryptographicException">The password does not decrypt the private key, or the key is not an
+    /// <c>RSA</c> key.</exception>
+    // See ADR-1596.
+    RsaSecretKey CreateRsaEncryptedPkcs8(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        ReadOnlySpan<char> password,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
     /// Factory method to create <see cref="EccSecretKey"/> instances from <c>ECAlgorithm</c> cryptographic key
     /// material.
     /// </summary>
