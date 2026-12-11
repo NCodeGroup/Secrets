@@ -33,9 +33,9 @@ public abstract class AsymmetricSecretKey(
     /// intermediate CA's, or an empty list. A TLS client presents them with its certificate, so a server that trusts
     /// only the root can build the chain (RFC 8446 §4.4.2). They are public; no private key material is included.
     /// </summary>
-    // See ADR-1581 decision 1.
+    // See ADR-1581 decision 1. The key owns its list: a copy, so a later change to the caller's list doesn't reach it.
     public IReadOnlyList<ReadOnlyMemory<byte>> IssuerCertificatesRawData { get; } =
-        issuerCertificatesRawData ?? [];
+        issuerCertificatesRawData is null ? [] : [.. issuerCertificatesRawData];
 
     /// <summary>
     /// Gets the certificates of the authorities that issued this key's certificate, each with only its public portion.
