@@ -154,8 +154,9 @@ public interface ISecretKeyFactory
     /// DER.</param>
     /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
     /// <returns>The newly created secret key.</returns>
-    /// <exception cref="CryptographicException">The bytes are not a valid elliptic-curve public key, or bytes follow
-    /// the key.</exception>
+    /// <exception cref="CryptographicException">The bytes are not a valid elliptic-curve public key, the key's curve is
+    /// not one the platform supports, or bytes follow the key.</exception>
+    // See ADR-1609.
     EccSecretKey CreateEccSpki(
         KeyMetadata metadata,
         ReadOnlySpan<byte> bytes,
@@ -262,6 +263,9 @@ public interface ISecretKeyFactory
     /// <param name="chars">The cryptographic key material using <c>PEM</c> encoding.</param>
     /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
     /// <returns>The newly created secret key.</returns>
+    /// <exception cref="CryptographicException">The private key is not a valid elliptic-curve key, or its curve is not
+    /// one the platform supports.</exception>
+    // See ADR-1609.
     EccSecretKey CreateEccPem(
         KeyMetadata metadata,
         ReadOnlySpan<char> chars,
@@ -276,8 +280,9 @@ public interface ISecretKeyFactory
     /// <param name="bytes">The cryptographic key material using <c>PKCS#8</c> encoding.</param>
     /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
     /// <returns>The newly created secret key.</returns>
-    /// <exception cref="CryptographicException">The bytes are not a valid elliptic-curve private key, or bytes follow
-    /// the key.</exception>
+    /// <exception cref="CryptographicException">The bytes are not a valid elliptic-curve private key, the key's curve
+    /// is not one the platform supports, or bytes follow the key.</exception>
+    // See ADR-1609.
     EccSecretKey CreateEccPkcs8(
         KeyMetadata metadata,
         ReadOnlySpan<byte> bytes,
@@ -294,9 +299,9 @@ public interface ISecretKeyFactory
     /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
     /// <returns>The newly created secret key.</returns>
     /// <exception cref="ArgumentException">The <c>PEM</c> holds no encrypted private key, or more than one.</exception>
-    /// <exception cref="CryptographicException">The password does not decrypt the private key, or the key is not an
-    /// elliptic-curve key.</exception>
-    // See ADR-1596.
+    /// <exception cref="CryptographicException">The password does not decrypt the private key, the key is not an
+    /// elliptic-curve key, or its curve is not one the platform supports.</exception>
+    // See ADR-1596 and ADR-1609.
     EccSecretKey CreateEccEncryptedPem(
         KeyMetadata metadata,
         ReadOnlySpan<char> chars,
@@ -314,8 +319,8 @@ public interface ISecretKeyFactory
     /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
     /// <returns>The newly created secret key.</returns>
     /// <exception cref="CryptographicException">The password does not decrypt the private key, the key is not an
-    /// elliptic-curve key, or bytes follow the key.</exception>
-    // See ADR-1596.
+    /// elliptic-curve key, its curve is not one the platform supports, or bytes follow the key.</exception>
+    // See ADR-1596 and ADR-1609.
     EccSecretKey CreateEccEncryptedPkcs8(
         KeyMetadata metadata,
         ReadOnlySpan<byte> bytes,
@@ -457,12 +462,13 @@ public interface ISecretKeyFactory
     /// <param name="bytes">The private key using <c>PKCS#8</c> encoding.</param>
     /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
     /// <returns>The newly created secret key.</returns>
-    /// <exception cref="CryptographicException">The bytes are not a valid <c>PKCS#8</c> private key.</exception>
+    /// <exception cref="CryptographicException">The bytes are not a valid <c>PKCS#8</c> private key, or the key is an
+    /// elliptic-curve key whose curve the platform does not support.</exception>
     /// <exception cref="NotSupportedException">The key's algorithm is of a family the model has no key type
     /// for.</exception>
     /// <exception cref="PlatformNotSupportedException">The key is an <c>ML-DSA</c>, <c>ML-KEM</c>, <c>SLH-DSA</c> or
     /// composite <c>ML-DSA</c> key, and the platform does not support its algorithm or combination.</exception>
-    // See ADR-1596 decision 3, ADR-1600 decision 2 and ADR-1605 decision 6.
+    // See ADR-1596 decision 3, ADR-1600 decision 2, ADR-1605 decision 6 and ADR-1609.
     AsymmetricSecretKey CreatePkcs8(
         KeyMetadata metadata,
         ReadOnlySpan<byte> bytes,
@@ -482,12 +488,13 @@ public interface ISecretKeyFactory
     /// <returns>The newly created secret key.</returns>
     /// <exception cref="ArgumentException">The <c>PEM</c> holds no private key, more than one, or an encrypted one,
     /// which <c>CreateEncryptedPem</c> imports.</exception>
-    /// <exception cref="CryptographicException">The private key is not a valid key of its family.</exception>
+    /// <exception cref="CryptographicException">The private key is not a valid key of its family, or is an
+    /// elliptic-curve key whose curve the platform does not support.</exception>
     /// <exception cref="NotSupportedException">The key's algorithm is of a family the model has no key type
     /// for.</exception>
     /// <exception cref="PlatformNotSupportedException">The key is an <c>ML-DSA</c>, <c>ML-KEM</c>, <c>SLH-DSA</c> or
     /// composite <c>ML-DSA</c> key, and the platform does not support its algorithm or combination.</exception>
-    // See ADR-1596 decision 3, ADR-1600 decision 2 and ADR-1605 decision 6.
+    // See ADR-1596 decision 3, ADR-1600 decision 2, ADR-1605 decision 6 and ADR-1609.
     AsymmetricSecretKey CreatePem(
         KeyMetadata metadata,
         ReadOnlySpan<char> chars,
@@ -507,10 +514,11 @@ public interface ISecretKeyFactory
     /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
     /// <returns>The newly created secret key.</returns>
     /// <exception cref="CryptographicException">The password does not decrypt the private key, the key is of a family
-    /// the model has no key type for, or bytes follow the key.</exception>
+    /// the model has no key type for or is an elliptic-curve key whose curve the platform does not support, or bytes
+    /// follow the key.</exception>
     /// <exception cref="PlatformNotSupportedException">The key decrypts as a composite <c>ML-DSA</c> combination the
     /// platform does not support.</exception>
-    // See ADR-1596 decision 4, ADR-1600 decision 3 and ADR-1605 decision 6.
+    // See ADR-1596 decision 4, ADR-1600 decision 3, ADR-1605 decision 6 and ADR-1609.
     AsymmetricSecretKey CreateEncryptedPkcs8(
         KeyMetadata metadata,
         ReadOnlySpan<byte> bytes,
@@ -532,10 +540,11 @@ public interface ISecretKeyFactory
     /// <exception cref="ArgumentException">The <c>PEM</c> holds no private key, more than one, or one that is not
     /// encrypted, which <see cref="CreatePem"/> imports.</exception>
     /// <exception cref="CryptographicException">The password does not decrypt the private key, the key is of a family
-    /// the model has no key type for, or bytes follow the key.</exception>
+    /// the model has no key type for or is an elliptic-curve key whose curve the platform does not support, or bytes
+    /// follow the key.</exception>
     /// <exception cref="PlatformNotSupportedException">The key decrypts as a composite <c>ML-DSA</c> combination the
     /// platform does not support.</exception>
-    // See ADR-1596 decision 4, ADR-1600 decision 3 and ADR-1605 decision 6.
+    // See ADR-1596 decision 4, ADR-1600 decision 3, ADR-1605 decision 6 and ADR-1609.
     AsymmetricSecretKey CreateEncryptedPem(
         KeyMetadata metadata,
         ReadOnlySpan<char> chars,
@@ -575,7 +584,9 @@ public interface ISecretKeyFactory
     /// <returns>The newly created secret key.</returns>
     /// <exception cref="ArgumentException">The binding's mapping row neither signs nor agrees keys, is not for
     /// elliptic-curve keys, or its key size or curve differs from the public key's.</exception>
-    // See ADR-1575.
+    /// <exception cref="CryptographicException">The bytes are not a valid elliptic-curve public key, or the key's curve
+    /// is not one the platform supports.</exception>
+    // See ADR-1575 and ADR-1609.
     EccSecretKey CreateEccRemote(
         KeyMetadata metadata,
         ReadOnlySpan<byte> subjectPublicKeyInfo,
