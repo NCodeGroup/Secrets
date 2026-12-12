@@ -11,6 +11,9 @@
     build/dod.ps1 is template-owned and has no stage for the project's own checks, so this script runs them before it.
     The API map and readme samples checks run on Node.js: a shell without it skips them, but in GitHub Actions, where
     GITHUB_ACTIONS is true, the gate fails without it, so CI never passes with them skipped.
+    Outside GitHub Actions, on a platform whose cryptography lacks ML-DSA, the post-quantum tests skip and the
+    coverage falls below build/dod.ps1's minimum, so the gate runs every test through a filter that each one
+    matches, which skips the Coverage stage, and says so. CI's runners have ML-DSA, so CI always checks it.
     -Fast and -Filter are passed on to build/dod.ps1.
 #>
 [CmdletBinding()]
@@ -44,6 +47,16 @@ try {
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
     }
     else { 'Readme samples: skipped, because Node.js is not on PATH.' }
+    # The post-quantum tests skip where the platform's cryptography lacks ML-DSA, such as Ubuntu 24.04's OpenSSL
+    # 3.0, and the statement coverage then falls below the 90% that build/dod.ps1's Coverage stage needs. Outside
+    # GitHub Actions the gate then passes build/dod.ps1 a filter that every test's fully qualified name matches,
+    # since each holds a dot, because build/dod.ps1 skips that stage with -Filter. A PowerShell without the MLDsa
+    # type checks coverage as before, and so does CI, whose runners have ML-DSA.
+    $mlDsa = 'System.Security.Cryptography.MLDsa' -as [type]
+    if (-not $Filter -and $env:GITHUB_ACTIONS -ne 'true' -and $mlDsa -and -not $mlDsa::IsSupported) {
+        'Coverage: skipped, because the platform''s cryptography lacks ML-DSA, whose tests skip here; CI checks it.'
+        $Filter = 'FullyQualifiedName~.'
+    }
     $dod = @{}
     if ($Fast) { $dod.Fast = $true }
     if ($Filter) { $dod.Filter = $Filter }
