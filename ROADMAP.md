@@ -3,8 +3,6 @@
 What NCode.Secrets intends to do over the next year. Open issues hold the detail and the current state; this page
 is the direction. It is reviewed at least once a year and when a release changes it.
 
-[//]: # "Maintainers: replace the prompts with the project's own plans, and review this page at least once a year."
-
 ## Scope
 
 NCode.Secrets covers what [README.md](README.md) describes. A feature outside that starts as an issue, where the
@@ -12,8 +10,11 @@ maintainers say whether it fits.
 
 ## Next Twelve Months
 
-[//]: # "Maintainers: list what the project plans to do in the next twelve months, one bullet each, linking its epic rather than listing its stories."
-
+- **Key management services.** Hold more of the post-quantum algorithms in the three supported services as each
+  service makes them generally available, such as ML-KEM in Google Cloud KMS
+  ([#57](https://github.com/NCodeGroup/Secrets/issues/57)).
+- **Toward 1.0.0.** Settle the public API, which each package tracks in its `PublicAPI.Unshipped.txt` until the first
+  stable release.
 - **Supply chain.** Keep external inputs pinned and current
   ([ADR-0008](docs/decisions/project-template/0008-external-inputs-are-pinned-and-kept-current.md)),
   and raise the OpenSSF Scorecard score where the repository controls it
@@ -23,6 +24,5 @@ maintainers say whether it fits.
 
 ## Not Planned
 
-[//]: # "Maintainers: list what the project rules out, and why."
-
-- Nothing is ruled out yet.
+- Implementing a cryptographic primitive: the library calls the platform's cryptography and the services' SDKs.
+- Deciding who may use a key: authorization stays with the application and the key management service.
