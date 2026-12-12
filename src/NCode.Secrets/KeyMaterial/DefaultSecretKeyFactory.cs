@@ -1337,8 +1337,9 @@ internal class DefaultSecretKeyFactory(
     }
 
     /// <summary>
-    /// Reads the raw public key of a remote <c>ML-DSA</c> or <c>ML-KEM</c> key from its <c>SubjectPublicKeyInfo</c>
-    /// without the platform's implementation of the algorithm, and checks the algorithm identifier and the length.
+    /// Reads the raw public key of a remote <c>ML-DSA</c>, <c>SLH-DSA</c> or <c>ML-KEM</c> key from its
+    /// <c>SubjectPublicKeyInfo</c> without the platform's implementation of the algorithm, and checks the algorithm
+    /// identifier and the length.
     /// </summary>
     /// <param name="subjectPublicKeyInfo">The public key encoded as <c>SubjectPublicKeyInfo</c> (SPKI) DER.</param>
     /// <param name="oid">The algorithm identifier that the key's parameter set requires.</param>
