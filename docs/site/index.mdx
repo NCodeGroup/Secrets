@@ -95,8 +95,8 @@ import { Badges, Card, CardGrid, LinkCard, Situations } from '@ncodegroup/docs/c
   - `NCode.Secrets.Abstractions` holds the contracts of the key model: `SecretKey` and its kinds, key generation and
     import parameters, `ISecretKeyFactory`, the key collections and their providers, the key type and curve catalogs,
     and the remote-key contracts.
-  - `NCode.Secrets.AwsKms` holds keys in AWS Key Management Service: it creates them there, signs, decrypts and agrees
-    keys through them, and schedules their deletion.
+  - `NCode.Secrets.AwsKms` holds keys in AWS Key Management Service: it creates them there, signs, decrypts, agrees
+    keys and decapsulates through them, and schedules their deletion.
   - `NCode.Secrets.AzureKeyVault` holds keys in Azure Key Vault or Managed HSM: it creates them there, signs and
     unwraps content keys through them, and disables them.
   - `NCode.Secrets.GoogleCloudKms` holds keys in Google Cloud Key Management Service: it creates them there, signs and
