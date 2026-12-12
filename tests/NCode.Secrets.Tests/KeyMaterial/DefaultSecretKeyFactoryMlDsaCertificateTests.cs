@@ -42,6 +42,8 @@ public class DefaultSecretKeyFactoryMlDsaCertificateTests : BaseTests
         );
     }
 
+    #region Create Tests
+
     [Theory]
     [MemberData(nameof(MlDsaParameterSetNames))]
     public void Create_FromAnMlDsaCertificateWithItsPrivateKey_ReturnsAnAkpKeyThatSigns(string name)
@@ -93,5 +95,7 @@ public class DefaultSecretKeyFactoryMlDsaCertificateTests : BaseTests
         var isValid = exported.VerifyData(SignedData, signature);
         Assert.True(isValid);
     }
+
+    #endregion
 }
 #pragma warning restore SYSLIB5006

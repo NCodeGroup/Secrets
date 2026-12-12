@@ -64,8 +64,6 @@ public class AkpSecretKeyTypeDescriptorTests : BaseTests
     // ML-DSA's certificate, PEM and SubjectPublicKeyInfo members are [Experimental] (SYSLIB5006); see ADR-1590.
 #pragma warning disable SYSLIB5006
 
-    #region Certificate Tests
-
     // See ADR-1610 decision 5.
     private AkpSecretKeyTypeDescriptor CreateDescriptor() =>
         new(
@@ -92,6 +90,8 @@ public class AkpSecretKeyTypeDescriptorTests : BaseTests
         return material;
     }
 
+    #region PublicKeyImportFormats Property Tests
+
     [Fact]
     public void PublicKeyImportFormats_ArePemAndCertificate()
     {
@@ -101,6 +101,10 @@ public class AkpSecretKeyTypeDescriptorTests : BaseTests
 
         Assert.Equal(expected, descriptor.PublicKeyImportFormats);
     }
+
+    #endregion
+
+    #region ImportPublicKeyMaterial Tests
 
     [Fact]
     public void ImportPublicKeyMaterial_FromAnMlDsaCertificate_StoresAndReadsBackItsCertificate()

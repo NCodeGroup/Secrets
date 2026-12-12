@@ -55,6 +55,8 @@ public class DefaultSecretKeyFactoryMlDsaCertificateChainTests : BaseTests
         );
     }
 
+    #region Create Tests
+
     [Fact]
     public void Create_FromACollectionOfAnMlDsaLeafAndItsIssuer_KeepsTheIssuersCertificate()
     {
@@ -76,6 +78,10 @@ public class DefaultSecretKeyFactoryMlDsaCertificateChainTests : BaseTests
         var issuerBytes = issuerRawData.ToArray();
         Assert.Equal(issuer.RawData, issuerBytes);
     }
+
+    #endregion
+
+    #region CreatePkcs12 Tests
 
     [Fact]
     public void CreatePkcs12_FromAnMlDsaLeafAndItsIssuer_KeepsTheIssuersCertificate()
@@ -103,5 +109,7 @@ public class DefaultSecretKeyFactoryMlDsaCertificateChainTests : BaseTests
         var issuerBytes = issuerRawData.ToArray();
         Assert.Equal(issuer.RawData, issuerBytes);
     }
+
+    #endregion
 }
 #pragma warning restore SYSLIB5006
