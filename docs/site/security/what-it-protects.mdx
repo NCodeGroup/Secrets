@@ -24,9 +24,9 @@ page names each side, so you know what to add around it.
   it checks only that a result fits its buffer, and that a decapsulated secret is 32 bytes. NCode.Jose's
   `SignatureAlgorithm.SignAsync` verifies each remote signature with the key's public half and throws a `JoseException`
   for one that fails, as ADR-1575 decision 6 says; code that calls the key's own `SignAsync` gets the signature
-  unverified and has to verify it itself, the signature of a remote ML-DSA key included. A decapsulated secret is
-  authenticated by what it keys, since a ciphertext made for another key decapsulates to a pseudo-random secret rather
-  than an error.
+  unverified and has to verify it itself, the signature of a remote ML-DSA or SLH-DSA key included. A decapsulated
+  secret is authenticated by what it keys, since a ciphertext made for another key decapsulates to a pseudo-random
+  secret rather than an error.
 - **A refused configured key never leaks.** When a configured key is refused, the message names the entry by its path
   and key id with one of a fixed set of reasons. It never holds the entry's material or its password.
 - **No secret reaches telemetry.** No attribute, span name or event carries key material, a key identifier, a signing

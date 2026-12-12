@@ -44,7 +44,8 @@ service account the host runs as, never from configuration, and creates no clien
 - `AllowedLocations`: the locations in which the provider may create keys, such as `us-central1`. When it is not empty,
   a `KeyRing` in a location it doesn't list stops the host as it starts. Empty by default, which allows any location.
 - `HardwareProtected`: whether the provider creates keys with the `HSM` protection level, rather than `SOFTWARE`. The
-  default is `true`.
+  default is `true`. Cloud KMS holds an ML-DSA or SLH-DSA key at `SOFTWARE` alone, so while it is `true`, creating one
+  throws an `InvalidOperationException` before any call to the service.
 
 ## Permissions
 
@@ -60,13 +61,19 @@ The host's identity needs only the permissions of the calls its provider makes, 
 
 A grant on a key ring reaches every crypto key in it, and one on a project every key in the project, so grant
 `cloudkms.cryptoKeyVersions.destroy` and `cloudkms.cryptoKeys.update` on a key ring that holds only the application's
-keys: otherwise the identity can destroy or retag another application's keys.
+keys: otherwise the identity can destroy or retag another application's keys. An ML-DSA or SLH-DSA key needs no other
+permission: `cloudkms.cryptoKeyVersions.viewPublicKey` reads its public half and `cloudkms.cryptoKeyVersions.useToSign`
+signs with it.
 
 ## Algorithms
 
-A Cloud KMS algorithm fixes the key's size, padding and digest, and each signing row signs the digest of the signing
-input. Cloud KMS returns an ECDSA signature as DER, which the key converts to the fixed-size form. Cloud KMS agrees no
-keys, so the provider has no `ECDH-ES` row.
+A Cloud KMS algorithm fixes the key's size, padding and digest, and each RSA and elliptic-curve signing row signs the
+digest of the signing input. Cloud KMS returns an ECDSA signature as DER, which the key converts to the fixed-size form.
+Each ML-DSA row signs, with its `PQ_SIGN_ML_DSA_<n>_EXTERNAL_MU` algorithm, the message representative μ of FIPS 204
+that the key computes from the signing input, sent as the `externalMu` digest, so the signing input stays on the host,
+and the signature is the pure ML-DSA signature of the signing input. The `SLH-DSA-SHA2-128s` row sends the whole
+signing input to `PQ_SIGN_SLH_DSA_SHA2_128S`, which signs it as pure SLH-DSA. Cloud KMS agrees no keys, so the provider
+has no `ECDH-ES` row.
 
 | Algorithm | Key | Operation |
 | --- | --- | --- |
@@ -76,6 +83,15 @@ keys, so the provider has no `ECDH-ES` row.
 | `ES384` | `P-384` | Sign |
 | `RSA-OAEP`, `RSA-OAEP-256` | RSA, 2048, 3072 or 4096 bits | Decrypt a content key |
 | `RSA-OAEP-512` | RSA, 4096 bits | Decrypt a content key |
+| `ML-DSA-44`, `ML-DSA-65`, `ML-DSA-87` | ML-DSA (`akp`) of the same parameter set, software | Sign the message representative |
+| `SLH-DSA-SHA2-128s` | SLH-DSA (`slh-dsa`) of the same parameter set, software | Sign |
+
+Cloud KMS holds these keys at the `SOFTWARE` protection level alone, so a host that creates them sets
+`HardwareProtected` to `false`, which makes its RSA and elliptic-curve keys software keys too. The provider reads a
+post-quantum public half in the format `NIST_PQC`, checks its checksum and writes the `SubjectPublicKeyInfo` of RFC 9881
+or RFC 9909, so a host without SLH-DSA still reads an SLH-DSA key and signs with it. `SignAsync` returns the signature
+unverified: verify it with `ExportMLDsa()` or `ExportSlhDsa()` before you use it. The pre-hash
+`PQ_SIGN_HASH_SLH_DSA_SHA2_128S_SHA256` has no row, and neither have ML-KEM and X-Wing keys while they are in Preview.
 
 ## The keys it creates
 
@@ -106,6 +122,11 @@ service's default, during which an operator can restore it.
   - *You write* `my-key-ring`.
   - *What happens:* the options fail validation, and the host does not start.
   - *Write instead:* the full resource name, `projects/<project>/locations/<location>/keyRings/<key ring>`.
+- **Creating an ML-DSA or SLH-DSA key with the default options.**
+  - *You write* a creation request for an `ML-DSA-65` or `SLH-DSA-SHA2-128s` row while `HardwareProtected` is `true`.
+  - *What happens:* `CreateKeyAsync` throws an `InvalidOperationException` before any call, since Cloud KMS holds such
+    a key as a software key alone.
+  - *Write instead:* set `HardwareProtected` to `false`.
 
 </Pitfalls>
 
@@ -113,6 +134,8 @@ service's default, during which an operator can restore it.
 
 - [Use a key management service](/guides/use-a-key-management-service/)
 - [Remote keys](/concepts/remote-keys/)
+- [Post-quantum keys](/concepts/post-quantum-keys/)
 - [Trace and measure remote key calls](/guides/trace-remote-key-calls/)
 - [ADR-1574](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1574-a-remote-key-provider-names-the-keys-it-creates-under-a-prefix-the-host-configures.md)
 - [ADR-1577](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1577-a-remote-key-provider-lists-only-its-configured-locations-keys-retags-a-key-by-its-identifier-and-destroys-keys-recoverably.md)
+- [ADR-1604](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1604-a-remote-key-is-also-an-ml-dsa-slh-dsa-or-ml-kem-key-and-an-ml-kem-key-decapsulates-through-an-operation-of-its-own.md)

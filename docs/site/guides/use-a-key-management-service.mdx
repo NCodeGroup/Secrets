@@ -50,8 +50,10 @@ from its SDK's default credential chain, never from configuration.
   content keys with `RSA-OAEP`. Neither Azure Key Vault nor Google Cloud KMS agrees keys, and neither provider
   decapsulates.
 - **Keys.** Each serves RSA keys of 2048, 3072 and 4096 bits and elliptic-curve keys on `P-256` and `P-384`; AWS KMS
-  and Azure Key Vault also serve `P-521`. AWS KMS alone also serves post-quantum keys: ML-DSA keys of `ML-DSA-44`,
-  `ML-DSA-65` and `ML-DSA-87`, and ML-KEM keys of `ML-KEM-512`, `ML-KEM-768` and `ML-KEM-1024`.
+  and Azure Key Vault also serve `P-521`. AWS KMS also serves ML-DSA keys of `ML-DSA-44`, `ML-DSA-65` and `ML-DSA-87`
+  and ML-KEM keys of `ML-KEM-512`, `ML-KEM-768` and `ML-KEM-1024`, and Google Cloud KMS ML-DSA keys of the same three
+  parameter sets and SLH-DSA keys of `SLH-DSA-SHA2-128s`, as software keys alone. Azure Key Vault serves no
+  post-quantum key.
 - **Destruction.** A destroyed key stays recoverable: AWS KMS schedules its deletion, Azure Key Vault disables its
   version, and Google Cloud KMS schedules the destruction of its version.
 - **Location.** A provider creates and lists keys only where its options name a location: a region, a vault or a key

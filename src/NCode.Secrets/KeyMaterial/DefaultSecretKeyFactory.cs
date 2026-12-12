@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Frozen;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using NCode.Buffers;
@@ -51,33 +52,53 @@ internal class DefaultSecretKeyFactory(
     private const string MlDsa87Oid = "2.16.840.1.101.3.4.3.19";
 
     /// <summary>
-    /// Gets the algorithm identifiers of an <c>ML-KEM</c> key in <c>PKCS#8</c>, <c>id-alg-ml-kem-512</c>, <c>-768</c>
-    /// and <c>-1024</c> (RFC 9935).
+    /// Gets the algorithm identifier of each <c>ML-DSA</c> parameter set in <c>SubjectPublicKeyInfo</c>, by the
+    /// parameter set's name.
     /// </summary>
-    // See ADR-1600 decision 2.
-    private static string[] MlKemOids { get; } =
-    ["2.16.840.1.101.3.4.4.1", "2.16.840.1.101.3.4.4.2", "2.16.840.1.101.3.4.4.3"];
+    private static FrozenDictionary<string, string> MlDsaOidsByName { get; } =
+        new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["ML-DSA-44"] = MlDsa44Oid,
+            ["ML-DSA-65"] = MlDsa65Oid,
+            ["ML-DSA-87"] = MlDsa87Oid,
+        }.ToFrozenDictionary(StringComparer.Ordinal);
 
     /// <summary>
-    /// Gets the algorithm identifiers of an <c>SLH-DSA</c> key in <c>PKCS#8</c>, <c>id-slh-dsa-sha2-128s</c> to
-    /// <c>id-slh-dsa-shake-256f</c> (RFC 9909).
+    /// Gets the algorithm identifier of each <c>ML-KEM</c> parameter set in <c>PKCS#8</c> and
+    /// <c>SubjectPublicKeyInfo</c>, <c>id-alg-ml-kem-512</c>, <c>-768</c> and <c>-1024</c> (RFC 9935), by the
+    /// parameter set's name.
     /// </summary>
     // See ADR-1600 decision 2.
-    private static string[] SlhDsaOids { get; } =
-    [
-        "2.16.840.1.101.3.4.3.20",
-        "2.16.840.1.101.3.4.3.21",
-        "2.16.840.1.101.3.4.3.22",
-        "2.16.840.1.101.3.4.3.23",
-        "2.16.840.1.101.3.4.3.24",
-        "2.16.840.1.101.3.4.3.25",
-        "2.16.840.1.101.3.4.3.26",
-        "2.16.840.1.101.3.4.3.27",
-        "2.16.840.1.101.3.4.3.28",
-        "2.16.840.1.101.3.4.3.29",
-        "2.16.840.1.101.3.4.3.30",
-        "2.16.840.1.101.3.4.3.31",
-    ];
+    private static FrozenDictionary<string, string> MlKemOidsByName { get; } =
+        new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["ML-KEM-512"] = "2.16.840.1.101.3.4.4.1",
+            ["ML-KEM-768"] = "2.16.840.1.101.3.4.4.2",
+            ["ML-KEM-1024"] = "2.16.840.1.101.3.4.4.3",
+        }.ToFrozenDictionary(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets the algorithm identifier of each <c>SLH-DSA</c> parameter set in <c>PKCS#8</c> and
+    /// <c>SubjectPublicKeyInfo</c>, <c>id-slh-dsa-sha2-128s</c> to <c>id-slh-dsa-shake-256f</c> (RFC 9909), by the
+    /// parameter set's name.
+    /// </summary>
+    // See ADR-1600 decision 2.
+    private static FrozenDictionary<string, string> SlhDsaOidsByName { get; } =
+        new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["SLH-DSA-SHA2-128s"] = "2.16.840.1.101.3.4.3.20",
+            ["SLH-DSA-SHA2-128f"] = "2.16.840.1.101.3.4.3.21",
+            ["SLH-DSA-SHA2-192s"] = "2.16.840.1.101.3.4.3.22",
+            ["SLH-DSA-SHA2-192f"] = "2.16.840.1.101.3.4.3.23",
+            ["SLH-DSA-SHA2-256s"] = "2.16.840.1.101.3.4.3.24",
+            ["SLH-DSA-SHA2-256f"] = "2.16.840.1.101.3.4.3.25",
+            ["SLH-DSA-SHAKE-128s"] = "2.16.840.1.101.3.4.3.26",
+            ["SLH-DSA-SHAKE-128f"] = "2.16.840.1.101.3.4.3.27",
+            ["SLH-DSA-SHAKE-192s"] = "2.16.840.1.101.3.4.3.28",
+            ["SLH-DSA-SHAKE-192f"] = "2.16.840.1.101.3.4.3.29",
+            ["SLH-DSA-SHAKE-256s"] = "2.16.840.1.101.3.4.3.30",
+            ["SLH-DSA-SHAKE-256f"] = "2.16.840.1.101.3.4.3.31",
+        }.ToFrozenDictionary(StringComparer.Ordinal);
 
     /// <summary>
     /// The <c>PEM</c> label of an unencrypted <c>PKCS#8</c> private key of any family. A block whose label is none of
@@ -975,19 +996,16 @@ internal class DefaultSecretKeyFactory(
             );
         RequireSecretType(binding, SecretKeyTypes.Akp);
 
-        if (!MlDsaParameterSets.TryGetByName(binding.Algorithm.Curve, out var algorithm))
+        if (
+            !MlDsaParameterSets.TryGetByName(binding.Algorithm.Curve, out var algorithm)
+            || !MlDsaOidsByName.TryGetValue(algorithm.Name, out var oid)
+        )
             throw new ArgumentException(
                 $"The mapping row's parameter set '{binding.Algorithm.Curve}' is not an ML-DSA parameter set.",
                 nameof(binding)
             );
         RequireKeySizeBits(binding, algorithm.PublicKeySizeInBytes * 8);
 
-        var oid = algorithm.Name switch
-        {
-            "ML-DSA-44" => MlDsa44Oid,
-            "ML-DSA-65" => MlDsa65Oid,
-            _ => MlDsa87Oid,
-        };
         var publicKey = ReadRemotePublicKey(
             subjectPublicKeyInfo,
             oid,
@@ -1046,8 +1064,12 @@ internal class DefaultSecretKeyFactory(
             RsaEncryptionOid => CreateRsaPkcs8(metadata, bytes, certificate),
             EcPublicKeyOid => CreateEccPkcs8(metadata, bytes, certificate),
             MlDsa44Oid or MlDsa65Oid or MlDsa87Oid => CreateAkpPkcs8(metadata, bytes, certificate),
-            _ when MlKemOids.Contains(algorithm) => CreateMlKemPkcs8(metadata, bytes, certificate),
-            _ when SlhDsaOids.Contains(algorithm) => CreateSlhDsaPkcs8(
+            _ when MlKemOidsByName.Values.Contains(algorithm) => CreateMlKemPkcs8(
+                metadata,
+                bytes,
+                certificate
+            ),
+            _ when SlhDsaOidsByName.Values.Contains(algorithm) => CreateSlhDsaPkcs8(
                 metadata,
                 bytes,
                 certificate
@@ -1291,8 +1313,9 @@ internal class DefaultSecretKeyFactory(
     }
 
     /// <summary>
-    /// Reads the raw public key of a remote <c>ML-DSA</c> or <c>ML-KEM</c> key from its <c>SubjectPublicKeyInfo</c>
-    /// without the platform's implementation of the algorithm, and checks the algorithm identifier and the length.
+    /// Reads the raw public key of a remote <c>ML-DSA</c>, <c>SLH-DSA</c> or <c>ML-KEM</c> key from its
+    /// <c>SubjectPublicKeyInfo</c> without the platform's implementation of the algorithm, and checks the algorithm
+    /// identifier and the length.
     /// </summary>
     /// <param name="subjectPublicKeyInfo">The public key encoded as <c>SubjectPublicKeyInfo</c> (SPKI) DER.</param>
     /// <param name="oid">The algorithm identifier that the key's parameter set requires.</param>
@@ -1496,19 +1519,16 @@ internal class DefaultSecretKeyFactory(
             );
         RequireSecretType(binding, SecretKeyTypes.MlKem);
 
-        if (!MlKemParameterSets.TryGetByName(binding.Algorithm.Curve, out var algorithm))
+        if (
+            !MlKemParameterSets.TryGetByName(binding.Algorithm.Curve, out var algorithm)
+            || !MlKemOidsByName.TryGetValue(algorithm.Name, out var oid)
+        )
             throw new ArgumentException(
                 $"The mapping row's parameter set '{binding.Algorithm.Curve}' is not an ML-KEM parameter set.",
                 nameof(binding)
             );
         RequireKeySizeBits(binding, algorithm.EncapsulationKeySizeInBytes * 8);
 
-        var oid = algorithm.Name switch
-        {
-            "ML-KEM-512" => MlKemOids[0],
-            "ML-KEM-768" => MlKemOids[1],
-            _ => MlKemOids[2],
-        };
         var publicKey = ReadRemotePublicKey(
             subjectPublicKeyInfo,
             oid,
@@ -1695,6 +1715,50 @@ internal class DefaultSecretKeyFactory(
     {
         using var key = SlhDsa.ImportSubjectPublicKeyInfo(bytes);
         return CreateSlhDsaPublicKey(metadata, key, certificate);
+    }
+
+    /// <inheritdoc />
+    // See ADR-1604.
+    public SlhDsaSecretKey CreateSlhDsaRemote(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> subjectPublicKeyInfo,
+        RemoteKeyBinding binding
+    )
+    {
+        ArgumentNullException.ThrowIfNull(binding);
+        if (
+            binding.Algorithm
+            is not RemoteSigningAlgorithm { IsExternalMu: false, DigestAlgorithm: null }
+        )
+            throw new ArgumentException(
+                "The mapping row of an SLH-DSA key must sign the whole signing input.",
+                nameof(binding)
+            );
+        RequireSecretType(binding, SecretKeyTypes.SlhDsa);
+
+        if (
+            !SlhDsaParameterSets.TryGetByName(binding.Algorithm.Curve, out var algorithm)
+            || !SlhDsaOidsByName.TryGetValue(algorithm.Name, out var oid)
+        )
+            throw new ArgumentException(
+                $"The mapping row's parameter set '{binding.Algorithm.Curve}' is not an SLH-DSA parameter set.",
+                nameof(binding)
+            );
+        RequireKeySizeBits(binding, algorithm.PublicKeySizeInBytes * 8);
+
+        var publicKey = ReadRemotePublicKey(
+            subjectPublicKeyInfo,
+            oid,
+            algorithm.PublicKeySizeInBytes
+        );
+        var subjectPublicKeyInfoBytes = subjectPublicKeyInfo.ToArray();
+        return new RemoteSlhDsaSecretKey(
+            metadata,
+            algorithm,
+            publicKey,
+            subjectPublicKeyInfoBytes,
+            binding
+        );
     }
 
     /// <summary>

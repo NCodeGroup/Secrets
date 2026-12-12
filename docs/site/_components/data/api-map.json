@@ -1247,7 +1247,7 @@
       "signatures": [
         "public sealed record RemoteSigningAlgorithm : RemoteKeyAlgorithm"
       ],
-      "summary": "A row that maps a JOSE signature algorithm, or an ML-DSA parameter set, to the key a service creates and how it signs: the service's signing algorithm, the digest and the signature's encoding, or for an ML-DSA row that the service signs the message representative μ.",
+      "summary": "A row that maps a JOSE signature algorithm, or an ML-DSA or SLH-DSA parameter set, to the key a service creates and how it signs: the service's signing algorithm, the digest and the signature's encoding, or for an ML-DSA row that the service signs the message representative μ.",
       "page": "/guides/write-a-remote-key-provider/",
       "package": "NCode.Secrets.Abstractions",
       "api": [

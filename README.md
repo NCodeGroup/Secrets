@@ -29,9 +29,9 @@ and post-quantum key exchange with ML-KEM (FIPS 203), beside RSA, elliptic-curve
 material of every key encrypted in memory. They matter now: data recorded today can be decrypted once a quantum
 computer breaks RSA and elliptic-curve keys, and NIST deprecates those algorithms after 2030 and disallows them after
 2035 ([NIST IR 8547](https://csrc.nist.gov/pubs/ir/8547/final)). A key can also stay in a key management service that
-never lets its private half out: an RSA or elliptic-curve key in AWS KMS, Azure Key Vault or Google Cloud KMS, and an
-ML-DSA or ML-KEM key in AWS KMS. A host adds a key management service of its own with one provider and one descriptor
-source.
+never lets its private half out: an RSA or elliptic-curve key in AWS KMS, Azure Key Vault or Google Cloud KMS, an
+ML-DSA or ML-KEM key in AWS KMS, and an ML-DSA or SLH-DSA key in Google Cloud KMS. A host adds a key management service
+of its own with one provider and one descriptor source.
 
 Outside issues and pull requests are welcome: [CONTRIBUTING.md](CONTRIBUTING.md) says how to propose a change.
 

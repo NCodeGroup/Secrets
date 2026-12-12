@@ -46,7 +46,7 @@ What each member of the descriptor does:
 
 A key type whose keys hold PKCS#8 and `SubjectPublicKeyInfo` material derives from `AsymmetricSecretKeyTypeDescriptor`
 instead, which takes an `ISecretKeyFactory`. A type whose keys a key management service can hold also implements
-`IRemoteSecretKeyTypeDescriptor`, as the RSA, elliptic-curve, AKP and ML-KEM descriptors do.
+`IRemoteSecretKeyTypeDescriptor`, as the RSA, elliptic-curve, AKP, SLH-DSA and ML-KEM descriptors do.
 [Key types](/concepts/key-types/) describes the descriptor and the catalog.
 
 ## Add a key management service

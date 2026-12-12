@@ -3,6 +3,7 @@
 
 using System.Buffers;
 using System.Collections.Frozen;
+using System.Formats.Asn1;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
@@ -144,7 +145,8 @@ internal class GoogleCloudKmsRemoteKeyProvider(
 
     /// <inheritdoc />
     /// <exception cref="InvalidOperationException">
-    /// Thrown when the configured key ring is not a Cloud KMS key ring name, or the label prefix is not set.
+    /// Thrown when the configured key ring is not a Cloud KMS key ring name, or the label prefix is not set, or the row
+    /// of <paramref name="request"/> is post-quantum while <c>HardwareProtected</c> is <see langword="true"/>.
     /// </exception>
     /// <exception cref="ArgumentException">
     /// Thrown when the key specification of the algorithm of <paramref name="request"/> is not a Cloud KMS algorithm.
@@ -168,6 +170,17 @@ internal class GoogleCloudKmsRemoteKeyProvider(
             throw new ArgumentException(
                 $"The key specification '{row.KeySpec}' is not a Cloud KMS algorithm.",
                 nameof(request)
+            );
+        }
+
+        // Cloud KMS offers a post-quantum key at the SOFTWARE protection level alone (ADR-1604 decision 9).
+        if (
+            ProviderOptions.Value.HardwareProtected
+            && row.SecretType is SecretKeyTypes.Akp or SecretKeyTypes.SlhDsa
+        )
+        {
+            throw new InvalidOperationException(
+                $"Google Cloud KMS holds the post-quantum key '{row.Algorithm}' only as a software key; set SecretProtection:RemoteKeyProviders:GoogleCloudKms:HardwareProtected to false to create it."
             );
         }
 
@@ -212,8 +225,8 @@ internal class GoogleCloudKmsRemoteKeyProvider(
     /// Thrown when the service fails to generate the key version or does not enable it within 60 seconds.
     /// </exception>
     /// <exception cref="CryptographicException">
-    /// Thrown when the service reports a public key of another algorithm, or a public key that is not a PEM-encoded
-    /// <c>SubjectPublicKeyInfo</c>.
+    /// Thrown when the service reports a public key of another algorithm, a public key that is not a PEM-encoded
+    /// <c>SubjectPublicKeyInfo</c>, or a post-quantum public key that is not in the format <c>NIST_PQC</c>.
     /// </exception>
     /// <exception cref="IOException">
     /// Thrown when the service does not confirm the integrity of the public key.
@@ -240,6 +253,19 @@ internal class GoogleCloudKmsRemoteKeyProvider(
         }
 
         await WaitUntilEnabledAsync(keyId, cancellationToken).ConfigureAwait(false);
+
+        if (GetPostQuantumOid(algorithm) is { } oid)
+        {
+            await ReadPostQuantumPublicKeyAsync(
+                    keyId,
+                    algorithm,
+                    oid,
+                    subjectPublicKeyInfo,
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
+            return;
+        }
 
         await ReadPublicKeyAsync(keyId, algorithm, subjectPublicKeyInfo, cancellationToken)
             .ConfigureAwait(false);
@@ -271,10 +297,19 @@ internal class GoogleCloudKmsRemoteKeyProvider(
         var data = request.Data;
         var checksum = GoogleCloudKmsChecksum.Compute(data.Span);
 
-        // The call only reads the caller's buffer and it outlives the call, so it is wrapped without a copy.
+        // The call only reads the caller's buffer and it outlives the call, so it is wrapped without a copy. An ML-DSA
+        // row's data is the message representative μ, which Cloud KMS takes as the external μ digest (ADR-1604
+        // decision 4).
         var signRequest = new AsymmetricSignRequest { Name = keyId };
-        var isDigest = request.Algorithm.DigestAlgorithm is not null;
-        if (request.Algorithm.DigestAlgorithm is { } digestAlgorithm)
+        var isDigest =
+            request.Algorithm.DigestAlgorithm is not null || request.Algorithm.IsExternalMu;
+        if (request.Algorithm.IsExternalMu)
+        {
+            var muBytes = UnsafeByteOperations.UnsafeWrap(data);
+            signRequest.Digest = new Digest { ExternalMu = muBytes };
+            signRequest.DigestCrc32C = checksum;
+        }
+        else if (request.Algorithm.DigestAlgorithm is { } digestAlgorithm)
         {
             var digestBytes = UnsafeByteOperations.UnsafeWrap(data);
             signRequest.Digest = CreateDigest(digestAlgorithm, digestBytes);
@@ -1031,6 +1066,116 @@ internal class GoogleCloudKmsRemoteKeyProvider(
             );
         }
     }
+
+    /// <summary>
+    /// Reads the raw public key of a post-quantum key version in the format <c>NIST_PQC</c>, checks it against the
+    /// integrity checksum, the name of the version and the expected algorithm, and writes the
+    /// <c>SubjectPublicKeyInfo</c> that RFC 9881 or RFC 9909 gives it.
+    /// </summary>
+    /// <param name="versionName">The resource name of the crypto key version.</param>
+    /// <param name="algorithm">The algorithm that the key version must have.</param>
+    /// <param name="oid">The algorithm identifier of the key's parameter set.</param>
+    /// <param name="subjectPublicKeyInfo">The writer that receives the DER-encoded <c>SubjectPublicKeyInfo</c>.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>A task that completes when the public key is written.</returns>
+    /// <exception cref="IOException">The service does not confirm the integrity of the public key.</exception>
+    /// <exception cref="CryptographicException">The key version has another algorithm, or the service reports the
+    /// public key in another format.</exception>
+    // See ADR-1604 decision 9.
+    private async ValueTask ReadPostQuantumPublicKeyAsync(
+        string versionName,
+        CryptoKeyVersion.Types.CryptoKeyVersionAlgorithm algorithm,
+        string oid,
+        IBufferWriter<byte> subjectPublicKeyInfo,
+        CancellationToken cancellationToken
+    )
+    {
+        var publicKeyRequest = new GetPublicKeyRequest
+        {
+            Name = versionName,
+            PublicKeyFormat = PublicKey.Types.PublicKeyFormat.NistPqc,
+        };
+        var callSettings = CreateCallSettings(
+            GoogleCloudKmsCallSettings.Retrying,
+            cancellationToken
+        );
+
+        var publicKey = await ClientFactory
+            .ExecuteAsync(
+                (client, _) =>
+                {
+                    var publicKeyTask = client.GetPublicKeyAsync(publicKeyRequest, callSettings);
+                    return new ValueTask<PublicKey>(publicKeyTask);
+                },
+                cancellationToken
+            )
+            .ConfigureAwait(false);
+
+        var rawPublicKey = publicKey.PublicKey_;
+        if (
+            rawPublicKey is null
+            || !string.Equals(publicKey.Name, versionName, StringComparison.Ordinal)
+            || rawPublicKey.Crc32CChecksum != GoogleCloudKmsChecksum.Compute(rawPublicKey.Data.Span)
+        )
+        {
+            throw new IOException(
+                $"Google Cloud KMS did not confirm the integrity of the public key of '{versionName}'; the call can be retried."
+            );
+        }
+
+        if (publicKey.Algorithm != algorithm)
+        {
+            throw new CryptographicException(
+                $"Google Cloud KMS key version '{versionName}' does not have the algorithm '{algorithm}'."
+            );
+        }
+
+        if (publicKey.PublicKeyFormat != PublicKey.Types.PublicKeyFormat.NistPqc)
+        {
+            throw new CryptographicException(
+                $"Google Cloud KMS key version '{versionName}' reported a public key that is not in the NIST_PQC format."
+            );
+        }
+
+        // RFC 9881 and RFC 9909 give the key's algorithm identifier no parameters and its raw public key as the BIT
+        // STRING.
+        var writer = new AsnWriter(AsnEncodingRules.DER);
+        using (writer.PushSequence())
+        {
+            using (writer.PushSequence())
+                writer.WriteObjectIdentifier(oid);
+
+            writer.WriteBitString(rawPublicKey.Data.Span);
+        }
+
+        var length = writer.GetEncodedLength();
+        var span = subjectPublicKeyInfo.GetSpan(length);
+        writer.Encode(span);
+        subjectPublicKeyInfo.Advance(length);
+    }
+
+    /// <summary>
+    /// Gets the algorithm identifier that RFC 9881 or RFC 9909 gives the public key of a post-quantum Cloud KMS
+    /// algorithm.
+    /// </summary>
+    /// <param name="algorithm">The Cloud KMS algorithm.</param>
+    /// <returns>The algorithm identifier, or <see langword="null"/> for an algorithm that is not post-quantum.</returns>
+    // See ADR-1604 decision 9.
+    private static string? GetPostQuantumOid(
+        CryptoKeyVersion.Types.CryptoKeyVersionAlgorithm algorithm
+    ) =>
+        algorithm switch
+        {
+            CryptoKeyVersion.Types.CryptoKeyVersionAlgorithm.PqSignMlDsa44ExternalMu =>
+                "2.16.840.1.101.3.4.3.17",
+            CryptoKeyVersion.Types.CryptoKeyVersionAlgorithm.PqSignMlDsa65ExternalMu =>
+                "2.16.840.1.101.3.4.3.18",
+            CryptoKeyVersion.Types.CryptoKeyVersionAlgorithm.PqSignMlDsa87ExternalMu =>
+                "2.16.840.1.101.3.4.3.19",
+            CryptoKeyVersion.Types.CryptoKeyVersionAlgorithm.PqSignSlhDsaSha2128S =>
+                "2.16.840.1.101.3.4.3.20",
+            _ => null,
+        };
 
     /// <summary>
     /// Throws when a key identifier is not the name of a Cloud KMS crypto key version.

@@ -627,6 +627,29 @@ public interface ISecretKeyFactory
     );
 
     /// <summary>
+    /// Factory method to create an <see cref="SlhDsaSecretKey"/> whose private half a key management service holds,
+    /// from the key's stored <c>SubjectPublicKeyInfo</c> (SPKI) DER. The resulting key is an
+    /// <see cref="IRemoteSecretKey"/> that verifies like any public <c>SLH-DSA</c> key and signs through its
+    /// <see cref="RemoteKeyBinding"/>, which has the service sign the whole signing input. Reading the key needs no
+    /// platform support for <c>SLH-DSA</c>.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="subjectPublicKeyInfo">The <c>SLH-DSA</c> public key material encoded as
+    /// <c>SubjectPublicKeyInfo</c> (SPKI) DER.</param>
+    /// <param name="binding">The binding of the key to its provider, reference and mapping row.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="ArgumentException">The binding's mapping row doesn't sign the whole signing input, is not for
+    /// <c>SLH-DSA</c> keys or names no <c>SLH-DSA</c> parameter set, or the key's algorithm identifier, length or size
+    /// is not that parameter set's.</exception>
+    /// <exception cref="CryptographicException">The bytes are not a <c>SubjectPublicKeyInfo</c>.</exception>
+    // See ADR-1604.
+    SlhDsaSecretKey CreateSlhDsaRemote(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> subjectPublicKeyInfo,
+        RemoteKeyBinding binding
+    );
+
+    /// <summary>
     /// Factory method to create an <see cref="MlKemSecretKey"/> that decapsulates with <c>ML-KEM</c> (FIPS 203) from an
     /// <see cref="MLKem"/> key with its decapsulation key, such as one from
     /// <see cref="MLKem.GenerateKey(MLKemAlgorithm)"/>. The key's parameter set is the <see cref="MLKem"/> key's, and

@@ -119,12 +119,14 @@ composite ML-DSA tests run each combination the job's platform has and check the
 
 ## What it does not do yet
 
-- **Post-quantum keys in a key management service are AWS KMS's ML-DSA and ML-KEM keys.** AWS KMS holds them as remote
-  keys
-  ([ADR-1604](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1604-a-remote-key-is-also-an-ml-dsa-slh-dsa-or-ml-kem-key-and-an-ml-kem-key-decapsulates-through-an-operation-of-its-own.md)),
-  while no built-in provider holds an SLH-DSA key and the Azure Key Vault and Google Cloud KMS providers hold no
-  post-quantum key. [Epic #41](https://github.com/NCodeGroup/Secrets/issues/41) tracks post-quantum keys in the other
-  key management services.
+- **Post-quantum keys in a key management service are AWS KMS's ML-DSA and ML-KEM keys and Google Cloud KMS's ML-DSA
+  and SLH-DSA keys**
+  ([ADR-1604](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1604-a-remote-key-is-also-an-ml-dsa-slh-dsa-or-ml-kem-key-and-an-ml-kem-key-decapsulates-through-an-operation-of-its-own.md)).
+  Google Cloud KMS holds them as software keys alone, created only while `HardwareProtected` is `false`, and one
+  SLH-DSA parameter set, `SLH-DSA-SHA2-128s`, without its pre-hash form; it holds no ML-KEM or X-Wing key while those
+  are in Preview, and Azure Key Vault holds no post-quantum key. No NCode.Jose `SignatureAlgorithm` verifies an SLH-DSA
+  signature, so a caller verifies a remote SLH-DSA key's signature with `ExportSlhDsa()`.
+  [Epic #41](https://github.com/NCodeGroup/Secrets/issues/41) tracks post-quantum keys in the key management services.
 - **Composite keys are held in the library alone.** A composite ML-DSA key isn't read from a certificate or a PKCS#12
   file, and no key management service holds one
   ([ADR-1605](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1605-composite-ml-dsa-keys-are-a-key-type-of-their-own-created-through-the-key-factory-and-refused-where-the-platform-lacks-their-combination.md)).

@@ -45,7 +45,9 @@ public sealed class GoogleCloudKmsRemoteKeyProviderOptions
     /// <summary>
     /// Gets or sets a value indicating whether the provider creates keys with the <c>HSM</c> protection level, so the
     /// private half of a key is held in a hardware security module. When <see langword="false"/> the keys have the
-    /// <c>SOFTWARE</c> protection level. The default is <see langword="true"/>.
+    /// <c>SOFTWARE</c> protection level, which Cloud KMS requires of an ML-DSA or SLH-DSA key: creating one while this
+    /// is <see langword="true"/> throws an <see cref="InvalidOperationException"/>. The default is
+    /// <see langword="true"/>.
     /// </summary>
     public bool HardwareProtected { get; set; } = true;
 }
