@@ -1526,6 +1526,50 @@ internal class DefaultSecretKeyFactory(
         return CreateMlKemPublicKey(metadata, key, certificate);
     }
 
+    /// <inheritdoc />
+    // See ADR-1604.
+    public MlKemSecretKey CreateMlKemRemote(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> subjectPublicKeyInfo,
+        RemoteKeyBinding binding
+    )
+    {
+        ArgumentNullException.ThrowIfNull(binding);
+        if (binding.Algorithm is not RemoteKeyEncapsulationAlgorithm)
+            throw new ArgumentException(
+                "The mapping row of an ML-KEM key must decapsulate.",
+                nameof(binding)
+            );
+        RequireSecretType(binding, SecretKeyTypes.MlKem);
+
+        if (!MlKemParameterSets.TryGetByName(binding.Algorithm.Curve, out var algorithm))
+            throw new ArgumentException(
+                $"The mapping row's parameter set '{binding.Algorithm.Curve}' is not an ML-KEM parameter set.",
+                nameof(binding)
+            );
+        RequireKeySizeBits(binding, algorithm.EncapsulationKeySizeInBytes * 8);
+
+        var oid = algorithm.Name switch
+        {
+            "ML-KEM-512" => MlKemOids[0],
+            "ML-KEM-768" => MlKemOids[1],
+            _ => MlKemOids[2],
+        };
+        var publicKey = ReadRemotePublicKey(
+            subjectPublicKeyInfo,
+            oid,
+            algorithm.EncapsulationKeySizeInBytes
+        );
+        var subjectPublicKeyInfoBytes = subjectPublicKeyInfo.ToArray();
+        return new RemoteMlKemSecretKey(
+            metadata,
+            algorithm,
+            publicKey,
+            subjectPublicKeyInfoBytes,
+            binding
+        );
+    }
+
     /// <summary>
     /// Exports the specified key as <c>PKCS#8</c> into a rented sensitive buffer, growing the buffer until the export
     /// succeeds, and returns the key protected in memory.

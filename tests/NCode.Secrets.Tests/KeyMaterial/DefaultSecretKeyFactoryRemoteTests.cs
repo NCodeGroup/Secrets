@@ -65,6 +65,20 @@ public class DefaultSecretKeyFactoryRemoteTests : BaseTests
             IsExternalMu = isExternalMu,
         };
 
+    private static RemoteKeyEncapsulationAlgorithm CreateMlKemRow(
+        string secretType = SecretKeyTypes.MlKem
+    ) =>
+        new()
+        {
+            Provider = RemoteKeyProviderNames.AwsKms,
+            Algorithm = "ML-KEM-768",
+            SecretType = secretType,
+            KeySizeBits = 9472,
+            Curve = "ML-KEM-768",
+            KeySpec = "ML_KEM_768",
+            KeyEncapsulationAlgorithm = "ML_KEM",
+        };
+
     #region CreateAkpRemote Tests
 
     [Fact]
@@ -198,6 +212,125 @@ public class DefaultSecretKeyFactoryRemoteTests : BaseTests
         );
 
         Assert.Equal("binding", exception.ParamName);
+    }
+
+    #endregion
+
+    #region CreateMlKemRemote Tests
+
+    [Fact]
+    public void CreateMlKemRemote_SubjectPublicKeyInfoOfTheRowsParameterSet_ReturnsRemoteKey()
+    {
+        var factory = CreateSecretKeyFactory();
+        var publicKey = RandomNumberGenerator.GetBytes(1184);
+        var subjectPublicKeyInfo = CreateSubjectPublicKeyInfo(MlKem768Oid, publicKey);
+        var binding = CreateBinding(CreateMlKemRow());
+
+        var key = factory.CreateMlKemRemote(
+            new KeyMetadata { KeyId = "ml-kem-remote" },
+            subjectPublicKeyInfo,
+            binding
+        );
+
+        var remoteKey = Assert.IsAssignableFrom<IRemoteSecretKey>(key);
+        Assert.Same(binding, remoteKey.Binding);
+        Assert.Equal("ML-KEM-768", key.AlgorithmName);
+        Assert.Equal(9472, key.KeySizeBits);
+        Assert.False(key.HasPrivateKey);
+        var writer = new ArrayBufferWriter<byte>();
+        key.ExportPublicKey(ref writer);
+        Assert.Equal(publicKey, writer.WrittenSpan.ToArray());
+    }
+
+    [Fact]
+    public void CreateMlKemRemote_WhereThePlatformHasMlKem_EncapsulatesToTheServicesPublicHalf()
+    {
+        if (!MLKem.IsSupported)
+            return;
+
+        var factory = CreateSecretKeyFactory();
+        using var localKey = MLKem.GenerateKey(MLKemAlgorithm.MLKem768);
+        var binding = CreateBinding(CreateMlKemRow());
+
+        var key = factory.CreateMlKemRemote(
+            new KeyMetadata { KeyId = "ml-kem-remote" },
+            localKey.ExportSubjectPublicKeyInfo(),
+            binding
+        );
+
+        using var exported = key.ExportMLKem();
+        exported.Encapsulate(out var ciphertext, out var sharedSecret);
+        Assert.Equal(sharedSecret, localKey.Decapsulate(ciphertext));
+    }
+
+    [Fact]
+    public void CreateMlKemRemote_SigningRow_Throws()
+    {
+        var factory = CreateSecretKeyFactory();
+        var subjectPublicKeyInfo = CreateSubjectPublicKeyInfo(
+            MlKem768Oid,
+            RandomNumberGenerator.GetBytes(1184)
+        );
+        var binding = CreateBinding(CreateAkpRow(secretType: SecretKeyTypes.MlKem));
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            factory.CreateMlKemRemote(new KeyMetadata(), subjectPublicKeyInfo, binding)
+        );
+
+        Assert.Equal("binding", exception.ParamName);
+    }
+
+    [Fact]
+    public void CreateMlKemRemote_RowOfAnotherSecretType_Throws()
+    {
+        var factory = CreateSecretKeyFactory();
+        var subjectPublicKeyInfo = CreateSubjectPublicKeyInfo(
+            MlKem768Oid,
+            RandomNumberGenerator.GetBytes(1184)
+        );
+        var binding = CreateBinding(CreateMlKemRow(secretType: SecretKeyTypes.Ecc));
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            factory.CreateMlKemRemote(new KeyMetadata(), subjectPublicKeyInfo, binding)
+        );
+
+        Assert.Equal("binding", exception.ParamName);
+    }
+
+    [Fact]
+    public void CreateMlKemRemote_AlgorithmIdentifierOfAnotherParameterSet_Throws()
+    {
+        var factory = CreateSecretKeyFactory();
+        var subjectPublicKeyInfo = CreateSubjectPublicKeyInfo(
+            MlKem1024Oid,
+            RandomNumberGenerator.GetBytes(1184)
+        );
+        var binding = CreateBinding(CreateMlKemRow());
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            factory.CreateMlKemRemote(new KeyMetadata(), subjectPublicKeyInfo, binding)
+        );
+
+        Assert.Equal("subjectPublicKeyInfo", exception.ParamName);
+        Assert.Contains(MlKem1024Oid, exception.Message);
+    }
+
+    [Fact]
+    public void CreateMlKemRemote_PublicKeyOfAnotherLength_Throws()
+    {
+        var factory = CreateSecretKeyFactory();
+        var subjectPublicKeyInfo = CreateSubjectPublicKeyInfo(
+            MlKem768Oid,
+            RandomNumberGenerator.GetBytes(1183)
+        );
+        var binding = CreateBinding(CreateMlKemRow());
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            factory.CreateMlKemRemote(new KeyMetadata(), subjectPublicKeyInfo, binding)
+        );
+
+        Assert.Equal("subjectPublicKeyInfo", exception.ParamName);
+        Assert.Contains("1183", exception.Message);
     }
 
     #endregion
