@@ -53,7 +53,7 @@ import { Badges, Card, CardGrid, LinkCard, Situations } from '@ncodegroup/docs/c
 </Card>
 <Card title="It does not">
 
-- Write tokens or messages. NCode.Jose does, on this model.
+- Write tokens or messages. NCode.Jose does, with these keys.
 - Protect a key from code that runs in the process.
 - Store keys.
 - Use ASP.NET Core Data Protection.
@@ -91,12 +91,12 @@ import { Badges, Card, CardGrid, LinkCard, Situations } from '@ncodegroup/docs/c
 <Badges />
 
 - Five packages hold the library:
-  - `NCode.Secrets` holds the key model: RSA, elliptic-curve and symmetric keys, post-quantum signature keys, ML-DSA
-    and SLH-DSA, and post-quantum key exchange keys, ML-KEM, their collections, providers and factories, and the
-    resolution of remote keys that a key management service holds.
-  - `NCode.Secrets.Abstractions` holds the contracts of the key model: `SecretKey` and its kinds, key generation and
-    import parameters, `ISecretKeyFactory`, the key collections and their providers, the key type and curve catalogs,
-    and the remote-key contracts.
+  - `NCode.Secrets` holds the keys: RSA, elliptic-curve and symmetric keys, post-quantum signature keys, ML-DSA and
+    SLH-DSA, and post-quantum key exchange keys, ML-KEM, their collections, providers and factories, and the resolution
+    of remote keys that a key management service holds.
+  - `NCode.Secrets.Abstractions` holds the contracts `NCode.Secrets` implements: `SecretKey` and its kinds, key
+    generation and import parameters, `ISecretKeyFactory`, the key collections and their providers, the key type and
+    curve catalogs, and the remote-key contracts.
   - `NCode.Secrets.AwsKms` holds keys in AWS Key Management Service: it creates them there, signs, decrypts, agrees
     keys and decapsulates through them, and schedules their deletion.
   - `NCode.Secrets.AzureKeyVault` holds keys in Azure Key Vault or Managed HSM: it creates them there, signs and

@@ -54,9 +54,9 @@ dotnet add package NCode.Secrets.AwsKms
 
 ## Quick start
 
-`AddSecretsLibrary()` registers the key model. This program registers it, creates a post-quantum signing key,
-ML-DSA-65, through `ISecretKeyFactory`, signs and verifies with it, and prints the key's public half. The key's
-private material stays encrypted in memory.
+`AddSecretsLibrary()` registers the library's services. This program registers them, creates a post-quantum signing key,
+ML-DSA-65, through `ISecretKeyFactory`, signs and verifies with it, and prints the key's public half. The key's private
+material stays encrypted in memory.
 
 ```csharp
 using System.Security.Cryptography;
