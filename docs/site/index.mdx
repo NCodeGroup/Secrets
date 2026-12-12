@@ -9,8 +9,8 @@ hero:
   tagline: >-
     Post-quantum signatures with ML-DSA and SLH-DSA and post-quantum key exchange with ML-KEM, beside RSA,
     elliptic-curve and symmetric keys, with the private material of every key encrypted in memory. An RSA or
-    elliptic-curve key can also stay in AWS KMS, Azure Key Vault, Google Cloud KMS or a service of your own, and an
-    ML-DSA or ML-KEM key in AWS KMS.
+    elliptic-curve key can also stay in AWS KMS, Azure Key Vault, Google Cloud KMS or a service of your own, an
+    ML-DSA or ML-KEM key in AWS KMS, and an ML-DSA or SLH-DSA key in Google Cloud KMS.
   actions:
     - text: Quick start
       link: /start/quick-start/
@@ -44,8 +44,8 @@ import { Badges, Card, CardGrid, LinkCard, Situations } from '@ncodegroup/docs/c
 - Generate a key of every registered key type.
 - Pick the current key by its lifecycle.
 - Load keys from configuration, and reload them when it changes.
-- Use RSA and elliptic-curve keys that AWS KMS, Azure Key Vault and Google Cloud KMS hold, and ML-DSA and ML-KEM keys
-  that AWS KMS holds, whose private half never leaves the service.
+- Use RSA and elliptic-curve keys that AWS KMS, Azure Key Vault and Google Cloud KMS hold, ML-DSA and ML-KEM keys that
+  AWS KMS holds, and ML-DSA and SLH-DSA keys that Google Cloud KMS holds, whose private half never leaves the service.
 - Take a key management service of your own, as [Write a remote key provider](/guides/write-a-remote-key-provider/)
   shows, and a key type of your own, as [Extend the key model](/guides/extend-the-model/) shows.
 

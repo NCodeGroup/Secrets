@@ -55,11 +55,11 @@ collection's, whose type is none of them, so each one left is a key to move.
   - *What happens:* from the activation, those consumers receive signatures they can't verify.
   - *Write instead:* move every consumer to a platform that has ML-DSA first, then set the activation.
 - **Expecting every key management service to hold an ML-DSA key.**
-  - *You write* a rotation whose successor is an Azure Key Vault or Google Cloud KMS key with an ML-DSA row.
-  - *What happens:* neither provider has an ML-DSA row, so the resolver refuses the key with a
+  - *You write* a rotation whose successor is an Azure Key Vault key with an ML-DSA row.
+  - *What happens:* the Azure Key Vault provider has no ML-DSA row, so the resolver refuses the key with a
     `RemoteKeyRefusedException`.
-  - *Write instead:* hold the ML-DSA key in AWS KMS, whose provider has `ML-DSA-44`, `ML-DSA-65` and `ML-DSA-87`
-    rows, or locally, with its private material encrypted in memory.
+  - *Write instead:* hold the ML-DSA key in AWS KMS or Google Cloud KMS, whose providers have `ML-DSA-44`, `ML-DSA-65`
+    and `ML-DSA-87` rows, or locally, with its private material encrypted in memory.
 - **Removing the old key when the ML-DSA key activates.**
   - *You write* code that drops the RSA or elliptic-curve key at the successor's `ActivatesWhen`.
   - *What happens:* a token the old key signed no longer verifies, though its validity window has not ended.
