@@ -20,7 +20,7 @@ dotnet add package NCode.Secrets.AzureKeyVault
 
 ## Register the provider
 
-The sample registers the key model and the provider, then finds the provider's `ES256` row on `P-256` and binds a key
+The sample registers NCode.Secrets and the provider, then finds the provider's `ES256` row on `P-256` and binds a key
 that Key Vault holds by the identifier of its version. `AddAzureKeyVaultRemoteKeyProvider` binds the
 `SecretProtection:RemoteKeyProviders:AzureKeyVault` section of the configuration strictly, so an unknown setting is an
 error, and the host validates it as it starts.
