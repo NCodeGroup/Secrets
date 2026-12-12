@@ -50,6 +50,18 @@ public class RemoteKeyDecryptionTests : BaseTests
             SigningAlgorithm = "RSASSA_PSS_SHA_256",
         };
 
+    private static RemoteKeyEncapsulationAlgorithm EncapsulationRow { get; } =
+        new()
+        {
+            Provider = RemoteKeyProviderNames.AwsKms,
+            Algorithm = "ML-KEM-768",
+            SecretType = "ml-kem",
+            KeySizeBits = 9472,
+            Curve = "ML-KEM-768",
+            KeySpec = "ML_KEM_768",
+            KeyEncapsulationAlgorithm = "ML_KEM",
+        };
+
     private Mock<IRemoteKeyProvider> Provider { get; }
 
     public RemoteKeyDecryptionTests()
@@ -409,6 +421,121 @@ public class RemoteKeyDecryptionTests : BaseTests
 
         Assert.Empty(recorder.Activities);
         Assert.Empty(recorder.Measurements);
+    }
+
+    #endregion
+
+    #region DecapsulateAsync Tests
+
+    [Fact]
+    public async Task DecapsulateAsync_WhenRowDecapsulates_CallsTheProviderWithTheKeyAndRow()
+    {
+        var providerSecret = Enumerable.Range(1, 32).Select(i => (byte)i).ToArray();
+        Provider
+            .Setup(x =>
+                x.DecapsulateAsync(
+                    It.Is<RemoteDecapsulationRequest>(r =>
+                        r.KeyId == KeyId
+                        && ReferenceEquals(r.Algorithm, EncapsulationRow)
+                        && r.Ciphertext.ToArray().SequenceEqual(Ciphertext)
+                    ),
+                    It.IsAny<Memory<byte>>(),
+                    CancellationToken.None
+                )
+            )
+            .Returns(
+                (RemoteDecapsulationRequest _, Memory<byte> destination, CancellationToken _) =>
+                {
+                    providerSecret.CopyTo(destination);
+                    return ValueTask.FromResult(providerSecret.Length);
+                }
+            )
+            .Verifiable();
+        var sharedSecret = new byte[40];
+
+        var written = await RemoteKeyDecryption.DecapsulateAsync(
+            CreateBinding(EncapsulationRow),
+            Ciphertext,
+            sharedSecret,
+            CancellationToken.None
+        );
+
+        Assert.Equal(32, written);
+        Assert.Equal(providerSecret, sharedSecret[..32]);
+        Assert.All(sharedSecret[32..], b => Assert.Equal(0, b));
+    }
+
+    [Fact]
+    public async Task DecapsulateAsync_WhenProviderReportsAnotherLength_ThrowsIOExceptionAndClearsTheSecret()
+    {
+        Provider
+            .Setup(x =>
+                x.DecapsulateAsync(
+                    It.IsAny<RemoteDecapsulationRequest>(),
+                    It.IsAny<Memory<byte>>(),
+                    CancellationToken.None
+                )
+            )
+            .Returns(
+                (RemoteDecapsulationRequest _, Memory<byte> destination, CancellationToken _) =>
+                {
+                    destination.Span[..31].Fill(0xA5);
+                    return ValueTask.FromResult(31);
+                }
+            )
+            .Verifiable();
+        var sharedSecret = new byte[40];
+
+        await Assert.ThrowsAsync<IOException>(async () =>
+            await RemoteKeyDecryption.DecapsulateAsync(
+                CreateBinding(EncapsulationRow),
+                Ciphertext,
+                sharedSecret,
+                CancellationToken.None
+            )
+        );
+
+        Assert.All(sharedSecret, b => Assert.Equal(0, b));
+    }
+
+    [Fact]
+    public async Task DecapsulateAsync_WhenRowIsADecryptionRow_ThrowsWithoutCallingTheProvider()
+    {
+        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await RemoteKeyDecryption.DecapsulateAsync(
+                CreateBinding(DecryptionRow),
+                Ciphertext,
+                new byte[40],
+                CancellationToken.None
+            )
+        );
+    }
+
+    [Fact]
+    public async Task DecapsulateAsync_RecordsTheCallWithTheSuccessOutcome()
+    {
+        Provider
+            .Setup(x =>
+                x.DecapsulateAsync(
+                    It.IsAny<RemoteDecapsulationRequest>(),
+                    It.IsAny<Memory<byte>>(),
+                    CancellationToken.None
+                )
+            )
+            .ReturnsAsync(32)
+            .Verifiable();
+        var binding = CreateTelemetryBinding(EncapsulationRow);
+        using var recorder = new RemoteKeyTelemetryRecorder("decryption-telemetry-kms");
+
+        await RemoteKeyDecryption.DecapsulateAsync(
+            binding,
+            Ciphertext,
+            new byte[40],
+            CancellationToken.None
+        );
+
+        var tags = recorder.CreateTags("decapsulate", "ML-KEM-768", "success");
+        recorder.AssertSingleCall(tags, ActivityStatusCode.Unset);
     }
 
     #endregion

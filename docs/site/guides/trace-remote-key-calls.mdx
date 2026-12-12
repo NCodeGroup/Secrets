@@ -26,7 +26,7 @@ All three carry these attributes, and no other:
 
 - `ncode.secrets.remote_key.provider`: the name of the registered provider that the key's binding names, such as
   `aws-kms`, `azure-key-vault` or `google-cloud-kms`.
-- `ncode.secrets.remote_key.operation`: `sign`, `decrypt`, `derive_shared_secret` or `get_public_key`.
+- `ncode.secrets.remote_key.operation`: `sign`, `decrypt`, `derive_shared_secret`, `decapsulate` or `get_public_key`.
 - `ncode.secrets.remote_key.algorithm`: the algorithm of the binding's row, such as `RS256`, `ES256`, `RSA-OAEP-256` or
   `ECDH-ES`.
 - `ncode.secrets.remote_key.outcome`: `success`; `refused` for a `RemoteKeyRefusedException`; `canceled` for an

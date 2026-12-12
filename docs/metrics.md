@@ -54,7 +54,7 @@ count, its duration and its span, and no other
 | Attribute | Values |
 | --- | --- |
 | `ncode.secrets.remote_key.provider` | The name of the registered provider the key's binding names, such as `aws-kms`, `azure-key-vault` or `google-cloud-kms` |
-| `ncode.secrets.remote_key.operation` | `sign`, `decrypt`, `derive_shared_secret` or `get_public_key` |
+| `ncode.secrets.remote_key.operation` | `sign`, `decrypt`, `derive_shared_secret`, `decapsulate` or `get_public_key` |
 | `ncode.secrets.remote_key.algorithm` | The algorithm of the binding's row, such as `RS256`, `ES256`, `RSA-OAEP-256` or `ECDH-ES` |
 | `ncode.secrets.remote_key.outcome` | `success`; `refused` for a `RemoteKeyRefusedException`; `canceled` for an `OperationCanceledException` once the caller's cancellation token is canceled; `failure` for any other exception, a provider's own timeout included |
 | `error.type` | The exception's full type name, such as `System.IO.IOException`, when the outcome is not `success` |

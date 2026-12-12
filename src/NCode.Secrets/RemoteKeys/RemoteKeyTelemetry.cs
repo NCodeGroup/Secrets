@@ -76,6 +76,11 @@ internal static class RemoteKeyTelemetry
     public const string DeriveSharedSecretOperation = "derive_shared_secret";
 
     /// <summary>
+    /// The operation of a call that decapsulates a shared secret through the provider.
+    /// </summary>
+    public const string DecapsulateOperation = "decapsulate";
+
+    /// <summary>
     /// The operation of a call that reads the public half of a key through the provider.
     /// </summary>
     public const string GetPublicKeyOperation = "get_public_key";

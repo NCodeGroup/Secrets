@@ -6,11 +6,17 @@ using System.Security.Cryptography;
 namespace NCode.Secrets.RemoteKeys;
 
 /// <summary>
-/// Decrypts and agrees keys through the <see cref="IRemoteKeyProvider"/> of a <see cref="RemoteKeyBinding"/>.
+/// Decrypts, agrees keys and decapsulates through the <see cref="IRemoteKeyProvider"/> of a
+/// <see cref="RemoteKeyBinding"/>.
 /// </summary>
-// See ADR-1575.
+// See ADR-1575 and ADR-1604.
 internal static class RemoteKeyDecryption
 {
+    /// <summary>
+    /// The size in bytes of the shared secret that every ML-KEM parameter set makes (FIPS 203).
+    /// </summary>
+    private const int SharedSecretSizeBytes = 32;
+
     /// <summary>
     /// Decrypts the ciphertext with the bound remote key and writes the plaintext to <paramref name="plaintext"/>.
     /// </summary>
@@ -108,6 +114,69 @@ internal static class RemoteKeyDecryption
                         written,
                         sharedSecret.Length,
                         "shared secret"
+                    );
+                },
+                cancellationToken
+            )
+            .ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Decapsulates the ciphertext with the bound remote key and writes the shared secret to
+    /// <paramref name="sharedSecret"/>.
+    /// </summary>
+    /// <param name="binding">The remote key, its provider and the row of the mapping vocabulary that it was created
+    /// for.</param>
+    /// <param name="ciphertext">The sender's ciphertext, which encapsulates the shared secret.</param>
+    /// <param name="sharedSecret">Receives the shared secret.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The number of bytes written to <paramref name="sharedSecret"/>.</returns>
+    /// <exception cref="CryptographicException">
+    /// The provider refuses the ciphertext or reports a length that does not fit <paramref name="sharedSecret"/>.
+    /// </exception>
+    /// <exception cref="IOException">The provider reports a shared secret that is not 32 bytes.</exception>
+    /// <exception cref="InvalidOperationException">The binding's row is not a key encapsulation row.</exception>
+    // See ADR-1604 decision 6.
+    public static async ValueTask<int> DecapsulateAsync(
+        RemoteKeyBinding binding,
+        ReadOnlyMemory<byte> ciphertext,
+        Memory<byte> sharedSecret,
+        CancellationToken cancellationToken
+    )
+    {
+        if (binding.Algorithm is not RemoteKeyEncapsulationAlgorithm algorithm)
+            throw new InvalidOperationException(
+                $"The remote key is bound to the '{binding.Algorithm.Algorithm}' row, which does not decapsulate."
+            );
+
+        var request = new RemoteDecapsulationRequest
+        {
+            KeyId = binding.Reference.KeyId,
+            Algorithm = algorithm,
+            Ciphertext = ciphertext,
+        };
+
+        // Each call to the service is traced and measured (ADR-1599).
+        return await RemoteKeyOperation
+            .RunAsync(
+                RemoteKeyTelemetry.DecapsulateOperation,
+                binding,
+                async token =>
+                {
+                    var written = await binding
+                        .Provider.DecapsulateAsync(request, sharedSecret, token)
+                        .ConfigureAwait(false);
+                    written = RemoteKeyResultLength.Check(
+                        written,
+                        sharedSecret.Length,
+                        "shared secret"
+                    );
+                    if (written == SharedSecretSizeBytes)
+                        return written;
+
+                    CryptographicOperations.ZeroMemory(sharedSecret.Span[..written]);
+                    throw new IOException(
+                        $"The provider reported a shared secret of {written} bytes, and a decapsulation makes {SharedSecretSizeBytes}."
                     );
                 },
                 cancellationToken
