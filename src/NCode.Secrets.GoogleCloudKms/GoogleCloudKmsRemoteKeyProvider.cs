@@ -283,10 +283,19 @@ internal class GoogleCloudKmsRemoteKeyProvider(
         var data = request.Data;
         var checksum = GoogleCloudKmsChecksum.Compute(data.Span);
 
-        // The call only reads the caller's buffer and it outlives the call, so it is wrapped without a copy.
+        // The call only reads the caller's buffer and it outlives the call, so it is wrapped without a copy. An ML-DSA
+        // row's data is the message representative μ, which Cloud KMS takes as the external μ digest (ADR-1604
+        // decision 4).
         var signRequest = new AsymmetricSignRequest { Name = keyId };
-        var isDigest = request.Algorithm.DigestAlgorithm is not null;
-        if (request.Algorithm.DigestAlgorithm is { } digestAlgorithm)
+        var isDigest =
+            request.Algorithm.DigestAlgorithm is not null || request.Algorithm.IsExternalMu;
+        if (request.Algorithm.IsExternalMu)
+        {
+            var muBytes = UnsafeByteOperations.UnsafeWrap(data);
+            signRequest.Digest = new Digest { ExternalMu = muBytes };
+            signRequest.DigestCrc32C = checksum;
+        }
+        else if (request.Algorithm.DigestAlgorithm is { } digestAlgorithm)
         {
             var digestBytes = UnsafeByteOperations.UnsafeWrap(data);
             signRequest.Digest = CreateDigest(digestAlgorithm, digestBytes);

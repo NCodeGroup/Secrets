@@ -1255,6 +1255,45 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
         Assert.Equal("digestAlgorithm", exception.ParamName);
     }
 
+    [Fact]
+    public async Task SignAsync_ExternalMuRow_SendsTheMessageRepresentativeAsTheExternalMuDigest()
+    {
+        var mu = RandomNumberGenerator.GetBytes(64);
+        var signature = RandomNumberGenerator.GetBytes(3309);
+        using var cancellationSource = new CancellationTokenSource();
+        AsymmetricSignRequest? sent = null;
+        CallSettings? sentSettings = null;
+        SetupClient<AsymmetricSignResponse>();
+        SetupSign(CreateDigestSignResponse(signature), (request, settings) =>
+        {
+            sent = request;
+            sentSettings = settings;
+        });
+        var provider = CreateProvider();
+        var buffer = new byte[3400];
+
+        var written = await provider.SignAsync(
+            new RemoteSignatureRequest
+            {
+                KeyId = SignKeyName,
+                Algorithm = MlDsa65,
+                Data = mu,
+            },
+            buffer,
+            cancellationSource.Token
+        );
+
+        Assert.Equal(signature, buffer[..written]);
+        var request = Assert.IsType<AsymmetricSignRequest>(sent);
+        Assert.Equal(SignKeyName, request.Name);
+        Assert.Equal(Digest.DigestOneofCase.ExternalMu, request.Digest.DigestCase);
+        Assert.Equal(mu, request.Digest.ExternalMu.ToByteArray());
+        Assert.Equal(GoogleCloudKmsChecksum.Compute(mu), request.DigestCrc32C);
+        Assert.Equal(0, request.Data.Length);
+        Assert.Null(request.DataCrc32C);
+        AssertSettings(sentSettings, GoogleCloudKmsCallSettings.Retrying, cancellationSource.Token);
+    }
+
     #endregion
 
     #region DecryptAsync Tests
