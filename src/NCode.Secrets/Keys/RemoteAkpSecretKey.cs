@@ -74,7 +74,7 @@ internal sealed class RemoteAkpSecretKey(
         MlDsaExternalMu.Compute(RawPublicKey.Span, signingInput.Span, mu.Span);
 
         return await RemoteKeySigning
-            .SignAsync(Binding, mu[..MlDsaExternalMu.SizeInBytes], signature, cancellationToken)
+            .SignAsync(Binding, mu, signature, cancellationToken)
             .ConfigureAwait(false);
     }
 
