@@ -30,6 +30,14 @@ public sealed class CompositeMlDsaSecretKeyTests : IAsyncDisposable
     public static TheoryData<string> CombinationNames =>
         CompositeMlDsaAlgorithmsTests.CombinationNames;
 
+    public static TheoryData<string, string, int> EdDsaCombinations =>
+        new()
+        {
+            { "MLDSA44-Ed25519-SHA512", "1.3.6.1.5.5.7.6.39", 32 },
+            { "MLDSA65-Ed25519-SHA512", "1.3.6.1.5.5.7.6.48", 32 },
+            { "MLDSA87-Ed448-SHAKE256", "1.3.6.1.5.5.7.6.51", 57 },
+        };
+
     // A self-signed certificate of a P-256 key: the factory keeps the certificate it is given without matching it to
     // the key, so any certificate shows that the key carries it.
     private static X509Certificate2 CreateCertificate()
@@ -182,7 +190,7 @@ public sealed class CompositeMlDsaSecretKeyTests : IAsyncDisposable
 
     #endregion
 
-    #region ExportPublicKey Tests
+    #region CompositeMlDsaSecretKey ExportPublicKey Tests
 
     [Fact]
     public void ExportPublicKey_OfAPublicKey_WritesTheRawPublicKey()
@@ -497,7 +505,10 @@ public sealed class CompositeMlDsaSecretKeyTests : IAsyncDisposable
         SkipWhenSupported(CompositeMLDsaAlgorithm.MLDsa65WithECDsaBrainpoolP256r1);
 
         var pkcs8 = CompositeMlDsaTestMaterial.CreateMLDsa65WithECDsaBrainpoolP256r1Pkcs8();
+        // The BCL imports this key although the platform lacks its combination, so the refusal below is the key
+        // model's.
         using var imported = CompositeMLDsa.ImportPkcs8PrivateKey(pkcs8);
+        Assert.Equal(CompositeMLDsaAlgorithm.MLDsa65WithECDsaBrainpoolP256r1, imported.Algorithm);
 
         Assert.Throws<PlatformNotSupportedException>(() =>
             Descriptor.DeserializeKeyMaterial(new KeyMetadata(), SecretEncodings.Pkcs8, pkcs8)
@@ -880,13 +891,16 @@ public sealed class CompositeMlDsaSecretKeyTests : IAsyncDisposable
     }
 
     [Fact]
-    public void CreateCompositeMlDsaPkcs8_OfABrainpoolCombinationThePlatformImports_Throws()
+    public void CreateCompositeMlDsaPkcs8_OfABrainpoolCombinationThePlatformLacks_Throws()
     {
         Assert.SkipUnless(CompositeMLDsa.IsSupported, PostQuantumSkipReasons.CompositeMLDsaMissing);
         SkipWhenSupported(CompositeMLDsaAlgorithm.MLDsa65WithECDsaBrainpoolP256r1);
 
         var pkcs8 = CompositeMlDsaTestMaterial.CreateMLDsa65WithECDsaBrainpoolP256r1Pkcs8();
+        // The BCL imports this key although the platform lacks its combination, so the refusal below is the key
+        // model's.
         using var imported = CompositeMLDsa.ImportPkcs8PrivateKey(pkcs8);
+        Assert.Equal(CompositeMLDsaAlgorithm.MLDsa65WithECDsaBrainpoolP256r1, imported.Algorithm);
 
         Assert.Throws<PlatformNotSupportedException>(() =>
             Factory.CreateCompositeMlDsaPkcs8(new KeyMetadata(), pkcs8)
@@ -952,14 +966,6 @@ public sealed class CompositeMlDsaSecretKeyTests : IAsyncDisposable
     #endregion
 
     #region CreateCompositeMlDsaEncryptedPkcs8 Tests
-
-    public static TheoryData<string, string, int> EdDsaCombinations =>
-        new()
-        {
-            { "MLDSA44-Ed25519-SHA512", "1.3.6.1.5.5.7.6.39", 32 },
-            { "MLDSA65-Ed25519-SHA512", "1.3.6.1.5.5.7.6.48", 32 },
-            { "MLDSA87-Ed448-SHAKE256", "1.3.6.1.5.5.7.6.51", 57 },
-        };
 
     [Theory]
     [MemberData(nameof(CombinationNames))]
