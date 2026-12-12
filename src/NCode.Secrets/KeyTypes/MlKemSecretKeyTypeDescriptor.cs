@@ -7,6 +7,7 @@ using System.Security.Cryptography;
 using NCode.Buffers;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
+using NCode.Secrets.RemoteKeys;
 
 namespace NCode.Secrets.KeyTypes;
 
@@ -17,17 +18,26 @@ namespace NCode.Secrets.KeyTypes;
 /// <summary>
 /// The built-in <see cref="ISecretKeyTypeDescriptor"/> for post-quantum <c>ML-KEM</c> (FIPS 203) key encapsulation
 /// keys. Generates key pairs, imports public <c>PEM</c> material, and deserializes stored <c>PKCS#8</c> / <c>SPKI</c>
-/// DER into <see cref="MlKemSecretKey"/> instances, which hold the private key protected in memory.
+/// DER into <see cref="MlKemSecretKey"/> instances, which hold the private key protected in memory. Creates the key
+/// whose private half a key management service holds through <see cref="ISecretKeyFactory.CreateMlKemRemote"/>.
 /// </summary>
 /// <param name="secretKeyMaterialProtector">Protects the private key each key holds in memory.</param>
-// See ADR-1597.
-internal class MlKemSecretKeyTypeDescriptor(ISecretKeyMaterialProtector secretKeyMaterialProtector)
-    : ISecretKeyTypeDescriptor
+/// <param name="secretKeyFactory">Creates the key that a key management service holds.</param>
+// See ADR-1597 and ADR-1604.
+internal class MlKemSecretKeyTypeDescriptor(
+    ISecretKeyMaterialProtector secretKeyMaterialProtector,
+    ISecretKeyFactory secretKeyFactory
+) : ISecretKeyTypeDescriptor, IRemoteSecretKeyTypeDescriptor
 {
     /// <summary>
     /// Gets the protector that wraps the private key each key holds in memory.
     /// </summary>
     private ISecretKeyMaterialProtector Protector { get; } = secretKeyMaterialProtector;
+
+    /// <summary>
+    /// Gets the factory that creates the key that a key management service holds.
+    /// </summary>
+    private ISecretKeyFactory SecretKeyFactory { get; } = secretKeyFactory;
 
     /// <inheritdoc />
     public string KeyType => MlKemSecretKey.TypeName;
@@ -214,6 +224,13 @@ internal class MlKemSecretKeyTypeDescriptor(ISecretKeyMaterialProtector secretKe
             Pem = mlKem.ExportSubjectPublicKeyInfoPem(),
         };
     }
+
+    /// <inheritdoc />
+    public SecretKey CreateRemoteKey(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> subjectPublicKeyInfo,
+        RemoteKeyBinding binding
+    ) => SecretKeyFactory.CreateMlKemRemote(metadata, subjectPublicKeyInfo, binding);
 
     /// <summary>
     /// Resolves the ML-KEM parameter set that a generation request names, or says why it cannot.

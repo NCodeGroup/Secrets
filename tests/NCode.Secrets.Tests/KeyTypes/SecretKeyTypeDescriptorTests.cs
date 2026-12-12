@@ -42,7 +42,7 @@ public class SecretKeyTypeDescriptorTests : BaseTests
     private AkpSecretKeyTypeDescriptor Akp()
     {
         var protector = CreateStrictMock<ISecretKeyMaterialProtector>();
-        return new AkpSecretKeyTypeDescriptor(protector.Object);
+        return new AkpSecretKeyTypeDescriptor(protector.Object, Factory);
     }
 
     private static SecretKeyGenerationParameters Params(int keySizeBits, string? curve = null) =>
