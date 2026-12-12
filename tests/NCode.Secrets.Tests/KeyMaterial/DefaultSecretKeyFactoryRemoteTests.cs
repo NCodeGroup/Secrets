@@ -255,6 +255,28 @@ public class DefaultSecretKeyFactoryRemoteTests : BaseTests
         Assert.Contains("'ML-DSA-99' is not an ML-DSA parameter set", exception.Message);
     }
 
+    [Theory]
+    [InlineData("ML-DSA-44", "2.16.840.1.101.3.4.3.17", 1312)]
+    [InlineData("ML-DSA-65", "2.16.840.1.101.3.4.3.18", 1952)]
+    [InlineData("ML-DSA-87", "2.16.840.1.101.3.4.3.19", 2592)]
+    public void CreateAkpRemote_SubjectPublicKeyInfoOfEachParameterSet_ReturnsKeyOfThatParameterSet(
+        string name,
+        string oid,
+        int publicKeyLength
+    )
+    {
+        var factory = CreateSecretKeyFactory();
+        var subjectPublicKeyInfo = CreateSubjectPublicKeyInfo(
+            oid,
+            RandomNumberGenerator.GetBytes(publicKeyLength)
+        );
+        var binding = CreateBinding(CreateAkpRow(keySizeBits: publicKeyLength * 8, name: name));
+
+        var key = factory.CreateAkpRemote(new KeyMetadata(), subjectPublicKeyInfo, binding);
+
+        Assert.Equal(name, key.AlgorithmName);
+    }
+
     #endregion
 
     #region CreateMlKemRemote Tests
@@ -407,6 +429,28 @@ public class DefaultSecretKeyFactoryRemoteTests : BaseTests
         Assert.Contains("'ML-KEM-999' is not an ML-KEM parameter set", exception.Message);
     }
 
+    [Theory]
+    [InlineData("ML-KEM-512", "2.16.840.1.101.3.4.4.1", 800)]
+    [InlineData("ML-KEM-768", "2.16.840.1.101.3.4.4.2", 1184)]
+    [InlineData("ML-KEM-1024", "2.16.840.1.101.3.4.4.3", 1568)]
+    public void CreateMlKemRemote_SubjectPublicKeyInfoOfEachParameterSet_ReturnsKeyOfThatParameterSet(
+        string name,
+        string oid,
+        int publicKeyLength
+    )
+    {
+        var factory = CreateSecretKeyFactory();
+        var subjectPublicKeyInfo = CreateSubjectPublicKeyInfo(
+            oid,
+            RandomNumberGenerator.GetBytes(publicKeyLength)
+        );
+        var binding = CreateBinding(CreateMlKemRow(name: name, keySizeBits: publicKeyLength * 8));
+
+        var key = factory.CreateMlKemRemote(new KeyMetadata(), subjectPublicKeyInfo, binding);
+
+        Assert.Equal(name, key.AlgorithmName);
+    }
+
     #endregion
 
     #region CreateSlhDsaRemote Tests
@@ -552,6 +596,37 @@ public class DefaultSecretKeyFactoryRemoteTests : BaseTests
 
         Assert.Equal("binding", exception.ParamName);
         Assert.Contains("'SLH-DSA-SHA2-999s' is not an SLH-DSA parameter set", exception.Message);
+    }
+
+    [Theory]
+    [InlineData("SLH-DSA-SHA2-128s", "2.16.840.1.101.3.4.3.20", 32)]
+    [InlineData("SLH-DSA-SHA2-128f", "2.16.840.1.101.3.4.3.21", 32)]
+    [InlineData("SLH-DSA-SHA2-192s", "2.16.840.1.101.3.4.3.22", 48)]
+    [InlineData("SLH-DSA-SHA2-192f", "2.16.840.1.101.3.4.3.23", 48)]
+    [InlineData("SLH-DSA-SHA2-256s", "2.16.840.1.101.3.4.3.24", 64)]
+    [InlineData("SLH-DSA-SHA2-256f", "2.16.840.1.101.3.4.3.25", 64)]
+    [InlineData("SLH-DSA-SHAKE-128s", "2.16.840.1.101.3.4.3.26", 32)]
+    [InlineData("SLH-DSA-SHAKE-128f", "2.16.840.1.101.3.4.3.27", 32)]
+    [InlineData("SLH-DSA-SHAKE-192s", "2.16.840.1.101.3.4.3.28", 48)]
+    [InlineData("SLH-DSA-SHAKE-192f", "2.16.840.1.101.3.4.3.29", 48)]
+    [InlineData("SLH-DSA-SHAKE-256s", "2.16.840.1.101.3.4.3.30", 64)]
+    [InlineData("SLH-DSA-SHAKE-256f", "2.16.840.1.101.3.4.3.31", 64)]
+    public void CreateSlhDsaRemote_SubjectPublicKeyInfoOfEachParameterSet_ReturnsKeyOfThatParameterSet(
+        string name,
+        string oid,
+        int publicKeyLength
+    )
+    {
+        var factory = CreateSecretKeyFactory();
+        var subjectPublicKeyInfo = CreateSubjectPublicKeyInfo(
+            oid,
+            RandomNumberGenerator.GetBytes(publicKeyLength)
+        );
+        var binding = CreateBinding(CreateSlhDsaRow(keySizeBits: publicKeyLength * 8, name: name));
+
+        var key = factory.CreateSlhDsaRemote(new KeyMetadata(), subjectPublicKeyInfo, binding);
+
+        Assert.Equal(name, key.AlgorithmName);
     }
 
     #endregion
