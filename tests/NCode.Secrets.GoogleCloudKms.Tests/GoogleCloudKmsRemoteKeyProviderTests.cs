@@ -934,6 +934,119 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
         Assert.Equal("request", exception.ParamName);
     }
 
+    private static PublicKey CreatePostQuantumPublicKey(
+        string versionName,
+        byte[] rawPublicKey,
+        CryptoKeyVersion.Types.CryptoKeyVersionAlgorithm algorithm,
+        long? crc32C = null
+    ) =>
+        new()
+        {
+            Name = versionName,
+            Algorithm = algorithm,
+            PublicKeyFormat = PublicKey.Types.PublicKeyFormat.NistPqc,
+            PublicKey_ = new ChecksummedData
+            {
+                Data = ByteString.CopyFrom(rawPublicKey),
+                Crc32CChecksum = crc32C ?? GoogleCloudKmsChecksum.Compute(rawPublicKey),
+            },
+        };
+
+    [Theory]
+    [InlineData(SecretKeyTypes.Akp, 1952, "2.16.840.1.101.3.4.3.18")]
+    [InlineData(SecretKeyTypes.SlhDsa, 32, "2.16.840.1.101.3.4.3.20")]
+    public async Task GetPublicKeyAsync_PostQuantumVersion_ReadsNistPqcAndWritesTheSubjectPublicKeyInfo(
+        string secretType,
+        int publicKeyLength,
+        string oid
+    )
+    {
+        var row = secretType == SecretKeyTypes.Akp ? MlDsa65 : SlhDsaSha2128s;
+        var algorithm =
+            secretType == SecretKeyTypes.Akp
+                ? CryptoKeyVersion.Types.CryptoKeyVersionAlgorithm.PqSignMlDsa65ExternalMu
+                : CryptoKeyVersion.Types.CryptoKeyVersionAlgorithm.PqSignSlhDsaSha2128S;
+        var versionName = VersionName(CreateCreationRequest(row), 's');
+        var rawPublicKey = RandomNumberGenerator.GetBytes(publicKeyLength);
+        GetPublicKeyRequest? sent = null;
+        SetupClient<CryptoKeyVersion>();
+        SetupClient<PublicKey>();
+        SetupGetVersion(_ => CryptoKeyVersion.Types.CryptoKeyVersionState.Enabled);
+        SetupGetPublicKey(
+            CreatePostQuantumPublicKey(versionName, rawPublicKey, algorithm),
+            (publicKeyRequest, _) => sent = publicKeyRequest
+        );
+        var provider = CreateProvider(hardwareProtected: false);
+
+        var written = await ReadPublicKeyAsync(
+            provider,
+            CreatePublicKeyRequest(row, versionName),
+            CancellationToken.None
+        );
+
+        var request = Assert.IsType<GetPublicKeyRequest>(sent);
+        Assert.Equal(PublicKey.Types.PublicKeyFormat.NistPqc, request.PublicKeyFormat);
+        var publicKey =
+            System.Security.Cryptography.X509Certificates.PublicKey.CreateFromSubjectPublicKeyInfo(
+                written,
+                out var bytesRead
+            );
+        Assert.Equal(written.Length, bytesRead);
+        Assert.Equal(oid, publicKey.Oid.Value);
+        Assert.Equal(rawPublicKey, publicKey.EncodedKeyValue.RawData);
+    }
+
+    [Fact]
+    public async Task GetPublicKeyAsync_PostQuantumPublicKeyFailsItsChecksum_Throws()
+    {
+        var versionName = VersionName(CreateCreationRequest(SlhDsaSha2128s), 's');
+        var rawPublicKey = RandomNumberGenerator.GetBytes(32);
+        SetupReadOfAnEnabledVersion(
+            CreatePostQuantumPublicKey(
+                versionName,
+                rawPublicKey,
+                CryptoKeyVersion.Types.CryptoKeyVersionAlgorithm.PqSignSlhDsaSha2128S,
+                crc32C: 1
+            )
+        );
+        var provider = CreateProvider(hardwareProtected: false);
+
+        await Assert.ThrowsAsync<IOException>(() =>
+            ReadPublicKeyAsync(
+                    provider,
+                    CreatePublicKeyRequest(SlhDsaSha2128s, versionName),
+                    CancellationToken.None
+                )
+                .AsTask()
+        );
+    }
+
+    [Fact]
+    public async Task GetPublicKeyAsync_PostQuantumPublicKeyOfAnotherAlgorithm_Throws()
+    {
+        var versionName = VersionName(CreateCreationRequest(MlDsa65), 's');
+        var rawPublicKey = RandomNumberGenerator.GetBytes(1952);
+        SetupReadOfAnEnabledVersion(
+            CreatePostQuantumPublicKey(
+                versionName,
+                rawPublicKey,
+                CryptoKeyVersion.Types.CryptoKeyVersionAlgorithm.PqSignMlDsa65
+            )
+        );
+        var provider = CreateProvider(hardwareProtected: false);
+
+        var exception = await Assert.ThrowsAsync<CryptographicException>(() =>
+            ReadPublicKeyAsync(
+                    provider,
+                    CreatePublicKeyRequest(MlDsa65, versionName),
+                    CancellationToken.None
+                )
+                .AsTask()
+        );
+
+        Assert.Contains(versionName, exception.Message);
+    }
+
     #endregion
 
     #region SignAsync Tests
