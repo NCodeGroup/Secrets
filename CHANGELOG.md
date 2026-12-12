@@ -6,6 +6,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-12
+
+### Added
+
+- `ISecretKeyFactory.Create`, its `X509Certificate2Collection` form and `CreatePkcs12` create an `AkpSecretKey` from a
+  certificate whose key is ML-DSA (FIPS 204, RFC 9881), as they create an RSA or elliptic-curve key: a key that signs
+  from a certificate with its private key, a key that verifies from one without it, and the certificates of its
+  issuers from a chain or a PKCS#12 file in `IssuerCertificatesRawData`.
+  ([#89](https://github.com/NCodeGroup/Secrets/issues/89),
+  [ADR-1610](docs/decisions/1610-an-akp-key-is-created-from-an-ml-dsa-certificate-as-an-rsa-or-elliptic-curve-key-is-with-its-issuers-certificates.md))
+- The `akp` key type imports a public key in the `certificate` import format or as a `CERTIFICATE` PEM, and stores a
+  certificate key under the `x509` encoding and reads it back with its certificate.
+  ([#89](https://github.com/NCodeGroup/Secrets/issues/89),
+  [ADR-1610](docs/decisions/1610-an-akp-key-is-created-from-an-ml-dsa-certificate-as-an-rsa-or-elliptic-curve-key-is-with-its-issuers-certificates.md))
+- `AkpSecretKey` has a protected constructor that takes the certificates of the authorities that issued its
+  certificate, for a subclass that carries a chain. ([#89](https://github.com/NCodeGroup/Secrets/issues/89),
+  [ADR-1610](docs/decisions/1610-an-akp-key-is-created-from-an-ml-dsa-certificate-as-an-rsa-or-elliptic-curve-key-is-with-its-issuers-certificates.md))
+
 ## [1.0.3] - 2026-12-12
 
 ### Changed
@@ -189,7 +207,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   key keeps its own copy of the list of its issuers' certificates.
   ([#9](https://github.com/NCodeGroup/Secrets/issues/9))
 
-[unreleased]: https://github.com/NCodeGroup/Secrets/compare/v1.0.3...HEAD
+[unreleased]: https://github.com/NCodeGroup/Secrets/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/NCodeGroup/Secrets/compare/v1.0.3...v1.1.0
 [1.0.3]: https://github.com/NCodeGroup/Secrets/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/NCodeGroup/Secrets/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/NCodeGroup/Secrets/compare/v1.0.0...v1.0.1
