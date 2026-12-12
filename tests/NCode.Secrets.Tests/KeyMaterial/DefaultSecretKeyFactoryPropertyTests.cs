@@ -26,6 +26,7 @@ public class DefaultSecretKeyFactoryPropertyTests : BaseTests
     // Where the public key's BIT STRING starts in EcSpki: after the outer SEQUENCE's 2-byte header and the algorithm
     // identifier, whose content length is EcSpki[3]. A change before it can name a curve the platform lacks, which
     // CreateEccSpki refuses with a PlatformNotSupportedException its documentation does not list.
+    // A changed public key can also lie off the curve, which Windows refuses with the same exception.
     private static int EcPublicKeyOffset { get; } = 4 + EcSpki[3];
 
     private DefaultSecretKeyFactory CreateSecretKeyFactory() =>
@@ -136,7 +137,7 @@ public class DefaultSecretKeyFactoryPropertyTests : BaseTests
     #region CreateEccSpki Tests
 
     [Property(Replay = PropertyTestSupport.Replay)]
-    public void CreateEccSpki_WhenOneByteOfThePublicKeyIsChanged_ReturnsAKeyOrThrowsCryptographicException(
+    public void CreateEccSpki_WhenOneByteOfThePublicKeyIsChanged_ReturnsAKeyOrThrowsCryptographicOrPlatformNotSupportedException(
         int position,
         byte change
     )
@@ -148,7 +149,11 @@ public class DefaultSecretKeyFactoryPropertyTests : BaseTests
 
         var exception = Record.Exception(() => factory.CreateEccSpki(new KeyMetadata(), spki));
 
-        Assert.True(exception is null or CryptographicException, exception?.ToString());
+        // PlatformNotSupportedException is the undocumented outcome of the follow-up that documents or translates it.
+        Assert.True(
+            exception is null or CryptographicException or PlatformNotSupportedException,
+            exception?.ToString()
+        );
     }
 
     [Property(Replay = PropertyTestSupport.Replay)]
