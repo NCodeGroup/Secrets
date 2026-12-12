@@ -129,6 +129,13 @@ internal class DefaultSecretKeyFactory(
         "The PEM holds no encrypted private key, or more than one.";
 
     /// <summary>
+    /// The message of the <see cref="CryptographicException"/> that an elliptic-curve import throws in place of the
+    /// platform's <see cref="PlatformNotSupportedException"/>.
+    /// </summary>
+    private const string UnsupportedCurveMessage =
+        "The elliptic-curve key's curve is not one the platform supports, or its public point is not on its curve.";
+
+    /// <summary>
     /// Gets the flags <see cref="CreatePkcs12"/> loads a <c>PKCS#12</c> file with:
     /// <see cref="X509KeyStorageFlags.Exportable"/>, so the private key exports as <c>PKCS#8</c> on Windows, and
     /// <see cref="X509KeyStorageFlags.EphemeralKeySet"/>, which keeps it out of the platform's key store, except on
@@ -721,6 +728,18 @@ internal class DefaultSecretKeyFactory(
     // See ADR-1602.
     private static ECDsa CreateEccImportKey() => ECDsa.Create();
 
+    /// <summary>
+    /// Creates the <see cref="CryptographicException"/> that an elliptic-curve import throws in place of the platform's
+    /// <see cref="PlatformNotSupportedException"/>, which the platform throws alike for a curve it lacks, for an object
+    /// identifier that names no curve and, on Windows, for a public point that is not on its curve.
+    /// </summary>
+    /// <param name="exception">The platform's exception, which the new exception holds as its inner exception.</param>
+    /// <returns>The exception for the import to throw.</returns>
+    // See ADR-1609.
+    private static CryptographicException CreateUnsupportedCurveException(
+        PlatformNotSupportedException exception
+    ) => new(UnsupportedCurveMessage, exception);
+
     /// <inheritdoc />
     public EccSecretKey CreateEccPem(
         KeyMetadata metadata,
@@ -729,7 +748,15 @@ internal class DefaultSecretKeyFactory(
     )
     {
         using var key = CreateEccImportKey();
-        key.ImportFromPem(chars);
+        try
+        {
+            key.ImportFromPem(chars);
+        }
+        catch (PlatformNotSupportedException exception)
+        {
+            throw CreateUnsupportedCurveException(exception);
+        }
+
         return CreateEcc(metadata, key, certificate);
     }
 
@@ -741,7 +768,16 @@ internal class DefaultSecretKeyFactory(
     )
     {
         using var key = CreateEccImportKey();
-        key.ImportPkcs8PrivateKey(bytes, out var bytesRead);
+        int bytesRead;
+        try
+        {
+            key.ImportPkcs8PrivateKey(bytes, out bytesRead);
+        }
+        catch (PlatformNotSupportedException exception)
+        {
+            throw CreateUnsupportedCurveException(exception);
+        }
+
         ThrowIfBytesRemain(bytesRead, bytes.Length, "PKCS#8 private key");
 
         return CreateEcc(metadata, key, certificate);
@@ -756,7 +792,15 @@ internal class DefaultSecretKeyFactory(
     )
     {
         using var key = CreateEccImportKey();
-        ImportEncryptedPem(key, chars, password);
+        try
+        {
+            ImportEncryptedPem(key, chars, password);
+        }
+        catch (PlatformNotSupportedException exception)
+        {
+            throw CreateUnsupportedCurveException(exception);
+        }
+
         return CreateEcc(metadata, key, certificate);
     }
 
@@ -769,7 +813,16 @@ internal class DefaultSecretKeyFactory(
     )
     {
         using var key = CreateEccImportKey();
-        key.ImportEncryptedPkcs8PrivateKey(password, bytes, out var bytesRead);
+        int bytesRead;
+        try
+        {
+            key.ImportEncryptedPkcs8PrivateKey(password, bytes, out bytesRead);
+        }
+        catch (PlatformNotSupportedException exception)
+        {
+            throw CreateUnsupportedCurveException(exception);
+        }
+
         ThrowIfBytesRemain(bytesRead, bytes.Length, "encrypted PKCS#8 private key");
 
         return CreateEcc(metadata, key, certificate);
@@ -783,7 +836,16 @@ internal class DefaultSecretKeyFactory(
     )
     {
         using var key = ECDsa.Create();
-        key.ImportSubjectPublicKeyInfo(bytes, out var bytesRead);
+        int bytesRead;
+        try
+        {
+            key.ImportSubjectPublicKeyInfo(bytes, out bytesRead);
+        }
+        catch (PlatformNotSupportedException exception)
+        {
+            throw CreateUnsupportedCurveException(exception);
+        }
+
         ThrowIfBytesRemain(bytesRead, bytes.Length, "SubjectPublicKeyInfo public key");
 
         return CreateEccPublicKey(metadata, key, certificate);
@@ -805,7 +867,15 @@ internal class DefaultSecretKeyFactory(
         RequireSecretType(binding, SecretKeyTypes.Ecc);
 
         using var key = ECDsa.Create();
-        key.ImportSubjectPublicKeyInfo(subjectPublicKeyInfo, out _);
+        try
+        {
+            key.ImportSubjectPublicKeyInfo(subjectPublicKeyInfo, out _);
+        }
+        catch (PlatformNotSupportedException exception)
+        {
+            throw CreateUnsupportedCurveException(exception);
+        }
+
         RequireKeySizeBits(binding, key.KeySize);
 
         var curveName = GetCurveName(key);
@@ -1245,6 +1315,13 @@ internal class DefaultSecretKeyFactory(
         catch (CryptographicException exception)
         {
             failures.Add(exception);
+            return false;
+        }
+        catch (PlatformNotSupportedException exception) when (key is ECAlgorithm)
+        {
+            // See ADR-1609.
+            var curveException = CreateUnsupportedCurveException(exception);
+            failures.Add(curveException);
             return false;
         }
 
