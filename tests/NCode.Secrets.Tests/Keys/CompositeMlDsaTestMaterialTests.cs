@@ -13,6 +13,8 @@ namespace NCode.Secrets.Tests.Keys;
 
 public sealed class CompositeMlDsaTestMaterialTests
 {
+    #region CreatePkcs8 Tests
+
     [Fact]
     public void CreatePkcs8_WritesTheOidAndThePrivateKey()
     {
@@ -37,6 +39,10 @@ public sealed class CompositeMlDsaTestMaterialTests
         Assert.False(info.HasData);
     }
 
+    #endregion
+
+    #region CreateSubjectPublicKeyInfo Tests
+
     [Fact]
     public void CreateSubjectPublicKeyInfo_WritesTheOidAndThePublicKey()
     {
@@ -52,6 +58,10 @@ public sealed class CompositeMlDsaTestMaterialTests
         Assert.Equal(publicKey, parsed.EncodedKeyValue.RawData);
     }
 
+    #endregion
+
+    #region CreateMLDsa65WithECDsaBrainpoolP256r1Pkcs8 Tests
+
     [Fact]
     public void CreateMLDsa65WithECDsaBrainpoolP256r1Pkcs8_ImportsAsTheBrainpoolCombination()
     {
@@ -62,6 +72,10 @@ public sealed class CompositeMlDsaTestMaterialTests
 
         Assert.Equal(CompositeMLDsaAlgorithm.MLDsa65WithECDsaBrainpoolP256r1, key.Algorithm);
     }
+
+    #endregion
+
+    #region Encrypt Tests
 
     [Fact]
     public void Encrypt_WritesWhatThePasswordDecryptsAsTheCombination()
@@ -80,6 +94,8 @@ public sealed class CompositeMlDsaTestMaterialTests
 
         Assert.Equal(CompositeMLDsaAlgorithm.MLDsa65WithECDsaBrainpoolP256r1, key.Algorithm);
     }
+
+    #endregion
 }
 
 #pragma warning restore SYSLIB5006
