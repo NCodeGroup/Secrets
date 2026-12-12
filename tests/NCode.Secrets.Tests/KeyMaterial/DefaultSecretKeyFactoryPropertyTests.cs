@@ -23,12 +23,6 @@ public class DefaultSecretKeyFactoryPropertyTests : BaseTests
 
     private static byte[] RsaSpki { get; } = ExportRsa(rsa => rsa.ExportSubjectPublicKeyInfo());
 
-    // Where the public key's BIT STRING starts in EcSpki: after the outer SEQUENCE's 2-byte header and the algorithm
-    // identifier, whose content length is EcSpki[3]. A change before it can name a curve the platform lacks, which
-    // CreateEccSpki refuses with a PlatformNotSupportedException its documentation does not list.
-    // A changed public key can also lie off the curve, which Windows refuses with the same exception.
-    private static int EcPublicKeyOffset { get; } = 4 + EcSpki[3];
-
     private DefaultSecretKeyFactory CreateSecretKeyFactory() =>
         new(SecretKeyMaterialProtector, new DefaultEccCurveCatalog([]));
 
@@ -136,24 +130,20 @@ public class DefaultSecretKeyFactoryPropertyTests : BaseTests
 
     #region CreateEccSpki Tests
 
+    // A change can name a curve the platform lacks or move the public point off the curve, which the factory refuses
+    // with a CryptographicException, as it does any other invalid key (ADR-1609).
     [Property(Replay = PropertyTestSupport.Replay)]
-    public void CreateEccSpki_WhenOneByteOfThePublicKeyIsChanged_ReturnsAKeyOrThrowsCryptographicOrPlatformNotSupportedException(
+    public void CreateEccSpki_WhenOneByteIsChanged_ReturnsAKeyOrThrowsCryptographicException(
         int position,
         byte change
     )
     {
         var factory = CreateSecretKeyFactory();
-        var span = EcSpki.Length - EcPublicKeyOffset;
-        var index = EcPublicKeyOffset + (int)((uint)position % (uint)span);
-        var spki = PropertyTestSupport.ChangeOneByte(EcSpki, index, change);
+        var spki = PropertyTestSupport.ChangeOneByte(EcSpki, position, change);
 
         var exception = Record.Exception(() => factory.CreateEccSpki(new KeyMetadata(), spki));
 
-        // PlatformNotSupportedException is the undocumented outcome of the follow-up that documents or translates it.
-        Assert.True(
-            exception is null or CryptographicException or PlatformNotSupportedException,
-            exception?.ToString()
-        );
+        Assert.True(exception is null or CryptographicException, exception?.ToString());
     }
 
     [Property(Replay = PropertyTestSupport.Replay)]
