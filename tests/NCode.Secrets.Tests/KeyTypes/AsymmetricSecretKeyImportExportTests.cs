@@ -13,6 +13,13 @@ namespace NCode.Secrets.Tests.KeyTypes;
 // See ADR-1560 (public-key import).
 public class AsymmetricSecretKeyImportExportTests : BaseTests
 {
+    // The messages of the ArgumentException each descriptor throws for a PUBLIC KEY PEM that isn't a valid key of its
+    // family.
+    private const string NotAValidRsaKey = "The supplied public key PEM is not a valid RSA key.";
+
+    private const string NotAValidEllipticCurveKey =
+        "The supplied public key PEM is not a valid elliptic-curve key.";
+
     private static KeyMetadata Metadata { get; } =
         new()
         {
@@ -175,6 +182,104 @@ public class AsymmetricSecretKeyImportExportTests : BaseTests
         Assert.NotNull(exported);
         Assert.Equal(ecdsa.ExportSubjectPublicKeyInfo(), exported.SubjectPublicKeyInfo.ToArray());
         Assert.Equal(ecdsa.ExportSubjectPublicKeyInfoPem(), exported.Pem);
+    }
+
+    #endregion
+
+    #region A public key PEM that is not a valid key
+
+    // A DER SEQUENCE that holds one INTEGER, which no SubjectPublicKeyInfo is.
+    private static byte[] NotASubjectPublicKeyInfo { get; } = [0x30, 0x03, 0x02, 0x01, 0x00];
+
+    // The import parameters of a PUBLIC KEY PEM whose contents are the given bytes.
+    private static SecretKeyImportParameters PublicKeyPem(byte[] contents) =>
+        new()
+        {
+            Format = SecretKeyImportFormats.Pem,
+            KeyMaterial = PemEncoding.WriteString("PUBLIC KEY", contents),
+        };
+
+    // See ADR-1609: the descriptor refuses a PUBLIC KEY PEM that isn't a valid key of its family with the
+    // ArgumentException that ISecretKeyTypeDescriptor documents, and keeps the platform's exception inside it.
+    [Fact]
+    public void Rsa_ImportPem_WhenTheContentsAreNotASubjectPublicKeyInfo_ThrowsArgumentException()
+    {
+        var parameters = PublicKeyPem(NotASubjectPublicKeyInfo);
+
+        var exception = Assert.Throws<ArgumentException>(() => Import(Rsa(), parameters, out _));
+
+        Assert.Equal(NotAValidRsaKey, exception.Message);
+        Assert.IsAssignableFrom<CryptographicException>(exception.InnerException);
+    }
+
+    [Fact]
+    public void Rsa_ImportPem_WhenTheKeyIsAnEllipticCurveKey_ThrowsArgumentException()
+    {
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var parameters = PublicKeyPem(ecdsa.ExportSubjectPublicKeyInfo());
+
+        var exception = Assert.Throws<ArgumentException>(() => Import(Rsa(), parameters, out _));
+
+        Assert.Equal(NotAValidRsaKey, exception.Message);
+        Assert.IsAssignableFrom<CryptographicException>(exception.InnerException);
+    }
+
+    [Fact]
+    public void Ecc_ImportPem_WhenTheContentsAreNotASubjectPublicKeyInfo_ThrowsArgumentException()
+    {
+        var parameters = PublicKeyPem(NotASubjectPublicKeyInfo);
+
+        var exception = Assert.Throws<ArgumentException>(() => Import(Ecc(), parameters, out _));
+
+        Assert.Equal(NotAValidEllipticCurveKey, exception.Message);
+        Assert.IsAssignableFrom<CryptographicException>(exception.InnerException);
+    }
+
+    [Fact]
+    public void Ecc_ImportPem_WhenTheKeyIsAnRsaKey_ThrowsArgumentException()
+    {
+        using var rsa = RSA.Create(2048);
+        var parameters = PublicKeyPem(rsa.ExportSubjectPublicKeyInfo());
+
+        var exception = Assert.Throws<ArgumentException>(() => Import(Ecc(), parameters, out _));
+
+        Assert.Equal(NotAValidEllipticCurveKey, exception.Message);
+        Assert.IsAssignableFrom<CryptographicException>(exception.InnerException);
+    }
+
+    [Fact]
+    public void Ecc_ImportPem_WithAnUnknownCurve_ThrowsArgumentException()
+    {
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var spki = UnknownCurveTestMaterial.WithAnUnknownCurve(ecdsa.ExportSubjectPublicKeyInfo());
+        var parameters = PublicKeyPem(spki);
+
+        var exception = Assert.Throws<ArgumentException>(() => Import(Ecc(), parameters, out _));
+
+        Assert.Equal(NotAValidEllipticCurveKey, exception.Message);
+        Assert.IsType<PlatformNotSupportedException>(exception.InnerException);
+    }
+
+    // The last byte is the last byte of the public point's y coordinate, so the changed point is off the curve. The
+    // platform refuses that point with a PlatformNotSupportedException on Windows and a CryptographicException on
+    // Linux, so the test asks the platform's own import which exception it throws.
+    [Fact]
+    public void Ecc_ImportPem_WithAPointOffTheCurve_ThrowsArgumentException()
+    {
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var spki = ecdsa.ExportSubjectPublicKeyInfo();
+        spki[^1] ^= 0x01;
+        var parameters = PublicKeyPem(spki);
+        using var platformKey = ECDsa.Create();
+        var platformException = Record.Exception(() =>
+            platformKey.ImportFromPem(parameters.KeyMaterial)
+        );
+
+        var exception = Assert.Throws<ArgumentException>(() => Import(Ecc(), parameters, out _));
+
+        Assert.Equal(NotAValidEllipticCurveKey, exception.Message);
+        Assert.NotNull(platformException);
+        Assert.IsType(platformException.GetType(), exception.InnerException);
     }
 
     #endregion

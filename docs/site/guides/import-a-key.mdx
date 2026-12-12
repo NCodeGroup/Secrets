@@ -68,6 +68,9 @@ so a caller that doesn't know the family calls one member.
 
 - A PKCS#8 or SPKI import throws `CryptographicException` when bytes follow the key, as `CreateRsaPkcs8`,
   `CreateRsaSpki`, `CreateEccPkcs8` and `CreateEccSpki` do.
+- An elliptic-curve import throws `CryptographicException` for a key whose curve the platform doesn't support, or
+  whose public point isn't on its curve, on every platform. Where the platform raised a
+  `PlatformNotSupportedException`, that exception is its inner exception.
 - `CreatePem` throws `ArgumentException` for a PEM with no private key, with more than one, or with an encrypted one;
   `CreateEncryptedPem` does so for an unencrypted one.
 - A PKCS#8 key whose algorithm the library doesn't know throws `NotSupportedException`.
@@ -123,3 +126,4 @@ so a caller that doesn't know the family calls one member.
 - [ADR-1596](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1596-a-protected-key-is-imported-through-the-key-factory-and-its-family-is-read-from-its-pem-label-or-pkcs8-algorithm.md)
 - [ADR-1600](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1600-ml-kem-and-slh-dsa-keys-import-encrypted-and-by-their-family-as-the-other-asymmetric-keys-do.md)
 - [ADR-1605](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1605-composite-ml-dsa-keys-are-a-key-type-of-their-own-created-through-the-key-factory-and-refused-where-the-platform-lacks-their-combination.md)
+- [ADR-1609](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1609-an-elliptic-curve-import-refuses-a-curve-the-platform-lacks-or-a-point-off-its-curve-with-a-cryptographicexception.md)
