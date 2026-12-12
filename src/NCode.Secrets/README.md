@@ -87,7 +87,7 @@ Console.WriteLine(publicKeyPem);
 
 | Key | What it's for | Class |
 | --- | --- | --- |
-| Symmetric | A shared secret, such as an AES or HMAC key | `SymmetricSecretKey` |
+| Symmetric | A shared secret, such as an HMAC key for HS256 | `SymmetricSecretKey` |
 | RSA | Signatures and encryption | `RsaSecretKey` |
 | Elliptic curve (P-256, P-384, P-521) | ECDSA signatures and ECDH key agreement | `EccSecretKey` |
 | ML-DSA (FIPS 204) | Post-quantum signatures | `AkpSecretKey` |
