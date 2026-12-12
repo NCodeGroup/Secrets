@@ -578,6 +578,28 @@ public interface ISecretKeyFactory
     );
 
     /// <summary>
+    /// Factory method to create an <see cref="AkpSecretKey"/> whose private half a key management service holds, from
+    /// the key's stored <c>SubjectPublicKeyInfo</c> (SPKI) DER. The resulting key is an <see cref="IRemoteSecretKey"/>
+    /// that verifies like any public <c>ML-DSA</c> key, without the platform's <c>ML-DSA</c>, and signs through its
+    /// <see cref="RemoteKeyBinding"/>, which has the service sign the message representative μ.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="subjectPublicKeyInfo">The <c>ML-DSA</c> public key material encoded as <c>SubjectPublicKeyInfo</c>
+    /// (SPKI) DER.</param>
+    /// <param name="binding">The binding of the key to its provider, reference and mapping row.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="ArgumentException">The binding's mapping row doesn't sign the message representative, is not
+    /// for <c>AKP</c> keys or names no <c>ML-DSA</c> parameter set, or the key's algorithm identifier, length or size
+    /// is not that parameter set's.</exception>
+    /// <exception cref="CryptographicException">The bytes are not a <c>SubjectPublicKeyInfo</c>.</exception>
+    // See ADR-1604.
+    AkpSecretKey CreateAkpRemote(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> subjectPublicKeyInfo,
+        RemoteKeyBinding binding
+    );
+
+    /// <summary>
     /// Factory method to create an <see cref="MlKemSecretKey"/> that decapsulates with <c>ML-KEM</c> (FIPS 203) from an
     /// <see cref="MLKem"/> key with its decapsulation key, such as one from
     /// <see cref="MLKem.GenerateKey(MLKemAlgorithm)"/>. The key's parameter set is the <see cref="MLKem"/> key's, and
