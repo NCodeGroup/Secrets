@@ -251,6 +251,8 @@ public class GoogleCloudKmsPostQuantumKeyTests : BaseTests
         return shake.GetHashAndReset(64);
     }
 
+    #region MlDsaKey Tests
+
     [Theory]
     [InlineData("ML-DSA-44")]
     [InlineData("ML-DSA-65")]
@@ -300,6 +302,10 @@ public class GoogleCloudKmsPostQuantumKeyTests : BaseTests
         Assert.True(publicKey.VerifyData(signingInput, signature));
     }
 
+    #endregion
+
+    #region SlhDsaKey Tests
+
     [Fact]
     public async Task SlhDsaKey_CreatedAndReadThroughTheResolver_SignsTheWholeSigningInput()
     {
@@ -341,7 +347,7 @@ public class GoogleCloudKmsPostQuantumKeyTests : BaseTests
     }
 
     [Fact]
-    public async Task SlhDsaKey_ReadWithoutThePlatformsSlhDsa_HoldsThePublicHalfAndSignsThroughTheService()
+    public async Task SlhDsaKey_ReadWithoutThePlatformsSlhDsa_HoldsThePublicHalf()
     {
         var rawPublicKey = RandomNumberGenerator.GetBytes(32);
         await using var serviceProvider = CreateServiceProvider();
@@ -355,17 +361,31 @@ public class GoogleCloudKmsPostQuantumKeyTests : BaseTests
             CancellationToken.None
         );
 
-        var mockSignature = RandomNumberGenerator.GetBytes(7856);
-        SetupSign(mockSignature);
-
         var slhDsaKey = Assert.IsAssignableFrom<SlhDsaSecretKey>(key);
         Assert.Equal("SLH-DSA-SHA2-128s", slhDsaKey.AlgorithmName);
         var exported = new ArrayBufferWriter<byte>();
         slhDsaKey.ExportPublicKey(ref exported);
         Assert.Equal(rawPublicKey, exported.WrittenSpan.ToArray());
+    }
 
+    [Fact]
+    public async Task SlhDsaKey_ReadWithoutThePlatformsSlhDsa_SignsThroughTheService()
+    {
+        var rawPublicKey = RandomNumberGenerator.GetBytes(32);
+        await using var serviceProvider = CreateServiceProvider();
+        var resolver = serviceProvider.GetRequiredService<IRemoteKeyResolver>();
+        var key = await CreateAndReadKeyAsync(
+            resolver,
+            "SLH-DSA-SHA2-128s",
+            SecretKeyTypes.SlhDsa,
+            rawPublicKey,
+            CancellationToken.None
+        );
+        var mockSignature = RandomNumberGenerator.GetBytes(7856);
+        SetupSign(mockSignature);
         var remoteKey = Assert.IsAssignableFrom<IRemoteSecretKey>(key);
         var signature = new byte[7856];
+
         var written = await remoteKey.SignAsync(
             "SLH-DSA-SHA2-128s",
             RandomNumberGenerator.GetBytes(100),
@@ -376,5 +396,7 @@ public class GoogleCloudKmsPostQuantumKeyTests : BaseTests
         Assert.Equal(mockSignature.Length, written);
         Assert.Equal(mockSignature, signature);
     }
+
+    #endregion
 }
 #pragma warning restore SYSLIB5006
