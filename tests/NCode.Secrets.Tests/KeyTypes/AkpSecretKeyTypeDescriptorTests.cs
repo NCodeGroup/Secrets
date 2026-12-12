@@ -93,7 +93,7 @@ public class AkpSecretKeyTypeDescriptorTests : BaseTests
     #region PublicKeyImportFormats Property Tests
 
     [Fact]
-    public void PublicKeyImportFormats_ArePemAndCertificate()
+    public void PublicKeyImportFormats_Always_ArePemAndCertificate()
     {
         string[] expected = [SecretKeyImportFormats.Pem, SecretKeyImportFormats.Certificate];
 
