@@ -143,8 +143,7 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
     [MemberData(nameof(ParameterSetNames))]
     public void CreateSlhDsa_WithAPrivateKey_CreatesAKeyWithAPrivateKey(string name)
     {
-        if (!SlhDsa.IsSupported)
-            return;
+        Assert.SkipUnless(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaMissing);
 
         using var slhDsa = SlhDsa.GenerateKey(GetAlgorithm(name));
 
@@ -157,8 +156,7 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
     [MemberData(nameof(ParameterSetNames))]
     public void CreateSlhDsa_WithAPrivateKey_DescribesTheParameterSet(string name)
     {
-        if (!SlhDsa.IsSupported)
-            return;
+        Assert.SkipUnless(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaMissing);
 
         var algorithm = GetAlgorithm(name);
         using var slhDsa = SlhDsa.GenerateKey(algorithm);
@@ -174,8 +172,7 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
     [MemberData(nameof(ParameterSetNames))]
     public void CreateSlhDsa_WithAPrivateKey_ExportsTheSamePkcs8(string name)
     {
-        if (!SlhDsa.IsSupported)
-            return;
+        Assert.SkipUnless(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaMissing);
 
         using var slhDsa = SlhDsa.GenerateKey(GetAlgorithm(name));
         var key = Factory.CreateSlhDsa(new KeyMetadata(), slhDsa);
@@ -189,8 +186,7 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
     [MemberData(nameof(ParameterSetNames))]
     public void CreateSlhDsa_WithAPrivateKey_SignsWhatThePublicHalfVerifies(string name)
     {
-        if (!SlhDsa.IsSupported)
-            return;
+        Assert.SkipUnless(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaMissing);
 
         using var slhDsa = SlhDsa.GenerateKey(GetAlgorithm(name));
         using var publicHalf = SlhDsa.ImportSubjectPublicKeyInfo(
@@ -209,8 +205,7 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
     [MemberData(nameof(ParameterSetNames))]
     public void CreateSlhDsa_WithAKeyWithNoPrivateKey_Throws(string name)
     {
-        if (!SlhDsa.IsSupported)
-            return;
+        Assert.SkipUnless(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaMissing);
 
         using var slhDsa = SlhDsa.GenerateKey(GetAlgorithm(name));
         using var publicOnly = SlhDsa.ImportSubjectPublicKeyInfo(
@@ -235,8 +230,7 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
     [Fact]
     public void CreateSlhDsa_WithACertificate_CreatesAKeyThatCarriesIt()
     {
-        if (!SlhDsa.IsSupported)
-            return;
+        Assert.SkipUnless(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaMissing);
 
         using var slhDsa = SlhDsa.GenerateKey(SlhDsaAlgorithm.SlhDsaSha2_128s);
         using var certificate = CreateCertificate();
@@ -254,8 +248,7 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
     [MemberData(nameof(ParameterSetNames))]
     public void CreateSlhDsaPublicKey_WithAKey_CreatesAKeyWithNoPrivateKey(string name)
     {
-        if (!SlhDsa.IsSupported)
-            return;
+        Assert.SkipUnless(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaMissing);
 
         using var slhDsa = SlhDsa.GenerateKey(GetAlgorithm(name));
 
@@ -268,8 +261,7 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
     [MemberData(nameof(ParameterSetNames))]
     public void CreateSlhDsaPublicKey_WithAKey_ExportsThePublicKey(string name)
     {
-        if (!SlhDsa.IsSupported)
-            return;
+        Assert.SkipUnless(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaMissing);
 
         using var slhDsa = SlhDsa.GenerateKey(GetAlgorithm(name));
         var key = Factory.CreateSlhDsaPublicKey(new KeyMetadata(), slhDsa);
@@ -293,8 +285,7 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
     [Fact]
     public void CreateSlhDsaPublicKey_WithACertificate_CreatesAKeyThatCarriesIt()
     {
-        if (!SlhDsa.IsSupported)
-            return;
+        Assert.SkipUnless(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaMissing);
 
         using var slhDsa = SlhDsa.GenerateKey(SlhDsaAlgorithm.SlhDsaSha2_128s);
         using var certificate = CreateCertificate();
@@ -312,8 +303,7 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
     [MemberData(nameof(ParameterSetNames))]
     public void CreateSlhDsaPem_WithAPrivateKeyPem_CreatesAKeyWithAPrivateKey(string name)
     {
-        if (!SlhDsa.IsSupported)
-            return;
+        Assert.SkipUnless(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaMissing);
 
         using var slhDsa = SlhDsa.GenerateKey(GetAlgorithm(name));
 
@@ -325,8 +315,7 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
     [Fact]
     public void CreateSlhDsaPem_WhereThePlatformLacksTheAlgorithm_Throws()
     {
-        if (SlhDsa.IsSupported)
-            return;
+        Assert.SkipWhen(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaPresent);
 
         var pem = PemEncoding.WriteString("PRIVATE KEY", SlhDsaPkcs8);
 
@@ -343,8 +332,7 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
     [MemberData(nameof(ParameterSetNames))]
     public void CreateSlhDsaPkcs8_WithAPrivateKey_CreatesAKeyWithAPrivateKey(string name)
     {
-        if (!SlhDsa.IsSupported)
-            return;
+        Assert.SkipUnless(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaMissing);
 
         using var slhDsa = SlhDsa.GenerateKey(GetAlgorithm(name));
 
@@ -357,8 +345,7 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
     [MemberData(nameof(ParameterSetNames))]
     public void CreateSlhDsaPkcs8_WithAPrivateKey_ExportsTheSamePkcs8(string name)
     {
-        if (!SlhDsa.IsSupported)
-            return;
+        Assert.SkipUnless(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaMissing);
 
         using var slhDsa = SlhDsa.GenerateKey(GetAlgorithm(name));
         var pkcs8 = slhDsa.ExportPkcs8PrivateKey();
@@ -372,8 +359,7 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
     [Fact]
     public void CreateSlhDsaPkcs8_WhereThePlatformLacksTheAlgorithm_Throws()
     {
-        if (SlhDsa.IsSupported)
-            return;
+        Assert.SkipWhen(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaPresent);
 
         Assert.Throws<PlatformNotSupportedException>(() =>
             Factory.CreateSlhDsaPkcs8(new KeyMetadata(), SlhDsaPkcs8)
@@ -388,8 +374,7 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
     [MemberData(nameof(ParameterSetNames))]
     public void CreateSlhDsaEncryptedPem_RoundTripsTheKey(string name)
     {
-        if (!SlhDsa.IsSupported)
-            return;
+        Assert.SkipUnless(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaMissing);
 
         using var slhDsa = SlhDsa.GenerateKey(GetAlgorithm(name));
         var pem = slhDsa.ExportEncryptedPkcs8PrivateKeyPem(Password, Pbe);
@@ -404,8 +389,7 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
     [Fact]
     public void CreateSlhDsaEncryptedPem_WithAnUnencryptedPrivateKey_Throws()
     {
-        if (!SlhDsa.IsSupported)
-            return;
+        Assert.SkipUnless(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaMissing);
 
         using var slhDsa = SlhDsa.GenerateKey(SlhDsaAlgorithm.SlhDsaSha2_128s);
         var pem = slhDsa.ExportPkcs8PrivateKeyPem();
@@ -420,8 +404,7 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
     [Fact]
     public void CreateSlhDsaEncryptedPem_WithAWrongPassword_Throws()
     {
-        if (!SlhDsa.IsSupported)
-            return;
+        Assert.SkipUnless(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaMissing);
 
         using var slhDsa = SlhDsa.GenerateKey(SlhDsaAlgorithm.SlhDsaSha2_128s);
         var pem = slhDsa.ExportEncryptedPkcs8PrivateKeyPem(Password, Pbe);
@@ -434,8 +417,7 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
     [Fact]
     public void CreateSlhDsaEncryptedPem_WhereThePlatformLacksTheAlgorithm_Throws()
     {
-        if (SlhDsa.IsSupported)
-            return;
+        Assert.SkipWhen(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaPresent);
 
         // The BCL refuses the platform before it decrypts, so any encrypted block shows the refusal.
         var pem = PemEncoding.WriteString("ENCRYPTED PRIVATE KEY", [0x30, 0x00]);
@@ -453,8 +435,7 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
     [MemberData(nameof(ParameterSetNames))]
     public void CreateSlhDsaEncryptedPkcs8_RoundTripsTheKey(string name)
     {
-        if (!SlhDsa.IsSupported)
-            return;
+        Assert.SkipUnless(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaMissing);
 
         using var slhDsa = SlhDsa.GenerateKey(GetAlgorithm(name));
         var encrypted = slhDsa.ExportEncryptedPkcs8PrivateKey(Password, Pbe);
@@ -469,8 +450,7 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
     [Fact]
     public void CreateSlhDsaEncryptedPkcs8_WithAWrongPassword_Throws()
     {
-        if (!SlhDsa.IsSupported)
-            return;
+        Assert.SkipUnless(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaMissing);
 
         using var slhDsa = SlhDsa.GenerateKey(SlhDsaAlgorithm.SlhDsaSha2_128s);
         var encrypted = slhDsa.ExportEncryptedPkcs8PrivateKey(Password, Pbe);
@@ -483,8 +463,7 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
     [Fact]
     public void CreateSlhDsaEncryptedPkcs8_WhereThePlatformLacksTheAlgorithm_Throws()
     {
-        if (SlhDsa.IsSupported)
-            return;
+        Assert.SkipWhen(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaPresent);
 
         // The BCL refuses the platform before it decrypts, so any bytes show the refusal.
         Assert.Throws<PlatformNotSupportedException>(() =>
@@ -500,8 +479,7 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
     [MemberData(nameof(ParameterSetNames))]
     public void CreateSlhDsaSpki_WithASubjectPublicKeyInfo_CreatesAKeyWithNoPrivateKey(string name)
     {
-        if (!SlhDsa.IsSupported)
-            return;
+        Assert.SkipUnless(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaMissing);
 
         using var slhDsa = SlhDsa.GenerateKey(GetAlgorithm(name));
 
@@ -514,8 +492,7 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
     [MemberData(nameof(ParameterSetNames))]
     public void CreateSlhDsaSpki_WithASubjectPublicKeyInfo_ExportsTheSamePublicKey(string name)
     {
-        if (!SlhDsa.IsSupported)
-            return;
+        Assert.SkipUnless(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaMissing);
 
         using var slhDsa = SlhDsa.GenerateKey(GetAlgorithm(name));
         var key = Factory.CreateSlhDsaSpki(new KeyMetadata(), slhDsa.ExportSubjectPublicKeyInfo());
@@ -531,8 +508,7 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
     [Fact]
     public void CreateSlhDsaSpki_WhereThePlatformLacksTheAlgorithm_Throws()
     {
-        if (SlhDsa.IsSupported)
-            return;
+        Assert.SkipWhen(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaPresent);
 
         Assert.Throws<PlatformNotSupportedException>(() =>
             Factory.CreateSlhDsaSpki(new KeyMetadata(), SlhDsaSpki)
@@ -546,8 +522,7 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
     [Fact]
     public void DeserializeKeyMaterial_WithPkcs8_ReturnsAKeyWithAPrivateKey()
     {
-        if (!SlhDsa.IsSupported)
-            return;
+        Assert.SkipUnless(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaMissing);
 
         var key = Descriptor.DeserializeKeyMaterial(
             new KeyMetadata(),
@@ -561,8 +536,7 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
     [Fact]
     public void DeserializeKeyMaterial_WithPkcs8_ReturnsTheKeyOfTheEncodedParameterSet()
     {
-        if (!SlhDsa.IsSupported)
-            return;
+        Assert.SkipUnless(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaMissing);
 
         var key = Descriptor.DeserializeKeyMaterial(
             new KeyMetadata(),
@@ -578,8 +552,7 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
     [Fact]
     public void DeserializeKeyMaterial_WithPkcs8_ExportsTheSubjectPublicKeyInfoOfTheKey()
     {
-        if (!SlhDsa.IsSupported)
-            return;
+        Assert.SkipUnless(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaMissing);
 
         var key = Descriptor.DeserializeKeyMaterial(
             new KeyMetadata(),
@@ -593,8 +566,7 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
     [Fact]
     public void DeserializeKeyMaterial_WithSpki_ReturnsAKeyWithNoPrivateKey()
     {
-        if (!SlhDsa.IsSupported)
-            return;
+        Assert.SkipUnless(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaMissing);
 
         var key = Descriptor.DeserializeKeyMaterial(
             new KeyMetadata(),
@@ -608,8 +580,7 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
     [Fact]
     public void DeserializeKeyMaterial_WithSpki_ReturnsTheKeyOfTheEncodedParameterSet()
     {
-        if (!SlhDsa.IsSupported)
-            return;
+        Assert.SkipUnless(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaMissing);
 
         var key = Descriptor.DeserializeKeyMaterial(
             new KeyMetadata(),
@@ -625,8 +596,7 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
     [Fact]
     public void DeserializeKeyMaterial_WithPkcs8_WhereThePlatformLacksTheAlgorithm_Throws()
     {
-        if (SlhDsa.IsSupported)
-            return;
+        Assert.SkipWhen(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaPresent);
 
         Assert.Throws<PlatformNotSupportedException>(() =>
             Descriptor.DeserializeKeyMaterial(new KeyMetadata(), SecretEncodings.Pkcs8, SlhDsaPkcs8)
@@ -654,8 +624,7 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
     [MemberData(nameof(ParameterSetNames))]
     public void ExportPublicKey_WithAnSlhDsaKey_ReturnsItsSubjectPublicKeyInfo(string name)
     {
-        if (!SlhDsa.IsSupported)
-            return;
+        Assert.SkipUnless(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaMissing);
 
         using var slhDsa = SlhDsa.GenerateKey(GetAlgorithm(name));
         var key = Factory.CreateSlhDsa(new KeyMetadata(), slhDsa);
@@ -681,8 +650,7 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
     [MemberData(nameof(ParameterSetNames))]
     public void ImportPublicKeyMaterial_WithAPublicKeyPem_Imports(string name)
     {
-        if (!SlhDsa.IsSupported)
-            return;
+        Assert.SkipUnless(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaMissing);
 
         var algorithm = GetAlgorithm(name);
         using var slhDsa = SlhDsa.GenerateKey(algorithm);
@@ -695,8 +663,7 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
     [Fact]
     public void ImportPublicKeyMaterial_WhereThePlatformLacksTheAlgorithm_Throws()
     {
-        if (SlhDsa.IsSupported)
-            return;
+        Assert.SkipWhen(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaPresent);
 
         Assert.Throws<PlatformNotSupportedException>(() =>
             Import(SecretKeyImportFormats.Pem, SlhDsaPublicKeyPem)
@@ -747,8 +714,7 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
     [Fact]
     public void ImportPublicKeyMaterial_WithThePublicKeyPemOfAnotherAlgorithm_Throws()
     {
-        if (!SlhDsa.IsSupported)
-            return;
+        Assert.SkipUnless(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaMissing);
 
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var pem = ecdsa.ExportSubjectPublicKeyInfoPem();
@@ -769,8 +735,7 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
     [MemberData(nameof(ParameterSetNames))]
     public void GenerateKey_WithAParameterSet_CreatesAKeyWithAPrivateKey(string name)
     {
-        if (!SlhDsa.IsSupported)
-            return;
+        Assert.SkipUnless(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaMissing);
 
         var catalog = ServiceProvider.GetRequiredService<ISecretKeyTypeCatalog>();
         var parameters = new SecretKeyGenerationParameters
@@ -788,8 +753,7 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
     [MemberData(nameof(ParameterSetNames))]
     public void GenerateKey_WithAParameterSet_CreatesAKeyOfThatParameterSet(string name)
     {
-        if (!SlhDsa.IsSupported)
-            return;
+        Assert.SkipUnless(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaMissing);
 
         var catalog = ServiceProvider.GetRequiredService<ISecretKeyTypeCatalog>();
         var parameters = new SecretKeyGenerationParameters
@@ -807,8 +771,7 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
     [MemberData(nameof(ParameterSetNames))]
     public void GenerateKey_WhereThePlatformLacksTheAlgorithm_Throws(string name)
     {
-        if (SlhDsa.IsSupported)
-            return;
+        Assert.SkipWhen(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaPresent);
 
         var catalog = ServiceProvider.GetRequiredService<ISecretKeyTypeCatalog>();
         var parameters = new SecretKeyGenerationParameters
@@ -846,8 +809,7 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
     [MemberData(nameof(ParameterSetNames))]
     public void GenerateKeyMaterial_WithAParameterSet_ReturnsThePkcs8Encoding(string name)
     {
-        if (!SlhDsa.IsSupported)
-            return;
+        Assert.SkipUnless(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaMissing);
 
         var keyWriter = new ArrayBufferWriter<byte>();
         var parameters = new SecretKeyGenerationParameters
@@ -867,8 +829,7 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
         string name
     )
     {
-        if (!SlhDsa.IsSupported)
-            return;
+        Assert.SkipUnless(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaMissing);
 
         var keyWriter = new ArrayBufferWriter<byte>();
         var parameters = new SecretKeyGenerationParameters

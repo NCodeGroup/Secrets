@@ -230,8 +230,7 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
     [Fact]
     public void CreateAkpEncryptedPem_RoundTripsTheKey()
     {
-        if (!MLDsa.IsSupported)
-            return;
+        Assert.SkipUnless(MLDsa.IsSupported, PostQuantumSkipReasons.MLDsaMissing);
 
         var factory = CreateSecretKeyFactory();
         using var mlDsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa44);
@@ -248,8 +247,7 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
     [Fact]
     public void CreateAkpEncryptedPem_WithAnUnencryptedPrivateKey_Throws()
     {
-        if (!MLDsa.IsSupported)
-            return;
+        Assert.SkipUnless(MLDsa.IsSupported, PostQuantumSkipReasons.MLDsaMissing);
 
         var factory = CreateSecretKeyFactory();
         using var mlDsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa44);
@@ -265,8 +263,7 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
     [Fact]
     public void CreateAkpEncryptedPem_WithAWrongPassword_Throws()
     {
-        if (!MLDsa.IsSupported)
-            return;
+        Assert.SkipUnless(MLDsa.IsSupported, PostQuantumSkipReasons.MLDsaMissing);
 
         var factory = CreateSecretKeyFactory();
         using var mlDsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa44);
@@ -284,8 +281,7 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
     [Fact]
     public void CreateAkpEncryptedPkcs8_RoundTripsTheKey()
     {
-        if (!MLDsa.IsSupported)
-            return;
+        Assert.SkipUnless(MLDsa.IsSupported, PostQuantumSkipReasons.MLDsaMissing);
 
         var factory = CreateSecretKeyFactory();
         using var mlDsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa65);
@@ -302,8 +298,7 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
     [Fact]
     public void CreateAkpEncryptedPkcs8_WithAWrongPassword_Throws()
     {
-        if (!MLDsa.IsSupported)
-            return;
+        Assert.SkipUnless(MLDsa.IsSupported, PostQuantumSkipReasons.MLDsaMissing);
 
         var factory = CreateSecretKeyFactory();
         using var mlDsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa65);
@@ -451,8 +446,7 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
     [Fact]
     public void CreatePkcs8_FromAnMlDsaKey_CreatesAnAkpKey()
     {
-        if (!MLDsa.IsSupported)
-            return;
+        Assert.SkipUnless(MLDsa.IsSupported, PostQuantumSkipReasons.MLDsaMissing);
 
         var factory = CreateSecretKeyFactory();
         using var mlDsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa87);
@@ -471,8 +465,7 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
     )]
     public void CreatePkcs8_FromAnMlKemKey_CreatesAnMlKemKey(string name)
     {
-        if (!MLKem.IsSupported)
-            return;
+        Assert.SkipUnless(MLKem.IsSupported, PostQuantumSkipReasons.MLKemMissing);
 
         var factory = CreateSecretKeyFactory();
         Assert.True(MlKemParameterSets.TryGetByName(name, out var algorithm));
@@ -488,8 +481,7 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
     [Fact]
     public void CreatePkcs8_FromAnMlKemKey_WhereThePlatformLacksTheAlgorithm_Throws()
     {
-        if (MLKem.IsSupported)
-            return;
+        Assert.SkipWhen(MLKem.IsSupported, PostQuantumSkipReasons.MLKemPresent);
 
         var factory = CreateSecretKeyFactory();
 
@@ -505,8 +497,7 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
     )]
     public void CreatePkcs8_FromAnSlhDsaKey_CreatesAnSlhDsaKey(string name)
     {
-        if (!SlhDsa.IsSupported)
-            return;
+        Assert.SkipUnless(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaMissing);
 
         var factory = CreateSecretKeyFactory();
         Assert.True(SlhDsaParameterSets.TryGetByName(name, out var algorithm));
@@ -522,8 +513,7 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
     [Fact]
     public void CreatePkcs8_FromAnSlhDsaKey_WhereThePlatformLacksTheAlgorithm_Throws()
     {
-        if (SlhDsa.IsSupported)
-            return;
+        Assert.SkipWhen(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaPresent);
 
         var factory = CreateSecretKeyFactory();
 
@@ -592,8 +582,7 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
     [Fact]
     public void CreatePem_FromAnMlDsaKey_CreatesAnAkpKey()
     {
-        if (!MLDsa.IsSupported)
-            return;
+        Assert.SkipUnless(MLDsa.IsSupported, PostQuantumSkipReasons.MLDsaMissing);
 
         var factory = CreateSecretKeyFactory();
         using var mlDsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa44);
@@ -608,8 +597,7 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
     [Fact]
     public void CreatePem_FromAnMlKemKey_CreatesAnMlKemKey()
     {
-        if (!MLKem.IsSupported)
-            return;
+        Assert.SkipUnless(MLKem.IsSupported, PostQuantumSkipReasons.MLKemMissing);
 
         var factory = CreateSecretKeyFactory();
         using var mlKem = MLKem.GenerateKey(MLKemAlgorithm.MLKem512);
@@ -624,8 +612,7 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
     [Fact]
     public void CreatePem_FromAnSlhDsaKey_CreatesAnSlhDsaKey()
     {
-        if (!SlhDsa.IsSupported)
-            return;
+        Assert.SkipUnless(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaMissing);
 
         var factory = CreateSecretKeyFactory();
         using var slhDsa = SlhDsa.GenerateKey(SlhDsaAlgorithm.SlhDsaShake128f);
@@ -777,8 +764,7 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
     [Fact]
     public void CreateEncryptedPkcs8_FromAnMlDsaKey_CreatesAnAkpKey()
     {
-        if (!MLDsa.IsSupported)
-            return;
+        Assert.SkipUnless(MLDsa.IsSupported, PostQuantumSkipReasons.MLDsaMissing);
 
         var factory = CreateSecretKeyFactory();
         using var mlDsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa65);
@@ -793,8 +779,7 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
     [Fact]
     public void CreateEncryptedPkcs8_FromAnMlKemKey_CreatesAnMlKemKey()
     {
-        if (!MLKem.IsSupported)
-            return;
+        Assert.SkipUnless(MLKem.IsSupported, PostQuantumSkipReasons.MLKemMissing);
 
         var factory = CreateSecretKeyFactory();
         using var mlKem = MLKem.GenerateKey(MLKemAlgorithm.MLKem768);
@@ -809,8 +794,7 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
     [Fact]
     public void CreateEncryptedPkcs8_FromAnSlhDsaKey_CreatesAnSlhDsaKey()
     {
-        if (!SlhDsa.IsSupported)
-            return;
+        Assert.SkipUnless(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaMissing);
 
         var factory = CreateSecretKeyFactory();
         using var slhDsa = SlhDsa.GenerateKey(SlhDsaAlgorithm.SlhDsaSha2_192f);
@@ -905,8 +889,7 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
     [Fact]
     public void CreateEncryptedPem_FromAnMlDsaKey_CreatesAnAkpKey()
     {
-        if (!MLDsa.IsSupported)
-            return;
+        Assert.SkipUnless(MLDsa.IsSupported, PostQuantumSkipReasons.MLDsaMissing);
 
         var factory = CreateSecretKeyFactory();
         using var mlDsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa44);
@@ -921,8 +904,7 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
     [Fact]
     public void CreateEncryptedPem_FromAnMlKemKey_CreatesAnMlKemKey()
     {
-        if (!MLKem.IsSupported)
-            return;
+        Assert.SkipUnless(MLKem.IsSupported, PostQuantumSkipReasons.MLKemMissing);
 
         var factory = CreateSecretKeyFactory();
         using var mlKem = MLKem.GenerateKey(MLKemAlgorithm.MLKem1024);
@@ -937,8 +919,7 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
     [Fact]
     public void CreateEncryptedPem_FromAnSlhDsaKey_CreatesAnSlhDsaKey()
     {
-        if (!SlhDsa.IsSupported)
-            return;
+        Assert.SkipUnless(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaMissing);
 
         var factory = CreateSecretKeyFactory();
         using var slhDsa = SlhDsa.GenerateKey(SlhDsaAlgorithm.SlhDsaShake256s);

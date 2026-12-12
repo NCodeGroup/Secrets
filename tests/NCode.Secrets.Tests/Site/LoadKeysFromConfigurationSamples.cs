@@ -30,6 +30,8 @@ public class LoadKeysFromConfigurationSamples
                 new HostApplicationBuilderSettings { ContentRootPath = siteFolder }
             );
 
+            // The sample shows application code, which starts its host without a test's token.
+#pragma warning disable xUnit1051
             // begin-snippet: SiteLoadConfiguredKeys
             builder.Services.AddSecretsLibrary().AddConfiguredSecretKeys(builder.Configuration);
 
@@ -39,11 +41,12 @@ public class LoadKeysFromConfigurationSamples
             var keys = host.Services.GetRequiredService<ISecretKeyCollectionProvider>().Collection;
             var found = keys.TryGetByKeyId("signing-2027", out var signingKey);
             // end-snippet
+#pragma warning restore xUnit1051
 
             Assert.True(found);
             Assert.NotNull(signingKey);
             Assert.Equal("ES256", signingKey.Metadata.Algorithm);
-            await host.StopAsync();
+            await host.StopAsync(TestContext.Current.CancellationToken);
         }
         finally
         {

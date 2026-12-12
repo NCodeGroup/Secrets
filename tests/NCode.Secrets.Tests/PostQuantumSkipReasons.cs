@@ -1,0 +1,24 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+namespace NCode.Secrets.Tests;
+
+// The reasons a post-quantum test gives Assert.SkipUnless or Assert.SkipWhen, each naming the algorithm and what the
+// test needs (ADR-1606).
+internal static class PostQuantumSkipReasons
+{
+    public const string MLDsaMissing =
+        "Needs ML-DSA, which the platform's cryptography lacks: OpenSSL 3.5 or later has it, and so do Windows 11 24H2 or later and Windows Server 2025 with the November 2025 update.";
+
+    public const string MLKemMissing =
+        "Needs ML-KEM, which the platform's cryptography lacks: OpenSSL 3.5 or later has it, and so do Windows 11 24H2 or later and Windows Server 2025 with the November 2025 update.";
+
+    public const string SlhDsaMissing =
+        "Needs SLH-DSA, which the platform's cryptography lacks: OpenSSL 3.5 or later has it, and Windows has none.";
+
+    public const string MLKemPresent =
+        "Needs a platform without ML-KEM, to check its refusal, and the platform's cryptography has ML-KEM.";
+
+    public const string SlhDsaPresent =
+        "Needs a platform without SLH-DSA, to check its refusal, and the platform's cryptography has SLH-DSA.";
+}
