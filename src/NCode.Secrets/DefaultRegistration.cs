@@ -165,6 +165,12 @@ public static class DefaultRegistration
                 SlhDsaSecretKeyTypeDescriptor
             >();
             serviceCollection.TryAddEnumerable(slhDsaDescriptor);
+            // The composite ML-DSA (RFC 10073) descriptor backs post-quantum composite signature keys (ADR-1605).
+            var compositeMlDsaDescriptor = ServiceDescriptor.Singleton<
+                ISecretKeyTypeDescriptor,
+                CompositeMlDsaSecretKeyTypeDescriptor
+            >();
+            serviceCollection.TryAddEnumerable(compositeMlDsaDescriptor);
 
             return builder;
         }
