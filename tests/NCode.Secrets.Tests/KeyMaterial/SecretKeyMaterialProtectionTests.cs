@@ -95,8 +95,7 @@ public sealed class SecretKeyMaterialProtectionTests : IAsyncDisposable
     [Fact]
     public void CreateAkpPkcs8_Always_ProtectsAndUnprotectsThroughTheRegisteredProtector()
     {
-        if (!MLDsa.IsSupported)
-            return;
+        Assert.SkipUnless(MLDsa.IsSupported, PostQuantumSkipReasons.MLDsaMissing);
 
         using var mlDsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa44);
         var pkcs8 = mlDsa.ExportPkcs8PrivateKey();
@@ -141,8 +140,7 @@ public sealed class SecretKeyMaterialProtectionTests : IAsyncDisposable
     [Fact]
     public void DeserializeKeyMaterial_AkpPkcs8_ProtectsAndUnprotectsThroughTheRegisteredProtector()
     {
-        if (!MLDsa.IsSupported)
-            return;
+        Assert.SkipUnless(MLDsa.IsSupported, PostQuantumSkipReasons.MLDsaMissing);
 
         using var mlDsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa44);
         var pkcs8 = mlDsa.ExportPkcs8PrivateKey();

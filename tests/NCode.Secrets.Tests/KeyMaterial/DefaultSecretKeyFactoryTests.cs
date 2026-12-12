@@ -308,8 +308,7 @@ public class DefaultSecretKeyFactoryTests : BaseTests
     [MemberData(nameof(MlDsaParameterSetNames))]
     public void CreateAkp_FromKey_SignsWithItsParameterSet(string name)
     {
-        if (!MLDsa.IsSupported)
-            return;
+        Assert.SkipUnless(MLDsa.IsSupported, PostQuantumSkipReasons.MLDsaMissing);
 
         var factory = CreateSecretKeyFactory();
         var algorithm = GetMlDsaAlgorithm(name);
@@ -330,8 +329,7 @@ public class DefaultSecretKeyFactoryTests : BaseTests
     [Fact]
     public void CreateAkp_FromPublicKey_Throws()
     {
-        if (!MLDsa.IsSupported)
-            return;
+        Assert.SkipUnless(MLDsa.IsSupported, PostQuantumSkipReasons.MLDsaMissing);
 
         var factory = CreateSecretKeyFactory();
         using var mlDsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa44);
@@ -346,8 +344,7 @@ public class DefaultSecretKeyFactoryTests : BaseTests
     [MemberData(nameof(MlDsaParameterSetNames))]
     public void CreateAkpPublicKey_FromKey_VerifiesAndHoldsNoPrivateKey(string name)
     {
-        if (!MLDsa.IsSupported)
-            return;
+        Assert.SkipUnless(MLDsa.IsSupported, PostQuantumSkipReasons.MLDsaMissing);
 
         var factory = CreateSecretKeyFactory();
         using var mlDsa = MLDsa.GenerateKey(GetMlDsaAlgorithm(name));
@@ -365,8 +362,7 @@ public class DefaultSecretKeyFactoryTests : BaseTests
     [Fact]
     public void CreateAkpPem_RoundTripsExportedKey()
     {
-        if (!MLDsa.IsSupported)
-            return;
+        Assert.SkipUnless(MLDsa.IsSupported, PostQuantumSkipReasons.MLDsaMissing);
 
         var factory = CreateSecretKeyFactory();
         using var mlDsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa65);
@@ -382,8 +378,7 @@ public class DefaultSecretKeyFactoryTests : BaseTests
     [Fact]
     public void CreateAkpPkcs8_RoundTripsExportedKey()
     {
-        if (!MLDsa.IsSupported)
-            return;
+        Assert.SkipUnless(MLDsa.IsSupported, PostQuantumSkipReasons.MLDsaMissing);
 
         var factory = CreateSecretKeyFactory();
         using var mlDsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa87);
@@ -399,8 +394,7 @@ public class DefaultSecretKeyFactoryTests : BaseTests
     [Fact]
     public void CreateAkpSpki_VerifiesAndHoldsNoPrivateKey()
     {
-        if (!MLDsa.IsSupported)
-            return;
+        Assert.SkipUnless(MLDsa.IsSupported, PostQuantumSkipReasons.MLDsaMissing);
 
         var factory = CreateSecretKeyFactory();
         using var mlDsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa44);
