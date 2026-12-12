@@ -31,6 +31,9 @@ internal static class PostQuantumSkipReasons
     public const string CompositeMLDsaMissing =
         "Needs composite ML-DSA, which the platform's cryptography lacks: CompositeMLDsa.IsSupported is false where the platform has no ML-DSA.";
 
+    public const string CompositeMLDsaPresent =
+        "Needs a platform without composite ML-DSA, to check that an encrypted import doesn't try it, and the platform's cryptography has composite ML-DSA.";
+
     public const string CompositeMLDsaCombinationMissing =
         "Needs the composite ML-DSA combination the test names, which CompositeMLDsa.IsAlgorithmSupported says the platform's cryptography lacks.";
 

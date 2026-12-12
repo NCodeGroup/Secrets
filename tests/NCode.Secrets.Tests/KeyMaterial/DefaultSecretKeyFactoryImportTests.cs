@@ -984,6 +984,28 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
     }
 
     [Fact]
+    public void CreateEncryptedPkcs8_WithAWrongPassword_WhereThePlatformLacksCompositeMlDsa_TriesNoCompositeKey()
+    {
+        Assert.SkipWhen(CompositeMLDsa.IsSupported, PostQuantumSkipReasons.CompositeMLDsaPresent);
+
+        var factory = CreateSecretKeyFactory();
+        using var ecdh = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+        var encrypted = ecdh.ExportEncryptedPkcs8PrivateKey(Password, Pbe);
+
+        var exception = Assert.ThrowsAny<CryptographicException>(() =>
+            factory.CreateEncryptedPkcs8(new KeyMetadata(), encrypted, "wrong password")
+        );
+
+        var failures = Assert.IsType<AggregateException>(exception.InnerException);
+        var familiesTried =
+            2
+            + (MLDsa.IsSupported ? 1 : 0)
+            + (MLKem.IsSupported ? 1 : 0)
+            + (SlhDsa.IsSupported ? 1 : 0);
+        Assert.Equal(familiesTried, failures.InnerExceptions.Count);
+    }
+
+    [Fact]
     public void CreateEncryptedPkcs8_WithBytesAfterTheKey_ThrowsForTheBytes()
     {
         var factory = CreateSecretKeyFactory();
