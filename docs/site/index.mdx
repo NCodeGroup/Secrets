@@ -1,17 +1,17 @@
 ---
 title: NCode.Secrets
 description: >-
-  Cryptographic keys for .NET: RSA, elliptic-curve, symmetric and post-quantum keys to generate, import, rotate and load
-  from configuration, each with its private material encrypted in memory, and keys whose private half stays in AWS KMS,
-  Azure Key Vault, Google Cloud KMS or a key management service of your own. The post-quantum keys sign with ML-DSA and
-  SLH-DSA and exchange keys with ML-KEM.
+  Every cryptographic key a .NET application uses, behind one API: RSA, elliptic-curve, symmetric and post-quantum
+  (ML-DSA, SLH-DSA, ML-KEM) keys. Generate them, import them or load them from configuration, rotate them by date, and
+  keep their private material encrypted in memory or in AWS KMS, Azure Key Vault, Google Cloud KMS or a key management
+  service of your own.
 hero:
-  title: Cryptographic keys for .NET
+  title: Every cryptographic key in .NET, behind one API
   tagline: >-
-    RSA, elliptic-curve and symmetric keys, and post-quantum keys that sign with ML-DSA and SLH-DSA and exchange keys
-    with ML-KEM, each with its private material encrypted in memory, to generate, import, rotate and load from
-    configuration. An RSA or elliptic-curve key can also stay in AWS KMS, Azure Key Vault, Google Cloud KMS or a service
-    of your own, an ML-DSA or ML-KEM key in AWS KMS, and an ML-DSA or SLH-DSA key in Google Cloud KMS.
+    RSA, elliptic-curve, symmetric and post-quantum keys, wherever they come from: generated, imported from PEM, PKCS#8,
+    PKCS#12 or a certificate, or loaded from configuration and reloaded when it changes. Each key keeps its private
+    material encrypted in memory, or stays in AWS KMS, Azure Key Vault, Google Cloud KMS or a key management service of
+    your own.
   actions:
     - text: Quick start
       link: /start/quick-start/

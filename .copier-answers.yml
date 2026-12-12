@@ -14,12 +14,11 @@ license: Apache-2.0
 main_project: src/NCode.Secrets/NCode.Secrets.csproj
 nuget_package: true
 package_icon: NCodeGroup.png
-project_description: 'Cryptographic keys for .NET: RSA, elliptic-curve, symmetric
-    and post-quantum keys to generate, import, rotate and load from configuration,
-    each with its private material encrypted in memory, and keys whose private half
-    stays in AWS KMS, Azure Key Vault, Google Cloud KMS or a key management service
-    of your own. The post-quantum keys sign with ML-DSA and SLH-DSA and exchange keys
-    with ML-KEM.'
+project_description: 'Every cryptographic key a .NET application uses, behind one
+    API: RSA, elliptic-curve, symmetric and post-quantum (ML-DSA, SLH-DSA, ML-KEM)
+    keys. Generate them, import them or load them from configuration, rotate them
+    by date, and keep their private material encrypted in memory or in AWS KMS, Azure
+    Key Vault, Google Cloud KMS or a key management service of your own.'
 project_name: NCode.Secrets
 project_owned_files:
 - .github/workflows/ci.yml

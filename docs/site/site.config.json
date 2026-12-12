@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/NCodeGroup/docs/main/schema/site.config.schema.json",
   "title": "NCode.Secrets",
-  "description": "Cryptographic keys for .NET: RSA, elliptic-curve, symmetric and post-quantum keys to generate, import, rotate and load from configuration, each with its private material encrypted in memory, and keys whose private half stays in AWS KMS, Azure Key Vault, Google Cloud KMS or a key management service of your own. The post-quantum keys sign with ML-DSA and SLH-DSA and exchange keys with ML-KEM.",
+  "description": "Every cryptographic key a .NET application uses, behind one API: RSA, elliptic-curve, symmetric and post-quantum (ML-DSA, SLH-DSA, ML-KEM) keys. Generate them, import them or load them from configuration, rotate them by date, and keep their private material encrypted in memory or in AWS KMS, Azure Key Vault, Google Cloud KMS or a key management service of your own.",
   "product": "Secrets",
   "package": { "id": "NCode.Secrets" },
   "repository": { "url": "https://github.com/NCodeGroup/Secrets", "branch": "main" },
