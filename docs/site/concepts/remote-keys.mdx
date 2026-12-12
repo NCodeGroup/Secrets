@@ -27,12 +27,12 @@ A remote key is an RSA, elliptic-curve, ML-DSA (`akp`) or ML-KEM key of the key 
   signing input, never the input itself.
 - It acts only as its row says: a call with another algorithm, or an operation the row's kind doesn't do, throws an
   `InvalidOperationException`.
-- It doesn't verify what the service returns: it checks only that the result fits its buffer. NCode.Jose does, as
-  ADR-1575 decision 6 says: its `SignatureAlgorithm.SignAsync` checks a remote signature's length, verifies it with the
-  key's public half and throws a `JoseException` for one that fails, and its `IRemoteKeyProver.ProveAsync` proves that a
-  key holds the private half of its public half. Code that calls the key's own `SignAsync` gets the signature unverified
-  and has to verify it itself. That includes the signature of a remote ML-DSA key: verify it with the key's public half,
-  which `ExportMLDsa()` returns, before you use it
+- It doesn't verify what the service returns: it checks only that the result fits its buffer, and that a decapsulated
+  shared secret is 32 bytes. NCode.Jose does, as ADR-1575 decision 6 says: its `SignatureAlgorithm.SignAsync` checks a
+  remote signature's length, verifies it with the key's public half and throws a `JoseException` for one that fails, and
+  its `IRemoteKeyProver.ProveAsync` proves that a key holds the private half of its public half. Code that calls the
+  key's own `SignAsync` gets the signature unverified and has to verify it itself. That includes the signature of a
+  remote ML-DSA key: verify it with the key's public half, which `ExportMLDsa()` returns, before you use it
   ([ADR-1604](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1604-a-remote-key-is-also-an-ml-dsa-slh-dsa-or-ml-kem-key-and-an-ml-kem-key-decapsulates-through-an-operation-of-its-own.md)
   decision 7). A decapsulated shared secret of another length than 32 bytes throws an `IOException`, and a ciphertext
   made for another key decapsulates to a pseudo-random secret rather than an error, so the caller authenticates the
