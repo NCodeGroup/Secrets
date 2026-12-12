@@ -266,6 +266,7 @@ NCode.Secrets.RemoteKeys.IRemoteKeyDescriptorSource.Algorithms.get -> System.Col
 NCode.Secrets.RemoteKeys.IRemoteKeyDescriptorSource.Providers.get -> System.Collections.Generic.IEnumerable<NCode.Secrets.RemoteKeys.RemoteKeyProviderDescriptor!>!
 NCode.Secrets.RemoteKeys.IRemoteKeyProvider
 NCode.Secrets.RemoteKeys.IRemoteKeyProvider.CreateKeyAsync(NCode.Secrets.RemoteKeys.RemoteKeyCreationRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<NCode.Secrets.RemoteKeys.RemoteKeyCreationResult!>
+NCode.Secrets.RemoteKeys.IRemoteKeyProvider.DecapsulateAsync(NCode.Secrets.RemoteKeys.RemoteDecapsulationRequest! request, System.Memory<byte> sharedSecret, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<int>
 NCode.Secrets.RemoteKeys.IRemoteKeyProvider.DecryptAsync(NCode.Secrets.RemoteKeys.RemoteDecryptionRequest! request, System.Memory<byte> plaintext, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<int>
 NCode.Secrets.RemoteKeys.IRemoteKeyProvider.DeriveSharedSecretAsync(NCode.Secrets.RemoteKeys.RemoteKeyAgreementRequest! request, System.Memory<byte> sharedSecret, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<int>
 NCode.Secrets.RemoteKeys.IRemoteKeyProvider.DestroyKeyAsync(string! keyId, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask

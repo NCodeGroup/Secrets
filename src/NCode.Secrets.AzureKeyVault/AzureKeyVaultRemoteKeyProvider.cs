@@ -443,6 +443,17 @@ internal class AzureKeyVaultRemoteKeyProvider(
     ) => throw new NotSupportedException("Azure Key Vault agrees no keys.");
 
     /// <inheritdoc />
+    /// <exception cref="NotSupportedException">
+    /// Always thrown, because Azure Key Vault holds no key encapsulation key.
+    /// </exception>
+    // See ADR-1604 decision 6.
+    public ValueTask<int> DecapsulateAsync(
+        RemoteDecapsulationRequest request,
+        Memory<byte> sharedSecret,
+        CancellationToken cancellationToken
+    ) => throw new NotSupportedException("Azure Key Vault holds no key encapsulation key.");
+
+    /// <inheritdoc />
     /// <exception cref="ArgumentException">
     /// Thrown when <paramref name="keyId"/> is not that of a Key Vault key version.
     /// </exception>

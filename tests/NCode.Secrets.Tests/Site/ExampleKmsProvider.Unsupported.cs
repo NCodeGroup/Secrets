@@ -40,4 +40,10 @@ public sealed partial class ExampleKmsProvider
         Memory<byte> sharedSecret,
         CancellationToken cancellationToken
     ) => throw new NotSupportedException("The example-kms service does not agree keys.");
+
+    public ValueTask<int> DecapsulateAsync(
+        RemoteDecapsulationRequest request,
+        Memory<byte> sharedSecret,
+        CancellationToken cancellationToken
+    ) => throw new NotSupportedException("The example-kms service does not decapsulate.");
 }
