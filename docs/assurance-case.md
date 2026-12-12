@@ -77,8 +77,6 @@ is trusted; what crosses it, key files, configuration values, and the answers of
 
 ## Evidence
 
-[//]: # "Maintainers: add the tests and the coverage the project keeps."
-
 - **Gate:** `./build/dod.ps1` builds in Release with warnings as errors
   ([ADR-0100](decisions/project-template/0100-warnings-are-errors-in-every-project.md)), runs the analyzers and the
   banned-API list in `build/BannedSymbols.txt`
