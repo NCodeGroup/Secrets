@@ -4,20 +4,32 @@
 [![CI](https://github.com/NCodeGroup/Secrets/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NCodeGroup/Secrets/actions/workflows/ci.yml?query=branch%3Amain) [![Target framework](https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2FNCodeGroup%2FSecrets%2Fmain%2Fsrc%2FNCode.Secrets.GoogleCloudKms%2FNCode.Secrets.GoogleCloudKms.csproj&query=%2F%2FTargetFramework%20%7C%20%2F%2FTargetFrameworks&label=target&logo=dotnet&color=512BD4)](https://www.nuget.org/packages/NCode.Secrets.GoogleCloudKms#supportedframeworks-body-tab) [![Documentation](https://img.shields.io/badge/docs-secrets.ncode.io-512BD4)](https://secrets.ncode.io/) [![License](https://img.shields.io/github/license/NCodeGroup/Secrets)](https://github.com/NCodeGroup/Secrets/blob/main/LICENSE.txt)
 <!-- /template:package-header -->
 
-The opt-in Google Cloud Key Management Service remote key provider for NCode.Secrets. It holds RSA, elliptic-curve,
-ML-DSA and SLH-DSA keys in the service, creates them there, signs with them, decrypts content keys with them through
-`RSA-OAEP`, `RSA-OAEP-256` and `RSA-OAEP-512`, and destroys them. Cloud KMS agrees no keys, so the provider holds no
-`ECDH-ES` key: a host encrypts to a Cloud KMS key with one of its `RSA-OAEP` rows. Credentials come from Application
-Default Credentials, never from configuration.
+[![NuGet version](https://img.shields.io/nuget/v/NCode.Secrets.GoogleCloudKms?logo=nuget)](https://www.nuget.org/packages/NCode.Secrets.GoogleCloudKms/) [![NuGet downloads](https://img.shields.io/nuget/dt/NCode.Secrets.GoogleCloudKms?logo=nuget)](https://www.nuget.org/packages/NCode.Secrets.GoogleCloudKms/)
 
-## Registration
+**Keep your NCode.Secrets keys in Google Cloud Key Management Service (Cloud KMS).** The provider creates RSA,
+elliptic-curve, ML-DSA and SLH-DSA keys in a key ring, signs with them and decrypts content keys with them there, so
+your application never holds their private halves. In your code, such a key is the same RSA, elliptic-curve or
+post-quantum key as one held in memory. Credentials come from Application Default Credentials, such as a service
+account the host runs as, never from configuration.
 
-`builder.AddGoogleCloudKmsRemoteKeyProvider(configuration)` extends the `IServiceBuilder<SecretsLibrary>` that
-`AddSecretsLibrary()` returns and binds the `SecretProtection:RemoteKeyProviders:GoogleCloudKms` section strictly,
-validated when the host starts; `AddGoogleCloudKmsRemoteKeyProviderIfConfigured(configuration)` registers it only when
-that section exists:
+## Installation
+
+```shell
+dotnet add package NCode.Secrets.GoogleCloudKms
+```
+
+## Quick start
+
+Register the provider on the builder that `AddSecretsLibrary()` returns. It binds the
+`SecretProtection:RemoteKeyProviders:GoogleCloudKms` section of the configuration strictly, so an unknown setting is an
+error, and the host validates it as it starts:
 
 ```csharp
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using NCode.Secrets;
+using NCode.Secrets.GoogleCloudKms;
+
 var configuration = new ConfigurationBuilder()
     .AddInMemoryCollection(
         new Dictionary<string, string?>
@@ -32,61 +44,68 @@ var services = new ServiceCollection();
 services.AddSecretsLibrary().AddGoogleCloudKmsRemoteKeyProvider(configuration);
 ```
 
-`LabelPrefix` names the application that owns the keys and is required when `KeyRing` is set: 1 to 32 lowercase letters
-and digits in groups separated by single hyphens, beginning with a letter, such as `my-app`. The provider labels each
-crypto key it creates `<LabelPrefix>-group`, `<LabelPrefix>-algorithm` and `<LabelPrefix>-deployment`. It lists only
-the crypto keys whose labels carry the prefix, so two applications in one key ring never list each other's keys.
-Retagging writes the `<LabelPrefix>-deployment` label on the crypto key of the version that the identifier names,
-whether or not that crypto key carries the prefix.
+`AddGoogleCloudKmsRemoteKeyProviderIfConfigured(configuration)` registers the provider only when that section exists.
+`KeyRing` is the key ring in which the provider creates and lists keys. `LabelPrefix` names the application that owns
+the keys, and is required when `KeyRing` is set: 1 to 32 lowercase letters and digits in groups separated by single
+hyphens, beginning with a letter. The provider lists only the keys whose labels carry the prefix, so two applications
+in one key ring never list each other's keys.
 
-The service's client seam, `IGoogleCloudKmsClientFactory`, and the key name and checksum helpers,
-`GoogleCloudKmsKeyName` and `GoogleCloudKmsChecksum`, are public.
+## Supported algorithms
 
-## Algorithms
+| Algorithm | Key | Operation |
+| --- | --- | --- |
+| `RS256`, `PS256` | RSA, 2048, 3072 or 4096 bits | Sign, PKCS #1 v1.5 or PSS |
+| `RS512`, `PS512` | RSA, 4096 bits | Sign, PKCS #1 v1.5 or PSS |
+| `ES256` | `P-256` | Sign |
+| `ES384` | `P-384` | Sign |
+| `RSA-OAEP`, `RSA-OAEP-256` | RSA, 2048, 3072 or 4096 bits | Decrypt a content key |
+| `RSA-OAEP-512` | RSA, 4096 bits | Decrypt a content key |
+| `ML-DSA-44`, `ML-DSA-65`, `ML-DSA-87` | ML-DSA of the same parameter set | Sign |
+| `SLH-DSA-SHA2-128s` | SLH-DSA of the same parameter set | Sign |
 
-`RS256` and `PS256` sign with RSA keys of 2048, 3072 and 4096 bits, `RS512` and `PS512` with RSA keys of 4096 bits, and
-`ES256` and `ES384` with `P-256` and `P-384` keys. `RSA-OAEP` and `RSA-OAEP-256` decrypt content keys with RSA keys of
-2048, 3072 and 4096 bits, and `RSA-OAEP-512` with RSA keys of 4096 bits. Cloud KMS agrees no keys. `ML-DSA-44`,
-`ML-DSA-65` and `ML-DSA-87` sign with ML-DSA keys of those parameter sets: the service signs the message representative
-μ that the key computes, as its `externalMu` digest. `SLH-DSA-SHA2-128s` signs with an SLH-DSA key of that parameter
-set: the service signs the whole signing input. Cloud KMS holds these keys as software keys alone, so creating one
-throws an `InvalidOperationException` while `HardwareProtected` is `true`.
+Cloud KMS agrees no keys, so the provider holds no `ECDH-ES` key: encrypt to a Cloud KMS key with one of the
+`RSA-OAEP` algorithms. Cloud KMS holds ML-DSA and SLH-DSA keys as software keys alone, so creating one throws an
+`InvalidOperationException` while the `HardwareProtected` option is `true`, its default.
 
 ## Permissions
 
-The host's identity needs only the permissions of the calls it makes: `cloudkms.cryptoKeys.create` and
-`cloudkms.cryptoKeyVersions.create` to create a key; `cloudkms.cryptoKeyVersions.get`,
-`cloudkms.cryptoKeyVersions.viewPublicKey`, `cloudkms.cryptoKeyVersions.useToSign` and
-`cloudkms.cryptoKeyVersions.useToDecrypt` to use one; `cloudkms.cryptoKeyVersions.destroy` to destroy one;
-`cloudkms.cryptoKeys.list` and `cloudkms.cryptoKeyVersions.list` to list keys; and `cloudkms.cryptoKeys.get` and
-`cloudkms.cryptoKeys.update` to retag one. An ML-DSA or SLH-DSA key needs no other permission.
+The host's identity needs only the permissions of the calls it makes:
+
+- to create a key: `cloudkms.cryptoKeys.create` and `cloudkms.cryptoKeyVersions.create`;
+- to use a key: `cloudkms.cryptoKeyVersions.get`, `cloudkms.cryptoKeyVersions.viewPublicKey`,
+  `cloudkms.cryptoKeyVersions.useToSign` and `cloudkms.cryptoKeyVersions.useToDecrypt`;
+- to destroy a key: `cloudkms.cryptoKeyVersions.destroy`;
+- to list keys: `cloudkms.cryptoKeys.list` and `cloudkms.cryptoKeyVersions.list`;
+- to retag a key: `cloudkms.cryptoKeys.get` and `cloudkms.cryptoKeys.update`.
 
 Grant `cloudkms.cryptoKeyVersions.destroy` and `cloudkms.cryptoKeys.update` on a key ring that holds only the
-application's keys: a grant on a key ring reaches every crypto key in it, and one on a project every key in the project,
-so the identity could otherwise destroy or retag another application's keys.
-
-## Related Packages
-
-- `NCode.Secrets` resolves the remote keys this package holds.
+application's keys: a grant on a key ring reaches every crypto key in it, and one on a project every key in the
+project, so the identity could otherwise destroy or retag another application's keys.
 
 ## Documentation
 
-- [NCode.Secrets](https://github.com/NCodeGroup/Secrets#readme), the product's overview.
-- [Use Google Cloud KMS](https://secrets.ncode.io/guides/use-google-cloud-kms/): the provider from adding the package
-  to a key that signs, with its options, permissions and algorithms.
-- [ADR-1569](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1569-each-key-management-service-has-a-remote-key-provider-package-whose-client-is-its-public-seam.md):
-  each key management service has a remote-key provider package whose client is its public seam.
-- [ADR-1574](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1574-a-remote-key-provider-names-the-keys-it-creates-under-a-prefix-the-host-configures.md):
-  a remote key provider names the keys it creates under a prefix the host configures.
-- [ADR-1576](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1576-each-remote-key-provider-creates-its-rows-keys-with-the-matching-usage-and-needs-only-the-permissions-of-its-calls.md):
-  each remote key provider creates its rows' keys with the matching usage and needs only the permissions of its calls.
-- [ADR-1575](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1575-a-remote-key-is-an-rsa-or-ecc-key-that-holds-its-public-half-acts-only-as-its-rows-kind-and-has-every-result-checked-locally.md):
-  a remote key is an RSA or ECC key that holds its public half, acts only as its row's kind, and has every result
-  checked locally.
-- [ADR-1604](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1604-a-remote-key-is-also-an-ml-dsa-slh-dsa-or-ml-kem-key-and-an-ml-kem-key-decapsulates-through-an-operation-of-its-own.md):
-  a remote key is also an ML-DSA, SLH-DSA or ML-KEM key, and an ML-KEM key decapsulates through an operation of its own.
-- [ADR-1577](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1577-a-remote-key-provider-lists-only-its-configured-locations-keys-retags-a-key-by-its-identifier-and-destroys-keys-recoverably.md):
-  a remote key provider lists only its configured location's keys, retags a key by its identifier, and destroys keys
-  recoverably.
-- [ADR-1608](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1608-the-public-api-is-stable-from-1-0-0-its-members-that-name-an-experimental-dotnet-type-included.md):
-  the public API follows Semantic Versioning from 1.0.0, its members that name an experimental .NET type included.
+- [Use Google Cloud KMS](https://secrets.ncode.io/guides/use-google-cloud-kms/): every option, the keys the provider
+  creates and how it destroys them, and a key read from Cloud KMS that signs.
+- [Use a key management service](https://secrets.ncode.io/guides/use-a-key-management-service/): choose a provider
+  and register it.
+- [Remote keys](https://secrets.ncode.io/concepts/remote-keys/): how a provider, its algorithms and the resolver that
+  reads a key fit together.
+- [Trace and measure remote key calls](https://secrets.ncode.io/guides/trace-remote-key-calls/): the traces and
+  metrics of each call to the service.
+
+## Related packages
+
+- [NCode.Secrets](https://www.nuget.org/packages/NCode.Secrets/): the library this package extends, which creates,
+  loads and resolves keys.
+- [NCode.Secrets.AwsKms](https://www.nuget.org/packages/NCode.Secrets.AwsKms/) and
+  [NCode.Secrets.AzureKeyVault](https://www.nuget.org/packages/NCode.Secrets.AzureKeyVault/): the same for AWS KMS and
+  Azure Key Vault.
+
+## Versioning and license
+
+The public API follows [Semantic Versioning](https://semver.org/) from 1.0.0, and the
+[release notes](https://github.com/NCodeGroup/Secrets/releases) list each version's changes.
+NCode.Secrets is licensed under the
+[Apache License 2.0](https://github.com/NCodeGroup/Secrets/blob/main/LICENSE.txt). Report a bug or ask for a feature
+in [the issues](https://github.com/NCodeGroup/Secrets/issues), and a vulnerability privately as
+[SECURITY.md](https://github.com/NCodeGroup/Secrets/blob/main/SECURITY.md) says.
