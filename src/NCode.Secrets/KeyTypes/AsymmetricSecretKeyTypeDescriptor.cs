@@ -91,7 +91,8 @@ public abstract class AsymmetricSecretKeyTypeDescriptor(ISecretKeyFactory secret
     /// <param name="destination">The writer that receives the imported key material.</param>
     /// <returns>The encoding and key size of the key material written to <paramref name="destination"/>.</returns>
     /// <exception cref="ArgumentException">
-    /// The PEM is malformed, or its label is neither <c>PUBLIC KEY</c> nor <c>CERTIFICATE</c>.
+    /// The PEM is malformed, its label is neither <c>PUBLIC KEY</c> nor <c>CERTIFICATE</c>, or its public key is not a
+    /// valid key of this descriptor's key family.
     /// </exception>
     private ImportedSecretKeyMaterial ImportPem<TWriter>(
         string keyMaterial,
@@ -244,6 +245,10 @@ public abstract class AsymmetricSecretKeyTypeDescriptor(ISecretKeyFactory secret
     /// </summary>
     /// <param name="pem">The <c>PUBLIC KEY</c> PEM document to import.</param>
     /// <returns>The DER-encoded <c>SubjectPublicKeyInfo</c> and the size of the key, in bits.</returns>
+    /// <exception cref="ArgumentException">
+    /// The PEM is not a valid public key of this descriptor's key family. The platform's exception, when it threw one,
+    /// is the inner exception.
+    /// </exception>
     protected abstract (byte[] SubjectPublicKeyInfo, int KeySizeBits) ImportPublicKeyPem(
         string pem
     );

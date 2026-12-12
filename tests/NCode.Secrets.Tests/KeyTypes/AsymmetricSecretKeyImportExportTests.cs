@@ -179,6 +179,99 @@ public class AsymmetricSecretKeyImportExportTests : BaseTests
 
     #endregion
 
+    #region A public key PEM that is not a valid key
+
+    // The DER of P-256's object identifier, 1.2.840.10045.3.1.7 (RFC 5480). Its first content byte, 0x2A, changed to
+    // 0x2B makes 1.3.840.10045.3.1.7, which names no curve.
+    private static byte[] P256CurveOid { get; } =
+    [0x06, 0x08, 0x2A, 0x86, 0x48, 0xCE, 0x3D, 0x03, 0x01, 0x07];
+
+    // A DER SEQUENCE that holds one INTEGER, which no SubjectPublicKeyInfo is.
+    private static byte[] NotASubjectPublicKeyInfo { get; } = [0x30, 0x03, 0x02, 0x01, 0x00];
+
+    // The import parameters of a PUBLIC KEY PEM whose contents are the given bytes.
+    private static SecretKeyImportParameters PublicKeyPem(byte[] contents) =>
+        new()
+        {
+            Format = SecretKeyImportFormats.Pem,
+            KeyMaterial = PemEncoding.WriteString("PUBLIC KEY", contents),
+        };
+
+    // See ADR-1609: the descriptor refuses a PUBLIC KEY PEM that isn't a valid key of its family with the
+    // ArgumentException that ISecretKeyTypeDescriptor documents, and keeps the platform's exception inside it.
+    [Fact]
+    public void Rsa_ImportPem_WhenTheContentsAreNotASubjectPublicKeyInfo_ThrowsArgumentException()
+    {
+        var parameters = PublicKeyPem(NotASubjectPublicKeyInfo);
+
+        var exception = Assert.Throws<ArgumentException>(() => Import(Rsa(), parameters, out _));
+
+        Assert.NotNull(exception.InnerException);
+    }
+
+    [Fact]
+    public void Rsa_ImportPem_WhenTheKeyIsAnEllipticCurveKey_ThrowsArgumentException()
+    {
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var parameters = PublicKeyPem(ecdsa.ExportSubjectPublicKeyInfo());
+
+        var exception = Assert.Throws<ArgumentException>(() => Import(Rsa(), parameters, out _));
+
+        Assert.NotNull(exception.InnerException);
+    }
+
+    [Fact]
+    public void Ecc_ImportPem_WhenTheContentsAreNotASubjectPublicKeyInfo_ThrowsArgumentException()
+    {
+        var parameters = PublicKeyPem(NotASubjectPublicKeyInfo);
+
+        var exception = Assert.Throws<ArgumentException>(() => Import(Ecc(), parameters, out _));
+
+        Assert.NotNull(exception.InnerException);
+    }
+
+    [Fact]
+    public void Ecc_ImportPem_WhenTheKeyIsAnRsaKey_ThrowsArgumentException()
+    {
+        using var rsa = RSA.Create(2048);
+        var parameters = PublicKeyPem(rsa.ExportSubjectPublicKeyInfo());
+
+        var exception = Assert.Throws<ArgumentException>(() => Import(Ecc(), parameters, out _));
+
+        Assert.NotNull(exception.InnerException);
+    }
+
+    [Fact]
+    public void Ecc_ImportPem_WithAnUnknownCurve_ThrowsArgumentException()
+    {
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var spki = ecdsa.ExportSubjectPublicKeyInfo();
+        var index = spki.AsSpan().IndexOf(P256CurveOid);
+        Assert.True(index >= 0, "The encoding holds no P-256 curve identifier.");
+        spki[index + 2] = 0x2B;
+        var parameters = PublicKeyPem(spki);
+
+        var exception = Assert.Throws<ArgumentException>(() => Import(Ecc(), parameters, out _));
+
+        Assert.NotNull(exception.InnerException);
+    }
+
+    // The last byte is the last byte of the public point's y coordinate, so the changed point is off the curve.
+    [Fact]
+    public void Ecc_ImportPem_WithAPointOffTheCurve_ThrowsArgumentException()
+    {
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var spki = ecdsa.ExportSubjectPublicKeyInfo();
+        spki[^1] ^= 0x01;
+        var parameters = PublicKeyPem(spki);
+
+        var exception = Assert.Throws<ArgumentException>(() => Import(Ecc(), parameters, out _));
+
+        Assert.NotNull(exception.InnerException);
+    }
+
+    #endregion
+
     #region Symmetric does not support public-key import or export
 
     [Fact]

@@ -57,7 +57,7 @@ internal sealed class RsaSecretKeyTypeDescriptor(ISecretKeyFactory secretKeyFact
             rsa.ImportFromPem(pem);
             return (rsa.ExportSubjectPublicKeyInfo(), rsa.KeySize);
         }
-        catch (ArgumentException exception)
+        catch (Exception exception) when (exception is ArgumentException or CryptographicException)
         {
             throw new ArgumentException(
                 "The supplied public key PEM is not a valid RSA key.",

@@ -62,7 +62,12 @@ internal sealed class EccSecretKeyTypeDescriptor(
             ecdsa.ImportFromPem(pem);
             return (ecdsa.ExportSubjectPublicKeyInfo(), ecdsa.KeySize);
         }
-        catch (ArgumentException exception)
+        catch (Exception exception)
+            when (exception
+                    is ArgumentException
+                        or CryptographicException
+                        or PlatformNotSupportedException
+            )
         {
             throw new ArgumentException(
                 "The supplied public key PEM is not a valid elliptic-curve key.",

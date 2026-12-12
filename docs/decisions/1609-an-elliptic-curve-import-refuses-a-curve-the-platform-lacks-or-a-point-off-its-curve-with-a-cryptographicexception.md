@@ -27,6 +27,11 @@ with the .NET release the target framework names, on Windows 10.0.28000 and on U
   decision 5,
   [ADR-1605](1605-composite-ml-dsa-keys-are-a-key-type-of-their-own-created-through-the-key-factory-and-refused-where-the-platform-lacks-their-combination.md)).
 
+The `rsa` and `ecc` key type descriptors read a `PUBLIC KEY` PEM through the same platform imports, and
+`ISecretKeyTypeDescriptor.ImportPublicKeyMaterial` documents an `ArgumentException` for malformed material. The
+descriptors turn only the platform's `ArgumentException` into it, and let its `CryptographicException` and
+`PlatformNotSupportedException` through.
+
 ## Decision
 
 **Every elliptic-curve import of `DefaultSecretKeyFactory` throws a `CryptographicException` where the platform throws
@@ -39,9 +44,15 @@ a `PlatformNotSupportedException`, with the platform's exception as its inner ex
 2. **The message.** The exception says that the key's curve is not one the platform supports, or that its public
    point is not on its curve; the inner exception says what the platform found.
 3. **Documented.** `ISecretKeyFactory` names the case under each of those members' `CryptographicException`.
-4. **Not decided here.** A key the caller passes as an `ECAlgorithm` or a certificate, which the platform has read
-   already; the curves a host registers in the curve catalog; and the key type descriptors' import of a public key
-   PEM.
+4. **The key type descriptors.** The `rsa` and `ecc` key type descriptors refuse a `PUBLIC KEY` PEM that isn't a
+   valid key of their family, such as an elliptic-curve key whose curve the platform doesn't support, with the
+   `ArgumentException` that `ISecretKeyTypeDescriptor.ImportPublicKeyMaterial` documents for malformed material,
+   whichever exception the platform throws, and keep the platform's exception as its inner exception. They read public
+   material that a caller supplies, under the contract of
+   [ADR-1560](1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md),
+   not key material that the factory imports.
+5. **Not decided here.** A key the caller passes as an `ECAlgorithm` or a certificate, which the platform has read
+   already; and the curves a host registers in the curve catalog.
 
 ## Options considered
 
@@ -57,6 +68,8 @@ a `PlatformNotSupportedException`, with the platform's exception as its inner ex
 - A caller refuses any invalid elliptic-curve key by catching `CryptographicException`, on every platform.
 - A valid key on a curve the platform lacks is refused with `CryptographicException` too, and only its inner
   exception says that the platform lacks the curve.
+- A caller of a key type descriptor's `ImportPublicKeyMaterial` refuses any invalid RSA or elliptic-curve public key
+  PEM by catching `ArgumentException`, on every platform.
 - Smell: an elliptic-curve import of the factory that lets a `PlatformNotSupportedException` reach its caller.
 
 ## References
@@ -65,6 +78,8 @@ a `PlatformNotSupportedException`, with the platform's exception as its inner ex
   [ADR-1597](1597-ml-kem-and-slh-dsa-keys-are-key-types-of-their-own-created-through-the-key-factory-as-an-akp-key-is.md)
   and
   [ADR-1605](1605-composite-ml-dsa-keys-are-a-key-type-of-their-own-created-through-the-key-factory-and-refused-where-the-platform-lacks-their-combination.md)
+- [ADR-1560](1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md)
 - Code: `DefaultSecretKeyFactory` in `NCode.Secrets`, and its tests in `DefaultSecretKeyFactoryUnsupportedCurveTests`
-  and `DefaultSecretKeyFactoryPropertyTests`
+  and `DefaultSecretKeyFactoryPropertyTests`; `RsaSecretKeyTypeDescriptor` and `EccSecretKeyTypeDescriptor`, and their
+  tests in `AsymmetricSecretKeyImportExportTests`
 - [#82](https://github.com/NCodeGroup/Secrets/issues/82) (this decision)
