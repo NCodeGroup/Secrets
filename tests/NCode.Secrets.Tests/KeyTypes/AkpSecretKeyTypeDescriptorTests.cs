@@ -97,7 +97,9 @@ public class AkpSecretKeyTypeDescriptorTests : BaseTests
     {
         string[] expected = [SecretKeyImportFormats.Pem, SecretKeyImportFormats.Certificate];
 
-        Assert.Equal(expected, CreateDescriptor().PublicKeyImportFormats);
+        var descriptor = CreateDescriptor();
+
+        Assert.Equal(expected, descriptor.PublicKeyImportFormats);
     }
 
     [Fact]
@@ -121,19 +123,19 @@ public class AkpSecretKeyTypeDescriptorTests : BaseTests
             base64Der,
             out var storedMaterial
         );
-        var key = Assert.IsAssignableFrom<AkpSecretKey>(
-            descriptor.DeserializeKeyMaterial(
-                new KeyMetadata { KeyId = "kid" },
-                material.SecretEncoding,
-                storedMaterial
-            )
+        var secretKey = descriptor.DeserializeKeyMaterial(
+            new KeyMetadata { KeyId = "kid" },
+            material.SecretEncoding,
+            storedMaterial
         );
+        var key = Assert.IsAssignableFrom<AkpSecretKey>(secretKey);
 
         Assert.Equal(SecretEncodings.X509, material.SecretEncoding);
         Assert.Equal(MLDsaAlgorithm.MLDsa65.PublicKeySizeInBytes * 8, material.KeySizeBits);
         Assert.False(key.HasPrivateKey);
         Assert.Equal("ML-DSA-65", key.AlgorithmName);
-        Assert.Equal(certificate.RawData, key.CertificateRawData?.ToArray());
+        var certificateRawData = key.CertificateRawData?.ToArray();
+        Assert.Equal(certificate.RawData, certificateRawData);
     }
 
     [Fact]
@@ -146,8 +148,9 @@ public class AkpSecretKeyTypeDescriptorTests : BaseTests
             mlDsa
         );
         var pem = certificate.ExportCertificatePem();
+        var descriptor = CreateDescriptor();
 
-        var material = Import(CreateDescriptor(), SecretKeyImportFormats.Pem, pem, out var stored);
+        var material = Import(descriptor, SecretKeyImportFormats.Pem, pem, out var stored);
 
         Assert.Equal(SecretEncodings.X509, material.SecretEncoding);
         Assert.Equal(certificate.RawData, stored);
@@ -168,9 +171,10 @@ public class AkpSecretKeyTypeDescriptorTests : BaseTests
             DateTimeOffset.UtcNow.AddDays(1)
         );
         var pem = certificate.ExportCertificatePem();
+        var descriptor = CreateDescriptor();
 
         var exception = Assert.Throws<ArgumentException>(() =>
-            Import(CreateDescriptor(), SecretKeyImportFormats.Certificate, pem, out _)
+            Import(descriptor, SecretKeyImportFormats.Certificate, pem, out _)
         );
 
         Assert.Equal("keyMaterial", exception.ParamName);
@@ -183,12 +187,14 @@ public class AkpSecretKeyTypeDescriptorTests : BaseTests
 
         using var mlDsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa87);
         var pem = mlDsa.ExportSubjectPublicKeyInfoPem();
+        var descriptor = CreateDescriptor();
 
-        var material = Import(CreateDescriptor(), SecretKeyImportFormats.Pem, pem, out var stored);
+        var material = Import(descriptor, SecretKeyImportFormats.Pem, pem, out var stored);
 
         Assert.Equal(SecretEncodings.Spki, material.SecretEncoding);
         Assert.Equal(MLDsaAlgorithm.MLDsa87.PublicKeySizeInBytes * 8, material.KeySizeBits);
-        Assert.Equal(mlDsa.ExportSubjectPublicKeyInfo(), stored);
+        var expectedSpki = mlDsa.ExportSubjectPublicKeyInfo();
+        Assert.Equal(expectedSpki, stored);
     }
 
     [Fact]
@@ -198,9 +204,10 @@ public class AkpSecretKeyTypeDescriptorTests : BaseTests
 
         using var rsa = RSA.Create(2048);
         var pem = rsa.ExportSubjectPublicKeyInfoPem();
+        var descriptor = CreateDescriptor();
 
         var exception = Assert.Throws<ArgumentException>(() =>
-            Import(CreateDescriptor(), SecretKeyImportFormats.Pem, pem, out _)
+            Import(descriptor, SecretKeyImportFormats.Pem, pem, out _)
         );
 
         Assert.Equal("The supplied PEM is not a supported AKP public key.", exception.Message);

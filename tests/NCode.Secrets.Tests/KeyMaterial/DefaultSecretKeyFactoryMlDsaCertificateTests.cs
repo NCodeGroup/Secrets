@@ -52,19 +52,20 @@ public class DefaultSecretKeyFactoryMlDsaCertificateTests : BaseTests
         using var mlDsa = MLDsa.GenerateKey(GetMlDsaAlgorithm(name));
         using var certificate = CreateSelfSigned(mlDsa);
 
-        var key = Assert.IsAssignableFrom<AkpSecretKey>(
-            factory.Create(new KeyMetadata(), certificate)
-        );
+        var created = factory.Create(new KeyMetadata(), certificate);
+        var key = Assert.IsAssignableFrom<AkpSecretKey>(created);
 
         Assert.True(key.HasPrivateKey);
         Assert.Equal(name, key.AlgorithmName);
         Assert.Equal(certificate.Thumbprint, key.KeyId);
-        Assert.Equal(certificate.RawData, key.CertificateRawData?.ToArray());
+        var certificateRawData = key.CertificateRawData?.ToArray();
+        Assert.Equal(certificate.RawData, certificateRawData);
         Assert.Empty(key.IssuerCertificatesRawData);
 
         using var exported = key.ExportMLDsa();
         var signature = exported.SignData(SignedData);
-        Assert.True(mlDsa.VerifyData(SignedData, signature));
+        var isValid = mlDsa.VerifyData(SignedData, signature);
+        Assert.True(isValid);
     }
 
     [Theory]
@@ -79,17 +80,18 @@ public class DefaultSecretKeyFactoryMlDsaCertificateTests : BaseTests
         using var publicOnly = X509CertificateLoader.LoadCertificate(withPrivateKey.RawData);
         var signature = mlDsa.SignData(SignedData);
 
-        var key = Assert.IsAssignableFrom<AkpSecretKey>(
-            factory.Create(new KeyMetadata(), publicOnly)
-        );
+        var created = factory.Create(new KeyMetadata(), publicOnly);
+        var key = Assert.IsAssignableFrom<AkpSecretKey>(created);
 
         Assert.False(key.HasPrivateKey);
         Assert.Equal(name, key.AlgorithmName);
         Assert.Equal(publicOnly.Thumbprint, key.KeyId);
-        Assert.Equal(publicOnly.RawData, key.CertificateRawData?.ToArray());
+        var certificateRawData = key.CertificateRawData?.ToArray();
+        Assert.Equal(publicOnly.RawData, certificateRawData);
 
         using var exported = key.ExportMLDsa();
-        Assert.True(exported.VerifyData(SignedData, signature));
+        var isValid = exported.VerifyData(SignedData, signature);
+        Assert.True(isValid);
     }
 }
 #pragma warning restore SYSLIB5006

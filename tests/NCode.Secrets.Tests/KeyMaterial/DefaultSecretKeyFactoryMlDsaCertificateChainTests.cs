@@ -66,14 +66,15 @@ public class DefaultSecretKeyFactoryMlDsaCertificateChainTests : BaseTests
         using var _ = leaf;
         using var __ = issuer;
 
-        var key = Assert.IsAssignableFrom<AkpSecretKey>(
-            factory.Create(new KeyMetadata(), [issuer, leaf])
-        );
+        var created = factory.Create(new KeyMetadata(), [issuer, leaf]);
+        var key = Assert.IsAssignableFrom<AkpSecretKey>(created);
 
         Assert.True(key.HasPrivateKey);
-        Assert.Equal(leaf.RawData, key.CertificateRawData?.ToArray());
+        var certificateRawData = key.CertificateRawData?.ToArray();
+        Assert.Equal(leaf.RawData, certificateRawData);
         var issuerRawData = Assert.Single(key.IssuerCertificatesRawData);
-        Assert.Equal(issuer.RawData, issuerRawData.ToArray());
+        var issuerBytes = issuerRawData.ToArray();
+        Assert.Equal(issuer.RawData, issuerBytes);
     }
 
     [Fact]
@@ -91,15 +92,16 @@ public class DefaultSecretKeyFactoryMlDsaCertificateChainTests : BaseTests
             Password
         );
 
-        var key = Assert.IsAssignableFrom<AkpSecretKey>(
-            factory.CreatePkcs12(new KeyMetadata(), pfx, Password)
-        );
+        var created = factory.CreatePkcs12(new KeyMetadata(), pfx, Password);
+        var key = Assert.IsAssignableFrom<AkpSecretKey>(created);
 
         Assert.True(key.HasPrivateKey);
         Assert.Equal("ML-DSA-87", key.AlgorithmName);
-        Assert.Equal(leaf.RawData, key.CertificateRawData?.ToArray());
+        var certificateRawData = key.CertificateRawData?.ToArray();
+        Assert.Equal(leaf.RawData, certificateRawData);
         var issuerRawData = Assert.Single(key.IssuerCertificatesRawData);
-        Assert.Equal(issuer.RawData, issuerRawData.ToArray());
+        var issuerBytes = issuerRawData.ToArray();
+        Assert.Equal(issuer.RawData, issuerBytes);
     }
 }
 #pragma warning restore SYSLIB5006
