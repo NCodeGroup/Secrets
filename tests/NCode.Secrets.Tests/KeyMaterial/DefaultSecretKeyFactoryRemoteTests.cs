@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Buffers;
-using System.Formats.Asn1;
 using System.Security.Cryptography;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
@@ -25,21 +24,6 @@ public class DefaultSecretKeyFactoryRemoteTests : BaseTests
 
     private DefaultSecretKeyFactory CreateSecretKeyFactory() =>
         new(SecretKeyMaterialProtector, new DefaultEccCurveCatalog([]));
-
-    // The SubjectPublicKeyInfo of a key: a SEQUENCE of the algorithm identifier's SEQUENCE and the public key's BIT
-    // STRING.
-    private static byte[] CreateSubjectPublicKeyInfo(string oid, byte[] publicKey)
-    {
-        var writer = new AsnWriter(AsnEncodingRules.DER);
-        using (writer.PushSequence())
-        {
-            using (writer.PushSequence())
-                writer.WriteObjectIdentifier(oid);
-
-            writer.WriteBitString(publicKey);
-        }
-        return writer.Encode();
-    }
 
     private RemoteKeyBinding CreateBinding(RemoteKeyAlgorithm row) =>
         new()

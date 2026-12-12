@@ -1,7 +1,6 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Formats.Asn1;
 using System.Security.Cryptography;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
@@ -14,21 +13,6 @@ namespace NCode.Secrets.Tests.KeyTypes;
 public class AkpSecretKeyTypeDescriptorTests : BaseTests
 {
     private const string MlDsa44Oid = "2.16.840.1.101.3.4.3.17";
-
-    // The SubjectPublicKeyInfo of a key: a SEQUENCE of the algorithm identifier's SEQUENCE and the public key's BIT
-    // STRING.
-    private static byte[] CreateSubjectPublicKeyInfo(string oid, byte[] publicKey)
-    {
-        var writer = new AsnWriter(AsnEncodingRules.DER);
-        using (writer.PushSequence())
-        {
-            using (writer.PushSequence())
-                writer.WriteObjectIdentifier(oid);
-
-            writer.WriteBitString(publicKey);
-        }
-        return writer.Encode();
-    }
 
     #region CreateRemoteKey Tests
 
