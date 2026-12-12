@@ -17,6 +17,11 @@ public class DefaultSecretKeyFactoryUnsupportedCurveTests : BaseTests
 {
     private const string Password = "correct horse battery staple";
 
+    // Why a test skips its check that the factory keeps the platform's PlatformNotSupportedException as the inner
+    // exception: the platform refuses the key with a CryptographicException of its own, which the factory lets through.
+    private const string PlatformThrowsItsOwnCryptographicException =
+        "Needs a platform that refuses the key with a PlatformNotSupportedException, which the factory translates, and the platform's cryptography refuses it with a CryptographicException of its own, as Windows does for a PKCS#8 key whose curve identifier names no curve.";
+
     private DefaultSecretKeyFactory CreateSecretKeyFactory() =>
         new(SecretKeyMaterialProtector, new DefaultEccCurveCatalog([]));
 
@@ -72,6 +77,13 @@ public class DefaultSecretKeyFactoryUnsupportedCurveTests : BaseTests
             writer.WriteOctetString(ciphertext);
         }
         return writer.Encode();
+    }
+
+    // What the platform's own elliptic-curve import throws for the key, or null when it imports the key.
+    private static Exception? ImportWithThePlatform(Action<ECDsa> import)
+    {
+        using var key = ECDsa.Create();
+        return Record.Exception(() => import(key));
     }
 
     private RemoteKeyBinding CreateSigningBinding() =>
@@ -205,10 +217,19 @@ public class DefaultSecretKeyFactoryUnsupportedCurveTests : BaseTests
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var pkcs8 = UnknownCurveTestMaterial.WithAnUnknownCurve(ecdsa.ExportPkcs8PrivateKey());
         var encrypted = EncryptPkcs8(pkcs8);
+        var platformException = ImportWithThePlatform(key =>
+            key.ImportEncryptedPkcs8PrivateKey(Password, encrypted, out _)
+        );
 
-        Assert.ThrowsAny<CryptographicException>(() =>
+        var exception = Assert.ThrowsAny<CryptographicException>(() =>
             factory.CreateEccEncryptedPkcs8(new KeyMetadata(), encrypted, Password)
         );
+
+        Assert.SkipUnless(
+            platformException is PlatformNotSupportedException,
+            PlatformThrowsItsOwnCryptographicException
+        );
+        Assert.IsType<PlatformNotSupportedException>(exception.InnerException);
     }
 
     #endregion
@@ -221,10 +242,19 @@ public class DefaultSecretKeyFactoryUnsupportedCurveTests : BaseTests
         var factory = CreateSecretKeyFactory();
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var pkcs8 = UnknownCurveTestMaterial.WithAnUnknownCurve(ecdsa.ExportPkcs8PrivateKey());
+        var platformException = ImportWithThePlatform(key =>
+            key.ImportPkcs8PrivateKey(pkcs8, out _)
+        );
 
-        Assert.ThrowsAny<CryptographicException>(() =>
+        var exception = Assert.ThrowsAny<CryptographicException>(() =>
             factory.CreateEccPkcs8(new KeyMetadata(), pkcs8)
         );
+
+        Assert.SkipUnless(
+            platformException is PlatformNotSupportedException,
+            PlatformThrowsItsOwnCryptographicException
+        );
+        Assert.IsType<PlatformNotSupportedException>(exception.InnerException);
     }
 
     #endregion
@@ -237,10 +267,19 @@ public class DefaultSecretKeyFactoryUnsupportedCurveTests : BaseTests
         var factory = CreateSecretKeyFactory();
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var pkcs8 = UnknownCurveTestMaterial.WithAnUnknownCurve(ecdsa.ExportPkcs8PrivateKey());
+        var platformException = ImportWithThePlatform(key =>
+            key.ImportPkcs8PrivateKey(pkcs8, out _)
+        );
 
-        Assert.ThrowsAny<CryptographicException>(() =>
+        var exception = Assert.ThrowsAny<CryptographicException>(() =>
             factory.CreatePkcs8(new KeyMetadata(), pkcs8)
         );
+
+        Assert.SkipUnless(
+            platformException is PlatformNotSupportedException,
+            PlatformThrowsItsOwnCryptographicException
+        );
+        Assert.IsType<PlatformNotSupportedException>(exception.InnerException);
     }
 
     #endregion
@@ -255,10 +294,19 @@ public class DefaultSecretKeyFactoryUnsupportedCurveTests : BaseTests
         var pkcs8 = UnknownCurveTestMaterial.WithAnUnknownCurve(ecdsa.ExportPkcs8PrivateKey());
         var encrypted = EncryptPkcs8(pkcs8);
         var pem = PemEncoding.WriteString("ENCRYPTED PRIVATE KEY", encrypted);
+        var platformException = ImportWithThePlatform(key =>
+            key.ImportEncryptedPkcs8PrivateKey(Password, encrypted, out _)
+        );
 
-        Assert.ThrowsAny<CryptographicException>(() =>
+        var exception = Assert.ThrowsAny<CryptographicException>(() =>
             factory.CreateEccEncryptedPem(new KeyMetadata(), pem, Password)
         );
+
+        Assert.SkipUnless(
+            platformException is PlatformNotSupportedException,
+            PlatformThrowsItsOwnCryptographicException
+        );
+        Assert.IsType<PlatformNotSupportedException>(exception.InnerException);
     }
 
     #endregion
@@ -272,9 +320,53 @@ public class DefaultSecretKeyFactoryUnsupportedCurveTests : BaseTests
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var pkcs8 = UnknownCurveTestMaterial.WithAnUnknownCurve(ecdsa.ExportPkcs8PrivateKey());
         var encrypted = EncryptPkcs8(pkcs8);
+        var platformException = ImportWithThePlatform(key =>
+            key.ImportEncryptedPkcs8PrivateKey(Password, encrypted, out _)
+        );
 
-        Assert.ThrowsAny<CryptographicException>(() =>
+        var exception = Assert.ThrowsAny<CryptographicException>(() =>
             factory.CreateEncryptedPkcs8(new KeyMetadata(), encrypted, Password)
+        );
+
+        Assert.SkipUnless(
+            platformException is PlatformNotSupportedException,
+            PlatformThrowsItsOwnCryptographicException
+        );
+        // The elliptic-curve family's failure is one of the failures of each family tried (ADR-1596 decision 4).
+        var failures = Assert.IsType<AggregateException>(exception.InnerException);
+        Assert.Single(failures.InnerExceptions, failure =>
+            failure.InnerException is PlatformNotSupportedException
+        );
+    }
+
+    #endregion
+
+    #region CreateEncryptedPem Tests
+
+    [Fact]
+    public void CreateEncryptedPem_WithAnUnknownCurve_ThrowsCryptographicException()
+    {
+        var factory = CreateSecretKeyFactory();
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var pkcs8 = UnknownCurveTestMaterial.WithAnUnknownCurve(ecdsa.ExportPkcs8PrivateKey());
+        var encrypted = EncryptPkcs8(pkcs8);
+        var pem = PemEncoding.WriteString("ENCRYPTED PRIVATE KEY", encrypted);
+        var platformException = ImportWithThePlatform(key =>
+            key.ImportEncryptedPkcs8PrivateKey(Password, encrypted, out _)
+        );
+
+        var exception = Assert.ThrowsAny<CryptographicException>(() =>
+            factory.CreateEncryptedPem(new KeyMetadata(), pem, Password)
+        );
+
+        Assert.SkipUnless(
+            platformException is PlatformNotSupportedException,
+            PlatformThrowsItsOwnCryptographicException
+        );
+        // The elliptic-curve family's failure is one of the failures of each family tried (ADR-1596 decision 4).
+        var failures = Assert.IsType<AggregateException>(exception.InnerException);
+        Assert.Single(failures.InnerExceptions, failure =>
+            failure.InnerException is PlatformNotSupportedException
         );
     }
 
