@@ -4,14 +4,14 @@
 [![CI](https://github.com/NCodeGroup/Secrets/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NCodeGroup/Secrets/actions/workflows/ci.yml?query=branch%3Amain) [![Target framework](https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2FNCodeGroup%2FSecrets%2Fmain%2Fsrc%2FNCode.Secrets%2FNCode.Secrets.csproj&query=%2F%2FTargetFramework%20%7C%20%2F%2FTargetFrameworks&label=target&logo=dotnet&color=512BD4)](https://www.nuget.org/packages/NCode.Secrets#supportedframeworks-body-tab) [![Documentation](https://img.shields.io/badge/docs-secrets.ncode.io-512BD4)](https://secrets.ncode.io/) [![License](https://img.shields.io/github/license/NCodeGroup/Secrets)](https://github.com/NCodeGroup/Secrets/blob/main/LICENSE.txt)
 <!-- /template:package-header -->
 
-Post-quantum keys for .NET, in the key model of NCode.Secrets: post-quantum signatures with ML-DSA (FIPS 204) and
-SLH-DSA (FIPS 205), and post-quantum key exchange with ML-KEM (FIPS 203), beside RSA, elliptic-curve and symmetric
-keys, with their collections, providers and factories, and the resolution of remote keys that a key management service
-holds. An ML-DSA key is the `akp` key type of RFC 9964, an ML-KEM key encapsulates a shared secret, an SLH-DSA key
-signs with a stateless hash-based signature, and a composite ML-DSA key (RFC 10073) signs with ML-DSA and an RSA,
-ECDSA or EdDSA key at once. A key's private material stays encrypted in memory under a key the library makes once per
-process, through `ISecretKeyMaterialProtector`; a host replaces it by registering its own before `AddSecretsLibrary()`,
-and the package uses no ASP.NET Core Data Protection.
+Cryptographic keys for .NET, in the key model of NCode.Secrets: RSA, elliptic-curve and symmetric keys, and post-quantum
+keys that sign with ML-DSA (FIPS 204) or SLH-DSA (FIPS 205) or exchange keys with ML-KEM (FIPS 203), with their
+collections, providers and factories, and the resolution of remote keys that a key management service holds. An ML-DSA
+key is the `akp` key type of RFC 9964, an ML-KEM key encapsulates a shared secret, an SLH-DSA key signs with a stateless
+hash-based signature, and a composite ML-DSA key (RFC 10073) signs with ML-DSA and an RSA, ECDSA or EdDSA key at once. A
+key's private material stays encrypted in memory under a key the library makes once per process, through
+`ISecretKeyMaterialProtector`; a host replaces it by registering its own before `AddSecretsLibrary()`, and the package
+uses no ASP.NET Core Data Protection.
 
 ## Registration
 
