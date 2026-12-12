@@ -1,7 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-// Tests build/check-readme-samples.mjs against fixtures: each test writes a repository of the four readmes and sample
+// Tests build/check-readme-samples.mjs against fixtures: each test writes a repository of the readmes and sample
 // files that the check lists to a temporary folder, changes one of them, runs the check on the folder with --root,
 // reads its exit code and output, and removes the folder. A readme added to the check's list fails every test here
 // until `copies` below lists it too. build/gate.ps1 runs it with Node.js's own test runner, which needs no package:
@@ -23,6 +23,16 @@ const copies = [
     readme: 'README.md',
     sample: 'tests/NCode.Secrets.Tests/Site/QuickStartSamples.cs',
     key: 'SitePostQuantumQuickStart',
+  },
+  {
+    readme: 'src/NCode.Secrets/README.md',
+    sample: 'tests/NCode.Secrets.Tests/Site/QuickStartSamples.cs',
+    key: 'SitePostQuantumQuickStart',
+  },
+  {
+    readme: 'src/NCode.Secrets/README.md',
+    sample: 'tests/NCode.Secrets.Tests/Site/LoadKeysFromConfigurationSamples.cs',
+    key: 'SiteLoadConfiguredKeys',
   },
   {
     readme: 'src/NCode.Secrets.AwsKms/README.md',
@@ -111,7 +121,7 @@ const problemsOf = (output) =>
 test('a copy that matches its region passes', () => {
   const { status, output } = runCheck();
   assert.equal(status, 0, output);
-  assert.ok(output.includes('Readme samples: each of the 4 readme copies matches its region.'), output);
+  assert.ok(output.includes('Readme samples: each of the 6 readme copies matches its region.'), output);
 });
 
 test('a drifted copy fails, naming the readme and the line where it departs', () => {
@@ -168,5 +178,5 @@ test('a readme and a sample file with CRLF line endings pass', () => {
     );
   });
   assert.equal(status, 0, output);
-  assert.ok(output.includes('Readme samples: each of the 4 readme copies matches its region.'), output);
+  assert.ok(output.includes('Readme samples: each of the 6 readme copies matches its region.'), output);
 });
