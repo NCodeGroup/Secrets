@@ -51,7 +51,7 @@ public class RemoteKeyAlgorithmTests
             KeyEncapsulationAlgorithm = "ML_KEM",
         };
 
-    #region Use Tests
+    #region Use Property Tests
 
     [Fact]
     public void Use_SigningRow_IsSig()
@@ -79,7 +79,7 @@ public class RemoteKeyAlgorithmTests
 
     #endregion
 
-    #region IsExternalMu Tests
+    #region IsExternalMu Property Tests
 
     [Fact]
     public void IsExternalMu_SigningRowThatDoesNotSetIt_IsFalse()
@@ -100,7 +100,7 @@ public class RemoteKeyAlgorithmTests
 
     #endregion
 
-    #region Selector Tests
+    #region Selector Property Tests
 
     [Fact]
     public void Selector_DecryptionRow_NamesItsProviderAlgorithmTypeSizeAndCurve()
