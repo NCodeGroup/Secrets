@@ -977,7 +977,7 @@
       "signatures": [
         "public abstract record RemoteKeyAlgorithm"
       ],
-      "summary": "The base of a row: the provider, the JOSE algorithm, the key's type, size and curve, and the service's key specification.",
+      "summary": "The base of a row: the provider, the JOSE algorithm or a post-quantum key's parameter set, the key's type, size and curve, and the service's key specification.",
       "page": "/guides/write-a-remote-key-provider/",
       "package": "NCode.Secrets.Abstractions",
       "api": [
@@ -1232,7 +1232,7 @@
       "signatures": [
         "public sealed record RemoteSigningAlgorithm : RemoteKeyAlgorithm"
       ],
-      "summary": "A row that maps a JOSE signature algorithm to the key a service creates and how it signs: the service's signing algorithm, the digest and the signature's encoding.",
+      "summary": "A row that maps a JOSE signature algorithm, or an ML-DSA parameter set, to the key a service creates and how it signs: the service's signing algorithm, the digest and the signature's encoding, or for an ML-DSA row that the service signs the message representative μ.",
       "page": "/guides/write-a-remote-key-provider/",
       "package": "NCode.Secrets.Abstractions",
       "api": [
