@@ -122,7 +122,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `ISecretKeyFactory` reads from its `SubjectPublicKeyInfo` on any platform, and that signs through the service where
   the platform lacks SLH-DSA. ([#46](https://github.com/NCodeGroup/Secrets/issues/46),
   [ADR-1604](docs/decisions/1604-a-remote-key-is-also-an-ml-dsa-slh-dsa-or-ml-kem-key-and-an-ml-kem-key-decapsulates-through-an-operation-of-its-own.md))
-
 - A stable public API: each package follows Semantic Versioning from 1.0.0, so only a new major version breaks
   it, and the members that name .NET's experimental `SlhDsa` and `CompositeMLDsa` types are part of that promise.
   ([ADR-1608](docs/decisions/1608-the-public-api-is-stable-from-1-0-0-its-members-that-name-an-experimental-dotnet-type-included.md))
