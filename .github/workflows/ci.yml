@@ -62,12 +62,13 @@ jobs:
       # with its test (build/check-readme-samples.test.mjs); then the Definition of Done, which builds, tests and, for a
       # library, packs, as build/dod.ps1 says. The API map and readme samples checks run on Node.js, which this runner
       # has: in GitHub Actions the gate fails without it, where a local shell skips them.
-      # The runner's OpenSSL has ML-DSA, ML-KEM and SLH-DSA: RequiredAlgorithmsTests fails the tests where it lacks one
-      # of them, whose own tests would report as skipped (ADR-1606).
+      # The runner's OpenSSL has ML-DSA, ML-KEM and SLH-DSA, and .NET builds composite ML-DSA on its ML-DSA:
+      # RequiredAlgorithmsTests fails the tests where it lacks one of them, whose own tests would report as skipped
+      # (ADR-1606, ADR-1607).
       - name: Build guards and Definition of Done
         if: hashFiles('**/*.csproj', '**/*.sln', '**/*.slnx') != ''
         env:
-          NCODE_SECRETS_REQUIRED_ALGORITHMS: ML-DSA,ML-KEM,SLH-DSA
+          NCODE_SECRETS_REQUIRED_ALGORITHMS: ML-DSA,ML-KEM,SLH-DSA,Composite-ML-DSA
         run: ./build/gate.ps1
       # A TRX file per test project, kept after a failure too, to see which test failed.
       - name: Upload test results
@@ -132,12 +133,13 @@ jobs:
           key: ${{ runner.os }}-nuget-${{ hashFiles('Directory.Packages.props', 'global.json', '.config/dotnet-tools.json', '**/*.csproj') }}
           restore-keys: |
             ${{ runner.os }}-nuget-
-      # Windows Server 2025 has ML-DSA and ML-KEM: RequiredAlgorithmsTests fails the tests where it lacks one of them,
-      # whose own tests would report as skipped (ADR-1606).
+      # Windows Server 2025 has ML-DSA and ML-KEM, and .NET builds composite ML-DSA on its ML-DSA:
+      # RequiredAlgorithmsTests fails the tests where it lacks one of them, whose own tests would report as skipped
+      # (ADR-1606, ADR-1607).
       - name: Test
         if: hashFiles('**/*.csproj', '**/*.sln', '**/*.slnx') != ''
         env:
-          NCODE_SECRETS_REQUIRED_ALGORITHMS: ML-DSA,ML-KEM
+          NCODE_SECRETS_REQUIRED_ALGORITHMS: ML-DSA,ML-KEM,Composite-ML-DSA
         run: dotnet test --logger trx --results-directory artifacts/test-results
       # A TRX file per test project, kept after a failure too, to see which test failed or was skipped.
       - name: Upload test results
