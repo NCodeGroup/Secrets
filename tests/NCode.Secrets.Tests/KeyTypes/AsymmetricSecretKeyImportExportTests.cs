@@ -13,6 +13,13 @@ namespace NCode.Secrets.Tests.KeyTypes;
 // See ADR-1560 (public-key import).
 public class AsymmetricSecretKeyImportExportTests : BaseTests
 {
+    // The messages of the ArgumentException each descriptor throws for a PUBLIC KEY PEM that isn't a valid key of its
+    // family.
+    private const string NotAValidRsaKey = "The supplied public key PEM is not a valid RSA key.";
+
+    private const string NotAValidEllipticCurveKey =
+        "The supplied public key PEM is not a valid elliptic-curve key.";
+
     private static KeyMetadata Metadata { get; } =
         new()
         {
@@ -201,7 +208,8 @@ public class AsymmetricSecretKeyImportExportTests : BaseTests
 
         var exception = Assert.Throws<ArgumentException>(() => Import(Rsa(), parameters, out _));
 
-        Assert.NotNull(exception.InnerException);
+        Assert.Equal(NotAValidRsaKey, exception.Message);
+        Assert.IsAssignableFrom<CryptographicException>(exception.InnerException);
     }
 
     [Fact]
@@ -212,7 +220,8 @@ public class AsymmetricSecretKeyImportExportTests : BaseTests
 
         var exception = Assert.Throws<ArgumentException>(() => Import(Rsa(), parameters, out _));
 
-        Assert.NotNull(exception.InnerException);
+        Assert.Equal(NotAValidRsaKey, exception.Message);
+        Assert.IsAssignableFrom<CryptographicException>(exception.InnerException);
     }
 
     [Fact]
@@ -222,7 +231,8 @@ public class AsymmetricSecretKeyImportExportTests : BaseTests
 
         var exception = Assert.Throws<ArgumentException>(() => Import(Ecc(), parameters, out _));
 
-        Assert.NotNull(exception.InnerException);
+        Assert.Equal(NotAValidEllipticCurveKey, exception.Message);
+        Assert.IsAssignableFrom<CryptographicException>(exception.InnerException);
     }
 
     [Fact]
@@ -233,7 +243,8 @@ public class AsymmetricSecretKeyImportExportTests : BaseTests
 
         var exception = Assert.Throws<ArgumentException>(() => Import(Ecc(), parameters, out _));
 
-        Assert.NotNull(exception.InnerException);
+        Assert.Equal(NotAValidEllipticCurveKey, exception.Message);
+        Assert.IsAssignableFrom<CryptographicException>(exception.InnerException);
     }
 
     [Fact]
@@ -245,10 +256,13 @@ public class AsymmetricSecretKeyImportExportTests : BaseTests
 
         var exception = Assert.Throws<ArgumentException>(() => Import(Ecc(), parameters, out _));
 
-        Assert.NotNull(exception.InnerException);
+        Assert.Equal(NotAValidEllipticCurveKey, exception.Message);
+        Assert.IsType<PlatformNotSupportedException>(exception.InnerException);
     }
 
-    // The last byte is the last byte of the public point's y coordinate, so the changed point is off the curve.
+    // The last byte is the last byte of the public point's y coordinate, so the changed point is off the curve. The
+    // platform refuses that point with a PlatformNotSupportedException on Windows and a CryptographicException on
+    // Linux, so the test asks the platform's own import which exception it throws.
     [Fact]
     public void Ecc_ImportPem_WithAPointOffTheCurve_ThrowsArgumentException()
     {
@@ -256,10 +270,16 @@ public class AsymmetricSecretKeyImportExportTests : BaseTests
         var spki = ecdsa.ExportSubjectPublicKeyInfo();
         spki[^1] ^= 0x01;
         var parameters = PublicKeyPem(spki);
+        using var platformKey = ECDsa.Create();
+        var platformException = Record.Exception(() =>
+            platformKey.ImportFromPem(parameters.KeyMaterial)
+        );
 
         var exception = Assert.Throws<ArgumentException>(() => Import(Ecc(), parameters, out _));
 
-        Assert.NotNull(exception.InnerException);
+        Assert.Equal(NotAValidEllipticCurveKey, exception.Message);
+        Assert.NotNull(platformException);
+        Assert.IsType(platformException.GetType(), exception.InnerException);
     }
 
     #endregion
