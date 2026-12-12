@@ -332,7 +332,7 @@
       "signatures": [
         "public interface IRemoteSecretKey"
       ],
-      "summary": "A key whose private half a key management service holds: it signs, decrypts or agrees keys through the service, as the row of its `Binding` says.",
+      "summary": "A key whose private half a key management service holds: it signs, decrypts, agrees keys or decapsulates through the service, as the row of its `Binding` says.",
       "page": "/concepts/remote-keys/",
       "package": "NCode.Secrets.Abstractions",
       "api": [
@@ -857,7 +857,7 @@
       "signatures": [
         "public interface IRemoteKeyProvider"
       ],
-      "summary": "Reaches one key management service: it creates, lists, retags and destroys keys, reads their public half, and signs, decrypts and agrees keys with them.",
+      "summary": "Reaches one key management service: it creates, lists, retags and destroys keys, reads their public half, and signs, decrypts, agrees keys and decapsulates with them.",
       "page": "/guides/write-a-remote-key-provider/",
       "package": "NCode.Secrets.Abstractions",
       "api": [
@@ -892,6 +892,21 @@
       "package": "NCode.Secrets.Abstractions",
       "api": [
         "NCode.Secrets.RemoteKeys.IRemoteKeyResolver"
+      ]
+    },
+    {
+      "id": "remote-decapsulation-request",
+      "group": "ncode-secrets-abstractions",
+      "type": "RemoteDecapsulationRequest",
+      "member": null,
+      "signatures": [
+        "public sealed class RemoteDecapsulationRequest"
+      ],
+      "summary": "One decapsulation for a provider to perform.",
+      "page": "/guides/write-a-remote-key-provider/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.RemoteDecapsulationRequest"
       ]
     },
     {
@@ -962,7 +977,7 @@
       "signatures": [
         "public abstract record RemoteKeyAlgorithm"
       ],
-      "summary": "The base of a row: the provider, the JOSE algorithm, the key's type, size and curve, and the service's key specification.",
+      "summary": "The base of a row: the provider, the JOSE algorithm or a post-quantum key's parameter set, the key's type, size and curve, and the service's key specification.",
       "page": "/guides/write-a-remote-key-provider/",
       "package": "NCode.Secrets.Abstractions",
       "api": [
@@ -1042,6 +1057,21 @@
       "package": "NCode.Secrets.Abstractions",
       "api": [
         "NCode.Secrets.RemoteKeys.RemoteKeyDescriptorCatalogExtensions"
+      ]
+    },
+    {
+      "id": "remote-key-encapsulation-algorithm",
+      "group": "ncode-secrets-abstractions",
+      "type": "RemoteKeyEncapsulationAlgorithm",
+      "member": null,
+      "signatures": [
+        "public sealed record RemoteKeyEncapsulationAlgorithm : RemoteKeyAlgorithm"
+      ],
+      "summary": "A row that maps a key encapsulation mechanism's parameter set, such as `ML-KEM-768`, to the key a service creates and the decapsulation it performs.",
+      "page": "/guides/write-a-remote-key-provider/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.RemoteKeyEncapsulationAlgorithm"
       ]
     },
     {
@@ -1202,7 +1232,7 @@
       "signatures": [
         "public sealed record RemoteSigningAlgorithm : RemoteKeyAlgorithm"
       ],
-      "summary": "A row that maps a JOSE signature algorithm to the key a service creates and how it signs: the service's signing algorithm, the digest and the signature's encoding.",
+      "summary": "A row that maps a JOSE signature algorithm, or an ML-DSA parameter set, to the key a service creates and how it signs: the service's signing algorithm, the digest and the signature's encoding, or for an ML-DSA row that the service signs the message representative μ.",
       "page": "/guides/write-a-remote-key-provider/",
       "package": "NCode.Secrets.Abstractions",
       "api": [

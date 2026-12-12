@@ -81,9 +81,10 @@ public abstract class AsymmetricSecretKey(
     public virtual string? CurveName => null;
 
     /// <summary>
-    /// Gets a value indicating whether this key holds its private half in this process, so it signs, decrypts or
-    /// agrees keys itself. A key made from a public key, or from a certificate without its private key, holds none, and
-    /// neither does a remote key (<see cref="IRemoteSecretKey"/>), whose key management service holds its private half.
+    /// Gets a value indicating whether this key holds its private half in this process, so it signs, decrypts, agrees
+    /// keys or decapsulates itself. A key made from a public key, or from a certificate without its private key, holds
+    /// none, and neither does a remote key (<see cref="IRemoteSecretKey"/>), whose key management service holds its
+    /// private half.
     /// </summary>
     public abstract bool HasPrivateKey { get; }
 

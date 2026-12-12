@@ -1073,6 +1073,40 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
 
     #endregion
 
+    #region DecapsulateAsync Tests
+
+    [Fact]
+    public async Task DecapsulateAsync_Always_ThrowsNotSupportedException()
+    {
+        var provider = CreateProvider();
+
+        await Assert.ThrowsAsync<NotSupportedException>(() =>
+            provider
+                .DecapsulateAsync(
+                    new RemoteDecapsulationRequest
+                    {
+                        KeyId = KeyVersionId,
+                        Algorithm = new RemoteKeyEncapsulationAlgorithm
+                        {
+                            Provider = RemoteKeyProviderNames.AzureKeyVault,
+                            Algorithm = "ML-KEM-768",
+                            SecretType = SecretKeyTypes.MlKem,
+                            KeySizeBits = 9472,
+                            Curve = "ML-KEM-768",
+                            KeySpec = "ML_KEM_768",
+                            KeyEncapsulationAlgorithm = "ML_KEM",
+                        },
+                        Ciphertext = new byte[1088],
+                    },
+                    new byte[32],
+                    CancellationToken.None
+                )
+                .AsTask()
+        );
+    }
+
+    #endregion
+
     #region DestroyKeyAsync Tests
 
     private void SetupUpdateKeyProperties(

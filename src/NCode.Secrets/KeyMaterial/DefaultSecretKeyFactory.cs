@@ -960,6 +960,50 @@ internal class DefaultSecretKeyFactory(
         return CreateAkpPublicKey(metadata, key, certificate);
     }
 
+    /// <inheritdoc />
+    // See ADR-1604.
+    public AkpSecretKey CreateAkpRemote(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> subjectPublicKeyInfo,
+        RemoteKeyBinding binding
+    )
+    {
+        ArgumentNullException.ThrowIfNull(binding);
+        if (binding.Algorithm is not RemoteSigningAlgorithm { IsExternalMu: true })
+            throw new ArgumentException(
+                "The mapping row of an ML-DSA key must sign the message representative.",
+                nameof(binding)
+            );
+        RequireSecretType(binding, SecretKeyTypes.Akp);
+
+        if (!MlDsaParameterSets.TryGetByName(binding.Algorithm.Curve, out var algorithm))
+            throw new ArgumentException(
+                $"The mapping row's parameter set '{binding.Algorithm.Curve}' is not an ML-DSA parameter set.",
+                nameof(binding)
+            );
+        RequireKeySizeBits(binding, algorithm.PublicKeySizeInBytes * 8);
+
+        var oid = algorithm.Name switch
+        {
+            "ML-DSA-44" => MlDsa44Oid,
+            "ML-DSA-65" => MlDsa65Oid,
+            _ => MlDsa87Oid,
+        };
+        var publicKey = ReadRemotePublicKey(
+            subjectPublicKeyInfo,
+            oid,
+            algorithm.PublicKeySizeInBytes
+        );
+        var subjectPublicKeyInfoBytes = subjectPublicKeyInfo.ToArray();
+        return new RemoteAkpSecretKey(
+            metadata,
+            algorithm,
+            publicKey,
+            subjectPublicKeyInfoBytes,
+            binding
+        );
+    }
+
     /// <summary>
     /// Exports the private key of an <c>ML-DSA</c> key as <c>PKCS#8</c> into a sensitive buffer, which it grows until
     /// the key fits, and protects the exported bytes.
@@ -1292,6 +1336,50 @@ internal class DefaultSecretKeyFactory(
             );
     }
 
+    /// <summary>
+    /// Reads the raw public key of a remote <c>ML-DSA</c> or <c>ML-KEM</c> key from its <c>SubjectPublicKeyInfo</c>
+    /// without the platform's implementation of the algorithm, and checks the algorithm identifier and the length.
+    /// </summary>
+    /// <param name="subjectPublicKeyInfo">The public key encoded as <c>SubjectPublicKeyInfo</c> (SPKI) DER.</param>
+    /// <param name="oid">The algorithm identifier that the key's parameter set requires.</param>
+    /// <param name="publicKeySizeInBytes">The size in bytes of the raw public key of the parameter set.</param>
+    /// <returns>The raw public key.</returns>
+    /// <exception cref="ArgumentException">The algorithm identifier or the length of the public key is not the
+    /// parameter set's.</exception>
+    /// <exception cref="CryptographicException">The bytes are not a <c>SubjectPublicKeyInfo</c>.</exception>
+    // See ADR-1604 decision 2.
+    private static byte[] ReadRemotePublicKey(
+        ReadOnlySpan<byte> subjectPublicKeyInfo,
+        string oid,
+        int publicKeySizeInBytes
+    )
+    {
+        var publicKey = PublicKey.CreateFromSubjectPublicKeyInfo(
+            subjectPublicKeyInfo,
+            out var bytesRead
+        );
+        ThrowIfBytesRemain(
+            bytesRead,
+            subjectPublicKeyInfo.Length,
+            "SubjectPublicKeyInfo public key"
+        );
+
+        if (!string.Equals(publicKey.Oid.Value, oid, StringComparison.Ordinal))
+            throw new ArgumentException(
+                $"The remote key's algorithm identifier '{publicKey.Oid.Value}' is not '{oid}'.",
+                nameof(subjectPublicKeyInfo)
+            );
+
+        var rawPublicKey = publicKey.EncodedKeyValue.RawData;
+        if (rawPublicKey.Length != publicKeySizeInBytes)
+            throw new ArgumentException(
+                $"The remote key's public key of {rawPublicKey.Length} bytes is not the {publicKeySizeInBytes} bytes of its parameter set.",
+                nameof(subjectPublicKeyInfo)
+            );
+
+        return rawPublicKey;
+    }
+
     #endregion
 
     #region ML-KEM
@@ -1436,6 +1524,50 @@ internal class DefaultSecretKeyFactory(
     {
         using var key = MLKem.ImportSubjectPublicKeyInfo(bytes);
         return CreateMlKemPublicKey(metadata, key, certificate);
+    }
+
+    /// <inheritdoc />
+    // See ADR-1604.
+    public MlKemSecretKey CreateMlKemRemote(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> subjectPublicKeyInfo,
+        RemoteKeyBinding binding
+    )
+    {
+        ArgumentNullException.ThrowIfNull(binding);
+        if (binding.Algorithm is not RemoteKeyEncapsulationAlgorithm)
+            throw new ArgumentException(
+                "The mapping row of an ML-KEM key must decapsulate.",
+                nameof(binding)
+            );
+        RequireSecretType(binding, SecretKeyTypes.MlKem);
+
+        if (!MlKemParameterSets.TryGetByName(binding.Algorithm.Curve, out var algorithm))
+            throw new ArgumentException(
+                $"The mapping row's parameter set '{binding.Algorithm.Curve}' is not an ML-KEM parameter set.",
+                nameof(binding)
+            );
+        RequireKeySizeBits(binding, algorithm.EncapsulationKeySizeInBytes * 8);
+
+        var oid = algorithm.Name switch
+        {
+            "ML-KEM-512" => MlKemOids[0],
+            "ML-KEM-768" => MlKemOids[1],
+            _ => MlKemOids[2],
+        };
+        var publicKey = ReadRemotePublicKey(
+            subjectPublicKeyInfo,
+            oid,
+            algorithm.EncapsulationKeySizeInBytes
+        );
+        var subjectPublicKeyInfoBytes = subjectPublicKeyInfo.ToArray();
+        return new RemoteMlKemSecretKey(
+            metadata,
+            algorithm,
+            publicKey,
+            subjectPublicKeyInfoBytes,
+            binding
+        );
     }
 
     /// <summary>

@@ -97,17 +97,19 @@ tell whether the platform has each one, and a platform without an algorithm refu
 `PlatformNotSupportedException`.
 
 CI runs the tests on every pull request and every commit to `main`: those of all three algorithms on Linux, and
-those of ML-DSA and ML-KEM on Windows, where the tests that need SLH-DSA report as skipped. Each job also skips the
-refusal tests of each algorithm its platform has: those of ML-KEM and SLH-DSA on Linux, and those of ML-KEM on
-Windows. A job fails when its platform lacks an algorithm it should have: ML-DSA, ML-KEM or SLH-DSA on Linux, and
-ML-DSA or ML-KEM on Windows.
+those of ML-DSA and ML-KEM on Windows, where the tests that need SLH-DSA report as skipped, and so does the test that
+signs an ML-DSA message representative μ, which Windows doesn't. Each job also skips the refusal tests of each
+algorithm its platform has: those of ML-KEM and SLH-DSA on Linux, and those of ML-KEM on Windows. A job fails when its
+platform lacks an algorithm it should have: ML-DSA, ML-KEM or SLH-DSA on Linux, and ML-DSA or ML-KEM on Windows.
 
 ## What it does not do yet
 
-- **Keys in a key management service are RSA or elliptic-curve.** A remote key holds an RSA or elliptic-curve public
-  half
-  ([ADR-1575](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1575-a-remote-key-is-an-rsa-or-ecc-key-that-holds-its-public-half-acts-only-as-its-rows-kind-and-has-every-result-checked-locally.md)),
-  and [epic #41](https://github.com/NCodeGroup/Secrets/issues/41) tracks post-quantum keys in key management services.
+- **Post-quantum keys in a key management service are AWS KMS's ML-DSA and ML-KEM keys.** AWS KMS holds them as remote
+  keys
+  ([ADR-1604](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1604-a-remote-key-is-also-an-ml-dsa-slh-dsa-or-ml-kem-key-and-an-ml-kem-key-decapsulates-through-an-operation-of-its-own.md)),
+  while no built-in provider holds an SLH-DSA key and the Azure Key Vault and Google Cloud KMS providers hold no
+  post-quantum key. [Epic #41](https://github.com/NCodeGroup/Secrets/issues/41) tracks post-quantum keys in the other
+  key management services.
 - **No composite keys.** Each key is one algorithm: no key type pairs ML-DSA with RSA or an elliptic curve in one
   hybrid key.
 - **SLH-DSA rests on an experimental .NET type.** `SlhDsa` is marked `[Experimental]` (`SYSLIB5006`). The library's

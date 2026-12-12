@@ -40,7 +40,18 @@ public class RemoteKeyAlgorithmTests
             KeyAgreementAlgorithm = "ECDH",
         };
 
-    #region Use Tests
+    private static RemoteKeyEncapsulationAlgorithm CreateKeyEncapsulationRow() =>
+        new()
+        {
+            Provider = RemoteKeyProviderNames.AwsKms,
+            Algorithm = "RS256",
+            SecretType = "rsa",
+            KeySizeBits = 2048,
+            KeySpec = "RSA_2048",
+            KeyEncapsulationAlgorithm = "ML_KEM",
+        };
+
+    #region Use Property Tests
 
     [Fact]
     public void Use_SigningRow_IsSig()
@@ -60,9 +71,36 @@ public class RemoteKeyAlgorithmTests
         Assert.Equal(SecretKeyUses.Encryption, CreateKeyAgreementRow().Use);
     }
 
+    [Fact]
+    public void Use_KeyEncapsulationRow_IsEnc()
+    {
+        Assert.Equal(SecretKeyUses.Encryption, CreateKeyEncapsulationRow().Use);
+    }
+
     #endregion
 
-    #region Selector Tests
+    #region IsExternalMu Property Tests
+
+    [Fact]
+    public void IsExternalMu_SigningRowThatDoesNotSetIt_IsFalse()
+    {
+        Assert.False(CreateSigningRow().IsExternalMu);
+    }
+
+    [Fact]
+    public void IsExternalMu_SigningRowsThatDifferOnlyInIt_AreNotEqual()
+    {
+        var row = CreateSigningRow();
+
+        var other = row with { IsExternalMu = true };
+
+        Assert.True(other.IsExternalMu);
+        Assert.NotEqual(row, other);
+    }
+
+    #endregion
+
+    #region Selector Property Tests
 
     [Fact]
     public void Selector_DecryptionRow_NamesItsProviderAlgorithmTypeSizeAndCurve()
@@ -93,9 +131,11 @@ public class RemoteKeyAlgorithmTests
         RemoteKeyAlgorithm signing = CreateSigningRow();
         RemoteKeyAlgorithm decryption = CreateDecryptionRow();
         RemoteKeyAlgorithm keyAgreement = CreateKeyAgreementRow();
+        RemoteKeyAlgorithm keyEncapsulation = CreateKeyEncapsulationRow();
 
         Assert.Equal(signing.Selector, decryption.Selector);
         Assert.Equal(signing.Selector, keyAgreement.Selector);
+        Assert.Equal(signing.Selector, keyEncapsulation.Selector);
     }
 
     #endregion
@@ -108,10 +148,13 @@ public class RemoteKeyAlgorithmTests
         RemoteKeyAlgorithm signing = CreateSigningRow();
         RemoteKeyAlgorithm decryption = CreateDecryptionRow();
         RemoteKeyAlgorithm keyAgreement = CreateKeyAgreementRow();
+        RemoteKeyAlgorithm keyEncapsulation = CreateKeyEncapsulationRow();
 
         Assert.NotEqual(signing, decryption);
         Assert.NotEqual(signing, keyAgreement);
         Assert.NotEqual(decryption, keyAgreement);
+        Assert.NotEqual(decryption, keyEncapsulation);
+        Assert.NotEqual(keyAgreement, keyEncapsulation);
     }
 
     #endregion

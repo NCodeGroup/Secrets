@@ -7,37 +7,48 @@ sidebar:
 
 A remote key is a key whose private half a key management service holds and never lets out: AWS KMS, Azure Key Vault
 and Managed HSM, Google Cloud KMS, or a service of your own. The application holds the key's public half and a
-reference to the key, and the service signs, decrypts or agrees keys with the private half. This page names the parts:
-the key, the providers and their rows, the resolver that reads a key, and how a provider looks after the keys it
-creates.
+reference to the key, and the service signs, decrypts, agrees keys or decapsulates with the private half. This page
+names the parts: the key, the providers and their rows, the resolver that reads a key, and how a provider looks after
+the keys it creates.
 
 ## What a remote key is
 
-A remote key is an RSA or elliptic-curve key of the key model that also implements `IRemoteSecretKey`
-([ADR-1575](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1575-a-remote-key-is-an-rsa-or-ecc-key-that-holds-its-public-half-acts-only-as-its-rows-kind-and-has-every-result-checked-locally.md)):
+A remote key is an RSA, elliptic-curve, ML-DSA (`akp`) or ML-KEM key of the key model that also implements
+`IRemoteSecretKey`
+([ADR-1575](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1575-a-remote-key-is-an-rsa-or-ecc-key-that-holds-its-public-half-acts-only-as-its-rows-kind-and-has-every-result-checked-locally.md),
+[ADR-1604](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1604-a-remote-key-is-also-an-ml-dsa-slh-dsa-or-ml-kem-key-and-an-ml-kem-key-decapsulates-through-an-operation-of-its-own.md)):
 
-- It holds the service's public half locally, exports it as any asymmetric key does, and verifies locally, without a
-  call to the service. `HasPrivateKey` is `false`.
-- `SignAsync`, `DecryptAsync` and `DeriveSharedSecretAsync` send the operation to the service. An RSA key signs or
-  decrypts, and an elliptic-curve key signs or agrees keys.
+- It holds the service's public half locally, exports it as any asymmetric key does, and verifies or encapsulates
+  locally, without a call to the service. `HasPrivateKey` is `false`. An ML-DSA or ML-KEM key reads its public half
+  without the platform's support for its algorithm, which only the work that runs the algorithm on the host needs.
+- `SignAsync`, `DecryptAsync`, `DeriveSharedSecretAsync` and `DecapsulateAsync` send the operation to the service.
+  An RSA key signs or decrypts, an elliptic-curve key signs or agrees keys, an ML-DSA key signs and an ML-KEM key
+  decapsulates. An ML-DSA key sends the service the message representative μ of FIPS 204 that it computes from the
+  signing input, never the input itself.
 - It acts only as its row says: a call with another algorithm, or an operation the row's kind doesn't do, throws an
   `InvalidOperationException`.
-- It doesn't verify what the service returns: it checks only that the result fits its buffer. NCode.Jose does, as
-  ADR-1575 decision 6 says: its `SignatureAlgorithm.SignAsync` checks a remote signature's length, verifies it with the
-  key's public half and throws a `JoseException` for one that fails, and its `IRemoteKeyProver.ProveAsync` proves that a
-  key holds the private half of its public half. Code that calls the key's own `SignAsync` gets the signature unverified
-  and has to verify it itself.
+- It doesn't verify what the service returns: it checks only that the result fits its buffer, and that a decapsulated
+  shared secret is 32 bytes. NCode.Jose does, as ADR-1575 decision 6 says: its `SignatureAlgorithm.SignAsync` checks a
+  remote signature's length, verifies it with the key's public half and throws a `JoseException` for one that fails, and
+  its `IRemoteKeyProver.ProveAsync` proves that a key holds the private half of its public half. Code that calls the
+  key's own `SignAsync` gets the signature unverified and has to verify it itself. That includes the signature of a
+  remote ML-DSA key: verify it with the key's public half, which `ExportMLDsa()` returns, before you use it
+  ([ADR-1604](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1604-a-remote-key-is-also-an-ml-dsa-slh-dsa-or-ml-kem-key-and-an-ml-kem-key-decapsulates-through-an-operation-of-its-own.md)
+  decision 7). A decapsulated shared secret of another length than 32 bytes throws an `IOException`, and a ciphertext
+  made for another key decapsulates to a pseudo-random secret rather than an error, so the caller authenticates the
+  secret by what it keys.
 - Its `Binding` names the provider, the reference and the row it stands for. Its stored form is the reference, which
   holds no private material.
 
-No post-quantum key is a remote key: [Post-quantum keys](/concepts/post-quantum-keys/#what-it-does-not-do-yet) says
-what that leaves out.
+AWS KMS holds ML-DSA and ML-KEM keys. No built-in provider holds an SLH-DSA key, and the Azure Key Vault and Google
+Cloud KMS providers hold no post-quantum key, as
+[Post-quantum keys](/concepts/post-quantum-keys/#what-it-does-not-do-yet) says.
 
 ## Providers, sources and rows
 
 A provider, an `IRemoteKeyProvider`, reaches one key management service. Its `Name` selects it, such as the constants
 of `RemoteKeyProviderNames`: `aws-kms`, `azure-key-vault` and `google-cloud-kms`. It reads a key's public half, signs,
-decrypts and agrees keys through the service, and creates, lists, retags and destroys keys there
+decrypts, agrees keys and decapsulates through the service, and creates, lists, retags and destroys keys there
 ([ADR-1568](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1568-a-remote-key-provider-is-described-by-data-and-reads-signs-and-decrypts-by-key-identifier.md)).
 
 A source, an `IRemoteKeyDescriptorSource`, describes providers and their rows as data, so code that only reads what
@@ -45,9 +56,10 @@ exists never constructs a provider:
 
 - A `RemoteKeyProviderDescriptor` names a provider and says whether it creates keys, which it does when its options
   name a location, such as a region, a vault or a key ring.
-- A row, a `RemoteKeyAlgorithm`, names the JOSE algorithm, such as `ES256` or `RSA-OAEP`, the key's type, size and
-  curve, and the service's own name for the key. It is one of three kinds: a `RemoteSigningAlgorithm` signs, a
-  `RemoteDecryptionAlgorithm` decrypts a content key, and a `RemoteKeyAgreementAlgorithm` agrees a shared secret.
+- A row, a `RemoteKeyAlgorithm`, names the JOSE algorithm, such as `ES256` or `RSA-OAEP`, or for a post-quantum key its
+  parameter set, such as `ML-DSA-65`, the key's type, size and curve, and the service's own name for the key. It is
+  one of four kinds: a `RemoteSigningAlgorithm` signs, a `RemoteDecryptionAlgorithm` decrypts a content key, a
+  `RemoteKeyAgreementAlgorithm` agrees a shared secret, and a `RemoteKeyEncapsulationAlgorithm` decapsulates one.
 
 `IRemoteKeyDescriptorCatalog` holds every described provider and row, and `IRemoteKeyProviderCatalog` holds the
 registered providers. Each registered provider has a source that describes it, and each described provider is
@@ -87,8 +99,9 @@ A provider whose options name a location creates keys there and looks after them
 - `DestroyKeyAsync` leaves each key recoverable for a while: AWS KMS schedules its deletion, Azure Key Vault disables
   its version, and Google Cloud KMS schedules the destruction of its version.
 
-A provider without a location creates and lists no keys, and still reads, signs with, decrypts with and destroys the
-keys each identifier names. Its `CreateKeyAsync` and `ListKeysAsync` throw an `InvalidOperationException`.
+A provider without a location creates and lists no keys, and still reads, signs with, decrypts with, agrees with,
+decapsulates with and destroys the keys each identifier names, each as far as its service offers it. Its
+`CreateKeyAsync` and `ListKeysAsync` throw an `InvalidOperationException`.
 
 ## Refusals
 

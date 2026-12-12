@@ -98,7 +98,10 @@ public class AwsKmsRemoteKeyDescriptorsTests
     {
         var source = CreateSource();
 
-        var rows = source.Algorithms.OfType<RemoteSigningAlgorithm>().ToList();
+        var rows = source
+            .Algorithms.OfType<RemoteSigningAlgorithm>()
+            .Where(x => !x.IsExternalMu)
+            .ToList();
 
         Assert.Equal(Expected.Length, rows.Count);
         foreach (var expected in Expected)
@@ -191,7 +194,7 @@ public class AwsKmsRemoteKeyDescriptorsTests
 
         var rows = source.Algorithms.ToList();
 
-        Assert.Equal(Expected.Length + 6 + 12, rows.Count);
+        Assert.Equal(Expected.Length + 6 + 12 + 3 + 3, rows.Count);
     }
 
     [Fact]
@@ -207,13 +210,67 @@ public class AwsKmsRemoteKeyDescriptorsTests
     }
 
     [Fact]
-    public void Algorithms_EveryRow_SignsADigest()
+    public void Algorithms_EveryRsaAndEccSigningRow_SignsADigest()
     {
         var source = CreateSource();
 
-        Assert.All(source.Algorithms.OfType<RemoteSigningAlgorithm>(), row =>
-            Assert.NotNull(row.DigestAlgorithm)
+        Assert.All(
+            source.Algorithms.OfType<RemoteSigningAlgorithm>().Where(x => !x.IsExternalMu),
+            row => Assert.NotNull(row.DigestAlgorithm)
         );
+    }
+
+    [Theory]
+    [InlineData("ML-DSA-44", 10496, "ML_DSA_44")]
+    [InlineData("ML-DSA-65", 15616, "ML_DSA_65")]
+    [InlineData("ML-DSA-87", 20736, "ML_DSA_87")]
+    public void Algorithms_MlDsaRows_SignTheMessageRepresentative(
+        string algorithm,
+        int keySizeBits,
+        string keySpec
+    )
+    {
+        var source = CreateSource();
+
+        var row = Assert.Single(source.Algorithms.OfType<RemoteSigningAlgorithm>(), x =>
+            x.IsExternalMu && x.Algorithm == algorithm
+        );
+
+        Assert.Equal(RemoteKeyProviderNames.AwsKms, row.Provider);
+        Assert.Equal("sig", row.Use);
+        Assert.Equal(SecretKeyTypes.Akp, row.SecretType);
+        Assert.Equal(keySizeBits, row.KeySizeBits);
+        Assert.Equal(algorithm, row.Curve);
+        Assert.Equal(keySpec, row.KeySpec);
+        Assert.Equal("ML_DSA_SHAKE_256", row.SigningAlgorithm);
+        Assert.Null(row.DigestAlgorithm);
+        Assert.False(row.IsDerEncodedSignature);
+        Assert.True(row.IsExternalMu);
+    }
+
+    [Theory]
+    [InlineData("ML-KEM-512", 6400, "ML_KEM_512")]
+    [InlineData("ML-KEM-768", 9472, "ML_KEM_768")]
+    [InlineData("ML-KEM-1024", 12544, "ML_KEM_1024")]
+    public void Algorithms_MlKemRows_DecapsulateWithMlKem(
+        string algorithm,
+        int keySizeBits,
+        string keySpec
+    )
+    {
+        var source = CreateSource();
+
+        var row = Assert.Single(source.Algorithms.OfType<RemoteKeyEncapsulationAlgorithm>(), x =>
+            x.Algorithm == algorithm
+        );
+
+        Assert.Equal(RemoteKeyProviderNames.AwsKms, row.Provider);
+        Assert.Equal("enc", row.Use);
+        Assert.Equal(SecretKeyTypes.MlKem, row.SecretType);
+        Assert.Equal(keySizeBits, row.KeySizeBits);
+        Assert.Equal(algorithm, row.Curve);
+        Assert.Equal(keySpec, row.KeySpec);
+        Assert.Equal("ML_KEM", row.KeyEncapsulationAlgorithm);
     }
 
     [Fact]

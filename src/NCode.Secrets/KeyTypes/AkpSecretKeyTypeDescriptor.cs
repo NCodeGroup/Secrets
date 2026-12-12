@@ -7,6 +7,7 @@ using System.Security.Cryptography;
 using NCode.Buffers;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
+using NCode.Secrets.RemoteKeys;
 
 namespace NCode.Secrets.KeyTypes;
 
@@ -18,17 +19,26 @@ namespace NCode.Secrets.KeyTypes;
 /// The built-in <see cref="ISecretKeyTypeDescriptor"/> for <c>AKP</c> (Algorithm Key Pair) keys backing post-quantum
 /// <c>ML-DSA</c> (FIPS 204 / RFC 9964) signatures. Generates key pairs, imports public <c>PEM</c> material, and
 /// deserializes stored <c>PKCS#8</c> / <c>SPKI</c> DER into
-/// <see cref="AkpSecretKey"/> instances, which hold the private key protected in memory.
+/// <see cref="AkpSecretKey"/> instances, which hold the private key protected in memory. Creates the key whose private
+/// half a key management service holds through <see cref="ISecretKeyFactory.CreateAkpRemote"/>.
 /// </summary>
 /// <param name="secretKeyMaterialProtector">Protects the private key each key holds in memory.</param>
-// See NCodeGroup/Jose ADR-1118.
-internal class AkpSecretKeyTypeDescriptor(ISecretKeyMaterialProtector secretKeyMaterialProtector)
-    : ISecretKeyTypeDescriptor
+/// <param name="secretKeyFactory">Creates the key that a key management service holds.</param>
+// See NCodeGroup/Jose ADR-1118 and ADR-1604.
+internal class AkpSecretKeyTypeDescriptor(
+    ISecretKeyMaterialProtector secretKeyMaterialProtector,
+    ISecretKeyFactory secretKeyFactory
+) : ISecretKeyTypeDescriptor, IRemoteSecretKeyTypeDescriptor
 {
     /// <summary>
     /// Gets the protector that wraps the private key each key holds in memory.
     /// </summary>
     private ISecretKeyMaterialProtector Protector { get; } = secretKeyMaterialProtector;
+
+    /// <summary>
+    /// Gets the factory that creates the key that a key management service holds.
+    /// </summary>
+    private ISecretKeyFactory SecretKeyFactory { get; } = secretKeyFactory;
 
     /// <inheritdoc />
     public string KeyType => AkpSecretKey.TypeName;
@@ -215,6 +225,13 @@ internal class AkpSecretKeyTypeDescriptor(ISecretKeyMaterialProtector secretKeyM
             Pem = akp.ExportSubjectPublicKeyInfoPem(),
         };
     }
+
+    /// <inheritdoc />
+    public SecretKey CreateRemoteKey(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> subjectPublicKeyInfo,
+        RemoteKeyBinding binding
+    ) => SecretKeyFactory.CreateAkpRemote(metadata, subjectPublicKeyInfo, binding);
 
     /// <summary>
     /// Resolves the ML-DSA parameter set that a generation request names, or says why it cannot.

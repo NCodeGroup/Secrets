@@ -18,7 +18,8 @@ public readonly record struct RemoteKeyAlgorithmSelector
     public required string Provider { get; init; }
 
     /// <summary>
-    /// Gets the JOSE <c>alg</c> value of the algorithm.
+    /// Gets the JOSE <c>alg</c> value of the algorithm, or for a post-quantum key the name of its parameter set, such
+    /// as <c>ML-KEM-768</c>.
     /// </summary>
     public required string Algorithm { get; init; }
 
@@ -33,7 +34,8 @@ public readonly record struct RemoteKeyAlgorithmSelector
     public required int KeySizeBits { get; init; }
 
     /// <summary>
-    /// Gets the JWK <c>crv</c> value of the key's curve, or <see langword="null"/> when the key has no curve.
+    /// Gets the JWK <c>crv</c> value of the key's curve, or for a post-quantum key the name of its parameter set, or
+    /// <see langword="null"/> when the key has no curve.
     /// </summary>
     public string? Curve { get; init; }
 }

@@ -427,6 +427,21 @@ internal class GoogleCloudKmsRemoteKeyProvider(
     ) => throw new NotSupportedException("Google Cloud KMS agrees no keys.");
 
     /// <inheritdoc />
+    /// <exception cref="NotSupportedException">
+    /// Always thrown, because the provider holds no key encapsulation row while Google Cloud KMS offers its key
+    /// encapsulation keys in Preview.
+    /// </exception>
+    // See ADR-1604 decision 9.
+    public ValueTask<int> DecapsulateAsync(
+        RemoteDecapsulationRequest request,
+        Memory<byte> sharedSecret,
+        CancellationToken cancellationToken
+    ) =>
+        throw new NotSupportedException(
+            "The Google Cloud KMS provider holds no key encapsulation key."
+        );
+
+    /// <inheritdoc />
     /// <exception cref="ArgumentException">
     /// Thrown when <paramref name="keyId"/> is not a Cloud KMS crypto key version name.
     /// </exception>

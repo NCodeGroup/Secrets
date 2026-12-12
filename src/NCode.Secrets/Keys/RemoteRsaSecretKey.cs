@@ -89,6 +89,14 @@ internal sealed class RemoteRsaSecretKey(
     ) => throw new InvalidOperationException("An RSA key does not agree keys.");
 
     /// <inheritdoc />
+    public ValueTask<int> DecapsulateAsync(
+        string algorithm,
+        ReadOnlyMemory<byte> ciphertext,
+        Memory<byte> sharedSecret,
+        CancellationToken cancellationToken
+    ) => throw new InvalidOperationException("An RSA key does not decapsulate.");
+
+    /// <inheritdoc />
     protected override void AppendMembers(StringBuilder builder)
     {
         base.AppendMembers(builder);

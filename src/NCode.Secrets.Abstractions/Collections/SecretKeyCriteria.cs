@@ -40,8 +40,8 @@ public readonly record struct SecretKeyCriteria
     public string? Algorithm { get; init; }
 
     /// <summary>
-    /// Gets a value indicating whether a key must be able to sign, decrypt or agree keys: a symmetric key, an
-    /// asymmetric key whose <see cref="AsymmetricSecretKey.HasPrivateKey"/> is <c>true</c>, or a remote key
+    /// Gets a value indicating whether a key must be able to sign, decrypt, agree keys or decapsulate: a symmetric key,
+    /// an asymmetric key whose <see cref="AsymmetricSecretKey.HasPrivateKey"/> is <c>true</c>, or a remote key
     /// (<see cref="IRemoteSecretKey"/>), whose key management service holds its private half.
     /// </summary>
     public bool RequirePrivateKey { get; init; }

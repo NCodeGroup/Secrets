@@ -224,6 +224,25 @@ public class RemoteRsaSecretKeyTests : BaseTests
 
     #endregion
 
+    #region DecapsulateAsync Tests
+
+    [Fact]
+    public async Task DecapsulateAsync_Always_ThrowsWithoutCallingTheProvider()
+    {
+        var key = CreateKey(DecryptionRow);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await key.DecapsulateAsync(
+                "ML-KEM-768",
+                new byte[4],
+                new byte[32],
+                CancellationToken.None
+            )
+        );
+    }
+
+    #endregion
+
     #region HasPrivateKey Property Tests
 
     // See ADR-1595 decision 1.

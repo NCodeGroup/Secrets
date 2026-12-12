@@ -9,7 +9,7 @@ namespace NCode.Secrets.RemoteKeys;
 
 /// <summary>
 /// Reaches one key management service to create keys whose private half never leaves it, to read their public half, to
-/// sign, decrypt and agree with them, and to destroy them.
+/// sign, decrypt, agree and decapsulate with them, and to destroy them.
 /// </summary>
 /// <remarks>
 /// A constructor does no I/O, reads no options value and creates no client, so constructing a provider is cheap and
@@ -21,7 +21,7 @@ namespace NCode.Secrets.RemoteKeys;
 /// the provider refuses, such as a key with the wrong usage, specification, algorithms or key type or a missing or
 /// malformed public key or created identifier, throws <see cref="CryptographicException"/>. A service that refuses a
 /// ciphertext or a peer public key throws <see cref="CryptographicException"/>, and a provider whose service has no
-/// decryption or key agreement operation throws <see cref="NotSupportedException"/>.
+/// decryption, key agreement or decapsulation operation throws <see cref="NotSupportedException"/>.
 /// </para>
 /// </remarks>
 // See ADR-1568.
@@ -127,6 +127,28 @@ public interface IRemoteKeyProvider
     // See ADR-1576.
     ValueTask<int> DeriveSharedSecretAsync(
         RemoteKeyAgreementRequest request,
+        Memory<byte> sharedSecret,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>
+    /// Asks the key management service to decapsulate the ciphertext of a key encapsulation mechanism, such as ML-KEM,
+    /// with the request's key, and writes the shared secret into the caller's buffer.
+    /// </summary>
+    /// <param name="request">The sender's ciphertext and the key to decapsulate with.</param>
+    /// <param name="sharedSecret">The buffer that receives the shared secret.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The number of bytes written to <paramref name="sharedSecret"/>.</returns>
+    /// <exception cref="CryptographicException">
+    /// The service refuses the ciphertext, or the shared secret does not fit in <paramref name="sharedSecret"/>.
+    /// </exception>
+    /// <exception cref="IOException">
+    /// The response names another key or algorithm than requested, or fails a checksum.
+    /// </exception>
+    /// <exception cref="NotSupportedException">The provider's service has no decapsulation operation.</exception>
+    // See ADR-1604 decision 6.
+    ValueTask<int> DecapsulateAsync(
+        RemoteDecapsulationRequest request,
         Memory<byte> sharedSecret,
         CancellationToken cancellationToken
     );

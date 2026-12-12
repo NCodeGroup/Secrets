@@ -8,10 +8,10 @@ using NCode.Secrets.RemoteKeys;
 namespace NCode.Secrets.KeyTypes;
 
 /// <summary>
-/// Implemented by an <see cref="ISecretKeyTypeDescriptor"/> whose keys a key management service can hold. RSA and ECC
-/// descriptors implement it, and a contributed key type opts in the same way.
+/// Implemented by an <see cref="ISecretKeyTypeDescriptor"/> whose keys a key management service can hold. RSA, ECC, AKP
+/// and ML-KEM descriptors implement it, and a contributed key type opts in the same way.
 /// </summary>
-// See ADR-1575.
+// See ADR-1575 and ADR-1604.
 [PublicAPI]
 public interface IRemoteSecretKeyTypeDescriptor
 {
