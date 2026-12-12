@@ -934,6 +934,8 @@ public interface ISecretKeyFactory
     /// <returns>The newly created secret key.</returns>
     /// <exception cref="ArgumentException">The <c>PEM</c> holds no unencrypted <c>PKCS#8</c> private key, or more than
     /// one private key.</exception>
+    /// <exception cref="CryptographicException">The private key is not a valid <c>PKCS#8</c> private key, or not a
+    /// composite <c>ML-DSA</c> key.</exception>
     /// <exception cref="PlatformNotSupportedException">The platform does not support the key's combination.</exception>
     // See ADR-1605.
     CompositeMlDsaSecretKey CreateCompositeMlDsaPem(
@@ -950,6 +952,8 @@ public interface ISecretKeyFactory
     /// <param name="bytes">The composite <c>ML-DSA</c> private key using <c>PKCS#8</c> encoding.</param>
     /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
     /// <returns>The newly created secret key.</returns>
+    /// <exception cref="CryptographicException">The bytes are not a valid <c>PKCS#8</c> private key, or the key is not
+    /// a composite <c>ML-DSA</c> key.</exception>
     /// <exception cref="PlatformNotSupportedException">The platform does not support the key's combination.</exception>
     // See ADR-1605.
     CompositeMlDsaSecretKey CreateCompositeMlDsaPkcs8(
@@ -1013,6 +1017,8 @@ public interface ISecretKeyFactory
     /// DER.</param>
     /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
     /// <returns>The newly created secret key.</returns>
+    /// <exception cref="CryptographicException">The bytes are not a valid <c>SubjectPublicKeyInfo</c>, or the key is
+    /// not a composite <c>ML-DSA</c> key.</exception>
     /// <exception cref="PlatformNotSupportedException">The platform does not support the key's combination.</exception>
     // See ADR-1605.
     CompositeMlDsaSecretKey CreateCompositeMlDsaSpki(
