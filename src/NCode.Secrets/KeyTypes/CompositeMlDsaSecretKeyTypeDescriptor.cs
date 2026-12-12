@@ -132,7 +132,7 @@ internal class CompositeMlDsaSecretKeyTypeDescriptor(
     )
         where TWriter : IBufferWriter<byte>, allows ref struct
     {
-        var subjectPublicKeyInfo = parameters.Format switch
+        var (subjectPublicKeyInfo, algorithm) = parameters.Format switch
         {
             SecretKeyImportFormats.Pem => ParsePemPublicKey(parameters.KeyMaterial),
             _ => throw new ArgumentException(
@@ -141,7 +141,6 @@ internal class CompositeMlDsaSecretKeyTypeDescriptor(
             ),
         };
 
-        var algorithm = CompositeMlDsaAlgorithms.ReadSubjectPublicKeyInfo(subjectPublicKeyInfo);
         var span = keyMaterial.GetSpan(subjectPublicKeyInfo.Length);
         subjectPublicKeyInfo.CopyTo(span);
         keyMaterial.Advance(subjectPublicKeyInfo.Length);
@@ -269,12 +268,15 @@ internal class CompositeMlDsaSecretKeyTypeDescriptor(
     /// Reads the <c>SubjectPublicKeyInfo</c> of a <c>PUBLIC KEY</c> PEM and refuses any other label.
     /// </summary>
     /// <param name="keyMaterial">The PEM text to read.</param>
-    /// <returns>The DER-encoded <c>SubjectPublicKeyInfo</c> of the public key.</returns>
+    /// <returns>The DER-encoded <c>SubjectPublicKeyInfo</c> of the public key, and its combination.</returns>
     /// <exception cref="ArgumentException">
     /// The PEM is malformed, its label is not <c>PUBLIC KEY</c>, or it is not a composite ML-DSA public key.
     /// </exception>
     /// <exception cref="PlatformNotSupportedException">The platform does not support the key's combination.</exception>
-    private static byte[] ParsePemPublicKey(string keyMaterial)
+    private static (
+        byte[] SubjectPublicKeyInfo,
+        CompositeMLDsaAlgorithm Algorithm
+    ) ParsePemPublicKey(string keyMaterial)
     {
         if (!PemEncoding.TryFind(keyMaterial, out var fields))
         {
@@ -296,9 +298,10 @@ internal class CompositeMlDsaSecretKeyTypeDescriptor(
         );
         try
         {
-            CompositeMlDsaAlgorithms.ReadSubjectPublicKeyInfo(subjectPublicKeyInfo);
+            var algorithm = CompositeMlDsaAlgorithms.ReadSubjectPublicKeyInfo(subjectPublicKeyInfo);
             using var key = CompositeMLDsa.ImportSubjectPublicKeyInfo(subjectPublicKeyInfo);
-            return key.ExportSubjectPublicKeyInfo();
+            var exported = key.ExportSubjectPublicKeyInfo();
+            return (exported, algorithm);
         }
         catch (CryptographicException exception)
         {
