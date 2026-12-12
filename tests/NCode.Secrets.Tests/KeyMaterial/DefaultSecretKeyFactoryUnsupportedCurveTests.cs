@@ -17,24 +17,8 @@ public class DefaultSecretKeyFactoryUnsupportedCurveTests : BaseTests
 {
     private const string Password = "correct horse battery staple";
 
-    // The DER of P-256's object identifier, 1.2.840.10045.3.1.7 (RFC 5480). Its first content byte, 0x2A, changed to
-    // 0x2B makes 1.3.840.10045.3.1.7, which names no curve.
-    private static byte[] P256CurveOid { get; } =
-    [0x06, 0x08, 0x2A, 0x86, 0x48, 0xCE, 0x3D, 0x03, 0x01, 0x07];
-
     private DefaultSecretKeyFactory CreateSecretKeyFactory() =>
         new(SecretKeyMaterialProtector, new DefaultEccCurveCatalog([]));
-
-    // A copy of a P-256 key's encoding whose curve identifier names no curve.
-    private static byte[] WithAnUnknownCurve(byte[] encoded)
-    {
-        var index = encoded.AsSpan().IndexOf(P256CurveOid);
-        Assert.True(index >= 0, "The encoding holds no P-256 curve identifier.");
-
-        var changed = encoded.ToArray();
-        changed[index + 2] = 0x2B;
-        return changed;
-    }
 
     // The PKCS#8 encrypted with Password under PBES2, with PBKDF2-HMAC-SHA256 and AES-256-CBC (RFC 8018), as an
     // EncryptedPrivateKeyInfo (RFC 5958): the platform encrypts only a key it can import.
@@ -116,7 +100,7 @@ public class DefaultSecretKeyFactoryUnsupportedCurveTests : BaseTests
     {
         var factory = CreateSecretKeyFactory();
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        var spki = WithAnUnknownCurve(ecdsa.ExportSubjectPublicKeyInfo());
+        var spki = UnknownCurveTestMaterial.WithAnUnknownCurve(ecdsa.ExportSubjectPublicKeyInfo());
 
         var exception = Assert.ThrowsAny<CryptographicException>(() =>
             factory.CreateEccSpki(new KeyMetadata(), spki)
@@ -148,7 +132,7 @@ public class DefaultSecretKeyFactoryUnsupportedCurveTests : BaseTests
     {
         var factory = CreateSecretKeyFactory();
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        var sec1 = WithAnUnknownCurve(ecdsa.ExportECPrivateKey());
+        var sec1 = UnknownCurveTestMaterial.WithAnUnknownCurve(ecdsa.ExportECPrivateKey());
         var pem = PemEncoding.WriteString("EC PRIVATE KEY", sec1);
 
         var exception = Assert.ThrowsAny<CryptographicException>(() =>
@@ -167,7 +151,7 @@ public class DefaultSecretKeyFactoryUnsupportedCurveTests : BaseTests
     {
         var factory = CreateSecretKeyFactory();
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        var sec1 = WithAnUnknownCurve(ecdsa.ExportECPrivateKey());
+        var sec1 = UnknownCurveTestMaterial.WithAnUnknownCurve(ecdsa.ExportECPrivateKey());
         var pem = PemEncoding.WriteString("EC PRIVATE KEY", sec1);
 
         var exception = Assert.ThrowsAny<CryptographicException>(() =>
@@ -186,7 +170,7 @@ public class DefaultSecretKeyFactoryUnsupportedCurveTests : BaseTests
     {
         var factory = CreateSecretKeyFactory();
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        var spki = WithAnUnknownCurve(ecdsa.ExportSubjectPublicKeyInfo());
+        var spki = UnknownCurveTestMaterial.WithAnUnknownCurve(ecdsa.ExportSubjectPublicKeyInfo());
         var binding = CreateSigningBinding();
 
         var exception = Assert.ThrowsAny<CryptographicException>(() =>
@@ -219,7 +203,7 @@ public class DefaultSecretKeyFactoryUnsupportedCurveTests : BaseTests
     {
         var factory = CreateSecretKeyFactory();
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        var pkcs8 = WithAnUnknownCurve(ecdsa.ExportPkcs8PrivateKey());
+        var pkcs8 = UnknownCurveTestMaterial.WithAnUnknownCurve(ecdsa.ExportPkcs8PrivateKey());
         var encrypted = EncryptPkcs8(pkcs8);
 
         Assert.ThrowsAny<CryptographicException>(() =>
@@ -236,7 +220,7 @@ public class DefaultSecretKeyFactoryUnsupportedCurveTests : BaseTests
     {
         var factory = CreateSecretKeyFactory();
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        var pkcs8 = WithAnUnknownCurve(ecdsa.ExportPkcs8PrivateKey());
+        var pkcs8 = UnknownCurveTestMaterial.WithAnUnknownCurve(ecdsa.ExportPkcs8PrivateKey());
 
         Assert.ThrowsAny<CryptographicException>(() =>
             factory.CreateEccPkcs8(new KeyMetadata(), pkcs8)
@@ -252,7 +236,7 @@ public class DefaultSecretKeyFactoryUnsupportedCurveTests : BaseTests
     {
         var factory = CreateSecretKeyFactory();
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        var pkcs8 = WithAnUnknownCurve(ecdsa.ExportPkcs8PrivateKey());
+        var pkcs8 = UnknownCurveTestMaterial.WithAnUnknownCurve(ecdsa.ExportPkcs8PrivateKey());
 
         Assert.ThrowsAny<CryptographicException>(() =>
             factory.CreatePkcs8(new KeyMetadata(), pkcs8)
@@ -268,7 +252,7 @@ public class DefaultSecretKeyFactoryUnsupportedCurveTests : BaseTests
     {
         var factory = CreateSecretKeyFactory();
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        var pkcs8 = WithAnUnknownCurve(ecdsa.ExportPkcs8PrivateKey());
+        var pkcs8 = UnknownCurveTestMaterial.WithAnUnknownCurve(ecdsa.ExportPkcs8PrivateKey());
         var encrypted = EncryptPkcs8(pkcs8);
         var pem = PemEncoding.WriteString("ENCRYPTED PRIVATE KEY", encrypted);
 
@@ -286,7 +270,7 @@ public class DefaultSecretKeyFactoryUnsupportedCurveTests : BaseTests
     {
         var factory = CreateSecretKeyFactory();
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        var pkcs8 = WithAnUnknownCurve(ecdsa.ExportPkcs8PrivateKey());
+        var pkcs8 = UnknownCurveTestMaterial.WithAnUnknownCurve(ecdsa.ExportPkcs8PrivateKey());
         var encrypted = EncryptPkcs8(pkcs8);
 
         Assert.ThrowsAny<CryptographicException>(() =>

@@ -181,11 +181,6 @@ public class AsymmetricSecretKeyImportExportTests : BaseTests
 
     #region A public key PEM that is not a valid key
 
-    // The DER of P-256's object identifier, 1.2.840.10045.3.1.7 (RFC 5480). Its first content byte, 0x2A, changed to
-    // 0x2B makes 1.3.840.10045.3.1.7, which names no curve.
-    private static byte[] P256CurveOid { get; } =
-    [0x06, 0x08, 0x2A, 0x86, 0x48, 0xCE, 0x3D, 0x03, 0x01, 0x07];
-
     // A DER SEQUENCE that holds one INTEGER, which no SubjectPublicKeyInfo is.
     private static byte[] NotASubjectPublicKeyInfo { get; } = [0x30, 0x03, 0x02, 0x01, 0x00];
 
@@ -245,10 +240,7 @@ public class AsymmetricSecretKeyImportExportTests : BaseTests
     public void Ecc_ImportPem_WithAnUnknownCurve_ThrowsArgumentException()
     {
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        var spki = ecdsa.ExportSubjectPublicKeyInfo();
-        var index = spki.AsSpan().IndexOf(P256CurveOid);
-        Assert.True(index >= 0, "The encoding holds no P-256 curve identifier.");
-        spki[index + 2] = 0x2B;
+        var spki = UnknownCurveTestMaterial.WithAnUnknownCurve(ecdsa.ExportSubjectPublicKeyInfo());
         var parameters = PublicKeyPem(spki);
 
         var exception = Assert.Throws<ArgumentException>(() => Import(Ecc(), parameters, out _));
