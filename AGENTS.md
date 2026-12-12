@@ -1,6 +1,6 @@
 # NCode.Secrets
 
-Post-quantum keys for .NET: signatures with ML-DSA and SLH-DSA and key exchange with ML-KEM, beside RSA, elliptic-curve and symmetric keys, each with its private material encrypted in memory, and RSA and elliptic-curve keys held in AWS KMS, Azure Key Vault or Google Cloud KMS, ML-DSA and ML-KEM keys in AWS KMS, and ML-DSA and SLH-DSA keys in Google Cloud KMS.
+Every cryptographic key a .NET application uses, behind one API: RSA, elliptic-curve, symmetric and post-quantum (ML-DSA, SLH-DSA, ML-KEM) keys. Generate them, import them or load them from configuration, rotate them by date, and keep their private material encrypted in memory or in AWS KMS, Azure Key Vault, Google Cloud KMS or a key management service of your own.
 
 Instructions for every coding agent in this repository. This file is an index: read each file it lists, in order, then the sections below. Where the project's instructions differ from the template's, the project's win. Claude Code reads this file through `CLAUDE.md` and imports each `@` file. GitHub Copilot reads it directly and loads every `.github/instructions/*.instructions.md` file on its own.
 
@@ -55,7 +55,7 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
 
 ## Conventions
 
-- The key model is the product NCode.Secrets, copied from NCodeGroup/Jose at `v0.8.1` (ADR-1593): no project references a package or project of NCode.Jose, NCode.Jwk, NCode.Jwt, NCode.Cose or NCode.Cwt (`RequireNCodeSecretsDirection`), and a record of NCodeGroup/Jose is cited as `NCodeGroup/Jose ADR-NNNN`, never as a bare number.
+- NCode.Secrets started as a copy of NCodeGroup/Jose's key model at `v0.8.1` (ADR-1593): no project references a package or project of NCode.Jose, NCode.Jwk, NCode.Jwt, NCode.Cose or NCode.Cwt (`RequireNCodeSecretsDirection`), and a record of NCodeGroup/Jose is cited as `NCodeGroup/Jose ADR-NNNN`, never as a bare number.
 - Every project builds under the analyzers `NCS0001`, `NCS0002`, `NCS0003`, `NCS0006` and `NCS0007` (`analyzers/NCode.Secrets.Analyzers`) and the banned-API lists `BannedSymbols.Encoding.txt` and `BannedSymbols.Buffers.txt`; a package takes a new dependency by adding its line to `build/NCode.Secrets.Boundary.targets`, and `build/Test-BuildGuards.ps1` proves each guard (ADR-1594).
 - The .NET release's packages stay on the target framework's band, one patch of it, pinned in `Directory.Packages.props` (ADR-1594).
 - Before 1.0.0 each package's whole public API stays in its `PublicAPI.Unshipped.txt`; `./build/Update-PublicApi.ps1` records a change.

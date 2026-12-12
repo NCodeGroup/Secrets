@@ -14,13 +14,13 @@ using NCode.Secrets.RemoteKeys;
 namespace NCode.Secrets;
 
 /// <summary>
-/// Provides extension methods for <see cref="IServiceCollection"/> to register the NCode.Secrets key model: its secret
-/// keys, their collections and factories, and the resolution of remote keys.
+/// Provides extension methods for <see cref="IServiceCollection"/> to register NCode.Secrets: its secret keys, their
+/// collections and factories, and the resolution of remote keys.
 /// </summary>
 /// <remarks>
 /// <para>
-/// This class is the entry point for configuring the NCode.Secrets key model, which holds the secret keys that a host
-/// signs, encrypts and agrees keys with.
+/// This class is the entry point for configuring NCode.Secrets, which holds the secret keys that a host signs, encrypts
+/// and agrees keys with.
 /// </para>
 /// </remarks>
 [PublicAPI]
@@ -30,7 +30,7 @@ public static class DefaultRegistration
     extension(IServiceCollection serviceCollection)
     {
         /// <summary>
-        /// Registers the services of the NCode.Secrets key model.
+        /// Registers the services of NCode.Secrets.
         /// </summary>
         /// <returns>The <see cref="IServiceBuilder{T}"/> for <see cref="SecretsLibrary"/>, which the remote key
         /// providers' registrations, such as <c>AddAwsKmsRemoteKeyProvider</c>, extend.</returns>

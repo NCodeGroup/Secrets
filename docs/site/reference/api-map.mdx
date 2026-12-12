@@ -15,7 +15,7 @@ no card here, or when a card names a type that no package declares.
 
 ## NCode.Secrets
 
-The key model, its registration and the keys a host loads from configuration.
+Every kind of key, its registration and the keys a host loads from configuration.
 
 - `NCode.Secrets`: `AddSecretsLibrary()` and `AddConfiguredSecretKeys()`, in [Quick start](/start/quick-start/) and
   [Load keys from configuration](/guides/load-keys-from-configuration/), and `SecretsTelemetry`, in
@@ -37,7 +37,8 @@ The key model, its registration and the keys a host loads from configuration.
 
 ## NCode.Secrets.Abstractions
 
-The contracts of the key model, for code that creates, imports or holds a key without a dependency on the model.
+The contracts `NCode.Secrets` implements, for code that creates, imports or holds a key without a dependency on
+`NCode.Secrets`.
 
 - `NCode.Secrets`: `SecretKeyTypes` and `SecretKeyUses`, in [The key model](/concepts/keys/), and `SecretEncodings`, in
   [Key types](/concepts/key-types/).

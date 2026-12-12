@@ -18,9 +18,9 @@
     <PackageVersion Include="Nerdbank.GitVersioning" Version="3.10.94" />
   </ItemGroup>
 
-  <!-- NCode's foundation libraries, which the key model copied from NCodeGroup/Jose v0.8.1 (ADR-1593) builds with;
-       Dependabot moves their versions with the other packages. NCode.Registration is the registration builder
-       AddSecretsLibrary() returns. -->
+  <!-- NCode's foundation libraries, which NCode.Secrets builds with, as the NCodeGroup/Jose v0.8.1 code it started from
+       did (ADR-1593); Dependabot moves their versions with the other packages. NCode.Registration is the registration
+       builder AddSecretsLibrary() returns. -->
   <ItemGroup>
     <PackageVersion Include="NCode.Buffers" Version="5.7.1" />
     <PackageVersion Include="NCode.LiveCollections" Version="5.1.0" />
