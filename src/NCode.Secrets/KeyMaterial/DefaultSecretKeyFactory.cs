@@ -1793,7 +1793,7 @@ internal class DefaultSecretKeyFactory(
         var label = FindPrivateKeyPem(chars, out _, out var base64Data);
         if (label != Pkcs8PemLabel)
             throw new ArgumentException(
-                "The PEM holds no unencrypted PKCS#8 private key.",
+                $"The PEM holds no unencrypted PKCS#8 private key; its private key's label is '{label}'.",
                 nameof(chars)
             );
 

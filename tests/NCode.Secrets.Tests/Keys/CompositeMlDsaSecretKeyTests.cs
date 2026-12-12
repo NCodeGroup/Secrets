@@ -832,7 +832,10 @@ public sealed class CompositeMlDsaSecretKeyTests : IAsyncDisposable
         );
 
         Assert.Equal("chars", exception.ParamName);
-        Assert.StartsWith("The PEM holds no unencrypted PKCS#8 private key.", exception.Message);
+        Assert.StartsWith(
+            "The PEM holds no unencrypted PKCS#8 private key; its private key's label is 'ENCRYPTED PRIVATE KEY'.",
+            exception.Message
+        );
     }
 
     [Fact]
