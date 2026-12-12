@@ -82,5 +82,5 @@ since a tag it writes can widen that grant.
   recoverably.
 - [ADR-1604](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1604-a-remote-key-is-also-an-ml-dsa-slh-dsa-or-ml-kem-key-and-an-ml-kem-key-decapsulates-through-an-operation-of-its-own.md):
   a remote key is also an ML-DSA, SLH-DSA or ML-KEM key, and an ML-KEM key decapsulates through an operation of its own.
-- NCode.Secrets is pre-release: its API and formats change without a deprecation cycle until 1.0.0
-  ([project-template ADR-0015](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/project-template/0015-a-pre-release-project-describes-the-product-as-it-is.md)).
+- [ADR-1608](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1608-the-public-api-is-stable-from-1-0-0-its-members-that-name-an-experimental-dotnet-type-included.md):
+  the public API follows Semantic Versioning from 1.0.0, its members that name an experimental .NET type included.

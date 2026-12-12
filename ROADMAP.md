@@ -13,8 +13,10 @@ maintainers say whether it fits.
 - **Key management services.** Hold more of the post-quantum algorithms in the three supported services as each
   service makes them generally available, such as ML-KEM in Google Cloud KMS
   ([#57](https://github.com/NCodeGroup/Secrets/issues/57)).
-- **Toward 1.0.0.** Settle the public API, which each package tracks in its `PublicAPI.Unshipped.txt` until the first
-  stable release.
+- **A stable API.** Grow each package's public API by additions within 1.x, as
+  [docs/api-compatibility.md](docs/api-compatibility.md) says, and drop the `SYSLIB5006` suppressions once .NET
+  makes its SLH-DSA and composite ML-DSA types stable
+  ([ADR-1608](docs/decisions/1608-the-public-api-is-stable-from-1-0-0-its-members-that-name-an-experimental-dotnet-type-included.md)).
 - **Supply chain.** Keep external inputs pinned and current
   ([ADR-0008](docs/decisions/project-template/0008-external-inputs-are-pinned-and-kept-current.md)),
   and raise the OpenSSF Scorecard score where the repository controls it
