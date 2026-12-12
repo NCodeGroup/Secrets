@@ -19,8 +19,9 @@ namespace NCode.Secrets.KeyTypes;
 /// <summary>
 /// The built-in <see cref="ISecretKeyTypeDescriptor"/> for post-quantum <c>SLH-DSA</c> (FIPS 205) stateless hash-based
 /// signature keys. Generates key pairs, imports public <c>PEM</c> material, and deserializes stored <c>PKCS#8</c> /
-/// <c>SPKI</c> DER into <see cref="SlhDsaSecretKey"/> instances, which hold the private key protected in memory. Creates the key whose private
-/// half a key management service holds through <see cref="ISecretKeyFactory.CreateSlhDsaRemote"/>.
+/// <c>SPKI</c> DER into <see cref="SlhDsaSecretKey"/> instances, which hold the private key protected in memory.
+/// Creates the key whose private half a key management service holds through
+/// <see cref="ISecretKeyFactory.CreateSlhDsaRemote"/>.
 /// </summary>
 /// <param name="secretKeyMaterialProtector">Protects the private key each key holds in memory.</param>
 /// <param name="secretKeyFactory">Creates the key that a key management service holds.</param>
