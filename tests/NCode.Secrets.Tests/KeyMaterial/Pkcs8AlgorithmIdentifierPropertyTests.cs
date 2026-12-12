@@ -28,7 +28,7 @@ public partial class Pkcs8AlgorithmIdentifierPropertyTests
 
     #region Read Tests
 
-    [Property(Replay = "1594,1597")]
+    [Property(Replay = PropertyTestSupport.Replay)]
     public void Read_ForAnyObjectIdentifier_ReturnsItsDottedText(
         byte firstArc,
         byte secondArc,
@@ -57,7 +57,7 @@ public partial class Pkcs8AlgorithmIdentifierPropertyTests
         Assert.Equal(oid, algorithm);
     }
 
-    [Property(Replay = "1594,1597")]
+    [Property(Replay = PropertyTestSupport.Replay)]
     public void Read_ForAnyStrictPrefixOfAKey_Throws(int length)
     {
         var prefix = EcPkcs8[..(int)((uint)length % (uint)EcPkcs8.Length)];
@@ -69,14 +69,13 @@ public partial class Pkcs8AlgorithmIdentifierPropertyTests
         Assert.Equal("The PKCS#8 private key is not a valid encoding.", exception.Message);
     }
 
-    [Property(Replay = "1594,1597")]
+    [Property(Replay = PropertyTestSupport.Replay)]
     public void Read_WhenOneByteOfAKeyIsChanged_ReturnsAnIdentifierOrThrows(
         int position,
         byte change
     )
     {
-        var pkcs8 = EcPkcs8.ToArray();
-        pkcs8[(int)((uint)position % (uint)pkcs8.Length)] ^= (byte)(change == 0 ? 1 : change);
+        var pkcs8 = PropertyTestSupport.ChangeOneByte(EcPkcs8, position, change);
 
         var exception = Record.Exception(() =>
         {
@@ -87,7 +86,9 @@ public partial class Pkcs8AlgorithmIdentifierPropertyTests
         Assert.True(exception is null or CryptographicException, exception?.ToString());
     }
 
-    [Property(Replay = "1594,1597")]
+    // Random content seldom forms a valid PKCS#8 structure, so this property mostly checks that Read fails only with a
+    // CryptographicException; the other properties cover the success path.
+    [Property(Replay = PropertyTestSupport.Replay)]
     public void Read_ForAnySequenceContent_ReturnsAnIdentifierOrThrows(byte[] content)
     {
         var body = content.Length > 127 ? content[..127] : content;

@@ -48,7 +48,7 @@ public class EcdsaSignatureConverterPropertyTests
 
     #region ConvertDerToIeeeP1363 Tests
 
-    [Property(Replay = "1594,1597")]
+    [Property(Replay = PropertyTestSupport.Replay)]
     public void ConvertDerToIeeeP1363_ForAnyIntegersThatFitTheField_WritesThemLeftPadded(
         byte[] r,
         byte[] s,
@@ -74,7 +74,7 @@ public class EcdsaSignatureConverterPropertyTests
         Assert.Equal(expected, destination);
     }
 
-    [Property(Replay = "1594,1597")]
+    [Property(Replay = PropertyTestSupport.Replay)]
     public void ConvertDerToIeeeP1363_WhenAnyBytesFollowTheSequence_Throws(
         byte[] r,
         byte[] s,
@@ -92,7 +92,7 @@ public class EcdsaSignatureConverterPropertyTests
         Assert.Equal("The signature is not a valid DER encoding.", exception.Message);
     }
 
-    [Property(Replay = "1594,1597")]
+    [Property(Replay = PropertyTestSupport.Replay)]
     public void ConvertDerToIeeeP1363_WhenOneByteIsChanged_ThrowsOrReadsTheDerItAccepted(
         byte[] r,
         byte[] s,
@@ -101,9 +101,8 @@ public class EcdsaSignatureConverterPropertyTests
     )
     {
         const int fieldSizeBytes = 32;
-        var der = BuildDer(Fit(r, fieldSizeBytes), Fit(s, fieldSizeBytes));
-        var index = (int)((uint)position % (uint)der.Length);
-        der[index] ^= (byte)(change == 0 ? 1 : change);
+        var valid = BuildDer(Fit(r, fieldSizeBytes), Fit(s, fieldSizeBytes));
+        var der = PropertyTestSupport.ChangeOneByte(valid, position, change);
         var destination = new byte[fieldSizeBytes * 2];
 
         var exception = Record.Exception(() =>
@@ -119,7 +118,9 @@ public class EcdsaSignatureConverterPropertyTests
             Assert.IsType<CryptographicException>(exception);
     }
 
-    [Property(Replay = "1594,1597")]
+    // Random content seldom forms a valid signature, so this property mostly checks that the converter fails only with a
+    // CryptographicException; the other properties cover the success path.
+    [Property(Replay = PropertyTestSupport.Replay)]
     public void ConvertDerToIeeeP1363_ForAnySequenceContent_ThrowsOnlyCryptographicException(
         byte[] content
     )

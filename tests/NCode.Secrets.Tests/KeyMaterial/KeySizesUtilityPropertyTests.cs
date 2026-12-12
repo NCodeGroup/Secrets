@@ -28,7 +28,7 @@ public class KeySizesUtilityPropertyTests
 
     #region IsLegalSize Tests
 
-    [Property(Replay = "1594,1597")]
+    [Property(Replay = PropertyTestSupport.Replay)]
     public void IsLegalSize_ForAnyRangeAndSize_AgreesWithTheListedSizes(
         ushort minSize,
         ushort span,
@@ -43,7 +43,7 @@ public class KeySizesUtilityPropertyTests
         Assert.Equal(IsListed(legalSize, size), isLegal);
     }
 
-    [Property(Replay = "1594,1597")]
+    [Property(Replay = PropertyTestSupport.Replay)]
     public void IsLegalSize_ForAnyRanges_IsLegalWhenAnyRangeListsTheSize(
         NonEmptyArray<byte> skipSizes,
         short size

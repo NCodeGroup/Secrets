@@ -34,7 +34,7 @@ public class DefaultSecretKeyMaterialProtectorPropertyTests
 
     #region Unprotect Tests
 
-    [Property(Replay = "1594,1597")]
+    [Property(Replay = PropertyTestSupport.Replay)]
     public void Unprotect_ForAnyPlaintext_RoundTrips(byte[] plaintext)
     {
         using var protector = CreateProtector();
@@ -45,7 +45,7 @@ public class DefaultSecretKeyMaterialProtectorPropertyTests
         Assert.Equal(plaintext, roundTripped);
     }
 
-    [Property(Replay = "1594,1597")]
+    [Property(Replay = PropertyTestSupport.Replay)]
     public void Unprotect_WhenAnyBitIsFlipped_Throws(byte[] plaintext, int position, byte bit)
     {
         using var protector = CreateProtector();
@@ -56,7 +56,7 @@ public class DefaultSecretKeyMaterialProtectorPropertyTests
         Assert.ThrowsAny<CryptographicException>(() => Unprotect(protector, protectedData));
     }
 
-    [Property(Replay = "1594,1597")]
+    [Property(Replay = PropertyTestSupport.Replay)]
     public void Unprotect_WhenAnyBytesAreCutFromTheEnd_Throws(byte[] plaintext, int cut)
     {
         using var protector = CreateProtector();
@@ -68,7 +68,7 @@ public class DefaultSecretKeyMaterialProtectorPropertyTests
         );
     }
 
-    [Property(Replay = "1594,1597")]
+    [Property(Replay = PropertyTestSupport.Replay)]
     public void Unprotect_WhenAnyBytesFollowTheTag_Throws(
         byte[] plaintext,
         NonEmptyArray<byte> trailing

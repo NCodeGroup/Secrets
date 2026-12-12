@@ -14,18 +14,14 @@ namespace NCode.Secrets.Tests.KeyMaterial;
 // exceptions ISecretKeyFactory documents. A fixed Replay seed keeps each run the same. See ADR-1596.
 public class DefaultSecretKeyFactoryPropertyTests : BaseTests
 {
-    // One P-256 key and one RSA key, made once for every property.
-    private static ECDsa EcKey { get; } = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+    // The encodings of one P-256 key and one RSA key, made once for every property.
+    private static byte[] EcPkcs8 { get; } = ExportEc(ecdsa => ecdsa.ExportPkcs8PrivateKey());
 
-    private static RSA RsaKey { get; } = RSA.Create(2048);
+    private static byte[] RsaPkcs8 { get; } = ExportRsa(rsa => rsa.ExportPkcs8PrivateKey());
 
-    private static byte[] EcPkcs8 { get; } = EcKey.ExportPkcs8PrivateKey();
+    private static byte[] EcSpki { get; } = ExportEc(ecdsa => ecdsa.ExportSubjectPublicKeyInfo());
 
-    private static byte[] RsaPkcs8 { get; } = RsaKey.ExportPkcs8PrivateKey();
-
-    private static byte[] EcSpki { get; } = EcKey.ExportSubjectPublicKeyInfo();
-
-    private static byte[] RsaSpki { get; } = RsaKey.ExportSubjectPublicKeyInfo();
+    private static byte[] RsaSpki { get; } = ExportRsa(rsa => rsa.ExportSubjectPublicKeyInfo());
 
     // Where the public key's BIT STRING starts in EcSpki: after the outer SEQUENCE's 2-byte header and the algorithm
     // identifier, whose content length is EcSpki[3]. A change before it can name a curve the platform lacks, which
@@ -35,16 +31,21 @@ public class DefaultSecretKeyFactoryPropertyTests : BaseTests
     private DefaultSecretKeyFactory CreateSecretKeyFactory() =>
         new(SecretKeyMaterialProtector, new DefaultEccCurveCatalog([]));
 
-    private static byte[] ChangeOneByte(byte[] bytes, int position, byte change)
+    private static byte[] ExportEc(Func<ECDsa, byte[]> export)
     {
-        var changed = bytes.ToArray();
-        changed[(int)((uint)position % (uint)changed.Length)] ^= (byte)(change == 0 ? 1 : change);
-        return changed;
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        return export(ecdsa);
+    }
+
+    private static byte[] ExportRsa(Func<RSA, byte[]> export)
+    {
+        using var rsa = RSA.Create(2048);
+        return export(rsa);
     }
 
     #region CreatePkcs8 Tests
 
-    [Property(Replay = "1594,1597")]
+    [Property(Replay = PropertyTestSupport.Replay)]
     public void CreatePkcs8_WhenOneByteOfAnEcOrRsaKeyIsChanged_ReturnsAKeyOrThrowsADocumentedException(
         bool isRsa,
         int position,
@@ -52,7 +53,7 @@ public class DefaultSecretKeyFactoryPropertyTests : BaseTests
     )
     {
         var factory = CreateSecretKeyFactory();
-        var pkcs8 = ChangeOneByte(isRsa ? RsaPkcs8 : EcPkcs8, position, change);
+        var pkcs8 = PropertyTestSupport.ChangeOneByte(isRsa ? RsaPkcs8 : EcPkcs8, position, change);
 
         var exception = Record.Exception(() => factory.CreatePkcs8(new KeyMetadata(), pkcs8));
 
@@ -62,7 +63,7 @@ public class DefaultSecretKeyFactoryPropertyTests : BaseTests
         );
     }
 
-    [Property(Replay = "1594,1597")]
+    [Property(Replay = PropertyTestSupport.Replay)]
     public void CreatePkcs8_WhenAnyBytesFollowAnEcOrRsaKey_Throws(
         bool isRsa,
         NonEmptyArray<byte> trailing
@@ -76,7 +77,7 @@ public class DefaultSecretKeyFactoryPropertyTests : BaseTests
         );
     }
 
-    [Property(Replay = "1594,1597")]
+    [Property(Replay = PropertyTestSupport.Replay)]
     public void CreatePkcs8_ForAnyStrictPrefixOfAnEcOrRsaKey_Throws(bool isRsa, int length)
     {
         var factory = CreateSecretKeyFactory();
@@ -92,7 +93,7 @@ public class DefaultSecretKeyFactoryPropertyTests : BaseTests
 
     #region CreatePem Tests
 
-    [Property(Replay = "1594,1597")]
+    [Property(Replay = PropertyTestSupport.Replay)]
     public void CreatePem_WhenOneByteOfAnEcOrRsaKeyIsChanged_ReturnsAKeyOrThrowsADocumentedException(
         bool isRsa,
         int position,
@@ -100,7 +101,7 @@ public class DefaultSecretKeyFactoryPropertyTests : BaseTests
     )
     {
         var factory = CreateSecretKeyFactory();
-        var pkcs8 = ChangeOneByte(isRsa ? RsaPkcs8 : EcPkcs8, position, change);
+        var pkcs8 = PropertyTestSupport.ChangeOneByte(isRsa ? RsaPkcs8 : EcPkcs8, position, change);
         var pem = PemEncoding.WriteString("PRIVATE KEY", pkcs8);
 
         var exception = Record.Exception(() => factory.CreatePem(new KeyMetadata(), pem));
@@ -111,7 +112,9 @@ public class DefaultSecretKeyFactoryPropertyTests : BaseTests
         );
     }
 
-    [Property(Replay = "1594,1597")]
+    // Random text is seldom a PEM that holds a key, so this property mostly checks that CreatePem fails only with a
+    // documented exception; the other properties cover the success path.
+    [Property(Replay = PropertyTestSupport.Replay)]
     public void CreatePem_ForAnyText_ReturnsAKeyOrThrowsADocumentedException(string? text)
     {
         var factory = CreateSecretKeyFactory();
@@ -132,7 +135,7 @@ public class DefaultSecretKeyFactoryPropertyTests : BaseTests
 
     #region CreateEccSpki Tests
 
-    [Property(Replay = "1594,1597")]
+    [Property(Replay = PropertyTestSupport.Replay)]
     public void CreateEccSpki_WhenOneByteOfThePublicKeyIsChanged_ReturnsAKeyOrThrowsCryptographicException(
         int position,
         byte change
@@ -141,14 +144,14 @@ public class DefaultSecretKeyFactoryPropertyTests : BaseTests
         var factory = CreateSecretKeyFactory();
         var span = EcSpki.Length - EcPublicKeyOffset;
         var index = EcPublicKeyOffset + (int)((uint)position % (uint)span);
-        var spki = ChangeOneByte(EcSpki, index, change);
+        var spki = PropertyTestSupport.ChangeOneByte(EcSpki, index, change);
 
         var exception = Record.Exception(() => factory.CreateEccSpki(new KeyMetadata(), spki));
 
         Assert.True(exception is null or CryptographicException, exception?.ToString());
     }
 
-    [Property(Replay = "1594,1597")]
+    [Property(Replay = PropertyTestSupport.Replay)]
     public void CreateEccSpki_WhenAnyBytesFollowTheKey_Throws(NonEmptyArray<byte> trailing)
     {
         var factory = CreateSecretKeyFactory();
@@ -163,21 +166,21 @@ public class DefaultSecretKeyFactoryPropertyTests : BaseTests
 
     #region CreateRsaSpki Tests
 
-    [Property(Replay = "1594,1597")]
+    [Property(Replay = PropertyTestSupport.Replay)]
     public void CreateRsaSpki_WhenOneByteIsChanged_ReturnsAKeyOrThrowsCryptographicException(
         int position,
         byte change
     )
     {
         var factory = CreateSecretKeyFactory();
-        var spki = ChangeOneByte(RsaSpki, position, change);
+        var spki = PropertyTestSupport.ChangeOneByte(RsaSpki, position, change);
 
         var exception = Record.Exception(() => factory.CreateRsaSpki(new KeyMetadata(), spki));
 
         Assert.True(exception is null or CryptographicException, exception?.ToString());
     }
 
-    [Property(Replay = "1594,1597")]
+    [Property(Replay = PropertyTestSupport.Replay)]
     public void CreateRsaSpki_WhenAnyBytesFollowTheKey_Throws(NonEmptyArray<byte> trailing)
     {
         var factory = CreateSecretKeyFactory();
