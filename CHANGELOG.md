@@ -6,6 +6,47 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-12
+
+### Changed
+
+- ADR-1610 records how `ISecretKeyFactory` creates an AKP key from a certificate whose key is ML-DSA, with its
+  issuers' certificates from a chain or a PKCS#12 file, and how the `akp` key type imports and stores such a
+  certificate. ([#88](https://github.com/NCodeGroup/Secrets/issues/88),
+  [ADR-1610](docs/decisions/1610-an-akp-key-is-created-from-an-ml-dsa-certificate-as-an-rsa-or-elliptic-curve-key-is-with-its-issuers-certificates.md))
+- The repository's readme on GitHub says in plain terms what the library does and why to use it, then shows how to
+  install it, a quick start, the supported keys and the platforms that run them, how to load keys from
+  configuration, the cloud key management service packages, and the guides.
+  ([#90](https://github.com/NCodeGroup/Secrets/issues/90))
+- The readmes that nuget.org shows for `NCode.Secrets.Abstractions`, `NCode.Secrets.AwsKms`,
+  `NCode.Secrets.AzureKeyVault` and `NCode.Secrets.GoogleCloudKms` say in plain terms what each package holds or does,
+  then show how to install it, a tested sample, what it supports and links to the guides, and each package's
+  description says what it does for a reader new to the library.
+  ([#86](https://github.com/NCodeGroup/Secrets/issues/86), [#87](https://github.com/NCodeGroup/Secrets/issues/87))
+
+## [1.0.2] - 2026-12-12
+
+### Changed
+
+- The `NCode.Secrets` package's readme on nuget.org says in plain terms what the library does and why to use it, then
+  shows how to install it, a quick start, the supported keys and the platforms that run them, how to load keys from
+  configuration, the cloud key management service packages, and links to the guides.
+
+## [1.0.1] - 2026-12-12
+
+### Fixed
+
+- An elliptic-curve import of `ISecretKeyFactory`, such as `CreateEccSpki`, `CreateEccPkcs8` or `CreatePem` for an
+  elliptic-curve key, refuses a key whose curve the platform doesn't support, or whose public point isn't on its
+  curve, with the `CryptographicException` it documents, on every platform, instead of letting the platform's
+  `PlatformNotSupportedException` escape. ([#82](https://github.com/NCodeGroup/Secrets/issues/82),
+  [ADR-1609](docs/decisions/1609-an-elliptic-curve-import-refuses-a-curve-the-platform-lacks-or-a-point-off-its-curve-with-a-cryptographicexception.md))
+- The `rsa` and `ecc` key type descriptors' `ImportPublicKeyMaterial` refuses a `PUBLIC KEY` PEM that isn't a valid
+  key of their family, such as an elliptic-curve key whose curve the platform doesn't support, with the
+  `ArgumentException` it documents, instead of letting the platform's `CryptographicException` or
+  `PlatformNotSupportedException` escape. ([#82](https://github.com/NCodeGroup/Secrets/issues/82),
+  [ADR-1609](docs/decisions/1609-an-elliptic-curve-import-refuses-a-curve-the-platform-lacks-or-a-point-off-its-curve-with-a-cryptographicexception.md))
+
 ## [1.0.0] - 2026-12-12
 
 ### Added
@@ -148,5 +189,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   key keeps its own copy of the list of its issuers' certificates.
   ([#9](https://github.com/NCodeGroup/Secrets/issues/9))
 
-[unreleased]: https://github.com/NCodeGroup/Secrets/compare/v1.0.0...HEAD
+[unreleased]: https://github.com/NCodeGroup/Secrets/compare/v1.0.3...HEAD
+[1.0.3]: https://github.com/NCodeGroup/Secrets/compare/v1.0.2...v1.0.3
+[1.0.2]: https://github.com/NCodeGroup/Secrets/compare/v1.0.1...v1.0.2
+[1.0.1]: https://github.com/NCodeGroup/Secrets/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/NCodeGroup/Secrets/releases/tag/v1.0.0
