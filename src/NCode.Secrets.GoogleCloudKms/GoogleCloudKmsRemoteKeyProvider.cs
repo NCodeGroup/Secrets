@@ -144,7 +144,8 @@ internal class GoogleCloudKmsRemoteKeyProvider(
 
     /// <inheritdoc />
     /// <exception cref="InvalidOperationException">
-    /// Thrown when the configured key ring is not a Cloud KMS key ring name, or the label prefix is not set.
+    /// Thrown when the configured key ring is not a Cloud KMS key ring name, or the label prefix is not set, or the row
+    /// of <paramref name="request"/> is post-quantum while <c>HardwareProtected</c> is <see langword="true"/>.
     /// </exception>
     /// <exception cref="ArgumentException">
     /// Thrown when the key specification of the algorithm of <paramref name="request"/> is not a Cloud KMS algorithm.
@@ -168,6 +169,17 @@ internal class GoogleCloudKmsRemoteKeyProvider(
             throw new ArgumentException(
                 $"The key specification '{row.KeySpec}' is not a Cloud KMS algorithm.",
                 nameof(request)
+            );
+        }
+
+        // Cloud KMS offers a post-quantum key at the SOFTWARE protection level alone (ADR-1604 decision 9).
+        if (
+            ProviderOptions.Value.HardwareProtected
+            && row.SecretType is SecretKeyTypes.Akp or SecretKeyTypes.SlhDsa
+        )
+        {
+            throw new InvalidOperationException(
+                $"Google Cloud KMS holds the post-quantum key '{row.Algorithm}' only as a software key; set SecretProtection:RemoteKeyProviders:GoogleCloudKms:HardwareProtected to false to create it."
             );
         }
 

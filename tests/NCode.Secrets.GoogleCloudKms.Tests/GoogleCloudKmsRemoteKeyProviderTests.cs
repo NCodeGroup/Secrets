@@ -80,6 +80,31 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
             EncryptionAlgorithm = "RSA_DECRYPT_OAEP_3072_SHA256",
         };
 
+    private static RemoteSigningAlgorithm MlDsa65 { get; } =
+        new()
+        {
+            Provider = RemoteKeyProviderNames.GoogleCloudKms,
+            Algorithm = "ML-DSA-65",
+            SecretType = SecretKeyTypes.Akp,
+            KeySizeBits = 15616,
+            Curve = "ML-DSA-65",
+            KeySpec = "PQ_SIGN_ML_DSA_65_EXTERNAL_MU",
+            SigningAlgorithm = "PQ_SIGN_ML_DSA_65_EXTERNAL_MU",
+            IsExternalMu = true,
+        };
+
+    private static RemoteSigningAlgorithm SlhDsaSha2128s { get; } =
+        new()
+        {
+            Provider = RemoteKeyProviderNames.GoogleCloudKms,
+            Algorithm = "SLH-DSA-SHA2-128s",
+            SecretType = SecretKeyTypes.SlhDsa,
+            KeySizeBits = 256,
+            Curve = "SLH-DSA-SHA2-128s",
+            KeySpec = "PQ_SIGN_SLH_DSA_SHA2_128S",
+            SigningAlgorithm = "PQ_SIGN_SLH_DSA_SHA2_128S",
+        };
+
     private static string PublicKeyPem { get; }
 
     private static byte[] PublicKeySpki { get; }
@@ -571,6 +596,66 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
         );
 
         Assert.Contains(OtherCryptoKeyVersionName, exception.Message);
+    }
+
+    [Theory]
+    [InlineData(SecretKeyTypes.Akp)]
+    [InlineData(SecretKeyTypes.SlhDsa)]
+    public async Task CreateKeyAsync_PostQuantumRowWhileHardwareProtected_ThrowsBeforeAnyCall(
+        string secretType
+    )
+    {
+        var row = secretType == SecretKeyTypes.Akp ? MlDsa65 : SlhDsaSha2128s;
+        var provider = CreateProvider();
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            provider.CreateKeyAsync(CreateCreationRequest(row), CancellationToken.None).AsTask()
+        );
+
+        Assert.Contains("HardwareProtected", exception.Message);
+    }
+
+    [Theory]
+    [InlineData(
+        SecretKeyTypes.Akp,
+        CryptoKeyVersion.Types.CryptoKeyVersionAlgorithm.PqSignMlDsa65ExternalMu,
+        "ml-dsa-65"
+    )]
+    [InlineData(
+        SecretKeyTypes.SlhDsa,
+        CryptoKeyVersion.Types.CryptoKeyVersionAlgorithm.PqSignSlhDsaSha2128S,
+        "slh-dsa-sha2-128s"
+    )]
+    public async Task CreateKeyAsync_PostQuantumRowOfSoftwareKeys_CreatesASoftwareSigningCryptoKey(
+        string secretType,
+        CryptoKeyVersion.Types.CryptoKeyVersionAlgorithm algorithm,
+        string algorithmLabel
+    )
+    {
+        var row = secretType == SecretKeyTypes.Akp ? MlDsa65 : SlhDsaSha2128s;
+        var request = CreateCreationRequest(row);
+        CreateCryptoKeyRequest? sentCryptoKey = null;
+        SetupClient<CryptoKeyVersion>();
+        SetupClient<CryptoKey>();
+        SetupCreateVersion(call =>
+            call == 0
+                ? Task.FromException<CryptoKeyVersion>(CreateRpcException(StatusCode.NotFound))
+                : Task.FromResult(new CryptoKeyVersion { Name = VersionName(request, 's') })
+        );
+        SetupCreateCryptoKey(
+            () => Task.FromResult(new CryptoKey()),
+            (cryptoKeyRequest, _) => sentCryptoKey = cryptoKeyRequest
+        );
+        var provider = CreateProvider(hardwareProtected: false);
+
+        var result = await provider.CreateKeyAsync(request, CancellationToken.None);
+
+        Assert.Equal(VersionName(request, 's'), result.KeyId);
+        var cryptoKey = Assert.IsType<CreateCryptoKeyRequest>(sentCryptoKey).CryptoKey;
+        Assert.Equal(CryptoKey.Types.CryptoKeyPurpose.AsymmetricSign, cryptoKey.Purpose);
+        Assert.Equal(algorithm, cryptoKey.VersionTemplate.Algorithm);
+        Assert.Equal(ProtectionLevel.Software, cryptoKey.VersionTemplate.ProtectionLevel);
+        Assert.Equal(algorithmLabel, cryptoKey.Labels[AlgorithmLabel]);
     }
 
     #endregion
