@@ -19,7 +19,7 @@ directory.
 ```json file=tests/NCode.Secrets.Tests/Site/appsettings.json
 ```
 
-The sample registers the key model, adds the configured keys to the builder that `AddSecretsLibrary()` returns, starts
+The sample registers NCode.Secrets, adds the configured keys to the builder that `AddSecretsLibrary()` returns, starts
 the host, and reads the key from the collection by its key id.
 
 ```cs snippet=SiteLoadConfiguredKeys

@@ -8,7 +8,7 @@ using JetBrains.Annotations;
 namespace NCode.Secrets.KeyTypes;
 
 /// <summary>
-/// Provides the single, discoverable source of truth for the elliptic curves the key model supports — used by key
+/// Provides the single, discoverable source of truth for the elliptic curves NCode.Secrets supports — used by key
 /// generation (to resolve a requested curve) and to name a key's <c>JWK</c> <c>crv</c>. A curve absent from the
 /// catalog can't be generated, and a key on it has no curve name. Applications extend the set by registering
 /// additional <see cref="EccCurveSpecification"/> services.

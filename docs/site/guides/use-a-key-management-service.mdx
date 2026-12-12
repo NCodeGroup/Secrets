@@ -1,6 +1,6 @@
 ---
 title: Use a key management service
-description: Choose the provider package of the key management service that holds your keys, register it on the key model, and find the page that sets it up.
+description: Choose the provider package of the key management service that holds your keys, register it with NCode.Secrets, and find the page that sets it up.
 sidebar:
   order: 6
 ---
@@ -29,7 +29,7 @@ and destroys the keys it creates. A service that no package reaches takes a prov
 
 ## Register a provider
 
-The sample registers the key model and the AWS KMS provider. The provider binds the
+The sample registers NCode.Secrets and the AWS KMS provider. The provider binds the
 `SecretProtection:RemoteKeyProviders:AwsKms` section of the configuration strictly, and the host validates it as it
 starts. The sample's configuration holds a `Region` of `us-west-2` and a `TagPrefix` of `my-app`.
 
