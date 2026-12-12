@@ -37,6 +37,9 @@ descriptors turn only the platform's `ArgumentException` into it, and let its `C
 **Every elliptic-curve import of `DefaultSecretKeyFactory` throws a `CryptographicException` where the platform throws
 a `PlatformNotSupportedException`, with the platform's exception as its inner exception.**
 
+The `rsa` and `ecc` key type descriptors do the same for a public key PEM, with the `ArgumentException` that their
+contract documents (decision 4).
+
 1. **The members.** `CreateEccPem`, `CreateEccPkcs8`, `CreateEccEncryptedPem`, `CreateEccEncryptedPkcs8`,
    `CreateEccSpki` and `CreateEccRemote`, and `CreatePem` and `CreatePkcs8` for an elliptic-curve key, through them.
    `CreateEncryptedPem` and `CreateEncryptedPkcs8` count such a failure of their elliptic-curve try as that family's

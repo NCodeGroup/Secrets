@@ -268,8 +268,12 @@ public interface ISecretKeyFactory
     /// <param name="chars">The cryptographic key material using <c>PEM</c> encoding.</param>
     /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
     /// <returns>The newly created secret key.</returns>
-    /// <exception cref="CryptographicException">The private key is not a valid elliptic-curve key, or its curve is not
-    /// one the platform supports.</exception>
+    /// <exception cref="ArgumentException">The <c>PEM</c> holds no <c>EC PRIVATE KEY</c>, <c>PRIVATE KEY</c> or
+    /// <c>PUBLIC KEY</c> block, more than one such block, or an encrypted private key, which
+    /// <see cref="CreateEccEncryptedPem"/> imports.</exception>
+    /// <exception cref="CryptographicException">The key is not a valid elliptic-curve key, such as a
+    /// <c>PRIVATE KEY</c> of another family, its curve is not one the platform supports, or it is a public key, which
+    /// holds no private key.</exception>
     // See ADR-1609.
     EccSecretKey CreateEccPem(
         KeyMetadata metadata,
