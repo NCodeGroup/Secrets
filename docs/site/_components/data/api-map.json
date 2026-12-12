@@ -122,7 +122,7 @@
       "signatures": [
         "public static class DefaultRegistration"
       ],
-      "summary": "Adds `AddSecretsLibrary()` to an `IServiceCollection`: it registers the key model and returns the builder that the other registrations extend.",
+      "summary": "Adds `AddSecretsLibrary()` to an `IServiceCollection`: it registers the services of NCode.Secrets and returns the builder that the other registrations extend.",
       "page": "/start/quick-start/",
       "package": "NCode.Secrets",
       "api": [
