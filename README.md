@@ -17,6 +17,7 @@
   <a href="https://secrets.ncode.io/"><img alt="Documentation" src="https://img.shields.io/badge/docs-secrets.ncode.io-512BD4"></a>
   <a href="LICENSE.txt"><img alt="License" src="https://img.shields.io/github/license/NCodeGroup/Secrets"></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/NCodeGroup/Secrets"><img alt="OpenSSF Scorecard" src="https://api.scorecard.dev/projects/github.com/NCodeGroup/Secrets/badge"></a>
+  <a href="https://www.bestpractices.dev/projects/18038"><img alt="OpenSSF Best Practices" src="https://www.bestpractices.dev/projects/18038/badge"></a>
 </p>
 <!-- /template:readme-header -->
 
