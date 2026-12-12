@@ -29,8 +29,9 @@ with the .NET release the target framework names, on Windows 10.0.28000 and on U
 
 The `rsa` and `ecc` key type descriptors read a `PUBLIC KEY` PEM through the same platform imports, and
 `ISecretKeyTypeDescriptor.ImportPublicKeyMaterial` documents an `ArgumentException` for malformed material. The
-descriptors turn only the platform's `ArgumentException` into it, and let its `CryptographicException` and
-`PlatformNotSupportedException` through.
+platform's PEM imports throw an `ArgumentException` for a PEM that holds no key they read, or more than one, a
+`CryptographicException` for a key that isn't valid for their algorithm, and, for an elliptic-curve key, the
+`PlatformNotSupportedException` above.
 
 ## Decision
 
@@ -49,9 +50,11 @@ contract documents (decision 4).
 3. **Documented.** `ISecretKeyFactory` names the case under each of those members' `CryptographicException`.
 4. **The key type descriptors.** The `rsa` and `ecc` key type descriptors refuse a `PUBLIC KEY` PEM that isn't a
    valid key of their family, such as an elliptic-curve key whose curve the platform doesn't support, with the
-   `ArgumentException` that `ISecretKeyTypeDescriptor.ImportPublicKeyMaterial` documents for malformed material,
-   whichever exception the platform throws, and keep the platform's exception as its inner exception. They read public
-   material that a caller supplies, under the contract of
+   `ArgumentException` that `ISecretKeyTypeDescriptor.ImportPublicKeyMaterial` documents for malformed material, and
+   keep the platform's exception as its inner exception. The `rsa` descriptor wraps the platform's `ArgumentException`
+   and `CryptographicException`; the `ecc` descriptor wraps those and the `PlatformNotSupportedException` of the
+   platform's elliptic-curve import, which its RSA import doesn't throw for an invalid key. They read public material
+   that a caller supplies, under the contract of
    [ADR-1560](1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md),
    not key material that the factory imports.
 5. **Not decided here.** A key the caller passes as an `ECAlgorithm` or a certificate, which the platform has read
