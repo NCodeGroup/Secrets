@@ -1,6 +1,6 @@
 ---
 title: The key model
-description: The SecretKey that every key is, its KeyId, KeyType and metadata, the six kinds of key, what an asymmetric key can export, and the two seams that create keys.
+description: The SecretKey that every key is, its KeyId, KeyType and metadata, the seven kinds of key, what an asymmetric key can export, and the two seams that create keys.
 sidebar:
   order: 1
 ---
@@ -41,11 +41,15 @@ There is one class for each key type, and the type's name is a `SecretKeyTypes` 
 - `MlKemSecretKey`, `ml-kem`: an ML-KEM key (FIPS 203) that encapsulates a key. `ExportMLKem()` returns an `MLKem`.
 - `SlhDsaSecretKey`, `slh-dsa`: an SLH-DSA key (FIPS 205) that signs with a stateless hash-based signature.
   `ExportSlhDsa()` returns an `SlhDsa`.
+- `CompositeMlDsaSecretKey`, `composite-ml-dsa`: a composite ML-DSA key (RFC 10073) that signs with ML-DSA and an RSA,
+  ECDSA or EdDSA key at once. `ExportCompositeMLDsa()` returns a `CompositeMLDsa`.
 
 The post-quantum keys take their parameter set by name: `ML-DSA-44`, `ML-DSA-65` or `ML-DSA-87` for an `akp` key;
-`ML-KEM-512`, `ML-KEM-768` or `ML-KEM-1024` for an `ml-kem` key; and one of twelve SHA2 and SHAKE sets, such as
-`SLH-DSA-SHA2-128s`, for an `slh-dsa` key. A platform without an algorithm refuses its key with a
-`PlatformNotSupportedException`.
+`ML-KEM-512`, `ML-KEM-768` or `ML-KEM-1024` for an `ml-kem` key; one of twelve SHA2 and SHAKE sets, such as
+`SLH-DSA-SHA2-128s`, for an `slh-dsa` key; and one of eighteen combinations, such as `MLDSA65-ECDSA-P256-SHA512`, for a
+`composite-ml-dsa` key. A platform without an algorithm or a combination refuses its key with a
+`PlatformNotSupportedException`, except as [Post-quantum keys](/concepts/post-quantum-keys/) says for an encrypted
+composite key.
 
 An export of an asymmetric key returns a new native key object. It holds a copy of the private material in plaintext for
 as long as it is alive, so dispose it as soon as the operation is done. A symmetric key writes its private bytes, in
@@ -54,8 +58,8 @@ done. [What it protects](/security/what-it-protects/) says what that leaves open
 
 ## Asymmetric keys
 
-`RsaSecretKey`, `EccSecretKey`, `AkpSecretKey`, `MlKemSecretKey` and `SlhDsaSecretKey` derive from
-`AsymmetricSecretKey`, which adds:
+`RsaSecretKey`, `EccSecretKey`, `AkpSecretKey`, `MlKemSecretKey`, `SlhDsaSecretKey` and `CompositeMlDsaSecretKey` derive
+from `AsymmetricSecretKey`, which adds:
 
 - `HasPrivateKey`: whether the key holds its private half.
 - `ExportSubjectPublicKeyInfoPem()`: the public half as a `SubjectPublicKeyInfo` PEM, for a key of any kind.
@@ -91,3 +95,4 @@ Two seams make a key:
 - [ADR-1590](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1590-an-akp-key-is-created-through-the-key-factory-as-an-rsa-or-elliptic-curve-key-is.md)
 - [ADR-1595](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1595-every-asymmetric-key-says-whether-it-holds-its-private-half-and-a-collections-current-key-is-the-active-match-that-activated-last.md)
 - [ADR-1597](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1597-ml-kem-and-slh-dsa-keys-are-key-types-of-their-own-created-through-the-key-factory-as-an-akp-key-is.md)
+- [ADR-1605](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1605-composite-ml-dsa-keys-are-a-key-type-of-their-own-created-through-the-key-factory-and-refused-where-the-platform-lacks-their-combination.md)
