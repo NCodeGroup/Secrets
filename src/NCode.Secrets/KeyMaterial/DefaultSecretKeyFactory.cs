@@ -1743,6 +1743,63 @@ internal class DefaultSecretKeyFactory(
         return CreateSlhDsaPublicKey(metadata, key, certificate);
     }
 
+    /// <inheritdoc />
+    // See ADR-1604.
+    public SlhDsaSecretKey CreateSlhDsaRemote(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> subjectPublicKeyInfo,
+        RemoteKeyBinding binding
+    )
+    {
+        ArgumentNullException.ThrowIfNull(binding);
+        if (
+            binding.Algorithm
+            is not RemoteSigningAlgorithm { IsExternalMu: false, DigestAlgorithm: null }
+        )
+            throw new ArgumentException(
+                "The mapping row of an SLH-DSA key must sign the whole signing input.",
+                nameof(binding)
+            );
+        RequireSecretType(binding, SecretKeyTypes.SlhDsa);
+
+        if (!SlhDsaParameterSets.TryGetByName(binding.Algorithm.Curve, out var algorithm))
+            throw new ArgumentException(
+                $"The mapping row's parameter set '{binding.Algorithm.Curve}' is not an SLH-DSA parameter set.",
+                nameof(binding)
+            );
+        RequireKeySizeBits(binding, algorithm.PublicKeySizeInBytes * 8);
+
+        // SlhDsaOids lists the SHA2 sets, then the SHAKE sets, each as 128s, 128f, 192s, 192f, 256s and 256f.
+        var oid = algorithm.Name switch
+        {
+            "SLH-DSA-SHA2-128s" => SlhDsaOids[0],
+            "SLH-DSA-SHA2-128f" => SlhDsaOids[1],
+            "SLH-DSA-SHA2-192s" => SlhDsaOids[2],
+            "SLH-DSA-SHA2-192f" => SlhDsaOids[3],
+            "SLH-DSA-SHA2-256s" => SlhDsaOids[4],
+            "SLH-DSA-SHA2-256f" => SlhDsaOids[5],
+            "SLH-DSA-SHAKE-128s" => SlhDsaOids[6],
+            "SLH-DSA-SHAKE-128f" => SlhDsaOids[7],
+            "SLH-DSA-SHAKE-192s" => SlhDsaOids[8],
+            "SLH-DSA-SHAKE-192f" => SlhDsaOids[9],
+            "SLH-DSA-SHAKE-256s" => SlhDsaOids[10],
+            _ => SlhDsaOids[11],
+        };
+        var publicKey = ReadRemotePublicKey(
+            subjectPublicKeyInfo,
+            oid,
+            algorithm.PublicKeySizeInBytes
+        );
+        var subjectPublicKeyInfoBytes = subjectPublicKeyInfo.ToArray();
+        return new RemoteSlhDsaSecretKey(
+            metadata,
+            algorithm,
+            publicKey,
+            subjectPublicKeyInfoBytes,
+            binding
+        );
+    }
+
     /// <summary>
     /// Exports the specified key as <c>PKCS#8</c> into a rented sensitive buffer, growing the buffer until the export
     /// succeeds, and returns the key protected in memory.
