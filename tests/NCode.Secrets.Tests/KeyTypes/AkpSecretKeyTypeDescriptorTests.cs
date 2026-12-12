@@ -2,10 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Security.Cryptography;
+using NCode.Buffers;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 using NCode.Secrets.KeyTypes;
 using NCode.Secrets.RemoteKeys;
+using NCode.Secrets.Tests.KeyMaterial;
 
 namespace NCode.Secrets.Tests.KeyTypes;
 
@@ -57,4 +59,100 @@ public class AkpSecretKeyTypeDescriptorTests : BaseTests
     }
 
     #endregion
+
+    // ML-DSA's certificate, PEM and SubjectPublicKeyInfo members are [Experimental] (SYSLIB5006); see ADR-1590.
+#pragma warning disable SYSLIB5006
+
+    #region Certificate Tests
+
+    // See ADR-1610 decision 5.
+    private AkpSecretKeyTypeDescriptor CreateDescriptor() =>
+        new(
+            SecretKeyMaterialProtector,
+            new DefaultSecretKeyFactory(SecretKeyMaterialProtector, new DefaultEccCurveCatalog([]))
+        );
+
+    // Imports public key material and returns a copy of the DER the descriptor wrote, which a host stores.
+    private static ImportedSecretKeyMaterial Import(
+        AkpSecretKeyTypeDescriptor descriptor,
+        string format,
+        string keyMaterial,
+        out byte[] storedMaterial
+    )
+    {
+        var parameters = new SecretKeyImportParameters
+        {
+            Format = format,
+            KeyMaterial = keyMaterial,
+        };
+        var buffer = BufferFactory.CreateArrayBufferWriter();
+        var material = descriptor.ImportPublicKeyMaterial(parameters, ref buffer);
+        storedMaterial = buffer.WrittenSpan.ToArray();
+        return material;
+    }
+
+    [Fact]
+    public void PublicKeyImportFormats_ArePemAndCertificate()
+    {
+        string[] expected = [SecretKeyImportFormats.Pem, SecretKeyImportFormats.Certificate];
+
+        Assert.Equal(expected, CreateDescriptor().PublicKeyImportFormats);
+    }
+
+    [Fact]
+    public void ImportPublicKeyMaterial_FromAnMlDsaCertificate_StoresAndReadsBackItsCertificate()
+    {
+        Assert.SkipUnless(MLDsa.IsSupported, PostQuantumSkipReasons.MLDsaMissing);
+
+        var descriptor = CreateDescriptor();
+        using var mlDsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa65);
+        using var certificate = DefaultSecretKeyFactoryMlDsaCertificateTests.CreateSelfSigned(
+            mlDsa
+        );
+        var base64Der = BinaryTextEncoding.EncodeToString(
+            certificate.RawData,
+            BinaryTextFormat.Base64
+        );
+
+        var material = Import(
+            descriptor,
+            SecretKeyImportFormats.Certificate,
+            base64Der,
+            out var storedMaterial
+        );
+        var key = Assert.IsAssignableFrom<AkpSecretKey>(
+            descriptor.DeserializeKeyMaterial(
+                new KeyMetadata { KeyId = "kid" },
+                material.SecretEncoding,
+                storedMaterial
+            )
+        );
+
+        Assert.Equal(SecretEncodings.X509, material.SecretEncoding);
+        Assert.Equal(MLDsaAlgorithm.MLDsa65.PublicKeySizeInBytes * 8, material.KeySizeBits);
+        Assert.False(key.HasPrivateKey);
+        Assert.Equal("ML-DSA-65", key.AlgorithmName);
+        Assert.Equal(certificate.RawData, key.CertificateRawData?.ToArray());
+    }
+
+    [Fact]
+    public void ImportPublicKeyMaterial_FromAnMlDsaCertificatePem_ProducesX509Material()
+    {
+        Assert.SkipUnless(MLDsa.IsSupported, PostQuantumSkipReasons.MLDsaMissing);
+
+        using var mlDsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa44);
+        using var certificate = DefaultSecretKeyFactoryMlDsaCertificateTests.CreateSelfSigned(
+            mlDsa
+        );
+        var pem = certificate.ExportCertificatePem();
+
+        var material = Import(CreateDescriptor(), SecretKeyImportFormats.Pem, pem, out var stored);
+
+        Assert.Equal(SecretEncodings.X509, material.SecretEncoding);
+        Assert.Equal(certificate.RawData, stored);
+    }
+
+    #endregion
+
+#pragma warning restore SYSLIB5006
 }
