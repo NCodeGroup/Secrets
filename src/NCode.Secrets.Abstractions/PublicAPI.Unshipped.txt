@@ -9,6 +9,7 @@
 abstract NCode.Secrets.Keys.AkpSecretKey.ExportMLDsa() -> System.Security.Cryptography.MLDsa!
 abstract NCode.Secrets.Keys.AsymmetricSecretKey.ExportSubjectPublicKeyInfo<TWriter>(ref TWriter destination) -> void
 abstract NCode.Secrets.Keys.AsymmetricSecretKey.HasPrivateKey.get -> bool
+abstract NCode.Secrets.Keys.CompositeMlDsaSecretKey.ExportCompositeMLDsa() -> System.Security.Cryptography.CompositeMLDsa!
 abstract NCode.Secrets.Keys.EccSecretKey.ExportECDiffieHellman() -> System.Security.Cryptography.ECDiffieHellman!
 abstract NCode.Secrets.Keys.EccSecretKey.ExportECDsa() -> System.Security.Cryptography.ECDsa!
 abstract NCode.Secrets.Keys.MlKemSecretKey.ExportMLKem() -> System.Security.Cryptography.MLKem!
@@ -23,6 +24,7 @@ abstract NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm.Use.get -> string!
 const NCode.Secrets.KeyMaterial.SecretKeyImportFormats.Certificate = "certificate" -> string!
 const NCode.Secrets.KeyMaterial.SecretKeyImportFormats.Pem = "pem" -> string!
 const NCode.Secrets.Keys.AkpSecretKey.TypeName = "akp" -> string!
+const NCode.Secrets.Keys.CompositeMlDsaSecretKey.TypeName = "composite-ml-dsa" -> string!
 const NCode.Secrets.Keys.EccSecretKey.Oid = "1.2.840.10045.2.1" -> string!
 const NCode.Secrets.Keys.MlKemSecretKey.TypeName = "ml-kem" -> string!
 const NCode.Secrets.Keys.RsaSecretKey.Oid = "1.2.840.113549.1.1.1" -> string!
@@ -37,6 +39,7 @@ const NCode.Secrets.SecretEncodings.SymmetricRaw = "symmetric_raw" -> string!
 const NCode.Secrets.SecretEncodings.Verifier = "verifier" -> string!
 const NCode.Secrets.SecretEncodings.X509 = "x509" -> string!
 const NCode.Secrets.SecretKeyTypes.Akp = "akp" -> string!
+const NCode.Secrets.SecretKeyTypes.CompositeMlDsa = "composite-ml-dsa" -> string!
 const NCode.Secrets.SecretKeyTypes.Ecc = "ecc" -> string!
 const NCode.Secrets.SecretKeyTypes.MlKem = "ml-kem" -> string!
 const NCode.Secrets.SecretKeyTypes.Rsa = "rsa" -> string!
@@ -103,6 +106,13 @@ NCode.Secrets.KeyMaterial.ISecretKeyFactory.CreateAkpPkcs8(NCode.Secrets.Keys.Ke
 NCode.Secrets.KeyMaterial.ISecretKeyFactory.CreateAkpPublicKey(NCode.Secrets.Keys.KeyMetadata metadata, System.Security.Cryptography.MLDsa! publicKey, System.Security.Cryptography.X509Certificates.X509Certificate2? certificate = null) -> NCode.Secrets.Keys.AkpSecretKey!
 NCode.Secrets.KeyMaterial.ISecretKeyFactory.CreateAkpRemote(NCode.Secrets.Keys.KeyMetadata metadata, System.ReadOnlySpan<byte> subjectPublicKeyInfo, NCode.Secrets.RemoteKeys.RemoteKeyBinding! binding) -> NCode.Secrets.Keys.AkpSecretKey!
 NCode.Secrets.KeyMaterial.ISecretKeyFactory.CreateAkpSpki(NCode.Secrets.Keys.KeyMetadata metadata, System.ReadOnlySpan<byte> bytes, System.Security.Cryptography.X509Certificates.X509Certificate2? certificate = null) -> NCode.Secrets.Keys.AkpSecretKey!
+NCode.Secrets.KeyMaterial.ISecretKeyFactory.CreateCompositeMlDsa(NCode.Secrets.Keys.KeyMetadata metadata, System.Security.Cryptography.CompositeMLDsa! key, System.Security.Cryptography.X509Certificates.X509Certificate2? certificate = null) -> NCode.Secrets.Keys.CompositeMlDsaSecretKey!
+NCode.Secrets.KeyMaterial.ISecretKeyFactory.CreateCompositeMlDsaEncryptedPem(NCode.Secrets.Keys.KeyMetadata metadata, System.ReadOnlySpan<char> chars, System.ReadOnlySpan<char> password, System.Security.Cryptography.X509Certificates.X509Certificate2? certificate = null) -> NCode.Secrets.Keys.CompositeMlDsaSecretKey!
+NCode.Secrets.KeyMaterial.ISecretKeyFactory.CreateCompositeMlDsaEncryptedPkcs8(NCode.Secrets.Keys.KeyMetadata metadata, System.ReadOnlySpan<byte> bytes, System.ReadOnlySpan<char> password, System.Security.Cryptography.X509Certificates.X509Certificate2? certificate = null) -> NCode.Secrets.Keys.CompositeMlDsaSecretKey!
+NCode.Secrets.KeyMaterial.ISecretKeyFactory.CreateCompositeMlDsaPem(NCode.Secrets.Keys.KeyMetadata metadata, System.ReadOnlySpan<char> chars, System.Security.Cryptography.X509Certificates.X509Certificate2? certificate = null) -> NCode.Secrets.Keys.CompositeMlDsaSecretKey!
+NCode.Secrets.KeyMaterial.ISecretKeyFactory.CreateCompositeMlDsaPkcs8(NCode.Secrets.Keys.KeyMetadata metadata, System.ReadOnlySpan<byte> bytes, System.Security.Cryptography.X509Certificates.X509Certificate2? certificate = null) -> NCode.Secrets.Keys.CompositeMlDsaSecretKey!
+NCode.Secrets.KeyMaterial.ISecretKeyFactory.CreateCompositeMlDsaPublicKey(NCode.Secrets.Keys.KeyMetadata metadata, System.Security.Cryptography.CompositeMLDsa! publicKey, System.Security.Cryptography.X509Certificates.X509Certificate2? certificate = null) -> NCode.Secrets.Keys.CompositeMlDsaSecretKey!
+NCode.Secrets.KeyMaterial.ISecretKeyFactory.CreateCompositeMlDsaSpki(NCode.Secrets.Keys.KeyMetadata metadata, System.ReadOnlySpan<byte> bytes, System.Security.Cryptography.X509Certificates.X509Certificate2? certificate = null) -> NCode.Secrets.Keys.CompositeMlDsaSecretKey!
 NCode.Secrets.KeyMaterial.ISecretKeyFactory.CreateEcc(NCode.Secrets.Keys.KeyMetadata metadata, System.Security.Cryptography.ECAlgorithm! key, System.Security.Cryptography.X509Certificates.X509Certificate2? certificate = null) -> NCode.Secrets.Keys.EccSecretKey!
 NCode.Secrets.KeyMaterial.ISecretKeyFactory.CreateEccEncryptedPem(NCode.Secrets.Keys.KeyMetadata metadata, System.ReadOnlySpan<char> chars, System.ReadOnlySpan<char> password, System.Security.Cryptography.X509Certificates.X509Certificate2? certificate = null) -> NCode.Secrets.Keys.EccSecretKey!
 NCode.Secrets.KeyMaterial.ISecretKeyFactory.CreateEccEncryptedPkcs8(NCode.Secrets.Keys.KeyMetadata metadata, System.ReadOnlySpan<byte> bytes, System.ReadOnlySpan<char> password, System.Security.Cryptography.X509Certificates.X509Certificate2? certificate = null) -> NCode.Secrets.Keys.EccSecretKey!
@@ -173,6 +183,12 @@ NCode.Secrets.Keys.AsymmetricSecretKey.ExportCertificate() -> System.Security.Cr
 NCode.Secrets.Keys.AsymmetricSecretKey.ExportIssuerCertificates() -> System.Security.Cryptography.X509Certificates.X509Certificate2Collection!
 NCode.Secrets.Keys.AsymmetricSecretKey.HasCertificate.get -> bool
 NCode.Secrets.Keys.AsymmetricSecretKey.IssuerCertificatesRawData.get -> System.Collections.Generic.IReadOnlyList<System.ReadOnlyMemory<byte>>!
+NCode.Secrets.Keys.CompositeMlDsaSecretKey
+NCode.Secrets.Keys.CompositeMlDsaSecretKey.Algorithm.get -> System.Security.Cryptography.CompositeMLDsaAlgorithm!
+NCode.Secrets.Keys.CompositeMlDsaSecretKey.AlgorithmName.get -> string!
+NCode.Secrets.Keys.CompositeMlDsaSecretKey.CompositeMlDsaSecretKey(NCode.Secrets.Keys.KeyMetadata metadata, System.Security.Cryptography.CompositeMLDsaAlgorithm! algorithm, int keySizeBits, System.ReadOnlyMemory<byte> publicKey, System.ReadOnlyMemory<byte>? certificateRawData) -> void
+NCode.Secrets.Keys.CompositeMlDsaSecretKey.ExportPublicKey<TWriter>(ref TWriter destination) -> void
+NCode.Secrets.Keys.CompositeMlDsaSecretKey.RawPublicKey.get -> System.ReadOnlyMemory<byte>
 NCode.Secrets.Keys.EccSecretKey
 NCode.Secrets.Keys.EccSecretKey.EccSecretKey(NCode.Secrets.Keys.KeyMetadata metadata, string? curveName, int curveSizeBits, System.ReadOnlyMemory<byte>? certificateRawData, System.Collections.Generic.IReadOnlyList<System.ReadOnlyMemory<byte>>? issuerCertificatesRawData = null) -> void
 NCode.Secrets.Keys.IRemoteSecretKey
@@ -458,6 +474,8 @@ override NCode.Secrets.Keys.AkpSecretKey.ExportSubjectPublicKeyInfo<TWriter>(ref
 override NCode.Secrets.Keys.AkpSecretKey.KeyType.get -> string!
 override NCode.Secrets.Keys.AsymmetricSecretKey.KeySizeBits.get -> int
 override NCode.Secrets.Keys.AsymmetricSecretKey.Metadata.get -> NCode.Secrets.Keys.KeyMetadata
+override NCode.Secrets.Keys.CompositeMlDsaSecretKey.ExportSubjectPublicKeyInfo<TWriter>(ref TWriter destination) -> void
+override NCode.Secrets.Keys.CompositeMlDsaSecretKey.KeyType.get -> string!
 override NCode.Secrets.Keys.EccSecretKey.CurveName.get -> string?
 override NCode.Secrets.Keys.EccSecretKey.ExportSubjectPublicKeyInfo<TWriter>(ref TWriter destination) -> void
 override NCode.Secrets.Keys.EccSecretKey.KeyType.get -> string!

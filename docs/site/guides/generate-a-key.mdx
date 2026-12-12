@@ -35,6 +35,19 @@ size of its public key in bits: 15616 for `ML-DSA-65` and 9472 for `ML-KEM-768`.
 A platform without the algorithm refuses the key with a `PlatformNotSupportedException`.
 [Post-quantum keys](/concepts/post-quantum-keys/) says where each one runs and which one fits which job.
 
+## Composite keys
+
+The same call generates a composite ML-DSA key (RFC 10073), which pairs an ML-DSA key with an RSA, ECDSA or EdDSA key,
+so that each signature holds a signature of both. The sample generates `MLDSA65-ECDSA-P256-SHA512`, ML-DSA-65 beside
+ECDSA on P-256. `Curve` names the combination, and `KeySizeBits` is the size of its ML-DSA public key in bits: 15616
+for a combination with ML-DSA-65.
+
+```cs snippet=SiteGenerateCompositeKey
+```
+
+A platform without the combination refuses the key with a `PlatformNotSupportedException`, before any key material
+exists. `CompositeMLDsa.IsAlgorithmSupported` says whether the platform has a combination.
+
 ## The parameters
 
 `SecretKeyGenerationParameters` holds `KeySizeBits` and an optional `Curve`. Each key type accepts these:
@@ -46,6 +59,9 @@ A platform without the algorithm refuses the key with a `PlatformNotSupportedExc
 - ML-DSA, ML-KEM and SLH-DSA: `Curve` names the parameter set, such as `ML-KEM-768`, with `KeySizeBits` the size of
   its public key (9472 for `ML-KEM-768`). For ML-DSA and ML-KEM, `KeySizeBits` alone picks the parameter set; SLH-DSA
   needs the name, because four of its parameter sets share each size.
+- Composite ML-DSA: `Curve` names one of the eighteen combinations, such as `MLDSA65-ECDSA-P256-SHA512`, with
+  `KeySizeBits` the size of its ML-DSA public key: 10496 for ML-DSA-44, 15616 for ML-DSA-65 and 20736 for ML-DSA-87.
+  `KeySizeBits` alone picks no combination, because four to eight of them share each size.
 
 ## Pitfalls
 
@@ -53,8 +69,8 @@ A platform without the algorithm refuses the key with a `PlatformNotSupportedExc
 
 - **Giving a symmetric or RSA key a curve.**
   - *You write* `new SecretKeyGenerationParameters { KeySizeBits = 2048, Curve = "P-256" }` for an RSA key.
-  - *What happens:* `GenerateKey` throws an `ArgumentException`, because only an elliptic-curve, ML-DSA, ML-KEM or
-    SLH-DSA key takes a `Curve`.
+  - *What happens:* `GenerateKey` throws an `ArgumentException`, because only an elliptic-curve, ML-DSA, ML-KEM,
+    SLH-DSA or composite ML-DSA key takes a `Curve`.
   - *Write instead:* leave `Curve` unset for an RSA or symmetric key.
 - **Giving an elliptic-curve key the size of the wrong curve.**
   - *You write* `Curve = "P-521"` with `KeySizeBits = 512`.
@@ -80,3 +96,4 @@ A platform without the algorithm refuses the key with a `PlatformNotSupportedExc
 - [ADR-1561](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1561-a-key-is-generated-on-one-named-curve-and-only-a-symmetric-key-is-checked-by-its-type-and-size.md)
 - [ADR-1582](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1582-a-generated-key-returns-its-public-half-beside-it-and-only-material-without-a-secret-is-stored-unencrypted.md)
 - [ADR-1595](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1595-every-asymmetric-key-says-whether-it-holds-its-private-half-and-a-collections-current-key-is-the-active-match-that-activated-last.md)
+- [ADR-1605](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1605-composite-ml-dsa-keys-are-a-key-type-of-their-own-created-through-the-key-factory-and-refused-where-the-platform-lacks-their-combination.md)
