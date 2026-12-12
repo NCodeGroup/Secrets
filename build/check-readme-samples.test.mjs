@@ -40,6 +40,11 @@ const copies = [
     key: 'SiteLoadConfiguredKeys',
   },
   {
+    readme: 'src/NCode.Secrets.Abstractions/README.md',
+    sample: 'tests/NCode.Secrets.Tests/Site/UseKeysThroughContractsSamples.cs',
+    key: 'SiteSignWithAKeyById',
+  },
+  {
     readme: 'src/NCode.Secrets.AwsKms/README.md',
     sample: 'tests/NCode.Secrets.AwsKms.Tests/Site/UseAwsKmsSamples.cs',
     key: 'SiteConfigureAwsKms',
@@ -126,7 +131,7 @@ const problemsOf = (output) =>
 test('a copy that matches its region passes', () => {
   const { status, output } = runCheck();
   assert.equal(status, 0, output);
-  assert.ok(output.includes('Readme samples: each of the 7 readme copies matches its region.'), output);
+  assert.ok(output.includes('Readme samples: each of the 8 readme copies matches its region.'), output);
 });
 
 test('a drifted copy fails, naming the readme and the line where it departs', () => {
@@ -185,5 +190,5 @@ test('a readme and a sample file with CRLF line endings pass', () => {
     );
   });
   assert.equal(status, 0, output);
-  assert.ok(output.includes('Readme samples: each of the 7 readme copies matches its region.'), output);
+  assert.ok(output.includes('Readme samples: each of the 8 readme copies matches its region.'), output);
 });

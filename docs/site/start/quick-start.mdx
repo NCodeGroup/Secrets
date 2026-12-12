@@ -11,7 +11,7 @@ dotnet add package NCode.Secrets
 
 ## Sign with a post-quantum key
 
-`AddSecretsLibrary()` registers the key model, and `ISecretKeyFactory` creates keys from material you hold. The sample
+`AddSecretsLibrary()` registers NCode.Secrets, and `ISecretKeyFactory` creates keys from material you hold. The sample
 creates a post-quantum signing key, ML-DSA-65 (FIPS 204), with `CreateAkp`, then signs and verifies with the `MLDsa`
 that `ExportMLDsa()` returns. That `MLDsa` holds the private material in plaintext while it lives, so the sample
 disposes it right after the signature. Last, it prints the key's public half, which
