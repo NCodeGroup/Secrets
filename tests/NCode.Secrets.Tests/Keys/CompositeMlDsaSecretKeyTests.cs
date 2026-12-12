@@ -950,5 +950,197 @@ public sealed class CompositeMlDsaSecretKeyTests : IAsyncDisposable
     }
 
     #endregion
+
+    #region CreateCompositeMlDsaEncryptedPkcs8 Tests
+
+    public static TheoryData<string, string, int> EdDsaCombinations =>
+        new()
+        {
+            { "MLDSA44-Ed25519-SHA512", "1.3.6.1.5.5.7.6.39", 32 },
+            { "MLDSA65-Ed25519-SHA512", "1.3.6.1.5.5.7.6.48", 32 },
+            { "MLDSA87-Ed448-SHAKE256", "1.3.6.1.5.5.7.6.51", 57 },
+        };
+
+    [Theory]
+    [MemberData(nameof(CombinationNames))]
+    public void CreateCompositeMlDsaEncryptedPkcs8_RoundTripsTheKey(string name)
+    {
+        var algorithm = GetAlgorithm(name);
+        SkipUnlessSupported(algorithm);
+
+        using var generated = CompositeMLDsa.GenerateKey(algorithm);
+        var encrypted = generated.ExportEncryptedPkcs8PrivateKey(
+            CompositeMlDsaTestMaterial.Password,
+            CompositeMlDsaTestMaterial.Pbe
+        );
+
+        var key = Factory.CreateCompositeMlDsaEncryptedPkcs8(
+            new KeyMetadata(),
+            encrypted,
+            CompositeMlDsaTestMaterial.Password
+        );
+
+        Assert.Equal(name, key.AlgorithmName);
+        using var exported = key.ExportCompositeMLDsa();
+        Assert.Equal(generated.ExportPkcs8PrivateKey(), exported.ExportPkcs8PrivateKey());
+    }
+
+    [Fact]
+    public void CreateCompositeMlDsaEncryptedPkcs8_WithAWrongPassword_Throws()
+    {
+        SkipUnlessSupported(CompositeMLDsaAlgorithm.MLDsa65WithECDsaP256);
+
+        using var generated = CompositeMLDsa.GenerateKey(
+            CompositeMLDsaAlgorithm.MLDsa65WithECDsaP256
+        );
+        var encrypted = generated.ExportEncryptedPkcs8PrivateKey(
+            CompositeMlDsaTestMaterial.Password,
+            CompositeMlDsaTestMaterial.Pbe
+        );
+
+        Assert.ThrowsAny<CryptographicException>(() =>
+            Factory.CreateCompositeMlDsaEncryptedPkcs8(
+                new KeyMetadata(),
+                encrypted,
+                "wrong password"
+            )
+        );
+    }
+
+    [Theory]
+    [MemberData(nameof(EdDsaCombinations))]
+    public void CreateCompositeMlDsaEncryptedPkcs8_OfAnEdDsaCombinationThePlatformLacks_ThrowsTheCryptographicException(
+        string name,
+        string oid,
+        int edDsaPrivateKeyLength
+    )
+    {
+        Assert.SkipUnless(CompositeMLDsa.IsSupported, PostQuantumSkipReasons.CompositeMLDsaMissing);
+        var algorithm = GetAlgorithm(name);
+        SkipWhenSupported(algorithm);
+
+        var pkcs8 = CompositeMlDsaTestMaterial.CreateEdDsaPkcs8(oid, edDsaPrivateKeyLength);
+        var encrypted = CompositeMlDsaTestMaterial.Encrypt(algorithm, pkcs8);
+
+        Assert.ThrowsAny<CryptographicException>(() =>
+            Factory.CreateCompositeMlDsaEncryptedPkcs8(
+                new KeyMetadata(),
+                encrypted,
+                CompositeMlDsaTestMaterial.Password
+            )
+        );
+    }
+
+    [Fact]
+    public void CreateCompositeMlDsaEncryptedPkcs8_OfABrainpoolCombinationThePlatformLacks_Throws()
+    {
+        Assert.SkipUnless(CompositeMLDsa.IsSupported, PostQuantumSkipReasons.CompositeMLDsaMissing);
+        SkipWhenSupported(CompositeMLDsaAlgorithm.MLDsa65WithECDsaBrainpoolP256r1);
+
+        var pkcs8 = CompositeMlDsaTestMaterial.CreateMLDsa65WithECDsaBrainpoolP256r1Pkcs8();
+        var encrypted = CompositeMlDsaTestMaterial.Encrypt(
+            CompositeMLDsaAlgorithm.MLDsa65WithECDsaBrainpoolP256r1,
+            pkcs8
+        );
+
+        Assert.Throws<PlatformNotSupportedException>(() =>
+            Factory.CreateCompositeMlDsaEncryptedPkcs8(
+                new KeyMetadata(),
+                encrypted,
+                CompositeMlDsaTestMaterial.Password
+            )
+        );
+    }
+
+    #endregion
+
+    #region CreateCompositeMlDsaEncryptedPem Tests
+
+    [Theory]
+    [MemberData(nameof(CombinationNames))]
+    public void CreateCompositeMlDsaEncryptedPem_RoundTripsTheKey(string name)
+    {
+        var algorithm = GetAlgorithm(name);
+        SkipUnlessSupported(algorithm);
+
+        using var generated = CompositeMLDsa.GenerateKey(algorithm);
+        var pem = generated.ExportEncryptedPkcs8PrivateKeyPem(
+            CompositeMlDsaTestMaterial.Password,
+            CompositeMlDsaTestMaterial.Pbe
+        );
+
+        var key = Factory.CreateCompositeMlDsaEncryptedPem(
+            new KeyMetadata(),
+            pem,
+            CompositeMlDsaTestMaterial.Password
+        );
+
+        Assert.Equal(name, key.AlgorithmName);
+        using var exported = key.ExportCompositeMLDsa();
+        Assert.Equal(generated.ExportPkcs8PrivateKey(), exported.ExportPkcs8PrivateKey());
+    }
+
+    [Fact]
+    public void CreateCompositeMlDsaEncryptedPem_WithAnUnencryptedPrivateKey_Throws()
+    {
+        SkipUnlessSupported(CompositeMLDsaAlgorithm.MLDsa65WithECDsaP256);
+
+        using var generated = CompositeMLDsa.GenerateKey(
+            CompositeMLDsaAlgorithm.MLDsa65WithECDsaP256
+        );
+        var pem = generated.ExportPkcs8PrivateKeyPem();
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            Factory.CreateCompositeMlDsaEncryptedPem(
+                new KeyMetadata(),
+                pem,
+                CompositeMlDsaTestMaterial.Password
+            )
+        );
+
+        Assert.Equal("chars", exception.ParamName);
+    }
+
+    [Fact]
+    public void CreateCompositeMlDsaEncryptedPem_WithAWrongPassword_Throws()
+    {
+        SkipUnlessSupported(CompositeMLDsaAlgorithm.MLDsa65WithECDsaP256);
+
+        using var generated = CompositeMLDsa.GenerateKey(
+            CompositeMLDsaAlgorithm.MLDsa65WithECDsaP256
+        );
+        var pem = generated.ExportEncryptedPkcs8PrivateKeyPem(
+            CompositeMlDsaTestMaterial.Password,
+            CompositeMlDsaTestMaterial.Pbe
+        );
+
+        Assert.ThrowsAny<CryptographicException>(() =>
+            Factory.CreateCompositeMlDsaEncryptedPem(new KeyMetadata(), pem, "wrong password")
+        );
+    }
+
+    [Fact]
+    public void CreateCompositeMlDsaEncryptedPem_OfABrainpoolCombinationThePlatformLacks_Throws()
+    {
+        Assert.SkipUnless(CompositeMLDsa.IsSupported, PostQuantumSkipReasons.CompositeMLDsaMissing);
+        SkipWhenSupported(CompositeMLDsaAlgorithm.MLDsa65WithECDsaBrainpoolP256r1);
+
+        var pkcs8 = CompositeMlDsaTestMaterial.CreateMLDsa65WithECDsaBrainpoolP256r1Pkcs8();
+        var encrypted = CompositeMlDsaTestMaterial.Encrypt(
+            CompositeMLDsaAlgorithm.MLDsa65WithECDsaBrainpoolP256r1,
+            pkcs8
+        );
+        var pem = PemEncoding.WriteString("ENCRYPTED PRIVATE KEY", encrypted);
+
+        Assert.Throws<PlatformNotSupportedException>(() =>
+            Factory.CreateCompositeMlDsaEncryptedPem(
+                new KeyMetadata(),
+                pem,
+                CompositeMlDsaTestMaterial.Password
+            )
+        );
+    }
+
+    #endregion
 }
 #pragma warning restore SYSLIB5006
