@@ -281,6 +281,14 @@ NCode.Secrets.RemoteKeys.IRemoteKeyResolver
 NCode.Secrets.RemoteKeys.IRemoteKeyResolver.CreateKey(NCode.Secrets.RemoteKeys.RemoteKeyBinding! binding, NCode.Secrets.Keys.KeyMetadata metadata, System.ReadOnlySpan<byte> subjectPublicKeyInfo) -> NCode.Secrets.Keys.SecretKey!
 NCode.Secrets.RemoteKeys.IRemoteKeyResolver.ReadKeyAsync(NCode.Secrets.RemoteKeys.RemoteKeyBinding! binding, NCode.Secrets.Keys.KeyMetadata metadata, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<NCode.Secrets.Keys.SecretKey!>
 NCode.Secrets.RemoteKeys.IRemoteKeyResolver.Resolve(NCode.Secrets.RemoteKeys.RemoteKeyAlgorithmSelector selector) -> NCode.Secrets.RemoteKeys.RemoteKeyResolution!
+NCode.Secrets.RemoteKeys.RemoteDecapsulationRequest
+NCode.Secrets.RemoteKeys.RemoteDecapsulationRequest.Algorithm.get -> NCode.Secrets.RemoteKeys.RemoteKeyEncapsulationAlgorithm!
+NCode.Secrets.RemoteKeys.RemoteDecapsulationRequest.Algorithm.init -> void
+NCode.Secrets.RemoteKeys.RemoteDecapsulationRequest.Ciphertext.get -> System.ReadOnlyMemory<byte>
+NCode.Secrets.RemoteKeys.RemoteDecapsulationRequest.Ciphertext.init -> void
+NCode.Secrets.RemoteKeys.RemoteDecapsulationRequest.KeyId.get -> string!
+NCode.Secrets.RemoteKeys.RemoteDecapsulationRequest.KeyId.init -> void
+NCode.Secrets.RemoteKeys.RemoteDecapsulationRequest.RemoteDecapsulationRequest() -> void
 NCode.Secrets.RemoteKeys.RemoteDecryptionAlgorithm
 NCode.Secrets.RemoteKeys.RemoteDecryptionAlgorithm.EncryptionAlgorithm.get -> string!
 NCode.Secrets.RemoteKeys.RemoteDecryptionAlgorithm.EncryptionAlgorithm.init -> void
@@ -365,6 +373,11 @@ NCode.Secrets.RemoteKeys.RemoteKeyDescriptorCatalogExtensions.extension(NCode.Se
 NCode.Secrets.RemoteKeys.RemoteKeyDescriptorCatalogExtensions.extension(NCode.Secrets.RemoteKeys.IRemoteKeyDescriptorCatalog!).CreatesKeys(string! providerName) -> bool
 NCode.Secrets.RemoteKeys.RemoteKeyDescriptorCatalogExtensions.extension(NCode.Secrets.RemoteKeys.IRemoteKeyDescriptorCatalog!).ProvidersThatCreateKeys.get -> System.Collections.Generic.IEnumerable<NCode.Secrets.RemoteKeys.RemoteKeyProviderDescriptor!>!
 NCode.Secrets.RemoteKeys.RemoteKeyDescriptorCatalogExtensions.extension(NCode.Secrets.RemoteKeys.IRemoteKeyDescriptorCatalog!).TryGetProvider(string! providerName, out NCode.Secrets.RemoteKeys.RemoteKeyProviderDescriptor? descriptor) -> bool
+NCode.Secrets.RemoteKeys.RemoteKeyEncapsulationAlgorithm
+NCode.Secrets.RemoteKeys.RemoteKeyEncapsulationAlgorithm.Equals(NCode.Secrets.RemoteKeys.RemoteKeyEncapsulationAlgorithm? other) -> bool
+NCode.Secrets.RemoteKeys.RemoteKeyEncapsulationAlgorithm.KeyEncapsulationAlgorithm.get -> string!
+NCode.Secrets.RemoteKeys.RemoteKeyEncapsulationAlgorithm.KeyEncapsulationAlgorithm.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyEncapsulationAlgorithm.RemoteKeyEncapsulationAlgorithm() -> void
 NCode.Secrets.RemoteKeys.RemoteKeyListing
 NCode.Secrets.RemoteKeys.RemoteKeyListing.CreatedWhen.get -> System.DateTimeOffset
 NCode.Secrets.RemoteKeys.RemoteKeyListing.CreatedWhen.init -> void
@@ -467,6 +480,11 @@ override NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm.Equals(object? obj) -> bool
 override NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm.GetHashCode() -> int
 override NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm.ToString() -> string!
 override NCode.Secrets.RemoteKeys.RemoteKeyAlgorithmSelector.GetHashCode() -> int
+override NCode.Secrets.RemoteKeys.RemoteKeyEncapsulationAlgorithm.<Clone>$() -> NCode.Secrets.RemoteKeys.RemoteKeyEncapsulationAlgorithm!
+override NCode.Secrets.RemoteKeys.RemoteKeyEncapsulationAlgorithm.Equals(object? obj) -> bool
+override NCode.Secrets.RemoteKeys.RemoteKeyEncapsulationAlgorithm.GetHashCode() -> int
+override NCode.Secrets.RemoteKeys.RemoteKeyEncapsulationAlgorithm.ToString() -> string!
+override NCode.Secrets.RemoteKeys.RemoteKeyEncapsulationAlgorithm.Use.get -> string!
 override NCode.Secrets.RemoteKeys.RemoteKeyReference.GetHashCode() -> int
 override NCode.Secrets.RemoteKeys.RemoteKeyReference.ToString() -> string!
 override NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm.<Clone>$() -> NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm!
@@ -476,6 +494,7 @@ override NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm.ToString() -> string!
 override NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm.Use.get -> string!
 override sealed NCode.Secrets.RemoteKeys.RemoteDecryptionAlgorithm.Equals(NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm? other) -> bool
 override sealed NCode.Secrets.RemoteKeys.RemoteKeyAgreementAlgorithm.Equals(NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm? other) -> bool
+override sealed NCode.Secrets.RemoteKeys.RemoteKeyEncapsulationAlgorithm.Equals(NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm? other) -> bool
 override sealed NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm.Equals(NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm? other) -> bool
 static NCode.Secrets.Collections.SecretKeyCriteria.operator !=(NCode.Secrets.Collections.SecretKeyCriteria left, NCode.Secrets.Collections.SecretKeyCriteria right) -> bool
 static NCode.Secrets.Collections.SecretKeyCriteria.operator ==(NCode.Secrets.Collections.SecretKeyCriteria left, NCode.Secrets.Collections.SecretKeyCriteria right) -> bool
@@ -504,6 +523,8 @@ static NCode.Secrets.RemoteKeys.RemoteKeyAlgorithmSelector.operator ==(NCode.Sec
 static NCode.Secrets.RemoteKeys.RemoteKeyDescriptorCatalogExtensions.CreatesKeys(this NCode.Secrets.RemoteKeys.IRemoteKeyDescriptorCatalog! catalog, string! providerName) -> bool
 static NCode.Secrets.RemoteKeys.RemoteKeyDescriptorCatalogExtensions.get_ProvidersThatCreateKeys(NCode.Secrets.RemoteKeys.IRemoteKeyDescriptorCatalog! catalog) -> System.Collections.Generic.IEnumerable<NCode.Secrets.RemoteKeys.RemoteKeyProviderDescriptor!>!
 static NCode.Secrets.RemoteKeys.RemoteKeyDescriptorCatalogExtensions.TryGetProvider(this NCode.Secrets.RemoteKeys.IRemoteKeyDescriptorCatalog! catalog, string! providerName, out NCode.Secrets.RemoteKeys.RemoteKeyProviderDescriptor? descriptor) -> bool
+static NCode.Secrets.RemoteKeys.RemoteKeyEncapsulationAlgorithm.operator !=(NCode.Secrets.RemoteKeys.RemoteKeyEncapsulationAlgorithm? left, NCode.Secrets.RemoteKeys.RemoteKeyEncapsulationAlgorithm? right) -> bool
+static NCode.Secrets.RemoteKeys.RemoteKeyEncapsulationAlgorithm.operator ==(NCode.Secrets.RemoteKeys.RemoteKeyEncapsulationAlgorithm? left, NCode.Secrets.RemoteKeys.RemoteKeyEncapsulationAlgorithm? right) -> bool
 static NCode.Secrets.RemoteKeys.RemoteKeyReference.IsValidProviderName(string? name) -> bool
 static NCode.Secrets.RemoteKeys.RemoteKeyReference.operator !=(NCode.Secrets.RemoteKeys.RemoteKeyReference left, NCode.Secrets.RemoteKeys.RemoteKeyReference right) -> bool
 static NCode.Secrets.RemoteKeys.RemoteKeyReference.operator ==(NCode.Secrets.RemoteKeys.RemoteKeyReference left, NCode.Secrets.RemoteKeys.RemoteKeyReference right) -> bool

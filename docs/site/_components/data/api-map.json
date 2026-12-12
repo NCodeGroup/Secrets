@@ -895,6 +895,21 @@
       ]
     },
     {
+      "id": "remote-decapsulation-request",
+      "group": "ncode-secrets-abstractions",
+      "type": "RemoteDecapsulationRequest",
+      "member": null,
+      "signatures": [
+        "public sealed class RemoteDecapsulationRequest"
+      ],
+      "summary": "One decapsulation for a provider to perform.",
+      "page": "/guides/write-a-remote-key-provider/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.RemoteDecapsulationRequest"
+      ]
+    },
+    {
       "id": "remote-decryption-algorithm",
       "group": "ncode-secrets-abstractions",
       "type": "RemoteDecryptionAlgorithm",
@@ -1042,6 +1057,21 @@
       "package": "NCode.Secrets.Abstractions",
       "api": [
         "NCode.Secrets.RemoteKeys.RemoteKeyDescriptorCatalogExtensions"
+      ]
+    },
+    {
+      "id": "remote-key-encapsulation-algorithm",
+      "group": "ncode-secrets-abstractions",
+      "type": "RemoteKeyEncapsulationAlgorithm",
+      "member": null,
+      "signatures": [
+        "public sealed record RemoteKeyEncapsulationAlgorithm : RemoteKeyAlgorithm"
+      ],
+      "summary": "A row that maps a key encapsulation mechanism's parameter set, such as `ML-KEM-768`, to the key a service creates and the decapsulation it performs.",
+      "page": "/guides/write-a-remote-key-provider/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.RemoteKeys.RemoteKeyEncapsulationAlgorithm"
       ]
     },
     {
