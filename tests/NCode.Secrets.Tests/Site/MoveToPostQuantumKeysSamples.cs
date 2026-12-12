@@ -64,6 +64,7 @@ public class MoveToPostQuantumKeysSamples
             SecretKeyTypes.Akp,
             SecretKeyTypes.MlKem,
             SecretKeyTypes.SlhDsa,
+            SecretKeyTypes.CompositeMlDsa,
         ];
         var notPostQuantum = keys.Where(key => !postQuantumKeyTypes.Contains(key.KeyType)).ToList();
         // end-snippet
