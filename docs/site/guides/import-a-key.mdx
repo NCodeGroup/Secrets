@@ -54,7 +54,8 @@ Every import takes the key's `KeyMetadata` first, and most take an optional cert
 - A PKCS#12 file: `CreatePkcs12` takes the file's bytes and its password. The file's other certificates become the
   key's issuers.
 - A certificate: `Create` takes an `X509Certificate2`, or an `X509Certificate2Collection` that holds a certificate and
-  its issuers.
+  its issuers. A certificate whose key is RSA, elliptic-curve or ML-DSA makes an `RsaSecretKey`, an `EccSecretKey` or
+  an `AkpSecretKey`, and so does a PKCS#12 file that holds one.
 - A public key alone: `CreateRsaSpki`, `CreateEccSpki`, `CreateAkpSpki`, `CreateMlKemSpki`, `CreateSlhDsaSpki` and
   `CreateCompositeMlDsaSpki` take a subject public key info, which makes a key that verifies and never signs.
 - A symmetric key: `CreateSymmetric` takes its bytes, or a password as a `ReadOnlySpan<char>`.
@@ -80,8 +81,10 @@ so a caller that doesn't know the family calls one member.
 - `CreatePkcs12` throws `CryptographicException` when the password doesn't decrypt the file or the file is malformed,
   and `ArgumentException` when the file doesn't hold exactly one certificate with a private key, as `Create` does for
   an `X509Certificate2Collection`.
-- `Create` and `CreatePkcs12` throw `NotSupportedException` for a certificate whose key is neither an RSA nor an
-  elliptic-curve key.
+- `Create` and `CreatePkcs12` throw `NotSupportedException` for a certificate whose key is not an RSA, elliptic-curve
+  or ML-DSA key.
+- Where the platform lacks ML-DSA, `Create` throws `PlatformNotSupportedException` for a certificate whose key is
+  ML-DSA, and `CreatePkcs12` throws `CryptographicException` for a file that holds an ML-DSA private key.
 - An encrypted key that no family decrypts throws `CryptographicException`, whose inner exception is an
   `AggregateException` of each family's failures. A wrong password and a family without a key type fail alike, because
   the platform reports them alike.
@@ -127,3 +130,4 @@ so a caller that doesn't know the family calls one member.
 - [ADR-1600](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1600-ml-kem-and-slh-dsa-keys-import-encrypted-and-by-their-family-as-the-other-asymmetric-keys-do.md)
 - [ADR-1605](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1605-composite-ml-dsa-keys-are-a-key-type-of-their-own-created-through-the-key-factory-and-refused-where-the-platform-lacks-their-combination.md)
 - [ADR-1609](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1609-an-elliptic-curve-import-refuses-a-curve-the-platform-lacks-or-a-point-off-its-curve-with-a-cryptographicexception.md)
+- [ADR-1610](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1610-an-akp-key-is-created-from-an-ml-dsa-certificate-as-an-rsa-or-elliptic-curve-key-is-with-its-issuers-certificates.md)
