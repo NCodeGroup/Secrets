@@ -11,8 +11,8 @@ namespace NCode.Secrets.GoogleCloudKms;
 
 /// <summary>
 /// Describes the Google Cloud Key Management Service remote key provider and its rows of the mapping from a JOSE
-/// algorithm to the Google Cloud Key Management Service crypto key version algorithm that creates a key and signs or
-/// decrypts for it. The provider creates keys when a key ring is set.
+/// algorithm, or for a post-quantum key its parameter set, to the Google Cloud Key Management Service crypto key
+/// version algorithm that creates a key and signs or decrypts for it. The provider creates keys when a key ring is set.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -23,7 +23,10 @@ namespace NCode.Secrets.GoogleCloudKms;
 /// an ECDSA signature as a DER <c>SEQUENCE</c>.
 /// </para>
 /// <para>
-/// Every row has the service sign the digest of the signing input.
+/// Every RSA and ECC row has the service sign the digest of the signing input. ML-DSA keys of <c>ML-DSA-44</c>,
+/// <c>ML-DSA-65</c> and <c>ML-DSA-87</c> sign μ with <c>PQ_SIGN_ML_DSA_44_EXTERNAL_MU</c>,
+/// <c>PQ_SIGN_ML_DSA_65_EXTERNAL_MU</c> and <c>PQ_SIGN_ML_DSA_87_EXTERNAL_MU</c>, and SLH-DSA keys of
+/// <c>SLH-DSA-SHA2-128s</c> sign the whole signing input with <c>PQ_SIGN_SLH_DSA_SHA2_128S</c>.
 /// </para>
 /// <para>
 /// RSA keys also have Cloud KMS decrypt a content key with OAEP over the digest of the row: <c>RSA-OAEP</c> over SHA-1
@@ -31,7 +34,7 @@ namespace NCode.Secrets.GoogleCloudKms;
 /// keys of 4096 bits. Cloud KMS agrees no keys, so no row holds an <c>ECDH-ES</c> key.
 /// </para>
 /// </remarks>
-// See ADR-1576.
+// See ADR-1576 and ADR-1604.
 internal sealed class GoogleCloudKmsRemoteKeyDescriptors(
     IOptions<GoogleCloudKmsRemoteKeyProviderOptions> options
 ) : IRemoteKeyDescriptorSource
@@ -40,6 +43,17 @@ internal sealed class GoogleCloudKmsRemoteKeyDescriptors(
     /// Gets the sizes in bits of the RSA keys that the provider creates.
     /// </summary>
     private static int[] RsaKeySizesBits { get; } = [2048, 3072, 4096];
+
+    /// <summary>
+    /// Gets the ML-DSA parameter sets of the signing rows, each with the Cloud KMS algorithm that signs its message
+    /// representative μ.
+    /// </summary>
+    private static (MLDsaAlgorithm Algorithm, string KeySpec)[] MlDsaKeySpecs { get; } =
+    [
+        (MLDsaAlgorithm.MLDsa44, "PQ_SIGN_ML_DSA_44_EXTERNAL_MU"),
+        (MLDsaAlgorithm.MLDsa65, "PQ_SIGN_ML_DSA_65_EXTERNAL_MU"),
+        (MLDsaAlgorithm.MLDsa87, "PQ_SIGN_ML_DSA_87_EXTERNAL_MU"),
+    ];
 
     /// <summary>
     /// Gets the rows of every algorithm that the provider describes, created once because they never change.
@@ -66,14 +80,14 @@ internal sealed class GoogleCloudKmsRemoteKeyDescriptors(
 
     /// <summary>
     /// Creates the rows of every algorithm that the provider describes: the signing rows of the RSA and ECC keys, then
-    /// the decryption rows of the RSA keys.
+    /// the decryption rows of the RSA keys, then the ML-DSA rows and the SLH-DSA row.
     /// </summary>
     /// <returns>The rows, in that order.</returns>
     private static List<RemoteKeyAlgorithm> CreateRows()
     {
         // The RS256, PS256, RSA-OAEP and RSA-OAEP-256 rows of each size, and the RS512, PS512, ES256, ES384 and
-        // RSA-OAEP-512 rows.
-        var capacity = 4 * RsaKeySizesBits.Length + 5;
+        // RSA-OAEP-512 rows, the ML-DSA rows and the SLH-DSA row.
+        var capacity = 4 * RsaKeySizesBits.Length + 5 + MlDsaKeySpecs.Length + 1;
         var rows = new List<RemoteKeyAlgorithm>(capacity);
 
         foreach (var keySizeBits in RsaKeySizesBits)
@@ -156,6 +170,37 @@ internal sealed class GoogleCloudKmsRemoteKeyDescriptors(
             "RSA_DECRYPT_OAEP_4096_SHA512"
         );
         rows.Add(rsaOaep512Row);
+
+        // An ML-DSA row has the service sign the message representative μ, so the signing input stays on the host.
+        foreach (var (algorithm, keySpec) in MlDsaKeySpecs)
+        {
+            var row = new RemoteSigningAlgorithm
+            {
+                Provider = RemoteKeyProviderNames.GoogleCloudKms,
+                Algorithm = algorithm.Name,
+                SecretType = SecretKeyTypes.Akp,
+                KeySizeBits = algorithm.PublicKeySizeInBytes * 8,
+                Curve = algorithm.Name,
+                KeySpec = keySpec,
+                SigningAlgorithm = keySpec,
+                IsExternalMu = true,
+            };
+            rows.Add(row);
+        }
+
+        // The SLH-DSA row names no digest, so the service signs the whole signing input as pure SLH-DSA. Its parameter
+        // set's public key is 32 bytes.
+        var slhDsaRow = new RemoteSigningAlgorithm
+        {
+            Provider = RemoteKeyProviderNames.GoogleCloudKms,
+            Algorithm = "SLH-DSA-SHA2-128s",
+            SecretType = SecretKeyTypes.SlhDsa,
+            KeySizeBits = 256,
+            Curve = "SLH-DSA-SHA2-128s",
+            KeySpec = "PQ_SIGN_SLH_DSA_SHA2_128S",
+            SigningAlgorithm = "PQ_SIGN_SLH_DSA_SHA2_128S",
+        };
+        rows.Add(slhDsaRow);
 
         return rows;
     }

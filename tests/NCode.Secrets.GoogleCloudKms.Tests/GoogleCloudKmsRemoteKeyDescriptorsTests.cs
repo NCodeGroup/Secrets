@@ -103,7 +103,10 @@ public class GoogleCloudKmsRemoteKeyDescriptorsTests
     {
         var source = CreateSource();
 
-        var rows = source.Algorithms.OfType<RemoteSigningAlgorithm>().ToList();
+        var rows = source
+            .Algorithms.OfType<RemoteSigningAlgorithm>()
+            .Where(x => x.SecretType is SecretKeyTypes.Rsa or SecretKeyTypes.Ecc)
+            .ToList();
 
         Assert.Equal(Expected.Length, rows.Count);
         foreach (var expected in Expected)
@@ -165,13 +168,65 @@ public class GoogleCloudKmsRemoteKeyDescriptorsTests
     }
 
     [Fact]
-    public void Algorithms_EveryRow_SignsADigest()
+    public void Algorithms_EveryRsaAndEccSigningRow_SignsADigest()
     {
         var source = CreateSource();
 
-        Assert.All(source.Algorithms.OfType<RemoteSigningAlgorithm>(), row =>
-            Assert.NotNull(row.DigestAlgorithm)
+        Assert.All(
+            source
+                .Algorithms.OfType<RemoteSigningAlgorithm>()
+                .Where(x => x.SecretType is SecretKeyTypes.Rsa or SecretKeyTypes.Ecc),
+            row => Assert.NotNull(row.DigestAlgorithm)
         );
+    }
+
+    [Theory]
+    [InlineData("ML-DSA-44", 10496, "PQ_SIGN_ML_DSA_44_EXTERNAL_MU")]
+    [InlineData("ML-DSA-65", 15616, "PQ_SIGN_ML_DSA_65_EXTERNAL_MU")]
+    [InlineData("ML-DSA-87", 20736, "PQ_SIGN_ML_DSA_87_EXTERNAL_MU")]
+    public void Algorithms_MlDsaRows_SignTheMessageRepresentative(
+        string algorithm,
+        int keySizeBits,
+        string keySpec
+    )
+    {
+        var source = CreateSource();
+
+        var row = Assert.Single(source.Algorithms.OfType<RemoteSigningAlgorithm>(), x =>
+            x.IsExternalMu && x.Algorithm == algorithm
+        );
+
+        Assert.Equal(RemoteKeyProviderNames.GoogleCloudKms, row.Provider);
+        Assert.Equal("sig", row.Use);
+        Assert.Equal(SecretKeyTypes.Akp, row.SecretType);
+        Assert.Equal(keySizeBits, row.KeySizeBits);
+        Assert.Equal(algorithm, row.Curve);
+        Assert.Equal(keySpec, row.KeySpec);
+        Assert.Equal(keySpec, row.SigningAlgorithm);
+        Assert.Null(row.DigestAlgorithm);
+        Assert.False(row.IsDerEncodedSignature);
+        Assert.True(row.IsExternalMu);
+    }
+
+    [Fact]
+    public void Algorithms_SlhDsaRow_SignsTheWholeSigningInput()
+    {
+        var source = CreateSource();
+
+        var row = Assert.Single(source.Algorithms.OfType<RemoteSigningAlgorithm>(), x =>
+            x.SecretType == SecretKeyTypes.SlhDsa
+        );
+
+        Assert.Equal(RemoteKeyProviderNames.GoogleCloudKms, row.Provider);
+        Assert.Equal("sig", row.Use);
+        Assert.Equal("SLH-DSA-SHA2-128s", row.Algorithm);
+        Assert.Equal(256, row.KeySizeBits);
+        Assert.Equal("SLH-DSA-SHA2-128s", row.Curve);
+        Assert.Equal("PQ_SIGN_SLH_DSA_SHA2_128S", row.KeySpec);
+        Assert.Equal("PQ_SIGN_SLH_DSA_SHA2_128S", row.SigningAlgorithm);
+        Assert.Null(row.DigestAlgorithm);
+        Assert.False(row.IsDerEncodedSignature);
+        Assert.False(row.IsExternalMu);
     }
 
     [Fact]
