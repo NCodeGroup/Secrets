@@ -27,7 +27,7 @@ public sealed class PlatformEarlyReturnAnalyzer : DiagnosticAnalyzer
     private const string PlatformNotSupportedName = "System.PlatformNotSupportedException";
 
     /// <summary>
-    /// The descriptor of the diagnostic that reports a test returning early where the platform lacks a capability.
+    /// Gets the descriptor of the diagnostic that reports a test returning early where the platform lacks a capability.
     /// </summary>
     private static DiagnosticDescriptor Rule { get; } =
         new(
