@@ -1,0 +1,1108 @@
+---
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+// The landing page's picture: fourteen letter tiles fly in from space and spell SETEC ASTRONOMY, rearrange
+// through its anagrams, a different way each time, and settle on TOO MANY SECRETS, the anagram the film
+// Sneakers (1992) turns on. One canvas draws the stars and the tiles, so no element leaves the content column
+// while a tile flies. The colours are the brand's screen: its navy field, its lit blue as the halo behind the
+// tiles and its amber, the colour of a sensitive value, on the tiles. A reader who asks for reduced motion gets
+// the last phrase, still, and the key in the corner stops and starts the animation.
+interface Props {
+  /** What the picture shows, for a reader who cannot see it. */
+  label?: string;
+}
+
+const {
+  label = 'Letter tiles spell “Setec Astronomy”, rearrange through its anagrams and settle on “Too many secrets”.',
+} = Astro.props;
+
+/** The phrase the tiles arrive as. Every other phrase holds the same fourteen letters. */
+const first = 'SETEC ASTRONOMY';
+/** The film's wrong guesses, in its order. */
+const film = ['MONTEREYS COAST', 'MY SOCRATES NOTE', 'COOTYS RAT SEMEN'];
+/** Wrong guesses of this site's own. Each pass of the animation shows the next two. */
+const more = [
+  'ROTATE MY SCONES',
+  'NOT A CORE SYSTEM',
+  'NOSY SECRET ATOM',
+  'MY ANCESTORS TOE',
+  'COY MONSTER EATS',
+  'ONE ACTOR SYSTEM',
+];
+/** The answer. */
+const last = 'TOO MANY SECRETS';
+
+const lettersOf = (phrase: string) => [...phrase.replaceAll(' ', '')].sort().join('');
+for (const phrase of [...film, ...more, last]) {
+  if (lettersOf(phrase) !== lettersOf(first)) {
+    throw new Error(`AnagramTiles.astro: "${phrase}" is not an anagram of "${first}".`);
+  }
+}
+const phrases = JSON.stringify({ first, film, more, last });
+---
+
+<div class="anagram-tiles not-content" data-anagram-tiles data-phrases={phrases}>
+  <canvas class="anagram-tiles__canvas" role="img" aria-label={label}></canvas>
+  <noscript><p class="anagram-tiles__still">{last}</p></noscript>
+  <button class="anagram-tiles__key" type="button" aria-label="Pause the animation" hidden>
+    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+      <path class="anagram-tiles__pause" d="M4 3h3v10H4zM9 3h3v10H9z"></path>
+      <path class="anagram-tiles__play" d="M5 3l8 5-8 5z"></path>
+    </svg>
+  </button>
+</div>
+
+<style>
+  .anagram-tiles {
+    /* The canvas reads these inks; each is one of the brand's screen colours or a mix of them. */
+    --anagram-deep: oklch(from var(--nc-color-screen) calc(l * 0.52) c h);
+    --anagram-face-top: color-mix(in oklab, var(--nc-color-screen-hot) 12%, var(--nc-color-on-screen));
+    --anagram-face-bottom: color-mix(in oklab, var(--nc-color-screen-hot) 30%, var(--nc-color-on-screen));
+    --anagram-side: color-mix(in oklab, var(--nc-color-screen-hot) 60%, var(--nc-color-screen));
+    --anagram-ink: var(--nc-color-screen);
+    --anagram-lit: var(--nc-color-screen-lit);
+    --anagram-hot: var(--nc-color-screen-hot);
+    --anagram-star: var(--nc-color-on-screen);
+    --anagram-star-far: var(--nc-color-on-screen-muted);
+    --anagram-lamp-off: var(--nc-color-screen-border);
+    /* How strongly the halo burns, from 0 to 1: the script raises it as tiles land. */
+    --anagram-heat: 0;
+
+    position: relative;
+    isolation: isolate;
+    /* Off the brand's scale: the height two rows of tiles need with room to fly around them. */
+    block-size: 18.75rem;
+    margin-block-end: var(--nc-space-7);
+    border-radius: var(--nc-radius-module);
+    background: radial-gradient(85% 120% at 50% 46%, var(--nc-color-screen) 0%, var(--anagram-deep) 100%);
+    /* A hairline inside, and outside the screen's light on the page. */
+    box-shadow:
+      inset 0 0 0 var(--nc-border-hair) var(--nc-color-screen-border),
+      0 0 var(--nc-space-10) calc(-1 * var(--nc-space-6)) color-mix(in oklab, var(--nc-color-primary) 65%, transparent);
+    font-family: var(--nc-font-sans);
+  }
+
+  /* The halo behind the tiles: the screen's lit blue, breathing. Both layers keep to the screen's box. */
+  .anagram-tiles::before,
+  .anagram-tiles::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  .anagram-tiles::before {
+    background: radial-gradient(
+      46% 62% at 50% 46%,
+      color-mix(in oklab, var(--nc-color-screen-lit) 46%, transparent) 0%,
+      color-mix(in oklab, var(--nc-color-screen-lit) 16%, transparent) 55%,
+      transparent 100%
+    );
+    animation: anagram-tiles-breathe 7s var(--nc-ease-in-out) infinite alternate;
+  }
+  .anagram-tiles::after {
+    background: radial-gradient(
+      58% 80% at 50% 46%,
+      color-mix(in oklab, var(--nc-color-screen-lit) 50%, transparent),
+      transparent 100%
+    );
+    opacity: var(--anagram-heat);
+  }
+  @keyframes anagram-tiles-breathe {
+    from {
+      opacity: 0.7;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  .anagram-tiles__canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    border-radius: inherit;
+  }
+
+  .anagram-tiles__still {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    color: var(--nc-color-on-screen);
+    font: var(--nc-type-heading);
+    font-stretch: var(--nc-type-heading-stretch);
+    letter-spacing: 0.2em;
+    text-align: center;
+  }
+
+  .anagram-tiles__key {
+    position: absolute;
+    inset-block-end: var(--nc-space-3);
+    inset-inline-end: var(--nc-space-3);
+    display: grid;
+    place-items: center;
+    inline-size: var(--nc-space-7);
+    block-size: var(--nc-space-7);
+    padding: 0;
+    border: 0;
+    border-radius: var(--nc-radius-control);
+    background: transparent;
+    color: var(--nc-color-on-screen-muted);
+    cursor: pointer;
+  }
+  .anagram-tiles__key[hidden] {
+    display: none;
+  }
+  .anagram-tiles__key:hover {
+    background: color-mix(in oklab, var(--nc-color-on-screen) 14%, transparent);
+    color: var(--nc-color-on-screen);
+  }
+  .anagram-tiles__key:focus-visible {
+    outline: var(--nc-border-bold) solid var(--nc-color-screen-lit);
+    outline-offset: var(--nc-border-bold);
+  }
+  .anagram-tiles__key svg {
+    fill: currentColor;
+  }
+  .anagram-tiles:not([data-stopped]) .anagram-tiles__play,
+  .anagram-tiles[data-stopped] .anagram-tiles__pause {
+    display: none;
+  }
+  .anagram-tiles[data-stopped]::before {
+    animation-play-state: paused;
+  }
+
+  /* Off the brand's scale: a phone's screen, where the tiles are smaller and stand on up to three rows. */
+  @media (max-width: 50rem) {
+    .anagram-tiles {
+      block-size: 15rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .anagram-tiles::before {
+      animation: none;
+    }
+  }
+</style>
+
+<script>
+  // The animation. Space is measured in CSS pixels from the centre of the screen: x to the right, y down and z
+  // away from the reader, who sits `focal` pixels in front of the tiles' resting plane. A pass is a list of
+  // segments on one clock, and each tile's pose is a function of the segment and its time, so a pass plays the
+  // same at any frame rate and survives a resize.
+
+  const TAU = Math.PI * 2;
+  /** The points a letter tile scores in the English game. */
+  const VALUES = {
+    A: 1, B: 3, C: 3, D: 2, E: 1, F: 4, G: 2, H: 4, I: 1, J: 8, K: 5, L: 1, M: 3,
+    N: 1, O: 1, P: 3, Q: 10, R: 1, S: 1, T: 1, U: 1, V: 4, W: 4, X: 8, Y: 4, Z: 10,
+  };
+  /** The ways the tiles change places. A pass uses each once, starting two further on than the pass before. */
+  const STYLES = ['hop', 'shuffle', 'vortex', 'scatter', 'drop'];
+  const SECONDS = {
+    arrive: 2.6,
+    hold: 1.4,
+    hop: 1.7,
+    shuffle: 2.1,
+    vortex: 2.4,
+    scatter: 2.2,
+    drop: 2.1,
+    finale: 3.3,
+    solved: 5.4,
+    depart: 1.7,
+  };
+  /** The room between two tiles of a word, between two words and between two rows, in tiles. */
+  const GAP = 0.12;
+  const WORD_GAP = 0.62;
+  const ROW_GAP = 0.26;
+  const TILE_MAX = 66;
+  /** A tile's thickness, in tiles, and how far the reader looks down on it. */
+  const DEPTH = 0.2;
+  const LOOK_DOWN = 0.55;
+  /** The finale: when the first tile is thrown, the time between two tiles, the pause at a word, and the flight. */
+  const STAMP = { start: 0.85, step: 0.105, word: 0.2, fall: 0.22 };
+
+  const clamp = (value, low = 0, high = 1) => Math.min(high, Math.max(low, value));
+  const lerp = (from, to, t) => from + (to - from) * t;
+  const smooth = (from, to, value) => {
+    const t = clamp((value - from) / (to - from));
+    return t * t * (3 - 2 * t);
+  };
+  const easeInQuad = (t) => t * t;
+  const easeInCubic = (t) => t * t * t;
+  const easeOutCubic = (t) => 1 - (1 - t) ** 3;
+  const easeOutQuart = (t) => 1 - (1 - t) ** 4;
+  const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+  const easeInOutSine = (t) => 0.5 - Math.cos(Math.PI * t) / 2;
+  const easeOutBounce = (t) => {
+    const n = 7.5625;
+    const d = 2.75;
+    if (t < 1 / d) return n * t * t;
+    if (t < 2 / d) return n * (t - 1.5 / d) ** 2 + 0.75;
+    if (t < 2.5 / d) return n * (t - 2.25 / d) ** 2 + 0.9375;
+    return n * (t - 2.625 / d) ** 2 + 0.984375;
+  };
+
+  /** A small seeded generator, so a pass plays the same way each time it is built. */
+  function randomFrom(seed) {
+    let state = seed >>> 0;
+    return () => {
+      state = (state + 0x6d2b79f5) >>> 0;
+      let t = state;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  /** Every way to break a phrase's words into rows. */
+  function rowsOf(words) {
+    const all = [];
+    for (let mask = 0; mask < 1 << (words.length - 1); mask++) {
+      const rows = [[words[0]]];
+      for (let index = 1; index < words.length; index++) {
+        if ((mask >> (index - 1)) & 1) rows.push([words[index]]);
+        else rows[rows.length - 1].push(words[index]);
+      }
+      all.push(rows);
+    }
+    return all;
+  }
+  /** A row's width and a block of rows' height, in tiles. */
+  const wide = (row) => {
+    const letters = row.reduce((sum, word) => sum + word.length, 0);
+    return letters + (letters - row.length) * GAP + (row.length - 1) * WORD_GAP;
+  };
+  const widest = (rows) => Math.max(...rows.map(wide));
+  const tall = (rows) => rows.length + (rows.length - 1) * ROW_GAP;
+
+  function mount(root) {
+    const canvas = root.querySelector('canvas');
+    const key = root.querySelector('button');
+    const context = canvas.getContext('2d');
+    if (!context) return;
+    const phrases = JSON.parse(root.dataset.phrases);
+    const everyPhrase = [phrases.first, ...phrases.film, ...phrases.more, phrases.last].map((text) => text.split(' '));
+    const letters = [...phrases.first.replaceAll(' ', '')];
+    const count = letters.length;
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
+
+    // ---- Inks: the component's custom properties, resolved to red, green and blue once.
+    const probe = document.createElement('i');
+    probe.hidden = true;
+    root.append(probe);
+    const pixel = document.createElement('canvas');
+    pixel.width = 1;
+    pixel.height = 1;
+    const pixelContext = pixel.getContext('2d', { willReadFrequently: true });
+    const read = (name) => {
+      probe.style.color = `var(--anagram-${name})`;
+      pixelContext.clearRect(0, 0, 1, 1);
+      pixelContext.fillStyle = getComputedStyle(probe).color;
+      pixelContext.fillRect(0, 0, 1, 1);
+      const [red, green, blue] = pixelContext.getImageData(0, 0, 1, 1).data;
+      return `${red}, ${green}, ${blue}`;
+    };
+    const inks = {};
+    for (const name of ['deep', 'face-top', 'face-bottom', 'side', 'ink', 'lit', 'hot', 'star', 'star-far', 'lamp-off']) {
+      inks[name] = read(name);
+    }
+    probe.remove();
+    const ink = (name, alpha = 1) => `rgba(${inks[name]}, ${alpha})`;
+    const family = getComputedStyle(root).fontFamily;
+
+    // ---- The stage and the places of each phrase's letters.
+    let width = 0;
+    let height = 0;
+    let ratio = 1;
+    let focal = 900;
+    let size = 40;
+    let lift = 0;
+    let faceFill = null;
+    let backFill = null;
+    let capHeight = 0;
+    let stars = [];
+    const places = new Map();
+
+    /** Puts a star at a depth, somewhere the reader can see it. Depth runs from 1, far, to 0, at the reader. */
+    function bear(star, z, random = Math.random) {
+      const reach = Math.max(width, height) * 0.5;
+      star.z = z;
+      star.x = ((random() * 2 - 1) * (width / 2) * z) / reach;
+      star.y = ((random() * 2 - 1) * (height / 2) * z) / reach;
+    }
+
+    function measure() {
+      const box = root.getBoundingClientRect();
+      width = Math.max(1, box.width);
+      height = Math.max(1, box.height);
+      ratio = Math.min(window.devicePixelRatio || 1, 2.5);
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+      focal = Math.max(760, width * 1.15);
+
+      const sideRoom = clamp(width * 0.045, 14, 34);
+      const topRoom = clamp(height * 0.12, 24, 40);
+      const bottomRoom = clamp(height * 0.17, 38, 52);
+      const roomWide = width - 2 * sideRoom;
+      const roomTall = height - topRoom - bottomRoom;
+      lift = (topRoom - bottomRoom) / 2;
+
+      // The largest tile with which every phrase still fits.
+      size = TILE_MAX;
+      for (const words of everyPhrase) {
+        let best = 0;
+        for (const rows of rowsOf(words)) best = Math.max(best, Math.min(roomWide / widest(rows), roomTall / tall(rows)));
+        size = Math.min(size, best);
+      }
+      size = Math.max(8, Math.floor(size));
+
+      // Each phrase on as few rows as fit, and of those the narrowest. On a screen too small for any, a word a row.
+      places.clear();
+      for (const words of everyPhrase) {
+        let rows = null;
+        for (const candidate of rowsOf(words)) {
+          if (widest(candidate) * size > roomWide + 0.5 || tall(candidate) * size > roomTall + 0.5) continue;
+          if (
+            !rows ||
+            candidate.length < rows.length ||
+            (candidate.length === rows.length && widest(candidate) < widest(rows))
+          ) {
+            rows = candidate;
+          }
+        }
+        rows ??= words.map((word) => [word]);
+        const slots = [];
+        let word = 0;
+        rows.forEach((row, line) => {
+          const y = lift + (line - (rows.length - 1) / 2) * size * (1 + ROW_GAP);
+          let x = (-wide(row) * size) / 2 + size / 2;
+          for (const text of row) {
+            for (const letter of text) {
+              slots.push({ letter, x: Math.round(x), y: Math.round(y), word });
+              x += size * (1 + GAP);
+            }
+            x += size * (WORD_GAP - GAP);
+            word++;
+          }
+        });
+        places.set(words.join(' '), slots);
+      }
+
+      faceFill = context.createLinearGradient(0, -size / 2, 0, size / 2);
+      faceFill.addColorStop(0, ink('face-top'));
+      faceFill.addColorStop(1, ink('face-bottom'));
+      backFill = context.createLinearGradient(0, -size / 2, 0, size / 2);
+      backFill.addColorStop(0, ink('face-bottom'));
+      backFill.addColorStop(1, ink('side'));
+      context.font = `700 ${size * 0.6}px ${family}`;
+      capHeight = context.measureText('H').actualBoundingBoxAscent || size * 0.42;
+
+      const random = randomFrom(0x57a25);
+      const total = clamp(Math.round((width * height) / 1900), 80, 260);
+      stars = Array.from({ length: total }, () => {
+        const star = { x: 0, y: 0, z: 0, bright: 0.25 + 0.75 * random() ** 2.4, tint: random(), phase: random() * TAU };
+        bear(star, 0.12 + random() * 0.88, random);
+        return star;
+      });
+    }
+
+    // ---- A pass: the phrases it shows, which tile stands where in each, and its segments on one clock.
+    let pass = null;
+
+    function buildPass(number) {
+      const random = randomFrom(0x5e7ec + number * 7919);
+      const spare = phrases.more;
+      const texts = [
+        phrases.first,
+        ...phrases.film,
+        spare[(2 * number) % spare.length],
+        spare[(2 * number + 1) % spare.length],
+        phrases.last,
+      ];
+      // A tile keeps its letter. Of two tiles with one letter, each takes the nearer place in reading order.
+      const seats = [letters.map((_, index) => index)];
+      for (let phrase = 1; phrase < texts.length; phrase++) {
+        const target = [...texts[phrase].replaceAll(' ', '')];
+        const before = seats[phrase - 1];
+        const seat = new Array(count);
+        for (const letter of new Set(letters)) {
+          const tiles = letters.flatMap((value, index) => (value === letter ? [index] : []));
+          tiles.sort((a, b) => before[a] - before[b]);
+          const open = target.flatMap((value, index) => (value === letter ? [index] : []));
+          tiles.forEach((tile, index) => {
+            seat[tile] = open[index];
+          });
+        }
+        seats.push(seat);
+      }
+      const segments = [];
+      let clock = 0;
+      const add = (kind, from, to) => {
+        const segment = {
+          kind,
+          from,
+          to,
+          start: clock,
+          length: SECONDS[kind],
+          dice: letters.map(() => Array.from({ length: 6 }, random)),
+        };
+        segments.push(segment);
+        clock += segment.length;
+      };
+      add('arrive', 0, 0);
+      add('hold', 0, 0);
+      for (let phrase = 1; phrase < texts.length - 1; phrase++) {
+        add(STYLES[(number * 2 + phrase - 1) % STYLES.length], phrase - 1, phrase);
+        add('hold', phrase, phrase);
+      }
+      const end = texts.length - 1;
+      add('finale', end - 1, end);
+      add('solved', end, end);
+      add('depart', end, end);
+      return { number, texts, seats, segments, length: clock, struck: new Set() };
+    }
+
+    const place = (phrase, tile) => places.get(pass.texts[phrase])[pass.seats[phrase][tile]];
+    /** When a tile of the finale strikes its place, in the finale's seconds. */
+    const strike = (seat, word) => STAMP.start + seat * STAMP.step + word * STAMP.word + STAMP.fall;
+
+    /**
+     * How much of a band of light a place catches. The band leans, and crosses the screen from left to right
+     * while `progress` runs from 0 to 1.
+     */
+    const caughtBy = (at, progress) => {
+      const band = lerp(-width / 2 - size * 2, width / 2 + size * 2, progress);
+      return Math.exp(-(((at.x + (at.y - lift) * 0.6 - band) / (size * 0.85)) ** 2));
+    };
+    /** How hot a tile of the answer glows at rest: each tile wavers in its own time. */
+    const glowOf = (tile, time) => 0.62 + 0.1 * Math.sin(time * 1.7 + tile);
+
+    // ---- Poses. Each takes a segment, a tile and the segment's time, and says where the tile is and how it is
+    // turned: x, y, z, the turns about each axis, a scale, an opacity, how hot it glows and how much light it
+    // catches.
+    function poseOf(segment, tile, time) {
+      const dice = segment.dice[tile];
+      const from = place(segment.from, tile);
+      const to = place(segment.to, tile);
+      const fromSeat = pass.seats[segment.from][tile] / (count - 1);
+      const toSeat = pass.seats[segment.to][tile] / (count - 1);
+      const u = clamp(time / segment.length);
+      const pose = { x: to.x, y: to.y, z: 0, rx: 0, ry: 0, rz: 0, scale: 1, alpha: 1, hot: 0, glint: 0 };
+
+      switch (segment.kind) {
+        case 'arrive': {
+          // Out of the distance, tumbling, in a spiral that tightens onto the tile's place.
+          const own = clamp((time - 0.25 - dice[5] * 0.75) / 1.5);
+          const near = easeOutQuart(own);
+          const far = 1 - near;
+          const angle = dice[1] * TAU + far * (dice[3] - 0.5) * 3.4;
+          const reach = (0.3 + dice[2] * 0.9) * width;
+          pose.x = Math.cos(angle) * reach * far + to.x * near;
+          pose.y = Math.sin(angle) * reach * 0.7 * far + to.y * near;
+          pose.z = (4200 + dice[0] * 2600) * far - 44 * Math.sin(Math.PI * smooth(0.7, 1, own));
+          pose.rx = far * (dice[4] - 0.5) * 15;
+          pose.ry = far * (dice[2] - 0.5) * 15;
+          pose.rz = far * (dice[0] - 0.5) * 7;
+          pose.alpha = smooth(0, 0.1, own);
+          break;
+        }
+        case 'hop': {
+          // Each tile jumps to its new place over or under the others, banking into the turn.
+          const own = clamp((time - fromSeat * segment.length * 0.3) / (segment.length * 0.7));
+          const eased = easeInOutCubic(own);
+          const bell = Math.sin(Math.PI * own);
+          const dx = to.x - from.x;
+          const far = Math.hypot(dx, to.y - from.y);
+          const side = tile % 2 ? 1 : -1;
+          const lean = clamp(dx / (size * 4), -1, 1);
+          pose.x = lerp(from.x, to.x, eased);
+          pose.y = lerp(from.y, to.y, eased) + side * Math.min(height * 0.2, size * 0.4 + far * 0.22) * bell;
+          pose.z = -(90 + dice[0] * 130) * bell;
+          pose.rx = -side * 0.4 * bell;
+          pose.ry = lean * 0.7 * bell;
+          pose.rz = lean * 0.4 * bell;
+          break;
+        }
+        case 'shuffle': {
+          // The tiles turn face down, change places unseen, and turn up again in reading order.
+          const down = easeInOutCubic(clamp((u - 0.1 * fromSeat) / 0.2));
+          const slide = easeInOutCubic(clamp((u - 0.3) / 0.42));
+          const up = easeInOutCubic(clamp((u - 0.74 - 0.1 * toSeat) / 0.16));
+          const side = tile % 2 ? 1 : -1;
+          pose.x = lerp(from.x, to.x, slide);
+          pose.y = lerp(from.y, to.y, slide) + side * size * 0.55 * Math.sin(Math.PI * slide);
+          pose.z = -55 * (Math.sin(Math.PI * down) + Math.sin(Math.PI * up)) - 24 * Math.sin(Math.PI * slide);
+          pose.rx = Math.PI * (down + up);
+          break;
+        }
+        case 'vortex': {
+          // The tiles are drawn into a ring that turns once and more around the centre, then thrown to their places.
+          const into = smooth(0, 0.26, u - 0.04 * dice[0]);
+          const out = smooth(0.68, 0.97, u + 0.03 * dice[1]);
+          const angle = fromSeat * (1 - 1 / count) * TAU - Math.PI / 2 + TAU * 1.15 * easeInOutSine(u);
+          const radius = Math.min(width * 0.33, 290);
+          const held = into * (1 - out);
+          const ring = { x: Math.cos(angle) * radius, y: lift - Math.sin(angle) * radius * 0.34, z: Math.sin(angle) * radius * 0.95 };
+          pose.x = lerp(lerp(from.x, ring.x, into), to.x, out);
+          pose.y = lerp(lerp(from.y, ring.y, into), to.y, out);
+          pose.z = lerp(ring.z * into, 0, out);
+          pose.ry = 0.8 * Math.cos(angle) * held;
+          pose.rz = 0.22 * Math.cos(angle) * held;
+          pose.rx = -0.3 * held;
+          break;
+        }
+        case 'scatter': {
+          // The phrase bursts apart, some tiles past the reader and some into the distance, and falls back in.
+          const out = easeOutCubic(clamp(u / 0.45));
+          const back = easeInOutCubic(clamp((u - 0.48) / 0.52));
+          const angle = dice[0] * TAU;
+          const reach = (0.3 + 0.36 * dice[1]) * width * (1 + 0.1 * u);
+          const burst = { x: Math.cos(angle) * reach, y: lift + Math.sin(angle) * reach * 0.5, z: lerp(-380, 1500, dice[2]) };
+          const turn = easeInOutCubic(u);
+          pose.x = lerp(lerp(from.x, burst.x, out), to.x, back);
+          pose.y = lerp(lerp(from.y, burst.y, out), to.y, back);
+          pose.z = lerp(burst.z * out, 0, back);
+          pose.rx = TAU * (dice[3] < 0.5 ? -1 : 1) * turn;
+          pose.ry = TAU * (dice[4] < 0.5 ? -1 : 1) * turn;
+          pose.rz = (dice[5] - 0.5) * 1.4 * Math.sin(Math.PI * u);
+          break;
+        }
+        case 'drop': {
+          // The tiles fall off the screen, and fall back onto their new places from above, in reading order.
+          const landing = clamp((u - 0.5 - toSeat * 0.16) / 0.33);
+          if (landing > 0) {
+            const settled = easeOutBounce(landing);
+            pose.y = lerp(-height / 2 - size * 1.5, to.y, settled);
+            pose.rz = (dice[4] - 0.5) * 0.9 * (1 - smooth(0, 0.6, landing));
+          } else {
+            const falling = clamp((u - dice[0] * 0.2) / 0.3);
+            pose.x = from.x + (dice[1] - 0.5) * size * 1.6 * falling;
+            pose.y = from.y + (height / 2 + size * 1.5 - from.y) * (1.5 * falling * falling - 0.5 * falling);
+            pose.rz = (dice[2] - 0.5) * 4 * falling * falling;
+            pose.rx = (dice[3] - 0.5) * 3 * falling * falling;
+            if (falling >= 1) pose.alpha = 0;
+          }
+          break;
+        }
+        case 'finale': {
+          // The wrong guess lifts off past the reader. Then the answer is thrown down letter by letter.
+          const thrown = time - (strike(pass.seats[segment.to][tile], to.word) - STAMP.fall);
+          if (thrown < 0) {
+            const leaving = easeInCubic(clamp((time - dice[0] * 0.22) / 0.5));
+            pose.x = from.x * (1 + 0.7 * leaving);
+            pose.y = lift + (from.y - lift) * (1 + 0.7 * leaving);
+            pose.z = -focal * 0.8 * leaving;
+            pose.rz = (dice[1] - 0.5) * 2.6 * leaving;
+            pose.alpha = 1 - smooth(0.35, 0.9, leaving);
+          } else {
+            const falling = clamp(thrown / STAMP.fall);
+            const since = thrown - STAMP.fall;
+            pose.z = -focal * 0.62 * (1 - easeInQuad(falling));
+            pose.alpha = smooth(0, 0.3, falling);
+            if (since > 0) {
+              pose.scale = 1 + 0.13 * Math.exp(-8 * since) * Math.sin(24 * since);
+              pose.hot = Math.exp(-2.4 * since);
+            }
+          }
+          break;
+        }
+        case 'hold': {
+          // The phrase rests, and a band of light crosses it once.
+          pose.glint = 0.34 * caughtBy(to, time / 0.75);
+          break;
+        }
+        case 'solved': {
+          // The answer rests, lit, and a band of light crosses it now and again.
+          const sinceStruck = time + SECONDS.finale - strike(pass.seats[segment.to][tile], to.word);
+          const caught = caughtBy(to, ((time - 0.2 + 2.8) % 2.8) / 0.85);
+          const lit = smooth(0.15, 0.9, time - toSeat * 0.5);
+          pose.glint = 0.6 * caught;
+          pose.scale = 1 + 0.05 * caught;
+          pose.z = -26 * caught;
+          pose.hot = Math.max(Math.exp(-2.4 * sinceStruck), lit * glowOf(tile, time));
+          break;
+        }
+        case 'depart': {
+          // The answer leaves for the distance, the last letter first.
+          const own = clamp((time - 0.15 - (1 - toSeat) * 0.5) / 0.95);
+          const away = easeInCubic(own);
+          const turn = (dice[1] - 0.5) * 2.2 * away;
+          pose.x = (to.x * Math.cos(turn) - (to.y - lift) * Math.sin(turn)) * (1 - 0.2 * away);
+          pose.y = lift + (to.x * Math.sin(turn) + (to.y - lift) * Math.cos(turn)) * (1 - 0.2 * away);
+          pose.z = 4600 * away - 46 * Math.sin(Math.PI * clamp(own / 0.22));
+          pose.rx = away * (dice[2] - 0.5) * 13;
+          pose.ry = away * (dice[3] - 0.5) * 13;
+          pose.rz = away * (dice[4] - 0.5) * 6;
+          pose.alpha = 1 - smooth(0.72, 1, own);
+          pose.hot = glowOf(tile, SECONDS.solved) * (1 - smooth(0, 0.35, own));
+          break;
+        }
+        default:
+          break;
+      }
+      return pose;
+    }
+
+    /** How fast the stars rush: towards the reader above 0, away below it. */
+    function warpOf(segment, time) {
+      const u = clamp(time / segment.length);
+      if (segment.kind === 'arrive') return smooth(0, 0.1, u) * (1 - smooth(0.3, 0.85, u));
+      if (segment.kind === 'depart') return -0.85 * smooth(0.05, 0.45, u) * (1 - smooth(0.88, 1, u));
+      if (segment.kind === 'scatter') return 0.12 * Math.sin(Math.PI * u);
+      if (segment.kind === 'finale') return 0.1 * Math.sin(Math.PI * clamp(time / 0.8));
+      return 0;
+    }
+
+    // ---- Drawing.
+    const sparks = [];
+    const rings = [];
+    let shake = 0;
+    let heat = 0;
+    let shownHeat = -1;
+    let starClock = 0;
+
+    function tilePath(half, corner) {
+      context.beginPath();
+      context.moveTo(-half + corner, -half);
+      context.arcTo(half, -half, half, half, corner);
+      context.arcTo(half, half, -half, half, corner);
+      context.arcTo(-half, half, -half, -half, corner);
+      context.arcTo(-half, -half, half, -half, corner);
+      context.closePath();
+    }
+
+    function drawStars(warp, delta) {
+      const reach = Math.max(width, height) * 0.5;
+      const speed = 0.016 + warp * 1.5;
+      starClock += delta;
+      context.lineCap = 'round';
+      for (const star of stars) {
+        const before = star.z;
+        star.z -= speed * delta;
+        const x = width / 2 + (star.x / star.z) * reach;
+        const y = height / 2 + (star.y / star.z) * reach;
+        // A star that passes the reader or the screen's edge is born again far off, and one that rushes away
+        // into the distance is born again near the reader.
+        if (star.z < 0.04 || x < -30 || x > width + 30 || y < -30 || y > height + 30) {
+          bear(star, 1);
+          continue;
+        }
+        if (star.z > 1) {
+          bear(star, 0.08 + Math.random() * 0.3);
+          continue;
+        }
+        const near = 1 - star.z;
+        const glow = star.bright * smooth(0, 0.1, near) * (0.6 + 0.4 * Math.sin(starClock * 1.8 + star.phase));
+        const name = star.tint > 0.93 ? 'hot' : star.tint > 0.66 ? 'lit' : star.tint > 0.3 ? 'star' : 'star-far';
+        const radius = 0.45 + star.bright * 0.95 + near * 0.5;
+        if (Math.abs(warp) > 0.02) {
+          const tail = before + (before - star.z) * 3.5;
+          context.strokeStyle = ink(name, clamp(glow * 1.3));
+          context.lineWidth = radius * 1.5;
+          context.beginPath();
+          context.moveTo(width / 2 + (star.x / tail) * reach, height / 2 + (star.y / tail) * reach);
+          context.lineTo(x, y);
+          context.stroke();
+        } else {
+          context.fillStyle = ink(name, clamp(glow));
+          context.beginPath();
+          context.arc(x, y, radius, 0, TAU);
+          context.fill();
+          if (star.bright > 0.8) {
+            // The brightest stars have rays.
+            const ray = radius * 3.2 * glow;
+            context.strokeStyle = ink(name, clamp(glow * 0.55));
+            context.lineWidth = 0.8;
+            context.beginPath();
+            context.moveTo(x - ray, y);
+            context.lineTo(x + ray, y);
+            context.moveTo(x, y - ray);
+            context.lineTo(x, y + ray);
+            context.stroke();
+          }
+        }
+      }
+    }
+
+    /** Draws one tile: its shadow or its glow, its thickness, its face or its back, and the light on it. */
+    function drawTile(tile, pose, delta) {
+      const depth = focal + pose.z;
+      if (pose.alpha <= 0.004 || depth < focal * 0.14) {
+        tile.seen = false;
+        return;
+      }
+      const zoom = (focal / depth) * pose.scale;
+      const x = width / 2 + (pose.x * focal) / depth;
+      const y = height / 2 + lift + ((pose.y - lift) * focal) / depth;
+      const sinX = Math.sin(pose.rx);
+      const cosX = Math.cos(pose.rx);
+      const sinY = Math.sin(pose.ry);
+      const cosY = Math.cos(pose.ry);
+      const sinZ = Math.sin(pose.rz);
+      const cosZ = Math.cos(pose.rz);
+      // The tile's own right, down and away, as the reader sees them.
+      const right = [cosY * cosZ + sinY * sinX * sinZ, cosX * sinZ];
+      const down = [-cosY * sinZ + sinY * sinX * cosZ, cosX * cosZ];
+      const away = [sinY * cosX, -sinX, cosY * cosX];
+      const faceUp = away[2] > 0;
+      const resting = pose.rx === 0 && pose.ry === 0 && pose.rz === 0 && Math.abs(zoom - 1) < 0.0005;
+      // From the face to the back, on the screen: a reader who looks down sees the tile's lower side.
+      const thick = size * DEPTH * zoom;
+      const alongX = away[0] * thick;
+      const alongY = (away[1] + LOOK_DOWN * away[2]) * thick;
+      const half = size / 2;
+      const corner = size * 0.13;
+      const set = (shift) => {
+        let left = x + alongX * shift;
+        let top = y + alongY * shift;
+        if (resting) {
+          left = Math.round(left * ratio) / ratio;
+          top = Math.round(top * ratio) / ratio;
+        }
+        context.setTransform(
+          right[0] * zoom * ratio,
+          right[1] * zoom * ratio,
+          down[0] * zoom * ratio,
+          down[1] * zoom * ratio,
+          left * ratio,
+          top * ratio,
+        );
+      };
+
+      // A streak behind a tile that moves fast.
+      if (tile.seen && delta > 0) {
+        const speed = Math.hypot(x - tile.x, y - tile.y) / delta;
+        if (speed > 520) {
+          const stretch = Math.min(0.075, 46 / speed + 0.03);
+          const tailX = x - ((x - tile.x) / delta) * stretch;
+          const tailY = y - ((y - tile.y) / delta) * stretch;
+          const streak = context.createLinearGradient(tailX, tailY, x, y);
+          streak.addColorStop(0, ink('lit', 0));
+          streak.addColorStop(1, ink('lit', 0.3 * pose.alpha * clamp((speed - 520) / 900)));
+          context.setTransform(ratio, 0, 0, ratio, 0, 0);
+          context.globalCompositeOperation = 'lighter';
+          context.strokeStyle = streak;
+          context.lineWidth = size * zoom * 0.46;
+          context.lineCap = 'round';
+          context.beginPath();
+          context.moveTo(tailX, tailY);
+          context.lineTo(x, y);
+          context.stroke();
+          context.globalCompositeOperation = 'source-over';
+        }
+      }
+      tile.x = x;
+      tile.y = y;
+      tile.seen = true;
+
+      context.globalAlpha = pose.alpha;
+      const farShift = faceUp ? 0.5 : -0.5;
+
+      // The far face first, with the tile's shadow on the screen, or its glow when it is hot.
+      set(farShift);
+      tilePath(half, corner);
+      context.shadowColor = ink('deep', 0.6);
+      context.shadowBlur = size * 0.3 * zoom * ratio;
+      context.shadowOffsetY = size * 0.1 * zoom * ratio;
+      context.fillStyle = ink('side');
+      context.fill();
+      if (pose.hot > 0.02) {
+        context.shadowColor = ink('hot', clamp(pose.hot));
+        context.shadowBlur = size * (0.3 + 0.4 * pose.hot) * zoom * ratio;
+        context.shadowOffsetY = 0;
+        context.fill();
+      }
+      context.shadowColor = 'transparent';
+      context.shadowBlur = 0;
+      context.shadowOffsetY = 0;
+      // The thickness between the faces.
+      for (let slice = 1; slice < 5; slice++) {
+        set(farShift * (1 - slice / 2.5));
+        tilePath(half, corner);
+        context.fill();
+      }
+
+      // The near face: the letter and its points, or the tile's back.
+      set(-farShift);
+      tilePath(half, corner);
+      context.fillStyle = faceUp ? faceFill : backFill;
+      context.fill();
+      context.lineWidth = 1;
+      context.strokeStyle = ink('side', 0.7);
+      context.stroke();
+      if (faceUp) {
+        context.fillStyle = ink('ink');
+        context.textAlign = 'center';
+        context.textBaseline = 'alphabetic';
+        context.font = `700 ${size * 0.6}px ${family}`;
+        context.fillText(tile.letter, -size * 0.03, capHeight / 2 - size * 0.02);
+        context.textAlign = 'right';
+        context.font = `600 ${size * 0.2}px ${family}`;
+        context.fillText(tile.value, half - size * 0.1, half - size * 0.1);
+      } else {
+        tilePath(half * 0.62, corner * 0.6);
+        context.lineWidth = size * 0.035;
+        context.strokeStyle = ink('side', 0.55);
+        context.stroke();
+      }
+
+      // Light from above the reader's left shoulder: a face turned from it darkens, one turned to it shines.
+      const facing = faceUp ? -1 : 1;
+      const lightOn = (facing * (away[0] * -0.4 + away[1] * -0.65 + away[2] * -0.65)) / 1.0025;
+      const shade = clamp((0.648 - lightOn) * 0.85, 0, 0.5);
+      const shine = clamp((lightOn - 0.648) * 1.7, 0, 0.4) + pose.glint;
+      tilePath(half, corner);
+      if (shade > 0.01) {
+        context.fillStyle = ink('deep', shade);
+        context.fill();
+      }
+      if (shine > 0.01) {
+        context.fillStyle = ink('star', clamp(shine, 0, 0.75));
+        context.fill();
+      }
+      if (pose.hot > 0.02) {
+        context.fillStyle = ink('hot', 0.16 * clamp(pose.hot));
+        context.fill();
+      }
+      context.globalAlpha = 1;
+    }
+
+    function drawSparks(delta) {
+      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      context.globalCompositeOperation = 'lighter';
+      for (let index = rings.length - 1; index >= 0; index--) {
+        const ring = rings[index];
+        ring.age += delta;
+        const t = ring.age / 0.45;
+        if (t >= 1) {
+          rings.splice(index, 1);
+          continue;
+        }
+        const half = (size / 2) * (1 + 1.1 * easeOutCubic(t));
+        context.setTransform(ratio, 0, 0, ratio, ring.x * ratio, ring.y * ratio);
+        tilePath(half, half * 0.3);
+        context.lineWidth = 2.2 * (1 - t);
+        context.strokeStyle = ink('lit', 0.75 * (1 - t));
+        context.stroke();
+      }
+      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      context.lineCap = 'round';
+      for (let index = sparks.length - 1; index >= 0; index--) {
+        const spark = sparks[index];
+        spark.age += delta;
+        if (spark.age >= spark.life) {
+          sparks.splice(index, 1);
+          continue;
+        }
+        const fade = 1 - spark.age / spark.life;
+        spark.vx *= 1 - 3.2 * delta;
+        spark.vy = spark.vy * (1 - 3.2 * delta) + 260 * delta;
+        spark.x += spark.vx * delta;
+        spark.y += spark.vy * delta;
+        context.strokeStyle = ink(spark.hot ? 'hot' : 'lit', fade);
+        context.lineWidth = 1.6 * fade + 0.4;
+        context.beginPath();
+        context.moveTo(spark.x - spark.vx * 0.03, spark.y - spark.vy * 0.03);
+        context.lineTo(spark.x, spark.y);
+        context.stroke();
+      }
+      context.globalCompositeOperation = 'source-over';
+    }
+
+    /** One lamp per phrase of the pass: lit once the phrase has been tried, blinking while the tiles move to it. */
+    function drawLamps(segment, time) {
+      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      const moving = segment.from !== segment.to || segment.kind === 'arrive';
+      const blink = Math.floor(time / 0.14) % 2 === 0;
+      const last = pass.texts.length - 1;
+      const solved = segment.kind === 'solved' || segment.kind === 'depart';
+      for (let lamp = 0; lamp <= last; lamp++) {
+        const x = 18 + lamp * 11;
+        const y = height - 19;
+        const reached = lamp < segment.to || (lamp === segment.to && (!moving || blink));
+        context.beginPath();
+        context.arc(x, y, 2.6, 0, TAU);
+        if (reached) {
+          const hot = solved && lamp === last;
+          context.shadowColor = ink(hot ? 'hot' : 'lit', lamp === segment.to ? 0.9 : 0);
+          context.shadowBlur = 8 * ratio;
+          context.fillStyle = ink(hot ? 'hot' : 'lit', lamp === segment.to ? 1 : 0.5);
+          context.fill();
+          context.shadowColor = 'transparent';
+          context.shadowBlur = 0;
+        } else {
+          context.fillStyle = ink('lamp-off');
+          context.fill();
+        }
+      }
+    }
+
+    const tiles = letters.map((letter) => ({ letter, value: String(VALUES[letter] ?? ''), x: 0, y: 0, seen: false }));
+    const poses = new Array(count);
+    const order = tiles.map((_, index) => index);
+
+    function draw(clock, delta) {
+      let segment = pass.segments[pass.segments.length - 1];
+      for (const candidate of pass.segments) {
+        if (clock < candidate.start + candidate.length) {
+          segment = candidate;
+          break;
+        }
+      }
+      const time = clock - segment.start;
+
+      // What the finale strikes: sparks, a ring, a shake of the screen and heat in the halo.
+      if (segment.kind === 'finale') {
+        for (let tile = 0; tile < count; tile++) {
+          const to = place(segment.to, tile);
+          if (pass.struck.has(tile) || time < strike(pass.seats[segment.to][tile], to.word)) continue;
+          pass.struck.add(tile);
+          const x = width / 2 + to.x;
+          const y = height / 2 + to.y;
+          rings.push({ x, y, age: 0 });
+          for (let spark = 0; spark < 9; spark++) {
+            const angle = Math.random() * TAU;
+            const speed = 110 + Math.random() * 300;
+            sparks.push({
+              x: x + Math.cos(angle) * size * 0.4,
+              y: y + Math.sin(angle) * size * 0.4,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed - 60,
+              age: 0,
+              life: 0.3 + Math.random() * 0.4,
+              hot: Math.random() < 0.6,
+            });
+          }
+          shake = 1;
+          heat = Math.min(1, heat + 0.3);
+        }
+      }
+      const u = time / segment.length;
+      let rest = 0;
+      if (segment.kind === 'solved') rest = 0.8;
+      else if (segment.kind === 'depart') rest = 0.8 * (1 - smooth(0, 0.6, u));
+      else if (segment.kind === 'arrive') rest = 0.85 * smooth(0, 0.06, u) * (1 - smooth(0.1, 0.6, u));
+      else if (segment.kind === 'hold') rest = 0.4 * (1 - smooth(0, 0.3, u));
+      heat = Math.max(rest, heat - delta * 1.1);
+      shake = Math.max(0, shake - delta * 7);
+      if (Math.abs(heat - shownHeat) > 0.01) {
+        shownHeat = heat;
+        root.style.setProperty('--anagram-heat', heat.toFixed(2));
+      }
+
+      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      context.clearRect(0, 0, width, height);
+      drawStars(warpOf(segment, time), delta);
+
+      for (let tile = 0; tile < count; tile++) poses[tile] = poseOf(segment, tile, time);
+      order.sort((a, b) => poses[b].z - poses[a].z);
+      const jolt = shake * shake * 2.4;
+      const joltX = jolt * Math.sin(clock * 91);
+      const joltY = jolt * Math.cos(clock * 77);
+      for (const tile of order) {
+        const pose = poses[tile];
+        pose.x += joltX;
+        pose.y += joltY;
+        drawTile(tiles[tile], pose, delta);
+      }
+      drawSparks(delta);
+      drawLamps(segment, time);
+      context.setTransform(1, 0, 0, 1, 0, 0);
+    }
+
+    // ---- The clock: it runs while the screen is in view, the page is shown and the reader has not stopped it.
+    let clock = 0;
+    let number = 0;
+    let frame = 0;
+    let previous = 0;
+    let stopped = still.matches;
+    let inView = false;
+
+    /** The first moment of a pass's last phrase at rest, fully lit: what a reader who wants no motion is shown. */
+    const atRest = () => pass.segments.find((segment) => segment.kind === 'solved').start + 1.9;
+
+    function paint(delta) {
+      if (width < 2) return;
+      draw(clock, delta);
+    }
+    function tick(now) {
+      frame = 0;
+      const delta = Math.min(0.05, Math.max(0, (now - previous) / 1000));
+      previous = now;
+      clock += delta;
+      if (clock >= pass.length) {
+        clock -= pass.length;
+        number++;
+        pass = buildPass(number);
+        for (const tile of tiles) tile.seen = false;
+      }
+      paint(delta);
+      run();
+    }
+    function run() {
+      if (frame || stopped || !inView || document.hidden) return;
+      previous = performance.now();
+      frame = requestAnimationFrame(tick);
+    }
+    function halt() {
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
+    }
+    /** The key names what it does next, and the halo stops breathing while the tiles stand still. */
+    function showKey() {
+      root.toggleAttribute('data-stopped', stopped);
+      key.setAttribute('aria-label', stopped ? 'Play the animation' : 'Pause the animation');
+    }
+
+    pass = buildPass(number);
+    measure();
+    if (stopped) clock = atRest();
+    paint(0);
+    key.hidden = false;
+    showKey();
+
+    key.addEventListener('click', () => {
+      stopped = !stopped;
+      showKey();
+      if (stopped) halt();
+      else run();
+    });
+    still.addEventListener('change', () => {
+      stopped = still.matches;
+      showKey();
+      if (stopped) {
+        halt();
+        clock = atRest();
+        paint(0);
+      } else run();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) halt();
+      else run();
+    });
+    new IntersectionObserver((entries) => {
+      inView = entries[entries.length - 1].isIntersecting;
+      if (inView) run();
+      else halt();
+    }).observe(root);
+    new ResizeObserver(() => {
+      measure();
+      paint(0);
+    }).observe(root);
+    // The tiles' letters are set in the brand's face once it has loaded.
+    document.fonts?.load(`700 ${size}px ${family}`).then(() => {
+      measure();
+      paint(0);
+    });
+  }
+
+  for (const root of document.querySelectorAll('[data-anagram-tiles]')) mount(root);
+</script>
