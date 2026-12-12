@@ -53,6 +53,13 @@ deviation.
 - Name a pinned tool, package, action or template version by the file that pins it, such as a workflow or
   `.copier-answers.yml`, never by its version number, so a routine pin bump leaves the record true.
 - Keep a record short, and link to the code, issues and records it depends on rather than restating them.
+- Name a .NET release by its role, such as the release the target framework names or the SDK `global.json` pins,
+  never by its number, except in a link to a source file at a release tag.
+- Write an issue or a pull request as a full link at every mention, such as
+  `[#48](https://github.com/NCodeGroup/Secrets/issues/48)`, never as a bare `#<number>`, which links nowhere where
+  the record is read outside GitHub.
+- Leave out test counts, such as how many tests a change adds or a run passes: the next change to the tests makes
+  them wrong.
 
 ## The Template's Decisions
 
