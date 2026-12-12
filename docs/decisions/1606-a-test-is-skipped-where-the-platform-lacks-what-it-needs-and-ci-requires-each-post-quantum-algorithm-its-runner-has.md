@@ -1,6 +1,6 @@
 # 1606. A test is skipped where the platform lacks what it needs, and CI requires each post-quantum algorithm its runner has
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1607)
 - **Date:** 2026-12-11
 - **Deciders:** NCode Group
 - **Amends:** 1590, 1594, 1597
