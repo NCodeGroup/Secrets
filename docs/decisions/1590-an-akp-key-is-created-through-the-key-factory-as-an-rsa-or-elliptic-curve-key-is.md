@@ -1,6 +1,6 @@
 # 1590. An AKP key is created through the key factory as an RSA or elliptic-curve key is
 
-- **Status:** Accepted (amended by 1604)
+- **Status:** Accepted (amended by 1604, 1606)
 - **Date:** 2026-12-10
 - **Deciders:** NCode Group
 - **Amends:** NCodeGroup/Jose ADR-1118
