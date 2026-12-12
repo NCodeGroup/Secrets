@@ -56,7 +56,7 @@ internal class AwsKmsRemoteKeyProvider(
     internal const string SecretTagName = "secret";
 
     /// <summary>
-    /// The name of the tag that carries the JOSE algorithm of a key.
+    /// The name of the tag that carries the JOSE algorithm of a key, or for a post-quantum key its parameter set.
     /// </summary>
     internal const string AlgorithmTagName = "algorithm";
 
