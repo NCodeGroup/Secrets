@@ -46,4 +46,11 @@ public static class SecretKeyTypes
     /// </summary>
     // See ADR-1597.
     public const string SlhDsa = "slh-dsa";
+
+    /// <summary>
+    /// Contains the constant value for a composite <c>ML-DSA</c> (RFC 10073) cryptographic key — a post-quantum
+    /// signature key that pairs <c>ML-DSA</c> with <c>RSA</c>, <c>ECDSA</c> or <c>EdDSA</c>.
+    /// </summary>
+    // See ADR-1605.
+    public const string CompositeMlDsa = "composite-ml-dsa";
 }
