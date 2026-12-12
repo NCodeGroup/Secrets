@@ -27,6 +27,11 @@ public class DefaultSecretKeyFactoryPropertyTests : BaseTests
 
     private static byte[] RsaSpki { get; } = RsaKey.ExportSubjectPublicKeyInfo();
 
+    // Where the public key's BIT STRING starts in EcSpki: after the outer SEQUENCE's 2-byte header and the algorithm
+    // identifier, whose content length is EcSpki[3]. A change before it can name a curve the platform lacks, which
+    // CreateEccSpki refuses with a PlatformNotSupportedException its documentation does not list.
+    private static int EcPublicKeyOffset { get; } = 4 + EcSpki[3];
+
     private DefaultSecretKeyFactory CreateSecretKeyFactory() =>
         new(SecretKeyMaterialProtector, new DefaultEccCurveCatalog([]));
 
@@ -120,6 +125,66 @@ public class DefaultSecretKeyFactoryPropertyTests : BaseTests
                     or CryptographicException
                     or NotSupportedException,
             exception?.ToString()
+        );
+    }
+
+    #endregion
+
+    #region CreateEccSpki Tests
+
+    [Property(Replay = "1594,1597")]
+    public void CreateEccSpki_WhenOneByteOfThePublicKeyIsChanged_ReturnsAKeyOrThrowsCryptographicException(
+        int position,
+        byte change
+    )
+    {
+        var factory = CreateSecretKeyFactory();
+        var span = EcSpki.Length - EcPublicKeyOffset;
+        var index = EcPublicKeyOffset + (int)((uint)position % (uint)span);
+        var spki = ChangeOneByte(EcSpki, index, change);
+
+        var exception = Record.Exception(() => factory.CreateEccSpki(new KeyMetadata(), spki));
+
+        Assert.True(exception is null or CryptographicException, exception?.ToString());
+    }
+
+    [Property(Replay = "1594,1597")]
+    public void CreateEccSpki_WhenAnyBytesFollowTheKey_Throws(NonEmptyArray<byte> trailing)
+    {
+        var factory = CreateSecretKeyFactory();
+        byte[] spki = [.. EcSpki, .. trailing.Get];
+
+        Assert.ThrowsAny<CryptographicException>(() =>
+            factory.CreateEccSpki(new KeyMetadata(), spki)
+        );
+    }
+
+    #endregion
+
+    #region CreateRsaSpki Tests
+
+    [Property(Replay = "1594,1597")]
+    public void CreateRsaSpki_WhenOneByteIsChanged_ReturnsAKeyOrThrowsCryptographicException(
+        int position,
+        byte change
+    )
+    {
+        var factory = CreateSecretKeyFactory();
+        var spki = ChangeOneByte(RsaSpki, position, change);
+
+        var exception = Record.Exception(() => factory.CreateRsaSpki(new KeyMetadata(), spki));
+
+        Assert.True(exception is null or CryptographicException, exception?.ToString());
+    }
+
+    [Property(Replay = "1594,1597")]
+    public void CreateRsaSpki_WhenAnyBytesFollowTheKey_Throws(NonEmptyArray<byte> trailing)
+    {
+        var factory = CreateSecretKeyFactory();
+        byte[] spki = [.. RsaSpki, .. trailing.Get];
+
+        Assert.ThrowsAny<CryptographicException>(() =>
+            factory.CreateRsaSpki(new KeyMetadata(), spki)
         );
     }
 
