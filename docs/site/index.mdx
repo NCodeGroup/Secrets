@@ -43,8 +43,8 @@ import { Badges, Card, CardGrid, LinkCard, Situations } from '@ncodegroup/docs/c
 - Generate a key of every registered key type.
 - Pick the current key by its lifecycle.
 - Load keys from configuration, and reload them when it changes.
-- Use RSA and elliptic-curve keys that AWS KMS, Azure Key Vault and Google Cloud KMS hold, whose private half never
-  leaves the service.
+- Use RSA and elliptic-curve keys that AWS KMS, Azure Key Vault and Google Cloud KMS hold, and ML-DSA and ML-KEM keys
+  that AWS KMS holds, whose private half never leaves the service.
 - Take a key management service of your own, as [Write a remote key provider](/guides/write-a-remote-key-provider/)
   shows, and a key type of your own, as [Extend the key model](/guides/extend-the-model/) shows.
 
