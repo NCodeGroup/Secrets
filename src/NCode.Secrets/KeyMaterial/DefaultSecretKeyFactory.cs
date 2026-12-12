@@ -53,12 +53,30 @@ internal class DefaultSecretKeyFactory(
     private const string MlDsa87Oid = "2.16.840.1.101.3.4.3.19";
 
     /// <summary>
-    /// Gets the algorithm identifiers of an <c>ML-KEM</c> key in <c>PKCS#8</c>, <c>id-alg-ml-kem-512</c>, <c>-768</c>
-    /// and <c>-1024</c> (RFC 9935).
+    /// Gets the algorithm identifier of each <c>ML-DSA</c> parameter set in <c>SubjectPublicKeyInfo</c>, by the
+    /// parameter set's name.
+    /// </summary>
+    private static FrozenDictionary<string, string> MlDsaOidsByName { get; } =
+        new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["ML-DSA-44"] = MlDsa44Oid,
+            ["ML-DSA-65"] = MlDsa65Oid,
+            ["ML-DSA-87"] = MlDsa87Oid,
+        }.ToFrozenDictionary(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets the algorithm identifier of each <c>ML-KEM</c> parameter set in <c>PKCS#8</c> and
+    /// <c>SubjectPublicKeyInfo</c>, <c>id-alg-ml-kem-512</c>, <c>-768</c> and <c>-1024</c> (RFC 9935), by the
+    /// parameter set's name.
     /// </summary>
     // See ADR-1600 decision 2.
-    private static string[] MlKemOids { get; } =
-    ["2.16.840.1.101.3.4.4.1", "2.16.840.1.101.3.4.4.2", "2.16.840.1.101.3.4.4.3"];
+    private static FrozenDictionary<string, string> MlKemOidsByName { get; } =
+        new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["ML-KEM-512"] = "2.16.840.1.101.3.4.4.1",
+            ["ML-KEM-768"] = "2.16.840.1.101.3.4.4.2",
+            ["ML-KEM-1024"] = "2.16.840.1.101.3.4.4.3",
+        }.ToFrozenDictionary(StringComparer.Ordinal);
 
     /// <summary>
     /// Gets the algorithm identifier of each <c>SLH-DSA</c> parameter set in <c>PKCS#8</c> and
@@ -979,19 +997,16 @@ internal class DefaultSecretKeyFactory(
             );
         RequireSecretType(binding, SecretKeyTypes.Akp);
 
-        if (!MlDsaParameterSets.TryGetByName(binding.Algorithm.Curve, out var algorithm))
+        if (
+            !MlDsaParameterSets.TryGetByName(binding.Algorithm.Curve, out var algorithm)
+            || !MlDsaOidsByName.TryGetValue(algorithm.Name, out var oid)
+        )
             throw new ArgumentException(
                 $"The mapping row's parameter set '{binding.Algorithm.Curve}' is not an ML-DSA parameter set.",
                 nameof(binding)
             );
         RequireKeySizeBits(binding, algorithm.PublicKeySizeInBytes * 8);
 
-        var oid = algorithm.Name switch
-        {
-            "ML-DSA-44" => MlDsa44Oid,
-            "ML-DSA-65" => MlDsa65Oid,
-            _ => MlDsa87Oid,
-        };
         var publicKey = ReadRemotePublicKey(
             subjectPublicKeyInfo,
             oid,
@@ -1050,7 +1065,11 @@ internal class DefaultSecretKeyFactory(
             RsaEncryptionOid => CreateRsaPkcs8(metadata, bytes, certificate),
             EcPublicKeyOid => CreateEccPkcs8(metadata, bytes, certificate),
             MlDsa44Oid or MlDsa65Oid or MlDsa87Oid => CreateAkpPkcs8(metadata, bytes, certificate),
-            _ when MlKemOids.Contains(algorithm) => CreateMlKemPkcs8(metadata, bytes, certificate),
+            _ when MlKemOidsByName.Values.Contains(algorithm) => CreateMlKemPkcs8(
+                metadata,
+                bytes,
+                certificate
+            ),
             _ when SlhDsaOidsByName.Values.Contains(algorithm) => CreateSlhDsaPkcs8(
                 metadata,
                 bytes,
@@ -1546,19 +1565,16 @@ internal class DefaultSecretKeyFactory(
             );
         RequireSecretType(binding, SecretKeyTypes.MlKem);
 
-        if (!MlKemParameterSets.TryGetByName(binding.Algorithm.Curve, out var algorithm))
+        if (
+            !MlKemParameterSets.TryGetByName(binding.Algorithm.Curve, out var algorithm)
+            || !MlKemOidsByName.TryGetValue(algorithm.Name, out var oid)
+        )
             throw new ArgumentException(
                 $"The mapping row's parameter set '{binding.Algorithm.Curve}' is not an ML-KEM parameter set.",
                 nameof(binding)
             );
         RequireKeySizeBits(binding, algorithm.EncapsulationKeySizeInBytes * 8);
 
-        var oid = algorithm.Name switch
-        {
-            "ML-KEM-512" => MlKemOids[0],
-            "ML-KEM-768" => MlKemOids[1],
-            _ => MlKemOids[2],
-        };
         var publicKey = ReadRemotePublicKey(
             subjectPublicKeyInfo,
             oid,
