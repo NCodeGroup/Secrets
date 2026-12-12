@@ -836,6 +836,23 @@ public sealed class CompositeMlDsaSecretKeyTests : IAsyncDisposable
     }
 
     [Fact]
+    public void CreateCompositeMlDsaPem_WithAnRsaPrivateKeyPem_NamesItsLabel()
+    {
+        using var rsa = RSA.Create(2048);
+        var pem = rsa.ExportRSAPrivateKeyPem();
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            Factory.CreateCompositeMlDsaPem(new KeyMetadata(), pem)
+        );
+
+        Assert.Equal("chars", exception.ParamName);
+        Assert.StartsWith(
+            "The PEM holds no unencrypted PKCS#8 private key; its private key's label is 'RSA PRIVATE KEY'.",
+            exception.Message
+        );
+    }
+
+    [Fact]
     public void CreateCompositeMlDsaPem_WhereThePlatformLacksTheCombination_Throws()
     {
         SkipWhenSupported(CompositeMLDsaAlgorithm.MLDsa44WithEd25519);
