@@ -29,7 +29,7 @@ Run from the repository root in PowerShell 7.6 or later.
 - Build: `dotnet build`
 - Test: `dotnet test`
 - Models: planning and re-planning run on Opus and every other stage on Sonnet, so start a coordinating command, such as `/run-issues`, on Sonnet (ADR-0097 in `docs/decisions/project-template/`).
-- Gate: `./build/gate.ps1` (the full gate CI runs: the build guards' check, then, when Node.js is on `PATH`, the API map check and the readme samples check with its test, then the Definition of Done) or `./build/gate.ps1 -Fast` (Debug, no pack); outside GitHub Actions, on a machine whose cryptography lacks ML-DSA, such as Ubuntu 24.04 with OpenSSL 3.0, the gate runs every test without the Definition of Done's Coverage stage, since the post-quantum tests skip there and leave the coverage below its minimum, and says so; `./build/dod.ps1` alone is the Definition of Done, and `dotnet csharpier format .` fixes its Format stage; it ends with `Definition of Done: PASSED`. Record a public API change with `./build/Update-PublicApi.ps1`
+- Gate: `./build/gate.ps1` (the full gate CI runs: the build guards' check, then the gate filter check in `build/Test-GateFilter.ps1`, then, when Node.js is on `PATH`, the API map check and the readme samples check with its test, then the Definition of Done) or `./build/gate.ps1 -Fast` (Debug, no pack); outside GitHub Actions, where the platform's cryptography lacks ML-DSA, the gate runs every test but skips the Definition of Done's Coverage stage and says so, as `build/gate.ps1`'s help explains; `./build/dod.ps1` alone is the Definition of Done, and `dotnet csharpier format .` fixes its Format stage; it ends with `Definition of Done: PASSED`. Record a public API change with `./build/Update-PublicApi.ps1`
 
 ## Landing
 
