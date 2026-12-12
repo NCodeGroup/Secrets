@@ -38,7 +38,7 @@ namespace NCode.Secrets.AwsKms;
 /// decapsulate and schedule deletion keep the retry of the SDK.
 /// </para>
 /// </remarks>
-// See ADR-1576.
+// See ADR-1576 and ADR-1604.
 // See ADR-1577.
 internal class AwsKmsRemoteKeyProvider(
     IAwsKmsClientFactory clientFactory,
@@ -337,8 +337,8 @@ internal class AwsKmsRemoteKeyProvider(
         // The SDK takes the message as a stream, so an array-backed input is wrapped without a copy.
         using var message = CreateReadOnlyStream(request.Data);
 
-        // An ML-DSA row has the service sign the message representative μ, and a row that names no digest has the service
-        // receive the whole signing input.
+        // An ML-DSA row has the service sign the message representative μ, and a row that names no digest has the
+        // service receive the whole signing input.
         var messageType =
             row.IsExternalMu ? MessageType.EXTERNAL_MU
             : row.DigestAlgorithm is null ? MessageType.RAW

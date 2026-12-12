@@ -15,7 +15,8 @@ public class MlKemSecretKeyTypeDescriptorTests : BaseTests
 {
     private const string MlKem512Oid = "2.16.840.1.101.3.4.4.1";
 
-    // The SubjectPublicKeyInfo of a key: a SEQUENCE of the algorithm identifier's SEQUENCE and the public key's BIT STRING.
+    // The SubjectPublicKeyInfo of a key: a SEQUENCE of the algorithm identifier's SEQUENCE and the public key's BIT
+    // STRING.
     private static byte[] CreateSubjectPublicKeyInfo(string oid, byte[] publicKey)
     {
         var writer = new AsnWriter(AsnEncodingRules.DER);

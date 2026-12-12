@@ -19,8 +19,8 @@ namespace NCode.Secrets.KeyTypes;
 /// The built-in <see cref="ISecretKeyTypeDescriptor"/> for <c>AKP</c> (Algorithm Key Pair) keys backing post-quantum
 /// <c>ML-DSA</c> (FIPS 204 / RFC 9964) signatures. Generates key pairs, imports public <c>PEM</c> material, and
 /// deserializes stored <c>PKCS#8</c> / <c>SPKI</c> DER into
-/// <see cref="AkpSecretKey"/> instances, which hold the private key protected in memory. Creates the key whose private half
-/// a key management service holds through <see cref="ISecretKeyFactory.CreateAkpRemote"/>.
+/// <see cref="AkpSecretKey"/> instances, which hold the private key protected in memory. Creates the key whose private
+/// half a key management service holds through <see cref="ISecretKeyFactory.CreateAkpRemote"/>.
 /// </summary>
 /// <param name="secretKeyMaterialProtector">Protects the private key each key holds in memory.</param>
 /// <param name="secretKeyFactory">Creates the key that a key management service holds.</param>

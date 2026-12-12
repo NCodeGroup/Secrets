@@ -29,7 +29,9 @@ internal static class MlDsaExternalMu
     /// </summary>
     /// <param name="publicKey">The raw public key of the ML-DSA key.</param>
     /// <param name="message">The message that the signature is over.</param>
-    /// <param name="mu">Receives the first <see cref="SizeInBytes"/> bytes of μ, so it must be at least that long.</param>
+    /// <param name="mu">
+    /// Receives the first <see cref="SizeInBytes"/> bytes of μ, so it must be at least that long.
+    /// </param>
     /// <exception cref="PlatformNotSupportedException">The platform has no SHAKE256.</exception>
     public static void Compute(
         ReadOnlySpan<byte> publicKey,

@@ -10,8 +10,8 @@ namespace NCode.Secrets.Keys;
 
 /// <summary>
 /// Provides an <see cref="AkpSecretKey"/> whose private half a key management service holds. The key keeps the
-/// service's raw public key and its <c>SubjectPublicKeyInfo</c>, so it exports and verifies like any public <c>ML-DSA</c>
-/// key, and it signs by asking the service to sign the message representative μ through its
+/// service's raw public key and its <c>SubjectPublicKeyInfo</c>, so it exports and verifies like any public
+/// <c>ML-DSA</c> key, and it signs by asking the service to sign the message representative μ through its
 /// <see cref="RemoteKeyBinding"/>.
 /// </summary>
 // See ADR-1604 decisions 1, 4 and 8.

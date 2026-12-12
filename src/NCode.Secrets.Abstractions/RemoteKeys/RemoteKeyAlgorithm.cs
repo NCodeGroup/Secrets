@@ -6,8 +6,8 @@ using JetBrains.Annotations;
 namespace NCode.Secrets.RemoteKeys;
 
 /// <summary>
-/// Describes one row of the mapping from a JOSE algorithm, or for a post-quantum key its parameter set, to the way a key
-/// management service creates a key and operates with it. Each kind of row names the operation that the service
+/// Describes one row of the mapping from a JOSE algorithm, or for a post-quantum key its parameter set, to the way a
+/// key management service creates a key and operates with it. Each kind of row names the operation that the service
 /// performs with the key.
 /// </summary>
 // See ADR-1576 and ADR-1604.
@@ -20,8 +20,8 @@ public abstract record RemoteKeyAlgorithm
     public required string Provider { get; init; }
 
     /// <summary>
-    /// Gets the JOSE <c>alg</c> value of the algorithm, or for a post-quantum key the name of its parameter set, such as
-    /// <c>ML-KEM-768</c>.
+    /// Gets the JOSE <c>alg</c> value of the algorithm, or for a post-quantum key the name of its parameter set, such
+    /// as <c>ML-KEM-768</c>.
     /// </summary>
     public required string Algorithm { get; init; }
 

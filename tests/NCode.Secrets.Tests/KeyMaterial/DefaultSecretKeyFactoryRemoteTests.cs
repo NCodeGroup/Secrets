@@ -26,7 +26,8 @@ public class DefaultSecretKeyFactoryRemoteTests : BaseTests
     private DefaultSecretKeyFactory CreateSecretKeyFactory() =>
         new(SecretKeyMaterialProtector, new DefaultEccCurveCatalog([]));
 
-    // The SubjectPublicKeyInfo of a key: a SEQUENCE of the algorithm identifier's SEQUENCE and the public key's BIT STRING.
+    // The SubjectPublicKeyInfo of a key: a SEQUENCE of the algorithm identifier's SEQUENCE and the public key's BIT
+    // STRING.
     private static byte[] CreateSubjectPublicKeyInfo(string oid, byte[] publicKey)
     {
         var writer = new AsnWriter(AsnEncodingRules.DER);

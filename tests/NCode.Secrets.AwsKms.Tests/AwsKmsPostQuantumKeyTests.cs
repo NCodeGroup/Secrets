@@ -181,7 +181,8 @@ public class AwsKmsPostQuantumKeyTests : BaseTests
             _ => MLKemAlgorithm.MLKem1024,
         };
 
-    // The message representative of FIPS 204 section 6.2 for the empty context: SHAKE256(SHAKE256(pk, 64) || 0 || 0 || M, 64).
+    // The message representative of FIPS 204 section 6.2 for the empty context:
+    // SHAKE256(SHAKE256(pk, 64) || 0 || 0 || M, 64).
     private static byte[] ComputeMu(byte[] publicKey, byte[] message)
     {
         var publicKeyHash = Shake256.HashData(publicKey, 64);
