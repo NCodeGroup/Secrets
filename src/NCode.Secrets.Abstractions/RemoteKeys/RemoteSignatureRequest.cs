@@ -24,8 +24,9 @@ public sealed class RemoteSignatureRequest
 
     /// <summary>
     /// Gets the data to sign: the digest when <see cref="RemoteSigningAlgorithm.DigestAlgorithm"/> of
-    /// <see cref="Algorithm"/> is set, otherwise the whole signing input. The memory is valid until the call to
-    /// <see cref="IRemoteKeyProvider.SignAsync"/> completes.
+    /// <see cref="Algorithm"/> is set, the 64-byte message representative μ of FIPS 204 when
+    /// <see cref="RemoteSigningAlgorithm.IsExternalMu"/> is set, otherwise the whole signing input. The memory is valid
+    /// until the call to <see cref="IRemoteKeyProvider.SignAsync"/> completes.
     /// </summary>
     public required ReadOnlyMemory<byte> Data { get; init; }
 }
