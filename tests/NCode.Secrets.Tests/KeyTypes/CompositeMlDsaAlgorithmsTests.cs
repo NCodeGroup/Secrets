@@ -52,6 +52,8 @@ public sealed class CompositeMlDsaAlgorithmsTests
         return algorithm;
     }
 
+    #region TryGetByName Tests
+
     [Theory]
     [MemberData(nameof(CombinationNames))]
     public void TryGetByName_WithACombinationName_ReturnsTheCombination(string name)
@@ -74,6 +76,10 @@ public sealed class CompositeMlDsaAlgorithmsTests
         Assert.False(found);
         Assert.Null(algorithm);
     }
+
+    #endregion
+
+    #region TryGetByOid Tests
 
     [Theory]
     [MemberData(nameof(CombinationOids))]
@@ -99,21 +105,6 @@ public sealed class CompositeMlDsaAlgorithmsTests
     }
 
     [Theory]
-    [MemberData(nameof(Combinations))]
-    public void GetKeySizeBits_OfACombination_IsItsMLDsaPublicKeySize(
-        string name,
-        string oid,
-        int keySizeBits
-    )
-    {
-        var byName = GetAlgorithm(name);
-        Assert.True(CompositeMlDsaAlgorithms.TryGetByOid(oid, out var byOid));
-
-        Assert.Equal(keySizeBits, CompositeMlDsaAlgorithms.GetKeySizeBits(byName));
-        Assert.Equal(keySizeBits, CompositeMlDsaAlgorithms.GetKeySizeBits(byOid));
-    }
-
-    [Theory]
     [MemberData(nameof(CombinationOids))]
     public void TryGetByOid_OfAKeyThePlatformGenerates_IsTheOidTheKeyCarries(
         string name,
@@ -132,6 +123,29 @@ public sealed class CompositeMlDsaAlgorithmsTests
 
         Assert.Equal(oid, actual);
     }
+
+    #endregion
+
+    #region GetKeySizeBits Tests
+
+    [Theory]
+    [MemberData(nameof(Combinations))]
+    public void GetKeySizeBits_OfACombination_IsItsMLDsaPublicKeySize(
+        string name,
+        string oid,
+        int keySizeBits
+    )
+    {
+        var byName = GetAlgorithm(name);
+        Assert.True(CompositeMlDsaAlgorithms.TryGetByOid(oid, out var byOid));
+
+        Assert.Equal(keySizeBits, CompositeMlDsaAlgorithms.GetKeySizeBits(byName));
+        Assert.Equal(keySizeBits, CompositeMlDsaAlgorithms.GetKeySizeBits(byOid));
+    }
+
+    #endregion
+
+    #region ThrowIfNotSupported Tests
 
     [Theory]
     [MemberData(nameof(CombinationNames))]
@@ -169,6 +183,10 @@ public sealed class CompositeMlDsaAlgorithmsTests
 
         Assert.Null(exception);
     }
+
+    #endregion
+
+    #region ReadPkcs8 Tests
 
     [Fact]
     public void ReadPkcs8_OfAKeyThePlatformHas_ReturnsItsCombination()
@@ -224,6 +242,10 @@ public sealed class CompositeMlDsaAlgorithmsTests
             exception.Message
         );
     }
+
+    #endregion
+
+    #region ReadSubjectPublicKeyInfo Tests
 
     [Fact]
     public void ReadSubjectPublicKeyInfo_OfAKeyThePlatformHas_ReturnsItsCombination()
@@ -285,10 +307,14 @@ public sealed class CompositeMlDsaAlgorithmsTests
     {
         byte[] bytes = [1, 2, 3];
 
-        Assert.ThrowsAny<CryptographicException>(() =>
+        var exception = Assert.ThrowsAny<CryptographicException>(() =>
             CompositeMlDsaAlgorithms.ReadSubjectPublicKeyInfo(bytes)
         );
+
+        Assert.DoesNotContain("composite ML-DSA", exception.Message);
     }
+
+    #endregion
 }
 
 #pragma warning restore SYSLIB5006
