@@ -59,8 +59,7 @@ public class QuickStartSamples
     [Fact]
     public async Task SitePostQuantumQuickStartSample_Runs()
     {
-        if (!MLDsa.IsSupported)
-            return;
+        Assert.SkipUnless(MLDsa.IsSupported, PostQuantumSkipReasons.MLDsaMissing);
 
         // begin-snippet: SitePostQuantumQuickStart
         var services = new ServiceCollection();

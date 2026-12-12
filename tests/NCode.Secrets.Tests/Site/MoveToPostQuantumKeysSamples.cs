@@ -16,8 +16,7 @@ public class MoveToPostQuantumKeysSamples
     [Fact]
     public async Task SiteMoveToPostQuantumKeysSample_Runs()
     {
-        if (!MLDsa.IsSupported)
-            return;
+        Assert.SkipUnless(MLDsa.IsSupported, PostQuantumSkipReasons.MLDsaMissing);
 
         await using var provider = SiteSamples.CreateServiceProvider();
 
