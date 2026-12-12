@@ -42,6 +42,11 @@ const copies = [
     key: 'SiteLoadConfiguredKeys',
   },
   {
+    readme: 'src/NCode.Secrets.Abstractions/README.md',
+    sample: 'tests/NCode.Secrets.Tests/Site/UseKeysThroughContractsSamples.cs',
+    key: 'SiteSignWithAKeyById',
+  },
+  {
     readme: 'src/NCode.Secrets.AwsKms/README.md',
     sample: 'tests/NCode.Secrets.AwsKms.Tests/Site/UseAwsKmsSamples.cs',
     key: 'SiteConfigureAwsKms',

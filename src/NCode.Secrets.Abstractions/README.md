@@ -4,46 +4,90 @@
 [![CI](https://github.com/NCodeGroup/Secrets/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NCodeGroup/Secrets/actions/workflows/ci.yml?query=branch%3Amain) [![Target framework](https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2FNCodeGroup%2FSecrets%2Fmain%2Fsrc%2FNCode.Secrets.Abstractions%2FNCode.Secrets.Abstractions.csproj&query=%2F%2FTargetFramework%20%7C%20%2F%2FTargetFrameworks&label=target&logo=dotnet&color=512BD4)](https://www.nuget.org/packages/NCode.Secrets.Abstractions#supportedframeworks-body-tab) [![Documentation](https://img.shields.io/badge/docs-secrets.ncode.io-512BD4)](https://secrets.ncode.io/) [![License](https://img.shields.io/github/license/NCodeGroup/Secrets)](https://github.com/NCodeGroup/Secrets/blob/main/LICENSE.txt)
 <!-- /template:package-header -->
 
-The contracts NCode.Secrets implements, for RSA, elliptic-curve and symmetric keys, and post-quantum keys that sign with
-ML-DSA (FIPS 204) or SLH-DSA (FIPS 205) or exchange keys with ML-KEM (FIPS 203). An `AkpSecretKey` holds an ML-DSA key,
-the `akp` key type of RFC 9964, an `SlhDsaSecretKey` an SLH-DSA stateless hash-based signature key, a
-`CompositeMlDsaSecretKey` a composite ML-DSA key (RFC 10073), which pairs ML-DSA with RSA, ECDSA or EdDSA, and an
-`MlKemSecretKey` an ML-KEM key encapsulation key. The package holds `SecretKey` and its kinds (`RsaSecretKey`,
-`EccSecretKey`, `SymmetricSecretKey`, `AkpSecretKey`, `MlKemSecretKey`, `SlhDsaSecretKey`, `CompositeMlDsaSecretKey`),
-key generation and import parameters, `ISecretKeyFactory`, `ISecretKeyMaterialProtector`, which protects a key's private
-material in memory, `ISecretKeyCollection` and its providers, the key type and curve catalogs (`ISecretKeyTypeCatalog`
-and `IEccCurveCatalog`), the remote-key contracts (`IRemoteSecretKey`, `IRemoteKeyProvider`, `IRemoteKeyResolver` and
-their catalogs), and the `SecretsLibrary` marker.
+[![NuGet version](https://img.shields.io/nuget/v/NCode.Secrets.Abstractions?logo=nuget)](https://www.nuget.org/packages/NCode.Secrets.Abstractions/) [![NuGet downloads](https://img.shields.io/nuget/dt/NCode.Secrets.Abstractions?logo=nuget)](https://www.nuget.org/packages/NCode.Secrets.Abstractions/)
 
-## Registration
+**The interfaces and key classes of NCode.Secrets, for a library that uses keys without depending on their
+implementation.** Reference this package from code that finds keys and signs, verifies, encrypts or decrypts with them.
+The application that hosts that code adds [NCode.Secrets](https://www.nuget.org/packages/NCode.Secrets/), whose
+`AddSecretsLibrary()` registers the implementations.
 
-The package holds contracts only and registers nothing: `AddSecretsLibrary()` from `NCode.Secrets` registers
-their implementations. A key type a package contributes is an `ISecretKeyTypeDescriptor` it registers.
+## Installation
 
-## Related Packages
+```shell
+dotnet add package NCode.Secrets.Abstractions
+```
 
-- `NCode.Secrets` is the implementation.
-- `NCode.Jose.Abstractions` holds a key's JSON Web Key form: the projection of each key type, which reads and writes
-  the public key material this package imports and exports.
+## Quick start
+
+A library takes an `ISecretKeyCollectionProvider`, such as through its constructor, finds the elliptic-curve key
+`signing-2027` by its id and signs `data` with it. The provider holds the keys the application adds, such as the ones
+`AddConfiguredSecretKeys()` loads from configuration, and `ExportECDsa()` returns the key as a .NET `ECDsa`, to
+dispose once it has signed.
+
+```csharp
+using System.Security.Cryptography;
+using NCode.Secrets.Collections;
+using NCode.Secrets.Keys;
+
+byte[]? signature = null;
+var keys = keyProvider.Collection;
+if (keys.TryGetByKeyId("signing-2027", out var key) && key is EccSecretKey eccKey)
+{
+    using var signer = eccKey.ExportECDsa();
+    signature = signer.SignData(data, HashAlgorithmName.SHA256);
+}
+```
+
+## What it holds
+
+- **Keys.** `SecretKey`, the base of every key, with its id, use, algorithm and the dates it activates, retires and
+  expires, and its kinds: `SymmetricSecretKey`, `RsaSecretKey` and `EccSecretKey`, and the post-quantum
+  `AkpSecretKey` (ML-DSA), `SlhDsaSecretKey` (SLH-DSA), `CompositeMlDsaSecretKey` (composite ML-DSA) and
+  `MlKemSecretKey` (ML-KEM).
+- **Collections.** `ISecretKeyCollection`, which finds a key by its id, and `ISecretKeyCollectionProvider`, which
+  gives the application's current collection of keys.
+- **Creating keys.** `ISecretKeyFactory`, which creates a key from a .NET key such as an `RSA`, `ECDsa` or `MLDsa`,
+  from PEM, from a certificate or from a public key, and the parameters that generate or import a key.
+- **Private material in memory.** `ISecretKeyMaterialProtector`, which keeps a key's private material encrypted in
+  memory.
+- **Key types.** `ISecretKeyTypeCatalog` and `ISecretKeyTypeDescriptor`, which describe each type of key,
+  `IEccCurveCatalog`, which lists the supported elliptic curves, and `SecretKeyTypes` and `SecretKeyUses`, the names
+  of the key types and uses.
+- **Keys in a key management service.** `IRemoteSecretKey`, a key whose private half a service holds,
+  `IRemoteKeyResolver`, which finds a provider's row for an algorithm and reads a key the service holds, and
+  `IRemoteKeyProvider` and `IRemoteKeyDescriptorSource`, which a provider for a service of your own implements.
 
 ## Documentation
 
-- [NCode.Secrets](https://github.com/NCodeGroup/Secrets#readme), the product's overview.
-- [Write a remote key provider](https://secrets.ncode.io/guides/write-a-remote-key-provider/): reach a key management
-  service of your own with one `IRemoteKeyProvider` and one `IRemoteKeyDescriptorSource`.
-- [ADR-1575](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1575-a-remote-key-is-an-rsa-or-ecc-key-that-holds-its-public-half-acts-only-as-its-rows-kind-and-has-every-result-checked-locally.md):
-  a remote key is an RSA or ECC key that holds its public half, acts only as its row's kind, and has every result
-  checked locally.
-- [ADR-1604](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1604-a-remote-key-is-also-an-ml-dsa-slh-dsa-or-ml-kem-key-and-an-ml-kem-key-decapsulates-through-an-operation-of-its-own.md):
-  a remote key is also an ML-DSA, SLH-DSA or ML-KEM key, and an ML-KEM key decapsulates through an operation of its own.
-- [ADR-1579](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1579-a-key-signs-and-encrypts-only-in-its-active-window-and-verifies-and-decrypts-only-in-its-validity-window.md):
-  a key signs and encrypts only in its active window, and verifies and decrypts only in its validity window.
-- [ADR-1596](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1596-a-protected-key-is-imported-through-the-key-factory-and-its-family-is-read-from-its-pem-label-or-pkcs8-algorithm.md):
-  a protected key is imported through the key factory, and its family is read from its PEM label or PKCS#8 algorithm.
-- [ADR-1603](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1603-the-key-models-helpers-live-in-ncode-secrets-and-every-await-in-its-packages-takes-configureawait-false.md):
-  the package holds the key model's contracts and the rules they define over their own data, and the helpers that act
-  on them live in NCode.Secrets.
-- [NCodeGroup/Jose ADR-1592](https://github.com/NCodeGroup/Jose/blob/v0.8.1/docs/decisions/1592-the-key-model-is-the-product-ncode-secrets-in-a-repository-of-its-own-and-a-keys-json-web-key-form-is-ncode-joses.md):
-  NCode.Secrets is a product in a repository of its own, and a key's JSON Web Key form is NCode.Jose's.
-- [ADR-1608](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1608-the-public-api-is-stable-from-1-0-0-its-members-that-name-an-experimental-dotnet-type-included.md):
-  the public API follows Semantic Versioning from 1.0.0, its members that name an experimental .NET type included.
+The [documentation site](https://secrets.ncode.io/) explains each contract:
+
+- [The key model](https://secrets.ncode.io/concepts/keys/): what a key holds, its kinds and how keys are created.
+- [Collections and the current key](https://secrets.ncode.io/concepts/collections/): find a key by its id, and pick
+  the key that signs now.
+- [Active and validity windows](https://secrets.ncode.io/concepts/lifecycle/): when a key signs and encrypts, and when
+  it still verifies and decrypts.
+- [Private material in memory](https://secrets.ncode.io/concepts/protected-material/): how a key's private material
+  stays encrypted between operations.
+- [Key types](https://secrets.ncode.io/concepts/key-types/) and
+  [Extend the key model](https://secrets.ncode.io/guides/extend-the-model/): add a type of key of your own.
+- [Remote keys](https://secrets.ncode.io/concepts/remote-keys/) and
+  [Write a remote key provider](https://secrets.ncode.io/guides/write-a-remote-key-provider/): reach a key management
+  service of your own.
+- [API map](https://secrets.ncode.io/reference/api-map/): every public type of each package, what it does and the
+  page that explains it.
+
+## Related packages
+
+- [NCode.Secrets](https://www.nuget.org/packages/NCode.Secrets/): the implementation, which an application adds to
+  create, load and protect its keys.
+- [NCode.Jose.Abstractions](https://www.nuget.org/packages/NCode.Jose.Abstractions/): the JSON Web Key form of each
+  key, which reads and writes the public key material this package imports and exports.
+
+## Versioning and license
+
+The public API follows [Semantic Versioning](https://semver.org/) from 1.0.0, and the
+[release notes](https://github.com/NCodeGroup/Secrets/releases) list each version's changes.
+NCode.Secrets is licensed under the
+[Apache License 2.0](https://github.com/NCodeGroup/Secrets/blob/main/LICENSE.txt). Report a bug or ask for a feature
+in [the issues](https://github.com/NCodeGroup/Secrets/issues), and a vulnerability privately as
+[SECURITY.md](https://github.com/NCodeGroup/Secrets/blob/main/SECURITY.md) says.
