@@ -31,8 +31,8 @@ Each member of `IRemoteKeyProvider`, and when it is called:
 - `GetPublicKeyAsync`: when the resolver reads a key, to write its DER `SubjectPublicKeyInfo` and to check that the key
   suits the request's row. It throws a `CryptographicException` for a key whose usage, specification or algorithms
   don't match the row.
-- `SignAsync`, `DecryptAsync` and `DeriveSharedSecretAsync`: when a remote key signs, decrypts or agrees keys, to write
-  the result into the caller's buffer and return its length.
+- `SignAsync`, `DecryptAsync`, `DeriveSharedSecretAsync` and `DecapsulateAsync`: when a remote key signs, decrypts,
+  agrees keys or decapsulates, to write the result into the caller's buffer and return its length.
 - `CreateKeyAsync`: when a host creates a key in the service. It makes one call that is never retried and returns the
   key's identifier as soon as the service names it.
 - `ListKeysAsync`, `RetagKeyAsync` and `IsInLocation`: when a host's own job lists, moves or reclaims the keys it
@@ -40,8 +40,8 @@ Each member of `IRemoteKeyProvider`, and when it is called:
 - `DestroyKeyAsync`: when a host destroys a key. It completes for a key that is missing or already destroyed.
 
 `example-kms` creates no keys, so its members that create, list, retag and destroy keys throw an
-`InvalidOperationException`. Its service neither decrypts nor agrees keys, so `DecryptAsync` and
-`DeriveSharedSecretAsync` throw a `NotSupportedException`, and `IsInLocation` returns `false`.
+`InvalidOperationException`. Its service neither decrypts, agrees keys nor decapsulates, so `DecryptAsync`,
+`DeriveSharedSecretAsync` and `DecapsulateAsync` throw a `NotSupportedException`, and `IsInLocation` returns `false`.
 
 ## The source and its rows
 
@@ -51,16 +51,21 @@ Each member of `IRemoteKeyProvider`, and when it is called:
 ```
 
 A source's `Providers` are `RemoteKeyProviderDescriptor`s, each with its `Name` and whether it `CreatesKeys`, and its
-`Algorithms` are rows of three kinds. Every row has its `Provider`, its JOSE `Algorithm`, the key's `SecretType`,
-`KeySizeBits` and `Curve`, and `KeySpec`, the service's own name for such a key:
+`Algorithms` are rows of four kinds. Every row has its `Provider`, its JOSE `Algorithm` or, for a post-quantum key, its
+parameter set, such as `ML-DSA-65`, the key's `SecretType`, `KeySizeBits` and `Curve`, and `KeySpec`, the service's own
+name for such a key:
 
 - A `RemoteSigningAlgorithm` signs. `SigningAlgorithm` is the service's name for the signature. With a
   `DigestAlgorithm`, the key hashes the data and the provider signs the hash; without one, the provider signs the data.
-  With `IsDerEncodedSignature`, the key converts the DER signature the service returns to the fixed-size form.
+  With `IsDerEncodedSignature`, the key converts the DER signature the service returns to the fixed-size form. With
+  `IsExternalMu`, which an ML-DSA row sets, the key computes the message representative μ of FIPS 204 from the data and
+  the provider signs μ.
 - A `RemoteDecryptionAlgorithm` decrypts a content key. `EncryptionAlgorithm` is the service's name for the
   decryption.
 - A `RemoteKeyAgreementAlgorithm` agrees a shared secret. `KeyAgreementAlgorithm` is the service's name for the
   agreement.
+- A `RemoteKeyEncapsulationAlgorithm` decapsulates a shared secret, such as with an ML-KEM key.
+  `KeyEncapsulationAlgorithm` is the service's name for the key encapsulation mechanism.
 
 ## Register it
 

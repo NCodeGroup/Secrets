@@ -9,8 +9,9 @@ import { Pitfalls } from '@ncodegroup/docs/components';
 
 Your signing or encryption key lives in a key management service, and you want the application to use it without ever
 holding its private half. Each provider package registers a remote key provider on the builder that
-`AddSecretsLibrary()` returns, and the key the resolver reads is an `IRemoteSecretKey` that signs or decrypts through
-the service while its public half verifies locally. [Remote keys](/concepts/remote-keys/) explains the parts.
+`AddSecretsLibrary()` returns, and the key the resolver reads is an `IRemoteSecretKey` that signs, decrypts, agrees keys
+or decapsulates through the service while its public half verifies or encapsulates locally.
+[Remote keys](/concepts/remote-keys/) explains the parts.
 
 ## The providers
 
@@ -44,11 +45,13 @@ from its SDK's default credential chain, never from configuration.
 
 ## How the services differ
 
-- **Operations.** AWS KMS signs, decrypts content keys with `RSA-OAEP` and agrees keys with `ECDH-ES`. Azure Key Vault
-  signs and unwraps content keys with `RSA-OAEP`. Google Cloud KMS signs and decrypts content keys with `RSA-OAEP`.
-  Neither Azure Key Vault nor Google Cloud KMS agrees keys.
+- **Operations.** AWS KMS signs, decrypts content keys with `RSA-OAEP`, agrees keys with `ECDH-ES` and decapsulates
+  with ML-KEM. Azure Key Vault signs and unwraps content keys with `RSA-OAEP`. Google Cloud KMS signs and decrypts
+  content keys with `RSA-OAEP`. Neither Azure Key Vault nor Google Cloud KMS agrees keys, and neither provider
+  decapsulates.
 - **Keys.** Each serves RSA keys of 2048, 3072 and 4096 bits and elliptic-curve keys on `P-256` and `P-384`; AWS KMS
-  and Azure Key Vault also serve `P-521`.
+  and Azure Key Vault also serve `P-521`. AWS KMS alone also serves post-quantum keys: ML-DSA keys of `ML-DSA-44`,
+  `ML-DSA-65` and `ML-DSA-87`, and ML-KEM keys of `ML-KEM-512`, `ML-KEM-768` and `ML-KEM-1024`.
 - **Destruction.** A destroyed key stays recoverable: AWS KMS schedules its deletion, Azure Key Vault disables its
   version, and Google Cloud KMS schedules the destruction of its version.
 - **Location.** A provider creates and lists keys only where its options name a location: a region, a vault or a key
