@@ -7,8 +7,8 @@ using JetBrains.Annotations;
 namespace NCode.Secrets.RemoteKeys;
 
 /// <summary>
-/// Describes one row of the mapping from a JOSE signature algorithm, or for an ML-DSA key its parameter set, to the way
-/// a key management service creates a key and signs for it.
+/// Describes one row of the mapping from a JOSE signature algorithm, or for an ML-DSA or SLH-DSA key its parameter set,
+/// to the way a key management service creates a key and signs for it.
 /// </summary>
 // See ADR-1576.
 [PublicAPI]
