@@ -14,8 +14,8 @@ public sealed class RemoteKeyProviderDescriptor
 {
     /// <summary>
     /// Gets a value indicating whether the provider creates and lists keys. A provider without a key-creation location
-    /// reads, signs, decrypts, agrees with and destroys the keys it is given by their identifiers, and creates and
-    /// lists none. The default is <see langword="true"/>.
+    /// reads, signs, decrypts, agrees with, decapsulates with and destroys the keys it is given by their identifiers,
+    /// and creates and lists none. The default is <see langword="true"/>.
     /// </summary>
     public bool CreatesKeys { get; init; } = true;
 

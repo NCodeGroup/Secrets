@@ -26,13 +26,15 @@ public static class DefaultRegistration
     {
         /// <summary>
         /// Registers the AWS Key Management Service <see cref="IRemoteKeyProvider"/>, which creates keys that never
-        /// leave the service, signs, decrypts and agrees with them, and schedules them for deletion, together with the
-        /// <see cref="IRemoteKeyDescriptorSource"/> that describes the provider and maps each JOSE algorithm to the key
-        /// specification and algorithm of the service. The <c>SecretProtection:RemoteKeyProviders:AwsKms</c> section
-        /// binds <see cref="AwsKmsRemoteKeyProviderOptions"/> strictly and is validated when the host starts. Without a
-        /// region the provider creates and lists no keys and still reads, signs with, decrypts with and destroys keys
-        /// by their ARNs. No client is created before the first key is created, signed with, decrypted with or
-        /// destroyed. Credentials come from the default credential chain of the AWS SDK, never from configuration.
+        /// leave the service, signs, decrypts, agrees and decapsulates with them, and schedules them for deletion,
+        /// together with the <see cref="IRemoteKeyDescriptorSource"/> that describes the provider and maps each JOSE
+        /// algorithm, or a post-quantum key's parameter set, to the key specification and algorithm of the service. The
+        /// <c>SecretProtection:RemoteKeyProviders:AwsKms</c> section binds <see cref="AwsKmsRemoteKeyProviderOptions"/>
+        /// strictly and is validated when the host starts. Without a region the provider creates and lists no keys and
+        /// still reads, signs with, decrypts with, agrees with, decapsulates with and destroys keys by their ARNs. No
+        /// client is created before the first key is created, signed with, decrypted with, agreed with, decapsulated
+        /// with or destroyed. Credentials come from the default credential chain of the AWS SDK, never from
+        /// configuration.
         /// </summary>
         /// <param name="configuration">The <see cref="IConfiguration"/> holding the
         /// <c>SecretProtection:RemoteKeyProviders:AwsKms</c> section.</param>

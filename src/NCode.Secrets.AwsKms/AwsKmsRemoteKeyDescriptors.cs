@@ -10,17 +10,18 @@ using NCode.Secrets.RemoteKeys;
 namespace NCode.Secrets.AwsKms;
 
 /// <summary>
-/// Describes the AWS KMS remote key provider and its rows of the mapping from a JOSE algorithm to the AWS Key
-/// Management Service key specification and the signing, encryption, key agreement or key encapsulation algorithm that
-/// create a key and operate with it. The provider creates keys when a region is set.
+/// Describes the AWS KMS remote key provider and its rows of the mapping from a JOSE algorithm, or for a post-quantum
+/// key its parameter set, to the AWS Key Management Service key specification and the signing, encryption, key
+/// agreement or key encapsulation algorithm that create a key and operate with it. The provider creates keys when a
+/// region is set.
 /// </summary>
 /// <remarks>
 /// RSA keys of 2048, 3072 and 4096 bits sign with <c>RS256</c>, <c>RS384</c> and <c>RS512</c> (PKCS #1 v1.5) and with
 /// <c>PS256</c>, <c>PS384</c> and <c>PS512</c> (PSS); ECC keys on <c>P-256</c>, <c>P-384</c> and <c>P-521</c> sign with
 /// <c>ES256</c>, <c>ES384</c> and <c>ES512</c>, and the service returns an ECDSA signature as a DER <c>SEQUENCE</c>.
-/// Every signing row has the service sign the digest of the signing input. RSA keys also decrypt a content key with
-/// OAEP over SHA-1 (<c>RSA-OAEP</c>) or SHA-256 (<c>RSA-OAEP-256</c>), and ECC keys also agree a shared secret with
-/// <c>DeriveSharedSecret</c> for <c>ECDH-ES</c> and <c>ECDH-ES+A128KW</c>, <c>ECDH-ES+A192KW</c> and
+/// Every RSA and ECC signing row has the service sign the digest of the signing input. RSA keys also decrypt a content
+/// key with OAEP over SHA-1 (<c>RSA-OAEP</c>) or SHA-256 (<c>RSA-OAEP-256</c>), and ECC keys also agree a shared secret
+/// with <c>DeriveSharedSecret</c> for <c>ECDH-ES</c> and <c>ECDH-ES+A128KW</c>, <c>ECDH-ES+A192KW</c> and
 /// <c>ECDH-ES+A256KW</c>. ML-DSA keys of <c>ML-DSA-44</c>, <c>ML-DSA-65</c> and <c>ML-DSA-87</c> sign μ with
 /// <c>ML_DSA_SHAKE_256</c>, and ML-KEM keys of <c>ML-KEM-512</c>, <c>ML-KEM-768</c> and <c>ML-KEM-1024</c> decapsulate
 /// with <c>ML_KEM</c>.

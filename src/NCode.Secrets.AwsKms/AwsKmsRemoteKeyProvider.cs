@@ -34,8 +34,8 @@ namespace NCode.Secrets.AwsKms;
 /// input, a digest, a signature, a ciphertext, a plaintext or a shared secret.
 /// </para>
 /// <para>
-/// The call that creates a key is made once, by a client that never retries; the calls that read, sign, decrypt, agree
-/// and schedule deletion keep the retry of the SDK.
+/// The call that creates a key is made once, by a client that never retries; the calls that read, sign, decrypt, agree,
+/// decapsulate and schedule deletion keep the retry of the SDK.
 /// </para>
 /// </remarks>
 // See ADR-1576.
