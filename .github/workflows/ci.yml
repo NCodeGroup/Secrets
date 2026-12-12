@@ -56,7 +56,8 @@ jobs:
       # its package readmes and ## Project list open with the template's blocks (ADR-0061): a gap in any fails.
       - name: Check the README layout
         run: ./.template/Test-Readme.ps1
-      # The gate runs the build guards' check (build/Test-BuildGuards.ps1, ADR-1594); then the API map check
+      # The gate runs the build guards' check (build/Test-BuildGuards.ps1, ADR-1594); then the gate filter check
+      # (build/Test-GateFilter.ps1), that the gate picks the tests' filter right on any machine; then the API map check
       # (build/check-api-map.mjs), that the site's API map has an entry for every public type, and the readme samples
       # check (build/check-readme-samples.mjs), that each readme's copy of a sample is the region as the site shows it,
       # with its test (build/check-readme-samples.test.mjs); then the Definition of Done, which builds, tests and, for a

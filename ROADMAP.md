@@ -14,9 +14,6 @@ maintainers say whether it fits.
 
 [//]: # "Maintainers: list what the project plans to do in the next twelve months, one bullet each, linking its epic rather than listing its stories."
 
-- **Post-quantum keys.** Document post-quantum keys beside the RSA, elliptic-curve and symmetric keys and the key
-  management services the library reaches, and hold post-quantum keys in key management services
-  ([epic #41](https://github.com/NCodeGroup/Secrets/issues/41)).
 - **Supply chain.** Keep external inputs pinned and current
   ([ADR-0008](docs/decisions/project-template/0008-external-inputs-are-pinned-and-kept-current.md)),
   and raise the OpenSSF Scorecard score where the repository controls it

@@ -4,13 +4,18 @@
 #requires -version 7
 <#
 .SYNOPSIS
-    The project's gate: the build guards check (build/Test-BuildGuards.ps1), the API map check
-    (build/check-api-map.mjs), the readme samples check (build/check-readme-samples.mjs) with its test
-    (build/check-readme-samples.test.mjs), then the Definition of Done, build/dod.ps1.
+    The project's gate: the build guards check (build/Test-BuildGuards.ps1), the gate filter check
+    (build/Test-GateFilter.ps1), the API map check (build/check-api-map.mjs), the readme samples check
+    (build/check-readme-samples.mjs) with its test (build/check-readme-samples.test.mjs), then the Definition of Done,
+    build/dod.ps1.
 .DESCRIPTION
     build/dod.ps1 is template-owned and has no stage for the project's own checks, so this script runs them before it.
     The API map and readme samples checks run on Node.js: a shell without it skips them, but in GitHub Actions, where
     GITHUB_ACTIONS is true, the gate fails without it, so CI never passes with them skipped.
+    Outside GitHub Actions, on a platform whose cryptography lacks ML-DSA, the post-quantum tests skip and the
+    coverage falls below build/dod.ps1's minimum, so the gate runs every test through a filter that each one
+    matches, which skips the Coverage stage, and says so. CI's runners have ML-DSA, so CI always checks it.
+    build/Resolve-GateFilter.ps1 chooses that filter, and build/Test-GateFilter.ps1 checks its choice on any machine.
     -Fast and -Filter are passed on to build/dod.ps1.
 #>
 [CmdletBinding()]
@@ -27,6 +32,9 @@ try {
     # Each guard of Directory.Build.targets and build/NCode.Secrets.Boundary.targets passes and refuses the fixture
     # projects it should, so a guard an edit breaks fails here instead of passing every project (ADR-1594).
     ./build/Test-BuildGuards.ps1
+    # build/Resolve-GateFilter.ps1, which chooses the filter that skips the Coverage stage below, passes each case
+    # with stand-ins for the platform's ML-DSA, so a fault in it fails here on every machine, not only without ML-DSA.
+    ./build/Test-GateFilter.ps1
     # The site's API map has an entry for every public type of every package, and for nothing else
     # (docs/site/reference/api-map.mdx). The check runs on Node.js, which CI's runner has; a shell without it skips it.
     if (Get-Command node -ErrorAction Ignore) {
@@ -44,6 +52,12 @@ try {
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
     }
     else { 'Readme samples: skipped, because Node.js is not on PATH.' }
+    # Outside GitHub Actions, where the platform's cryptography lacks ML-DSA and no -Filter is given,
+    # build/Resolve-GateFilter.ps1 gives a filter that every test matches, which skips build/dod.ps1's Coverage stage,
+    # and the line that says so, as this script's help says; otherwise it gives back -Filter as it is.
+    $gateFilter = & (Join-Path $PSScriptRoot 'Resolve-GateFilter.ps1') -Filter $Filter
+    if ($gateFilter.Message) { $gateFilter.Message }
+    $Filter = $gateFilter.Filter
     $dod = @{}
     if ($Fast) { $dod.Fast = $true }
     if ($Filter) { $dod.Filter = $Filter }
