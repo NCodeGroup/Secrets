@@ -15,10 +15,10 @@ using NCode.Secrets.RemoteKeys;
 namespace NCode.Secrets.AwsKms;
 
 /// <summary>
-/// Provides an implementation of <see cref="IRemoteKeyProvider"/> that creates signing, decryption and key agreement
-/// keys in AWS Key Management Service, signs, decrypts and agrees with them, and schedules them for deletion, so the
-/// private half of a key never leaves the service. The provider reaches the service with the credentials of the
-/// deployment.
+/// Provides an implementation of <see cref="IRemoteKeyProvider"/> that creates signing, decryption, key agreement and
+/// key encapsulation keys in AWS Key Management Service, signs, decrypts, agrees and decapsulates with them, and
+/// schedules them for deletion, so the private half of a key never leaves the service. The provider reaches the
+/// service with the credentials of the deployment.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -98,7 +98,7 @@ internal class AwsKmsRemoteKeyProvider(
     /// The message of the <see cref="ArgumentException"/> for a mapping row that is not of a kind the provider holds.
     /// </summary>
     private const string NotARowKindMessage =
-        "The mapping row is not a signing, decryption or key agreement row.";
+        "The mapping row is not a signing, decryption, key agreement or key encapsulation row.";
 
     /// <summary>
     /// The error code of the service's refusal of a call that the deployment's credentials may not make.
@@ -281,6 +281,10 @@ internal class AwsKmsRemoteKeyProvider(
                 publicKey.KeyAgreementAlgorithms,
                 agreement.KeyAgreementAlgorithm
             ),
+            RemoteKeyEncapsulationAlgorithm encapsulation => (
+                publicKey.EncapsulationAlgorithms,
+                encapsulation.KeyEncapsulationAlgorithm
+            ),
             _ => throw new ArgumentException(NotARowKindMessage, nameof(request)),
         };
 
@@ -333,12 +337,18 @@ internal class AwsKmsRemoteKeyProvider(
         // The SDK takes the message as a stream, so an array-backed input is wrapped without a copy.
         using var message = CreateReadOnlyStream(request.Data);
 
-        // A row that names no digest has the service receive the whole signing input.
+        // An ML-DSA row has the service sign the message representative μ, and a row that names no digest has the service
+        // receive the whole signing input.
+        var messageType =
+            row.IsExternalMu ? MessageType.EXTERNAL_MU
+            : row.DigestAlgorithm is null ? MessageType.RAW
+            : MessageType.DIGEST;
+
         var signRequest = new SignRequest
         {
             KeyId = keyId,
             Message = message,
-            MessageType = row.DigestAlgorithm is null ? MessageType.RAW : MessageType.DIGEST,
+            MessageType = messageType,
             SigningAlgorithm = SigningAlgorithmSpec.FindValue(row.SigningAlgorithm),
         };
 
@@ -739,9 +749,9 @@ internal class AwsKmsRemoteKeyProvider(
     /// Gets the usage that the service requires of a KMS key for a mapping row.
     /// </summary>
     /// <param name="row">The mapping row.</param>
-    /// <returns>The key usage of the row: signing, decryption or key agreement.</returns>
+    /// <returns>The key usage of the row: signing, decryption, key agreement or key encapsulation.</returns>
     /// <exception cref="ArgumentException">
-    /// Thrown when <paramref name="row"/> is not a signing, decryption or key agreement row.
+    /// Thrown when <paramref name="row"/> is not a signing, decryption, key agreement or key encapsulation row.
     /// </exception>
     private static KeyUsageType GetKeyUsage(RemoteKeyAlgorithm row) =>
         row switch
@@ -749,6 +759,7 @@ internal class AwsKmsRemoteKeyProvider(
             RemoteSigningAlgorithm => KeyUsageType.SIGN_VERIFY,
             RemoteDecryptionAlgorithm => KeyUsageType.ENCRYPT_DECRYPT,
             RemoteKeyAgreementAlgorithm => KeyUsageType.KEY_AGREEMENT,
+            RemoteKeyEncapsulationAlgorithm => KeyUsageType.ENCAPSULATE_DECAPSULATE,
             _ => throw new ArgumentException(NotARowKindMessage, nameof(row)),
         };
 
@@ -756,9 +767,11 @@ internal class AwsKmsRemoteKeyProvider(
     /// Gets the name of the kind of a mapping row, for the message of a failure.
     /// </summary>
     /// <param name="row">The mapping row.</param>
-    /// <returns>The kind of the row: <c>signing</c>, <c>decryption</c> or <c>key agreement</c>.</returns>
+    /// <returns>
+    /// The kind of the row: <c>signing</c>, <c>decryption</c>, <c>key agreement</c> or <c>key encapsulation</c>.
+    /// </returns>
     /// <exception cref="ArgumentException">
-    /// Thrown when <paramref name="row"/> is not a signing, decryption or key agreement row.
+    /// Thrown when <paramref name="row"/> is not a signing, decryption, key agreement or key encapsulation row.
     /// </exception>
     private static string GetKindName(RemoteKeyAlgorithm row) =>
         row switch
@@ -766,6 +779,7 @@ internal class AwsKmsRemoteKeyProvider(
             RemoteSigningAlgorithm => "signing",
             RemoteDecryptionAlgorithm => "decryption",
             RemoteKeyAgreementAlgorithm => "key agreement",
+            RemoteKeyEncapsulationAlgorithm => "key encapsulation",
             _ => throw new ArgumentException(NotARowKindMessage, nameof(row)),
         };
 
