@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Formats.Asn1;
 using System.Security.Cryptography;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
@@ -14,6 +15,8 @@ namespace NCode.Secrets.Tests.KeyMaterial;
 // CryptographicException that ISecretKeyFactory documents. See ADR-1609.
 public class DefaultSecretKeyFactoryUnsupportedCurveTests : BaseTests
 {
+    private const string Password = "correct horse battery staple";
+
     // The DER of P-256's object identifier, 1.2.840.10045.3.1.7 (RFC 5480). Its first content byte, 0x2A, changed to
     // 0x2B makes 1.3.840.10045.3.1.7, which names no curve.
     private static byte[] P256CurveOid { get; } =
@@ -31,6 +34,60 @@ public class DefaultSecretKeyFactoryUnsupportedCurveTests : BaseTests
         var changed = encoded.ToArray();
         changed[index + 2] = 0x2B;
         return changed;
+    }
+
+    // The PKCS#8 encrypted with Password under PBES2, with PBKDF2-HMAC-SHA256 and AES-256-CBC (RFC 8018), as an
+    // EncryptedPrivateKeyInfo (RFC 5958): the platform encrypts only a key it can import.
+    private static byte[] EncryptPkcs8(byte[] pkcs8)
+    {
+        byte[] salt = [1, 2, 3, 4, 5, 6, 7, 8];
+        byte[] iv = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
+        const int iterationCount = 1000;
+        var key = Rfc2898DeriveBytes.Pbkdf2(
+            Password.AsSpan(),
+            salt,
+            iterationCount,
+            HashAlgorithmName.SHA256,
+            outputLength: 32
+        );
+        using var aes = Aes.Create();
+        aes.Key = key;
+        var ciphertext = aes.EncryptCbc(pkcs8, iv);
+
+        var writer = new AsnWriter(AsnEncodingRules.DER);
+        using (writer.PushSequence())
+        {
+            using (writer.PushSequence())
+            {
+                writer.WriteObjectIdentifier("1.2.840.113549.1.5.13"); // id-PBES2
+                using (writer.PushSequence())
+                {
+                    using (writer.PushSequence())
+                    {
+                        writer.WriteObjectIdentifier("1.2.840.113549.1.5.12"); // id-PBKDF2
+                        using (writer.PushSequence())
+                        {
+                            writer.WriteOctetString(salt);
+                            writer.WriteInteger(iterationCount);
+                            using (writer.PushSequence())
+                            {
+                                writer.WriteObjectIdentifier("1.2.840.113549.2.9"); // hmacWithSHA256
+                                writer.WriteNull();
+                            }
+                        }
+                    }
+
+                    using (writer.PushSequence())
+                    {
+                        writer.WriteObjectIdentifier("2.16.840.1.101.3.4.1.42"); // aes256-CBC
+                        writer.WriteOctetString(iv);
+                    }
+                }
+            }
+
+            writer.WriteOctetString(ciphertext);
+        }
+        return writer.Encode();
     }
 
     private RemoteKeyBinding CreateSigningBinding() =>
@@ -126,6 +183,37 @@ public class DefaultSecretKeyFactoryUnsupportedCurveTests : BaseTests
 
         Assert.ThrowsAny<CryptographicException>(() =>
             factory.CreateEccRemote(new KeyMetadata(), spki, binding)
+        );
+    }
+
+    #endregion
+
+    #region CreateEccEncryptedPkcs8 Tests
+
+    // The tests' own encryption of a valid key imports, so the tests of a key with an unknown curve fail on its curve.
+    [Fact]
+    public void CreateEccEncryptedPkcs8_WithAValidKeyTheTestsEncrypt_ImportsTheKey()
+    {
+        var factory = CreateSecretKeyFactory();
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var encrypted = EncryptPkcs8(ecdsa.ExportPkcs8PrivateKey());
+
+        var key = factory.CreateEccEncryptedPkcs8(new KeyMetadata(), encrypted, Password);
+
+        using var exported = key.ExportECDsa();
+        Assert.Equal(ecdsa.ExportSubjectPublicKeyInfo(), exported.ExportSubjectPublicKeyInfo());
+    }
+
+    [Fact]
+    public void CreateEccEncryptedPkcs8_WithAnUnknownCurve_ThrowsCryptographicException()
+    {
+        var factory = CreateSecretKeyFactory();
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var pkcs8 = WithAnUnknownCurve(ecdsa.ExportPkcs8PrivateKey());
+        var encrypted = EncryptPkcs8(pkcs8);
+
+        Assert.ThrowsAny<CryptographicException>(() =>
+            factory.CreateEccEncryptedPkcs8(new KeyMetadata(), encrypted, Password)
         );
     }
 
