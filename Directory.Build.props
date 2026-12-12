@@ -3,8 +3,12 @@
        metadata. -->
   <Import Project="$(MSBuildThisFileDirectory)build/ProjectTemplate.props" />
 
-  <!-- This project's own settings. Anything set here overrides the template's. -->
-  <PropertyGroup></PropertyGroup>
+  <!-- This project's own settings. Anything set here overrides the template's. Package validation compares each pack
+       with the package of this version on nuget.org, the last release, which raise-baseline.yml raises after each
+       release (the template's ADR-0147 and ADR-0150). -->
+  <PropertyGroup>
+    <PackageValidationBaselineVersion>1.1.0</PackageValidationBaselineVersion>
+  </PropertyGroup>
 
   <!-- The repository's own analyzers run in every project but themselves and their tests: NCS0001, NCS0002, NCS0003 and
        NCS0006 (ADR-1594), and NCS0007 (ADR-1606). -->
