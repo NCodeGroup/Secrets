@@ -62,6 +62,27 @@ public class RemoteKeyAlgorithmTests
 
     #endregion
 
+    #region IsExternalMu Tests
+
+    [Fact]
+    public void IsExternalMu_SigningRowThatDoesNotSetIt_IsFalse()
+    {
+        Assert.False(CreateSigningRow().IsExternalMu);
+    }
+
+    [Fact]
+    public void IsExternalMu_SigningRowsThatDifferOnlyInIt_AreNotEqual()
+    {
+        var row = CreateSigningRow();
+
+        var other = row with { IsExternalMu = true };
+
+        Assert.True(other.IsExternalMu);
+        Assert.NotEqual(row, other);
+    }
+
+    #endregion
+
     #region Selector Tests
 
     [Fact]

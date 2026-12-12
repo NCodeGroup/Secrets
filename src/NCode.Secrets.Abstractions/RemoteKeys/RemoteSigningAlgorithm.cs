@@ -30,6 +30,13 @@ public sealed record RemoteSigningAlgorithm : RemoteKeyAlgorithm
     /// </summary>
     public bool IsDerEncodedSignature { get; init; }
 
+    /// <summary>
+    /// Gets a value indicating whether the service signs the 64-byte message representative μ of FIPS 204 that the key
+    /// computes from the signing input, as an ML-DSA row does, rather than the signing input or its digest.
+    /// </summary>
+    // See ADR-1604 decision 4.
+    public bool IsExternalMu { get; init; }
+
     /// <inheritdoc />
     public override string Use => SecretKeyUses.Signature;
 }

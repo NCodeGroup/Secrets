@@ -426,6 +426,8 @@ NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm.DigestAlgorithm.init -> void
 NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm.Equals(NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm? other) -> bool
 NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm.IsDerEncodedSignature.get -> bool
 NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm.IsDerEncodedSignature.init -> void
+NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm.IsExternalMu.get -> bool
+NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm.IsExternalMu.init -> void
 NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm.RemoteSigningAlgorithm() -> void
 NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm.SigningAlgorithm.get -> string!
 NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm.SigningAlgorithm.init -> void
