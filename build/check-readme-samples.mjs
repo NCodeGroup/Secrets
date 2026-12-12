@@ -27,6 +27,11 @@ const copies = [
     key: 'SitePostQuantumQuickStart',
   },
   {
+    readme: 'README.md',
+    sample: 'tests/NCode.Secrets.Tests/Site/LoadKeysFromConfigurationSamples.cs',
+    key: 'SiteLoadConfiguredKeys',
+  },
+  {
     readme: 'src/NCode.Secrets/README.md',
     sample: 'tests/NCode.Secrets.Tests/Site/QuickStartSamples.cs',
     key: 'SitePostQuantumQuickStart',

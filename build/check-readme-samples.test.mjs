@@ -25,6 +25,11 @@ const copies = [
     key: 'SitePostQuantumQuickStart',
   },
   {
+    readme: 'README.md',
+    sample: 'tests/NCode.Secrets.Tests/Site/LoadKeysFromConfigurationSamples.cs',
+    key: 'SiteLoadConfiguredKeys',
+  },
+  {
     readme: 'src/NCode.Secrets/README.md',
     sample: 'tests/NCode.Secrets.Tests/Site/QuickStartSamples.cs',
     key: 'SitePostQuantumQuickStart',
@@ -121,7 +126,7 @@ const problemsOf = (output) =>
 test('a copy that matches its region passes', () => {
   const { status, output } = runCheck();
   assert.equal(status, 0, output);
-  assert.ok(output.includes('Readme samples: each of the 6 readme copies matches its region.'), output);
+  assert.ok(output.includes('Readme samples: each of the 7 readme copies matches its region.'), output);
 });
 
 test('a drifted copy fails, naming the readme and the line where it departs', () => {
@@ -166,6 +171,8 @@ test('a missing readme fails', () => {
   assert.deepEqual(problemsOf(output), [
     'README.md, which copies the region SitePostQuantumQuickStart of ' +
       'tests/NCode.Secrets.Tests/Site/QuickStartSamples.cs, does not exist',
+    'README.md, which copies the region SiteLoadConfiguredKeys of ' +
+      'tests/NCode.Secrets.Tests/Site/LoadKeysFromConfigurationSamples.cs, does not exist',
   ]);
 });
 
@@ -178,5 +185,5 @@ test('a readme and a sample file with CRLF line endings pass', () => {
     );
   });
   assert.equal(status, 0, output);
-  assert.ok(output.includes('Readme samples: each of the 6 readme copies matches its region.'), output);
+  assert.ok(output.includes('Readme samples: each of the 7 readme copies matches its region.'), output);
 });
