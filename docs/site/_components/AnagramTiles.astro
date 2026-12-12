@@ -66,8 +66,10 @@ const phrases = JSON.stringify({ first, film, more, last });
     --anagram-star: var(--nc-color-on-screen);
     --anagram-star-far: var(--nc-color-on-screen-muted);
     --anagram-lamp-off: var(--nc-color-screen-border);
-    /* How strongly the halo burns, from 0 to 1: the script raises it as tiles land. */
+    /* How strongly the halo burns, from 0 to 1, and how far it has warmed from the screen's lit blue to its amber:
+       the script raises the first as tiles land, and the second with each letter of the answer. */
     --anagram-heat: 0;
+    --anagram-warmth: 0%;
 
     position: relative;
     isolation: isolate;
@@ -83,7 +85,9 @@ const phrases = JSON.stringify({ first, film, more, last });
     font-family: var(--nc-font-sans);
   }
 
-  /* The halo behind the tiles: the screen's lit blue, breathing. Both layers keep to the screen's box. */
+  /* The halo behind the tiles: the screen's lit blue, breathing, and over it the light of tiles that land, which
+     warms to amber as the blue fades. Amber laid over the blue would turn grey. Both layers keep to the screen's
+     box. */
   .anagram-tiles::before,
   .anagram-tiles::after {
     content: '';
@@ -100,22 +104,26 @@ const phrases = JSON.stringify({ first, film, more, last });
       color-mix(in oklab, var(--nc-color-screen-lit) 16%, transparent) 55%,
       transparent 100%
     );
+    opacity: calc(100% - var(--anagram-warmth));
     animation: anagram-tiles-breathe 7s var(--nc-ease-in-out) infinite alternate;
   }
   .anagram-tiles::after {
+    --anagram-glow: color-mix(in oklab, var(--nc-color-screen-hot) var(--anagram-warmth), var(--nc-color-screen-lit));
+
     background: radial-gradient(
-      58% 80% at 50% 46%,
-      color-mix(in oklab, var(--nc-color-screen-lit) 50%, transparent),
+      52% 70% at 50% 46%,
+      color-mix(in oklab, var(--anagram-glow) 75%, transparent) 0%,
+      color-mix(in oklab, var(--anagram-glow) 28%, transparent) 50%,
       transparent 100%
     );
     opacity: var(--anagram-heat);
   }
   @keyframes anagram-tiles-breathe {
     from {
-      opacity: 0.7;
+      opacity: calc(70% - 0.7 * var(--anagram-warmth));
     }
     to {
-      opacity: 1;
+      opacity: calc(100% - var(--anagram-warmth));
     }
   }
 
@@ -228,6 +236,12 @@ const phrases = JSON.stringify({ first, film, more, last });
   const LOOK_DOWN = 0.55;
   /** The finale: when the first tile is thrown, the time between two tiles, the pause at a word, and the flight. */
   const STAMP = { start: 0.85, step: 0.105, word: 0.2, fall: 0.22 };
+  /**
+   * How the answer is lit once it rests, in seconds from that moment: each tile lights up between `from` and `to`,
+   * the last one `spread` after the first, and a band of light crosses the answer every `glintEvery` seconds, first
+   * at `glintAt`, taking `glintTakes` to cross.
+   */
+  const LIT = { from: 0.15, to: 0.9, spread: 0.5, glintAt: 0.2, glintEvery: 2.8, glintTakes: 0.85 };
 
   const clamp = (value, low = 0, high = 1) => Math.min(high, Math.max(low, value));
   const lerp = (from, to, t) => from + (to - from) * t;
@@ -328,8 +342,31 @@ const phrases = JSON.stringify({ first, film, more, last });
     let faceFill = null;
     let backFill = null;
     let capHeight = 0;
+    let shadow = null;
+    let glow = null;
     let stars = [];
     const places = new Map();
+
+    /**
+     * A tile's outline, blurred, on a sheet of its own: its shadow on the screen, or its glow. Laying the sheet under
+     * a tile costs a fraction of blurring a shadow afresh under every tile on every frame.
+     */
+    function haze(colour, blur) {
+      // A canvas shadow's blur is twice its deviation, and it fades to nothing within three deviations.
+      const reach = size / 2 + Math.ceil(blur * 1.5);
+      const sheet = document.createElement('canvas');
+      sheet.width = Math.ceil(reach * 2 * ratio);
+      sheet.height = sheet.width;
+      const pen = sheet.getContext('2d');
+      // Only the shadow lands on the sheet: the outline itself is drawn a sheet's width to the left of it.
+      pen.shadowColor = colour;
+      pen.shadowBlur = blur * ratio;
+      pen.shadowOffsetX = sheet.width;
+      pen.setTransform(ratio, 0, 0, ratio, reach * ratio - sheet.width, reach * ratio);
+      tilePath(size / 2, size * 0.13, pen);
+      pen.fill();
+      return { sheet, reach };
+    }
 
     /** Puts a star at a depth, somewhere the reader can see it. Depth runs from 1, far, to 0, at the reader. */
     function bear(star, z, random = Math.random) {
@@ -404,6 +441,8 @@ const phrases = JSON.stringify({ first, film, more, last });
       backFill.addColorStop(1, ink('side'));
       context.font = `700 ${size * 0.6}px ${family}`;
       capHeight = context.measureText('H').actualBoundingBoxAscent || size * 0.42;
+      shadow = haze(ink('deep', 0.6), size * 0.3);
+      glow = haze(ink('hot'), size * 0.6);
 
       const random = randomFrom(0x57a25);
       const total = clamp(Math.round((width * height) / 1900), 80, 260);
@@ -485,169 +524,174 @@ const phrases = JSON.stringify({ first, film, more, last });
     /** How hot a tile of the answer glows at rest: each tile wavers in its own time. */
     const glowOf = (tile, time) => 0.62 + 0.1 * Math.sin(time * 1.7 + tile);
 
-    // ---- Poses. Each takes a segment, a tile and the segment's time, and says where the tile is and how it is
-    // turned: x, y, z, the turns about each axis, a scale, an opacity, how hot it glows and how much light it
-    // catches.
-    function poseOf(segment, tile, time) {
-      const dice = segment.dice[tile];
-      const from = place(segment.from, tile);
-      const to = place(segment.to, tile);
-      const fromSeat = pass.seats[segment.from][tile] / (count - 1);
-      const toSeat = pass.seats[segment.to][tile] / (count - 1);
-      const u = clamp(time / segment.length);
-      const pose = { x: to.x, y: to.y, z: 0, rx: 0, ry: 0, rz: 0, scale: 1, alpha: 1, hot: 0, glint: 0 };
+    // ---- Poses. A pose says where a tile is and how it is turned: x, y, z, the turns about each axis, a scale, an
+    // opacity, how hot it glows and how much light it catches. A segment's kind names the move that poses its tiles.
+    // Each move takes a pose at rest on the tile's place in the segment's phrase, and what `poseOf` knows of the tile
+    // at that moment, and moves the pose.
+    const moves = {
+      /** Out of the distance, tumbling, in a spiral that tightens onto the tile's place. */
+      arrive(pose, { time, dice, to }) {
+        const own = clamp((time - 0.25 - dice[5] * 0.75) / 1.5);
+        const near = easeOutQuart(own);
+        const far = 1 - near;
+        const angle = dice[1] * TAU + far * (dice[3] - 0.5) * 3.4;
+        const reach = (0.3 + dice[2] * 0.9) * width;
+        pose.x = Math.cos(angle) * reach * far + to.x * near;
+        pose.y = Math.sin(angle) * reach * 0.7 * far + to.y * near;
+        pose.z = (4200 + dice[0] * 2600) * far - 44 * Math.sin(Math.PI * smooth(0.7, 1, own));
+        pose.rx = far * (dice[4] - 0.5) * 15;
+        pose.ry = far * (dice[2] - 0.5) * 15;
+        pose.rz = far * (dice[0] - 0.5) * 7;
+        pose.alpha = smooth(0, 0.1, own);
+      },
 
-      switch (segment.kind) {
-        case 'arrive': {
-          // Out of the distance, tumbling, in a spiral that tightens onto the tile's place.
-          const own = clamp((time - 0.25 - dice[5] * 0.75) / 1.5);
-          const near = easeOutQuart(own);
-          const far = 1 - near;
-          const angle = dice[1] * TAU + far * (dice[3] - 0.5) * 3.4;
-          const reach = (0.3 + dice[2] * 0.9) * width;
-          pose.x = Math.cos(angle) * reach * far + to.x * near;
-          pose.y = Math.sin(angle) * reach * 0.7 * far + to.y * near;
-          pose.z = (4200 + dice[0] * 2600) * far - 44 * Math.sin(Math.PI * smooth(0.7, 1, own));
-          pose.rx = far * (dice[4] - 0.5) * 15;
-          pose.ry = far * (dice[2] - 0.5) * 15;
-          pose.rz = far * (dice[0] - 0.5) * 7;
-          pose.alpha = smooth(0, 0.1, own);
-          break;
+      /** Each tile jumps to its new place over or under the others, banking into the turn. */
+      hop(pose, { segment, tile, time, dice, from, to, fromSeat }) {
+        const own = clamp((time - fromSeat * segment.length * 0.3) / (segment.length * 0.7));
+        const eased = easeInOutCubic(own);
+        const bell = Math.sin(Math.PI * own);
+        const dx = to.x - from.x;
+        const far = Math.hypot(dx, to.y - from.y);
+        const side = tile % 2 ? 1 : -1;
+        const lean = clamp(dx / (size * 4), -1, 1);
+        pose.x = lerp(from.x, to.x, eased);
+        pose.y = lerp(from.y, to.y, eased) + side * Math.min(height * 0.2, size * 0.4 + far * 0.22) * bell;
+        pose.z = -(90 + dice[0] * 130) * bell;
+        pose.rx = -side * 0.4 * bell;
+        pose.ry = lean * 0.7 * bell;
+        pose.rz = lean * 0.4 * bell;
+      },
+
+      /** The tiles turn face down, change places unseen, and turn up again in reading order. */
+      shuffle(pose, { tile, u, from, to, fromSeat, toSeat }) {
+        const down = easeInOutCubic(clamp((u - 0.1 * fromSeat) / 0.2));
+        const slide = easeInOutCubic(clamp((u - 0.3) / 0.42));
+        const up = easeInOutCubic(clamp((u - 0.74 - 0.1 * toSeat) / 0.16));
+        const side = tile % 2 ? 1 : -1;
+        pose.x = lerp(from.x, to.x, slide);
+        pose.y = lerp(from.y, to.y, slide) + side * size * 0.55 * Math.sin(Math.PI * slide);
+        pose.z = -55 * (Math.sin(Math.PI * down) + Math.sin(Math.PI * up)) - 24 * Math.sin(Math.PI * slide);
+        pose.rx = Math.PI * (down + up);
+      },
+
+      /** The tiles are drawn into a ring that turns once and more around the centre, then thrown to their places. */
+      vortex(pose, { u, dice, from, to, fromSeat }) {
+        const into = smooth(0, 0.26, u - 0.04 * dice[0]);
+        const out = smooth(0.68, 0.97, u + 0.03 * dice[1]);
+        const angle = fromSeat * (1 - 1 / count) * TAU - Math.PI / 2 + TAU * 1.15 * easeInOutSine(u);
+        const radius = Math.min(width * 0.33, 290);
+        const held = into * (1 - out);
+        const ring = { x: Math.cos(angle) * radius, y: lift - Math.sin(angle) * radius * 0.34, z: Math.sin(angle) * radius * 0.95 };
+        pose.x = lerp(lerp(from.x, ring.x, into), to.x, out);
+        pose.y = lerp(lerp(from.y, ring.y, into), to.y, out);
+        pose.z = lerp(ring.z * into, 0, out);
+        pose.ry = 0.8 * Math.cos(angle) * held;
+        pose.rz = 0.22 * Math.cos(angle) * held;
+        pose.rx = -0.3 * held;
+      },
+
+      /** The phrase bursts apart, some tiles past the reader and some into the distance, and falls back in. */
+      scatter(pose, { u, dice, from, to }) {
+        const out = easeOutCubic(clamp(u / 0.45));
+        const back = easeInOutCubic(clamp((u - 0.48) / 0.52));
+        const angle = dice[0] * TAU;
+        const reach = (0.3 + 0.36 * dice[1]) * width * (1 + 0.1 * u);
+        const burst = { x: Math.cos(angle) * reach, y: lift + Math.sin(angle) * reach * 0.5, z: lerp(-380, 1500, dice[2]) };
+        const turn = easeInOutCubic(u);
+        pose.x = lerp(lerp(from.x, burst.x, out), to.x, back);
+        pose.y = lerp(lerp(from.y, burst.y, out), to.y, back);
+        pose.z = lerp(burst.z * out, 0, back);
+        pose.rx = TAU * (dice[3] < 0.5 ? -1 : 1) * turn;
+        pose.ry = TAU * (dice[4] < 0.5 ? -1 : 1) * turn;
+        pose.rz = (dice[5] - 0.5) * 1.4 * Math.sin(Math.PI * u);
+      },
+
+      /** The tiles fall off the screen, and fall back onto their new places from above, in reading order. */
+      drop(pose, { u, dice, from, to, toSeat }) {
+        const landing = clamp((u - 0.5 - toSeat * 0.16) / 0.33);
+        if (landing > 0) {
+          const settled = easeOutBounce(landing);
+          pose.y = lerp(-height / 2 - size * 1.5, to.y, settled);
+          pose.rz = (dice[4] - 0.5) * 0.9 * (1 - smooth(0, 0.6, landing));
+          return;
         }
-        case 'hop': {
-          // Each tile jumps to its new place over or under the others, banking into the turn.
-          const own = clamp((time - fromSeat * segment.length * 0.3) / (segment.length * 0.7));
-          const eased = easeInOutCubic(own);
-          const bell = Math.sin(Math.PI * own);
-          const dx = to.x - from.x;
-          const far = Math.hypot(dx, to.y - from.y);
-          const side = tile % 2 ? 1 : -1;
-          const lean = clamp(dx / (size * 4), -1, 1);
-          pose.x = lerp(from.x, to.x, eased);
-          pose.y = lerp(from.y, to.y, eased) + side * Math.min(height * 0.2, size * 0.4 + far * 0.22) * bell;
-          pose.z = -(90 + dice[0] * 130) * bell;
-          pose.rx = -side * 0.4 * bell;
-          pose.ry = lean * 0.7 * bell;
-          pose.rz = lean * 0.4 * bell;
-          break;
+        const falling = clamp((u - dice[0] * 0.2) / 0.3);
+        pose.x = from.x + (dice[1] - 0.5) * size * 1.6 * falling;
+        pose.y = from.y + (height / 2 + size * 1.5 - from.y) * (1.5 * falling * falling - 0.5 * falling);
+        pose.rz = (dice[2] - 0.5) * 4 * falling * falling;
+        pose.rx = (dice[3] - 0.5) * 3 * falling * falling;
+        if (falling >= 1) pose.alpha = 0;
+      },
+
+      /** The wrong guess lifts off past the reader. Then the answer is thrown down letter by letter. */
+      finale(pose, { segment, tile, time, dice, from, to }) {
+        const thrown = time - (strike(pass.seats[segment.to][tile], to.word) - STAMP.fall);
+        if (thrown < 0) {
+          const leaving = easeInCubic(clamp((time - dice[0] * 0.22) / 0.5));
+          pose.x = from.x * (1 + 0.7 * leaving);
+          pose.y = lift + (from.y - lift) * (1 + 0.7 * leaving);
+          pose.z = -focal * 0.8 * leaving;
+          pose.rz = (dice[1] - 0.5) * 2.6 * leaving;
+          pose.alpha = 1 - smooth(0.35, 0.9, leaving);
+          return;
         }
-        case 'shuffle': {
-          // The tiles turn face down, change places unseen, and turn up again in reading order.
-          const down = easeInOutCubic(clamp((u - 0.1 * fromSeat) / 0.2));
-          const slide = easeInOutCubic(clamp((u - 0.3) / 0.42));
-          const up = easeInOutCubic(clamp((u - 0.74 - 0.1 * toSeat) / 0.16));
-          const side = tile % 2 ? 1 : -1;
-          pose.x = lerp(from.x, to.x, slide);
-          pose.y = lerp(from.y, to.y, slide) + side * size * 0.55 * Math.sin(Math.PI * slide);
-          pose.z = -55 * (Math.sin(Math.PI * down) + Math.sin(Math.PI * up)) - 24 * Math.sin(Math.PI * slide);
-          pose.rx = Math.PI * (down + up);
-          break;
+        const falling = clamp(thrown / STAMP.fall);
+        const since = thrown - STAMP.fall;
+        pose.z = -focal * 0.62 * (1 - easeInQuad(falling));
+        pose.alpha = smooth(0, 0.3, falling);
+        if (since > 0) {
+          pose.scale = 1 + 0.13 * Math.exp(-8 * since) * Math.sin(24 * since);
+          pose.hot = Math.exp(-2.4 * since);
         }
-        case 'vortex': {
-          // The tiles are drawn into a ring that turns once and more around the centre, then thrown to their places.
-          const into = smooth(0, 0.26, u - 0.04 * dice[0]);
-          const out = smooth(0.68, 0.97, u + 0.03 * dice[1]);
-          const angle = fromSeat * (1 - 1 / count) * TAU - Math.PI / 2 + TAU * 1.15 * easeInOutSine(u);
-          const radius = Math.min(width * 0.33, 290);
-          const held = into * (1 - out);
-          const ring = { x: Math.cos(angle) * radius, y: lift - Math.sin(angle) * radius * 0.34, z: Math.sin(angle) * radius * 0.95 };
-          pose.x = lerp(lerp(from.x, ring.x, into), to.x, out);
-          pose.y = lerp(lerp(from.y, ring.y, into), to.y, out);
-          pose.z = lerp(ring.z * into, 0, out);
-          pose.ry = 0.8 * Math.cos(angle) * held;
-          pose.rz = 0.22 * Math.cos(angle) * held;
-          pose.rx = -0.3 * held;
-          break;
-        }
-        case 'scatter': {
-          // The phrase bursts apart, some tiles past the reader and some into the distance, and falls back in.
-          const out = easeOutCubic(clamp(u / 0.45));
-          const back = easeInOutCubic(clamp((u - 0.48) / 0.52));
-          const angle = dice[0] * TAU;
-          const reach = (0.3 + 0.36 * dice[1]) * width * (1 + 0.1 * u);
-          const burst = { x: Math.cos(angle) * reach, y: lift + Math.sin(angle) * reach * 0.5, z: lerp(-380, 1500, dice[2]) };
-          const turn = easeInOutCubic(u);
-          pose.x = lerp(lerp(from.x, burst.x, out), to.x, back);
-          pose.y = lerp(lerp(from.y, burst.y, out), to.y, back);
-          pose.z = lerp(burst.z * out, 0, back);
-          pose.rx = TAU * (dice[3] < 0.5 ? -1 : 1) * turn;
-          pose.ry = TAU * (dice[4] < 0.5 ? -1 : 1) * turn;
-          pose.rz = (dice[5] - 0.5) * 1.4 * Math.sin(Math.PI * u);
-          break;
-        }
-        case 'drop': {
-          // The tiles fall off the screen, and fall back onto their new places from above, in reading order.
-          const landing = clamp((u - 0.5 - toSeat * 0.16) / 0.33);
-          if (landing > 0) {
-            const settled = easeOutBounce(landing);
-            pose.y = lerp(-height / 2 - size * 1.5, to.y, settled);
-            pose.rz = (dice[4] - 0.5) * 0.9 * (1 - smooth(0, 0.6, landing));
-          } else {
-            const falling = clamp((u - dice[0] * 0.2) / 0.3);
-            pose.x = from.x + (dice[1] - 0.5) * size * 1.6 * falling;
-            pose.y = from.y + (height / 2 + size * 1.5 - from.y) * (1.5 * falling * falling - 0.5 * falling);
-            pose.rz = (dice[2] - 0.5) * 4 * falling * falling;
-            pose.rx = (dice[3] - 0.5) * 3 * falling * falling;
-            if (falling >= 1) pose.alpha = 0;
-          }
-          break;
-        }
-        case 'finale': {
-          // The wrong guess lifts off past the reader. Then the answer is thrown down letter by letter.
-          const thrown = time - (strike(pass.seats[segment.to][tile], to.word) - STAMP.fall);
-          if (thrown < 0) {
-            const leaving = easeInCubic(clamp((time - dice[0] * 0.22) / 0.5));
-            pose.x = from.x * (1 + 0.7 * leaving);
-            pose.y = lift + (from.y - lift) * (1 + 0.7 * leaving);
-            pose.z = -focal * 0.8 * leaving;
-            pose.rz = (dice[1] - 0.5) * 2.6 * leaving;
-            pose.alpha = 1 - smooth(0.35, 0.9, leaving);
-          } else {
-            const falling = clamp(thrown / STAMP.fall);
-            const since = thrown - STAMP.fall;
-            pose.z = -focal * 0.62 * (1 - easeInQuad(falling));
-            pose.alpha = smooth(0, 0.3, falling);
-            if (since > 0) {
-              pose.scale = 1 + 0.13 * Math.exp(-8 * since) * Math.sin(24 * since);
-              pose.hot = Math.exp(-2.4 * since);
-            }
-          }
-          break;
-        }
-        case 'hold': {
-          // The phrase rests, and a band of light crosses it once.
-          pose.glint = 0.34 * caughtBy(to, time / 0.75);
-          break;
-        }
-        case 'solved': {
-          // The answer rests, lit, and a band of light crosses it now and again.
-          const sinceStruck = time + SECONDS.finale - strike(pass.seats[segment.to][tile], to.word);
-          const caught = caughtBy(to, ((time - 0.2 + 2.8) % 2.8) / 0.85);
-          const lit = smooth(0.15, 0.9, time - toSeat * 0.5);
-          pose.glint = 0.6 * caught;
-          pose.scale = 1 + 0.05 * caught;
-          pose.z = -26 * caught;
-          pose.hot = Math.max(Math.exp(-2.4 * sinceStruck), lit * glowOf(tile, time));
-          break;
-        }
-        case 'depart': {
-          // The answer leaves for the distance, the last letter first.
-          const own = clamp((time - 0.15 - (1 - toSeat) * 0.5) / 0.95);
-          const away = easeInCubic(own);
-          const turn = (dice[1] - 0.5) * 2.2 * away;
-          pose.x = (to.x * Math.cos(turn) - (to.y - lift) * Math.sin(turn)) * (1 - 0.2 * away);
-          pose.y = lift + (to.x * Math.sin(turn) + (to.y - lift) * Math.cos(turn)) * (1 - 0.2 * away);
-          pose.z = 4600 * away - 46 * Math.sin(Math.PI * clamp(own / 0.22));
-          pose.rx = away * (dice[2] - 0.5) * 13;
-          pose.ry = away * (dice[3] - 0.5) * 13;
-          pose.rz = away * (dice[4] - 0.5) * 6;
-          pose.alpha = 1 - smooth(0.72, 1, own);
-          pose.hot = glowOf(tile, SECONDS.solved) * (1 - smooth(0, 0.35, own));
-          break;
-        }
-        default:
-          break;
-      }
+      },
+
+      /** The phrase rests, and a band of light crosses it once. */
+      hold(pose, { time, to }) {
+        pose.glint = 0.34 * caughtBy(to, time / 0.75);
+      },
+
+      /** The answer rests, lit, and a band of light crosses it now and again. */
+      solved(pose, { segment, tile, time, to, toSeat }) {
+        const sinceStruck = time + SECONDS.finale - strike(pass.seats[segment.to][tile], to.word);
+        const caught = caughtBy(to, ((time - LIT.glintAt + LIT.glintEvery) % LIT.glintEvery) / LIT.glintTakes);
+        const lit = smooth(LIT.from, LIT.to, time - toSeat * LIT.spread);
+        pose.glint = 0.6 * caught;
+        pose.scale = 1 + 0.05 * caught;
+        pose.z = -26 * caught;
+        pose.hot = Math.max(Math.exp(-2.4 * sinceStruck), lit * glowOf(tile, time));
+      },
+
+      /** The answer leaves for the distance, the last letter first. */
+      depart(pose, { tile, time, dice, to, toSeat }) {
+        const own = clamp((time - 0.15 - (1 - toSeat) * 0.5) / 0.95);
+        const away = easeInCubic(own);
+        const turn = (dice[1] - 0.5) * 2.2 * away;
+        pose.x = (to.x * Math.cos(turn) - (to.y - lift) * Math.sin(turn)) * (1 - 0.2 * away);
+        pose.y = lift + (to.x * Math.sin(turn) + (to.y - lift) * Math.cos(turn)) * (1 - 0.2 * away);
+        pose.z = 4600 * away - 46 * Math.sin(Math.PI * clamp(own / 0.22));
+        pose.rx = away * (dice[2] - 0.5) * 13;
+        pose.ry = away * (dice[3] - 0.5) * 13;
+        pose.rz = away * (dice[4] - 0.5) * 6;
+        pose.alpha = 1 - smooth(0.72, 1, own);
+        pose.hot = glowOf(tile, SECONDS.solved) * (1 - smooth(0, 0.35, own));
+      },
+    };
+
+    /** The pose of a tile at a time of a segment. */
+    function poseOf(segment, tile, time) {
+      const to = place(segment.to, tile);
+      const pose = { x: to.x, y: to.y, z: 0, rx: 0, ry: 0, rz: 0, scale: 1, alpha: 1, hot: 0, glint: 0 };
+      moves[segment.kind](pose, {
+        segment,
+        tile,
+        time,
+        u: clamp(time / segment.length),
+        dice: segment.dice[tile],
+        from: place(segment.from, tile),
+        to,
+        fromSeat: pass.seats[segment.from][tile] / (count - 1),
+        toSeat: pass.seats[segment.to][tile] / (count - 1),
+      });
       return pose;
     }
 
@@ -667,16 +711,18 @@ const phrases = JSON.stringify({ first, film, more, last });
     let shake = 0;
     let heat = 0;
     let shownHeat = -1;
+    let shownWarmth = -1;
     let starClock = 0;
 
-    function tilePath(half, corner) {
-      context.beginPath();
-      context.moveTo(-half + corner, -half);
-      context.arcTo(half, -half, half, half, corner);
-      context.arcTo(half, half, -half, half, corner);
-      context.arcTo(-half, half, -half, -half, corner);
-      context.arcTo(-half, -half, half, -half, corner);
-      context.closePath();
+    /** Traces a tile's outline around the origin, on the screen or on a sheet. */
+    function tilePath(half, corner, pen = context) {
+      pen.beginPath();
+      pen.moveTo(-half + corner, -half);
+      pen.arcTo(half, -half, half, half, corner);
+      pen.arcTo(half, half, -half, half, corner);
+      pen.arcTo(-half, half, -half, -half, corner);
+      pen.arcTo(-half, -half, half, -half, corner);
+      pen.closePath();
     }
 
     function drawStars(warp, delta) {
@@ -760,9 +806,9 @@ const phrases = JSON.stringify({ first, film, more, last });
       const alongY = (away[1] + LOOK_DOWN * away[2]) * thick;
       const half = size / 2;
       const corner = size * 0.13;
-      const set = (shift) => {
+      const set = (shift, fall = 0) => {
         let left = x + alongX * shift;
-        let top = y + alongY * shift;
+        let top = y + alongY * shift + fall;
         if (resting) {
           left = Math.round(left * ratio) / ratio;
           top = Math.round(top * ratio) / ratio;
@@ -806,24 +852,22 @@ const phrases = JSON.stringify({ first, film, more, last });
       context.globalAlpha = pose.alpha;
       const farShift = faceUp ? 0.5 : -0.5;
 
-      // The far face first, with the tile's shadow on the screen, or its glow when it is hot.
+      // The tile's shadow on the screen, a little below it, and its glow when it is hot. A blur has no detail to
+      // smooth, and a sheet laid down unsmoothed costs about half as much.
+      set(farShift, size * 0.1 * zoom);
+      context.imageSmoothingEnabled = false;
+      context.drawImage(shadow.sheet, -shadow.reach, -shadow.reach, shadow.reach * 2, shadow.reach * 2);
       set(farShift);
+      if (pose.hot > 0.02) {
+        context.globalAlpha = pose.alpha * clamp(pose.hot);
+        context.drawImage(glow.sheet, -glow.reach, -glow.reach, glow.reach * 2, glow.reach * 2);
+        context.globalAlpha = pose.alpha;
+      }
+      context.imageSmoothingEnabled = true;
+      // The far face, then the thickness between the faces.
       tilePath(half, corner);
-      context.shadowColor = ink('deep', 0.6);
-      context.shadowBlur = size * 0.3 * zoom * ratio;
-      context.shadowOffsetY = size * 0.1 * zoom * ratio;
       context.fillStyle = ink('side');
       context.fill();
-      if (pose.hot > 0.02) {
-        context.shadowColor = ink('hot', clamp(pose.hot));
-        context.shadowBlur = size * (0.3 + 0.4 * pose.hot) * zoom * ratio;
-        context.shadowOffsetY = 0;
-        context.fill();
-      }
-      context.shadowColor = 'transparent';
-      context.shadowBlur = 0;
-      context.shadowOffsetY = 0;
-      // The thickness between the faces.
       for (let slice = 1; slice < 5; slice++) {
         set(farShift * (1 - slice / 2.5));
         tilePath(half, corner);
@@ -997,6 +1041,17 @@ const phrases = JSON.stringify({ first, film, more, last });
         shownHeat = heat;
         root.style.setProperty('--anagram-heat', heat.toFixed(2));
       }
+      // The halo is the screen's lit blue until the answer lands, warms to amber with each letter of it, the last
+      // ones most, and cools as the answer leaves.
+      let warmth = 0;
+      if (segment.kind === 'finale') warmth = (pass.struck.size / count) ** 2;
+      else if (segment.kind === 'solved') warmth = 1;
+      else if (segment.kind === 'depart') warmth = 1 - smooth(0.45, 1, u);
+      warmth = Math.round(warmth * 100);
+      if (warmth !== shownWarmth) {
+        shownWarmth = warmth;
+        root.style.setProperty('--anagram-warmth', `${warmth}%`);
+      }
 
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
       context.clearRect(0, 0, width, height);
@@ -1026,8 +1081,16 @@ const phrases = JSON.stringify({ first, film, more, last });
     let stopped = still.matches;
     let inView = false;
 
-    /** The first moment of a pass's last phrase at rest, fully lit: what a reader who wants no motion is shown. */
-    const atRest = () => pass.segments.find((segment) => segment.kind === 'solved').start + 1.9;
+    /**
+     * What a reader who wants no motion is shown: the answer at rest with every tile lit, halfway between two
+     * crossings of the band of light.
+     */
+    function atRest() {
+      const lit = LIT.to + LIT.spread;
+      const crossing = LIT.glintAt + LIT.glintEvery * Math.ceil((lit - LIT.glintAt) / LIT.glintEvery);
+      const dark = Math.max(lit, crossing - LIT.glintEvery + LIT.glintTakes);
+      return pass.segments.find((segment) => segment.kind === 'solved').start + (dark + crossing) / 2;
+    }
 
     function paint(delta) {
       if (width < 2) return;
