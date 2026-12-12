@@ -1,0 +1,75 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using System.Security.Cryptography;
+using FsCheck;
+using FsCheck.Xunit;
+using NCode.Secrets.KeyMaterial;
+using NCode.Secrets.Keys;
+using NCode.Secrets.KeyTypes;
+
+namespace NCode.Secrets.Tests.KeyMaterial;
+
+// Property tests that fuzz the key material the factory imports: each import returns a key or throws only the
+// exceptions ISecretKeyFactory documents. A fixed Replay seed keeps each run the same. See ADR-1596.
+public class DefaultSecretKeyFactoryPropertyTests : BaseTests
+{
+    // One P-256 key and one RSA key, made once for every property.
+    private static ECDsa EcKey { get; } = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+
+    private static RSA RsaKey { get; } = RSA.Create(2048);
+
+    private static byte[] EcPkcs8 { get; } = EcKey.ExportPkcs8PrivateKey();
+
+    private static byte[] RsaPkcs8 { get; } = RsaKey.ExportPkcs8PrivateKey();
+
+    private static byte[] EcSpki { get; } = EcKey.ExportSubjectPublicKeyInfo();
+
+    private static byte[] RsaSpki { get; } = RsaKey.ExportSubjectPublicKeyInfo();
+
+    private DefaultSecretKeyFactory CreateSecretKeyFactory() =>
+        new(SecretKeyMaterialProtector, new DefaultEccCurveCatalog([]));
+
+    private static byte[] ChangeOneByte(byte[] bytes, int position, byte change)
+    {
+        var changed = bytes.ToArray();
+        changed[(int)((uint)position % (uint)changed.Length)] ^= (byte)(change == 0 ? 1 : change);
+        return changed;
+    }
+
+    #region CreatePkcs8 Tests
+
+    [Property(Replay = "1594,1597")]
+    public void CreatePkcs8_WhenOneByteOfAnEcOrRsaKeyIsChanged_ReturnsAKeyOrThrowsADocumentedException(
+        bool isRsa,
+        int position,
+        byte change
+    )
+    {
+        var factory = CreateSecretKeyFactory();
+        var pkcs8 = ChangeOneByte(isRsa ? RsaPkcs8 : EcPkcs8, position, change);
+
+        var exception = Record.Exception(() => factory.CreatePkcs8(new KeyMetadata(), pkcs8));
+
+        Assert.True(
+            exception is null or CryptographicException or NotSupportedException,
+            exception?.ToString()
+        );
+    }
+
+    [Property(Replay = "1594,1597")]
+    public void CreatePkcs8_WhenAnyBytesFollowAnEcOrRsaKey_Throws(
+        bool isRsa,
+        NonEmptyArray<byte> trailing
+    )
+    {
+        var factory = CreateSecretKeyFactory();
+        byte[] pkcs8 = [.. isRsa ? RsaPkcs8 : EcPkcs8, .. trailing.Get];
+
+        Assert.ThrowsAny<CryptographicException>(() =>
+            factory.CreatePkcs8(new KeyMetadata(), pkcs8)
+        );
+    }
+
+    #endregion
+}
