@@ -1,0 +1,73 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using System.Security.Cryptography;
+
+namespace NCode.Secrets.Tests;
+
+// SlhDsa is [Experimental] (SYSLIB5006), and these tests read only its IsSupported.
+// CI names in NCODE_SECRETS_REQUIRED_ALGORITHMS the post-quantum algorithms its runner's platform has, so a job whose
+// platform lacks one fails here, where that algorithm's own tests are skipped (ADR-1606).
+#pragma warning disable SYSLIB5006
+
+public sealed class RequiredAlgorithmsTests
+{
+    private const string VariableName = "NCODE_SECRETS_REQUIRED_ALGORITHMS";
+
+    public static TheoryData<string> AlgorithmNames { get; } = ["ML-DSA", "ML-KEM", "SLH-DSA"];
+
+    private static string[] ReadRequiredNames()
+    {
+        var value = Environment.GetEnvironmentVariable(VariableName) ?? string.Empty;
+        return value.Split(
+            ',',
+            StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries
+        );
+    }
+
+    // Whether the platform's cryptography has the algorithm, or null for a name that is none of the three.
+    private static bool? IsSupported(string name) =>
+        name switch
+        {
+            "ML-DSA" => MLDsa.IsSupported,
+            "ML-KEM" => MLKem.IsSupported,
+            "SLH-DSA" => SlhDsa.IsSupported,
+            _ => null,
+        };
+
+    #region Platform Tests
+
+    [Theory]
+    [MemberData(nameof(AlgorithmNames))]
+    public void Platform_WhenTheVariableNamesTheAlgorithm_SupportsIt(string name)
+    {
+        var required = ReadRequiredNames();
+        var isRequired = required.Contains(name);
+        Assert.SkipUnless(isRequired, $"Runs only where {VariableName} names {name}.");
+
+        var isSupported = IsSupported(name);
+
+        Assert.True(
+            isSupported,
+            $"The platform's cryptography lacks {name}, which {VariableName} names."
+        );
+    }
+
+    [Fact]
+    public void Platform_EachNameTheVariableHolds_IsAPostQuantumAlgorithm()
+    {
+        var required = ReadRequiredNames();
+        Assert.SkipWhen(
+            required.Length == 0,
+            $"Runs only where {VariableName} names an algorithm."
+        );
+
+        var unknown = required.Where(name => IsSupported(name) is null).ToArray();
+
+        Assert.Empty(unknown);
+    }
+
+    #endregion
+}
+
+#pragma warning restore SYSLIB5006
