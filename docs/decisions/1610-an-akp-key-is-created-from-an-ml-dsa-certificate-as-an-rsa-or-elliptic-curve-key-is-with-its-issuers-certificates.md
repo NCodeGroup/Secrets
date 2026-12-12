@@ -57,7 +57,7 @@ through the `akp` key type's certificate import and `x509` storage.**
    to `CreateAkp` with the certificate and its issuers. A certificate without its private key tries
    `GetMLDsaPublicKey()` after the RSA and ECDSA checks, into `CreateAkpPublicKey`. The key id defaults to the
    certificate's thumbprint and the expiry to the certificate's expiry, as for every certificate key.
-   `ISecretKeyFactory` has no new member: the issuers reach the AKP key through the factory's own code, as they reach
+   `ISecretKeyFactory` gains no member: the issuers reach the AKP key through the factory's own code, as they reach
    an RSA or elliptic-curve key.
 3. **Suppressed at the call sites.** The calls to `GetMLDsaPrivateKey()` and `GetMLDsaPublicKey()` suppress
    `SYSLIB5006` around them, with a comment that points to ADR-1590 and this record, as ADR-1590 decision 5 says of the
