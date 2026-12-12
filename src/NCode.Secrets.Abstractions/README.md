@@ -4,16 +4,16 @@
 [![CI](https://github.com/NCodeGroup/Secrets/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NCodeGroup/Secrets/actions/workflows/ci.yml?query=branch%3Amain) [![Target framework](https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2FNCodeGroup%2FSecrets%2Fmain%2Fsrc%2FNCode.Secrets.Abstractions%2FNCode.Secrets.Abstractions.csproj&query=%2F%2FTargetFramework%20%7C%20%2F%2FTargetFrameworks&label=target&logo=dotnet&color=512BD4)](https://www.nuget.org/packages/NCode.Secrets.Abstractions#supportedframeworks-body-tab) [![Documentation](https://img.shields.io/badge/docs-secrets.ncode.io-512BD4)](https://secrets.ncode.io/) [![License](https://img.shields.io/github/license/NCodeGroup/Secrets)](https://github.com/NCodeGroup/Secrets/blob/main/LICENSE.txt)
 <!-- /template:package-header -->
 
-The contracts of the NCode.Secrets key model, which holds post-quantum keys: post-quantum signatures with ML-DSA
-(FIPS 204) and SLH-DSA (FIPS 205), and post-quantum key exchange with ML-KEM (FIPS 203), beside RSA, elliptic-curve and
-symmetric keys. An `AkpSecretKey` holds an ML-DSA key, the `akp` key type of RFC 9964, an `SlhDsaSecretKey` an SLH-DSA
-stateless hash-based signature key, a `CompositeMlDsaSecretKey` a composite ML-DSA key (RFC 10073), which pairs ML-DSA
-with RSA, ECDSA or EdDSA, and an `MlKemSecretKey` an ML-KEM key encapsulation key. The package holds `SecretKey` and
-its kinds (`RsaSecretKey`, `EccSecretKey`, `SymmetricSecretKey`, `AkpSecretKey`, `MlKemSecretKey`, `SlhDsaSecretKey`,
-`CompositeMlDsaSecretKey`), key generation and import parameters, `ISecretKeyFactory`, `ISecretKeyMaterialProtector`,
-which protects a key's private material in memory, `ISecretKeyCollection` and its providers, the key type and curve
-catalogs (`ISecretKeyTypeCatalog` and `IEccCurveCatalog`), the remote-key contracts (`IRemoteSecretKey`,
-`IRemoteKeyProvider`, `IRemoteKeyResolver` and their catalogs), and the `SecretsLibrary` marker.
+The contracts NCode.Secrets implements, for RSA, elliptic-curve and symmetric keys, and post-quantum keys that sign with
+ML-DSA (FIPS 204) or SLH-DSA (FIPS 205) or exchange keys with ML-KEM (FIPS 203). An `AkpSecretKey` holds an ML-DSA key,
+the `akp` key type of RFC 9964, an `SlhDsaSecretKey` an SLH-DSA stateless hash-based signature key, a
+`CompositeMlDsaSecretKey` a composite ML-DSA key (RFC 10073), which pairs ML-DSA with RSA, ECDSA or EdDSA, and an
+`MlKemSecretKey` an ML-KEM key encapsulation key. The package holds `SecretKey` and its kinds (`RsaSecretKey`,
+`EccSecretKey`, `SymmetricSecretKey`, `AkpSecretKey`, `MlKemSecretKey`, `SlhDsaSecretKey`, `CompositeMlDsaSecretKey`),
+key generation and import parameters, `ISecretKeyFactory`, `ISecretKeyMaterialProtector`, which protects a key's private
+material in memory, `ISecretKeyCollection` and its providers, the key type and curve catalogs (`ISecretKeyTypeCatalog`
+and `IEccCurveCatalog`), the remote-key contracts (`IRemoteSecretKey`, `IRemoteKeyProvider`, `IRemoteKeyResolver` and
+their catalogs), and the `SecretsLibrary` marker.
 
 ## Registration
 
@@ -44,6 +44,6 @@ their implementations. A key type a package contributes is an `ISecretKeyTypeDes
   the package holds the key model's contracts and the rules they define over their own data, and the helpers that act
   on them live in NCode.Secrets.
 - [NCodeGroup/Jose ADR-1592](https://github.com/NCodeGroup/Jose/blob/v0.8.1/docs/decisions/1592-the-key-model-is-the-product-ncode-secrets-in-a-repository-of-its-own-and-a-keys-json-web-key-form-is-ncode-joses.md):
-  the key model is the product NCode.Secrets in a repository of its own, and a key's JSON Web Key form is NCode.Jose's.
+  NCode.Secrets is a product in a repository of its own, and a key's JSON Web Key form is NCode.Jose's.
 - NCode.Secrets is pre-release: its API and formats change without a deprecation cycle until 1.0.0
   ([project-template ADR-0015](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/project-template/0015-a-pre-release-project-describes-the-product-as-it-is.md)).

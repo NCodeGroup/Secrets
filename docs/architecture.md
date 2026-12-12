@@ -5,7 +5,7 @@ requirements.
 
 ## Components
 
-NCode.Secrets is the key model of the NCode libraries: five packages and the build rules they stand under.
+NCode.Secrets is five packages and the build rules they stand under.
 
 ```mermaid
 flowchart TD
@@ -23,7 +23,7 @@ flowchart TD
 | `analyzers/NCode.Secrets.Analyzers` | The repository's Roslyn analyzers `NCS0001`, `NCS0002`, `NCS0003`, `NCS0006` and `NCS0007`, loaded by every other project and never packed. | [ADR-1594](decisions/1594-the-product-carries-ncode-joses-analyzer-rules-banned-api-lists-and-build-guards-as-copies-of-its-own.md), [ADR-1606](decisions/1606-a-test-is-skipped-where-the-platform-lacks-what-it-needs-and-ci-requires-each-post-quantum-algorithm-its-runner-has.md) |
 | Build guards | `Directory.Build.targets` and `build/NCode.Secrets.Boundary.targets` refuse a package that leaves the allowed list, a project that references NCode.Jose, a namespace outside a project's name and a package that doesn't follow its folder; `build/Test-BuildGuards.ps1` proves each, and `build/gate.ps1` runs it before the Definition of Done. | [ADR-1594](decisions/1594-the-product-carries-ncode-joses-analyzer-rules-banned-api-lists-and-build-guards-as-copies-of-its-own.md) |
 
-The key model's code and records are a copy of NCodeGroup/Jose at `v0.8.1`
+The library's code and records started as a copy of NCodeGroup/Jose's key model at `v0.8.1`
 ([ADR-1593](decisions/1593-the-key-models-code-arrives-as-a-copy-of-ncodegroup-jose-at-a-release-tag-and-its-history-stays-there.md)).
 
 ## Design Rules

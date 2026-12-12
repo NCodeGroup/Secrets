@@ -1,17 +1,17 @@
 ---
 title: NCode.Secrets
 description: >-
-  Post-quantum keys for .NET: signatures with ML-DSA and SLH-DSA and key exchange with ML-KEM, beside RSA,
-  elliptic-curve and symmetric keys, each with its private material encrypted in memory, and RSA and elliptic-curve
-  keys held in AWS KMS, Azure Key Vault or Google Cloud KMS, ML-DSA and ML-KEM keys in AWS KMS, and ML-DSA and SLH-DSA
-  keys in Google Cloud KMS.
+  Every cryptographic key a .NET application uses, behind one API: RSA, elliptic-curve, symmetric and post-quantum
+  (ML-DSA, SLH-DSA, ML-KEM) keys. Generate them, import them or load them from configuration, rotate them by date, and
+  keep their private material encrypted in memory or in AWS KMS, Azure Key Vault, Google Cloud KMS or a key management
+  service of your own.
 hero:
-  title: Post-quantum keys for .NET
+  title: Every cryptographic key in .NET, behind one API
   tagline: >-
-    Post-quantum signatures with ML-DSA and SLH-DSA and post-quantum key exchange with ML-KEM, beside RSA,
-    elliptic-curve and symmetric keys, with the private material of every key encrypted in memory. An RSA or
-    elliptic-curve key can also stay in AWS KMS, Azure Key Vault, Google Cloud KMS or a service of your own, an
-    ML-DSA or ML-KEM key in AWS KMS, and an ML-DSA or SLH-DSA key in Google Cloud KMS.
+    RSA, elliptic-curve, symmetric and post-quantum keys, wherever they come from: generated, imported from PEM, PKCS#8,
+    PKCS#12 or a certificate, or loaded from configuration and reloaded when it changes. Each key keeps its private
+    material encrypted in memory, or stays in AWS KMS, Azure Key Vault, Google Cloud KMS or a key management service of
+    your own.
   actions:
     - text: Quick start
       link: /start/quick-start/
@@ -38,8 +38,8 @@ import { Badges, Card, CardGrid, LinkCard, Situations } from '@ncodegroup/docs/c
 <CardGrid>
 <Card title="It does">
 
-- Hold post-quantum keys: signatures with ML-DSA and SLH-DSA, and key exchange with ML-KEM.
 - Hold RSA, elliptic-curve and symmetric keys.
+- Hold post-quantum keys: signatures with ML-DSA and SLH-DSA, and key exchange with ML-KEM.
 - Keep a key's private material encrypted in memory.
 - Import PEM, PKCS#8 with or without a password, PKCS#12 and certificates.
 - Generate a key of every registered key type.
@@ -53,7 +53,7 @@ import { Badges, Card, CardGrid, LinkCard, Situations } from '@ncodegroup/docs/c
 </Card>
 <Card title="It does not">
 
-- Write tokens or messages. NCode.Jose does, on this model.
+- Write tokens or messages. NCode.Jose does, with these keys.
 - Protect a key from code that runs in the process.
 - Store keys.
 - Use ASP.NET Core Data Protection.
@@ -91,12 +91,12 @@ import { Badges, Card, CardGrid, LinkCard, Situations } from '@ncodegroup/docs/c
 <Badges />
 
 - Five packages hold the library:
-  - `NCode.Secrets` holds the key model: post-quantum signature keys, ML-DSA and SLH-DSA, and post-quantum key
-    exchange keys, ML-KEM, beside RSA, elliptic-curve and symmetric keys, their collections, providers and factories,
-    and the resolution of remote keys that a key management service holds.
-  - `NCode.Secrets.Abstractions` holds the contracts of the key model: `SecretKey` and its kinds, key generation and
-    import parameters, `ISecretKeyFactory`, the key collections and their providers, the key type and curve catalogs,
-    and the remote-key contracts.
+  - `NCode.Secrets` holds the keys: RSA, elliptic-curve and symmetric keys, post-quantum signature keys, ML-DSA and
+    SLH-DSA, and post-quantum key exchange keys, ML-KEM, their collections, providers and factories, and the resolution
+    of remote keys that a key management service holds.
+  - `NCode.Secrets.Abstractions` holds the contracts `NCode.Secrets` implements: `SecretKey` and its kinds, key
+    generation and import parameters, `ISecretKeyFactory`, the key collections and their providers, the key type and
+    curve catalogs, and the remote-key contracts.
   - `NCode.Secrets.AwsKms` holds keys in AWS Key Management Service: it creates them there, signs, decrypts, agrees
     keys and decapsulates through them, and schedules their deletion.
   - `NCode.Secrets.AzureKeyVault` holds keys in Azure Key Vault or Managed HSM: it creates them there, signs and

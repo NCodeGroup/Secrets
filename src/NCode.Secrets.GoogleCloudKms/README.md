@@ -4,11 +4,11 @@
 [![CI](https://github.com/NCodeGroup/Secrets/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NCodeGroup/Secrets/actions/workflows/ci.yml?query=branch%3Amain) [![Target framework](https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2FNCodeGroup%2FSecrets%2Fmain%2Fsrc%2FNCode.Secrets.GoogleCloudKms%2FNCode.Secrets.GoogleCloudKms.csproj&query=%2F%2FTargetFramework%20%7C%20%2F%2FTargetFrameworks&label=target&logo=dotnet&color=512BD4)](https://www.nuget.org/packages/NCode.Secrets.GoogleCloudKms#supportedframeworks-body-tab) [![Documentation](https://img.shields.io/badge/docs-secrets.ncode.io-512BD4)](https://secrets.ncode.io/) [![License](https://img.shields.io/github/license/NCodeGroup/Secrets)](https://github.com/NCodeGroup/Secrets/blob/main/LICENSE.txt)
 <!-- /template:package-header -->
 
-The opt-in Google Cloud Key Management Service remote key provider of the NCode.Secrets key model. It holds RSA,
-elliptic-curve, ML-DSA and SLH-DSA keys in the service, creates them there, signs with them, decrypts content keys with
-them through `RSA-OAEP`, `RSA-OAEP-256` and `RSA-OAEP-512`, and destroys them. Cloud KMS agrees no keys, so the provider
-holds no `ECDH-ES` key: a host encrypts to a Cloud KMS key with one of its `RSA-OAEP` rows. Credentials come from
-Application Default Credentials, never from configuration.
+The opt-in Google Cloud Key Management Service remote key provider for NCode.Secrets. It holds RSA, elliptic-curve,
+ML-DSA and SLH-DSA keys in the service, creates them there, signs with them, decrypts content keys with them through
+`RSA-OAEP`, `RSA-OAEP-256` and `RSA-OAEP-512`, and destroys them. Cloud KMS agrees no keys, so the provider holds no
+`ECDH-ES` key: a host encrypts to a Cloud KMS key with one of its `RSA-OAEP` rows. Credentials come from Application
+Default Credentials, never from configuration.
 
 ## Registration
 
