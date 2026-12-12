@@ -175,6 +175,7 @@ NCode.Secrets.Keys.EccSecretKey
 NCode.Secrets.Keys.EccSecretKey.EccSecretKey(NCode.Secrets.Keys.KeyMetadata metadata, string? curveName, int curveSizeBits, System.ReadOnlyMemory<byte>? certificateRawData, System.Collections.Generic.IReadOnlyList<System.ReadOnlyMemory<byte>>? issuerCertificatesRawData = null) -> void
 NCode.Secrets.Keys.IRemoteSecretKey
 NCode.Secrets.Keys.IRemoteSecretKey.Binding.get -> NCode.Secrets.RemoteKeys.RemoteKeyBinding!
+NCode.Secrets.Keys.IRemoteSecretKey.DecapsulateAsync(string! algorithm, System.ReadOnlyMemory<byte> ciphertext, System.Memory<byte> sharedSecret, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<int>
 NCode.Secrets.Keys.IRemoteSecretKey.DecryptAsync(string! algorithm, System.ReadOnlyMemory<byte> ciphertext, System.Memory<byte> plaintext, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<int>
 NCode.Secrets.Keys.IRemoteSecretKey.DeriveSharedSecretAsync(string! algorithm, System.ReadOnlyMemory<byte> peerSubjectPublicKeyInfo, System.Memory<byte> sharedSecret, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<int>
 NCode.Secrets.Keys.IRemoteSecretKey.SignAsync(string! algorithm, System.ReadOnlyMemory<byte> signingInput, System.Memory<byte> signature, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<int>

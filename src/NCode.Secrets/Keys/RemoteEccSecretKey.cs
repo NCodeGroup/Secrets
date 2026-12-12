@@ -112,6 +112,14 @@ internal sealed class RemoteEccSecretKey(
     }
 
     /// <inheritdoc />
+    public ValueTask<int> DecapsulateAsync(
+        string algorithm,
+        ReadOnlyMemory<byte> ciphertext,
+        Memory<byte> sharedSecret,
+        CancellationToken cancellationToken
+    ) => throw new InvalidOperationException("An elliptic-curve key does not decapsulate.");
+
+    /// <inheritdoc />
     protected override void AppendMembers(StringBuilder builder)
     {
         base.AppendMembers(builder);

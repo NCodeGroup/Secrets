@@ -8,10 +8,10 @@ namespace NCode.Secrets.Keys;
 
 /// <summary>
 /// Implemented by a <see cref="SecretKey"/> whose private half a key management service holds. The key carries the
-/// service's public half like any other asymmetric key and signs, decrypts or agrees by asking the service, as its
-/// row's kind says.
+/// service's public half like any other asymmetric key and signs, decrypts, agrees or decapsulates by asking the
+/// service, as its row's kind says.
 /// </summary>
-// See ADR-1575.
+// See ADR-1575 and ADR-1604.
 [PublicAPI]
 public interface IRemoteSecretKey
 {
@@ -66,6 +66,26 @@ public interface IRemoteSecretKey
     ValueTask<int> DeriveSharedSecretAsync(
         string algorithm,
         ReadOnlyMemory<byte> peerSubjectPublicKeyInfo,
+        Memory<byte> sharedSecret,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>
+    /// Decapsulates the ciphertext of a key encapsulation mechanism, such as ML-KEM, with the key management service's
+    /// key and writes the shared secret into the caller's buffer. Under implicit rejection, a ciphertext made for
+    /// another key decapsulates to a pseudo-random secret rather than an error, so the caller authenticates the secret
+    /// by what it keys before it trusts it.
+    /// </summary>
+    /// <param name="algorithm">The algorithm of the key's row, the name of its parameter set, such as
+    /// <c>ML-KEM-768</c>.</param>
+    /// <param name="ciphertext">The ciphertext to decapsulate.</param>
+    /// <param name="sharedSecret">The buffer that receives the shared secret.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The number of bytes written to <paramref name="sharedSecret"/>.</returns>
+    // See ADR-1604 decision 6.
+    ValueTask<int> DecapsulateAsync(
+        string algorithm,
+        ReadOnlyMemory<byte> ciphertext,
         Memory<byte> sharedSecret,
         CancellationToken cancellationToken
     );
