@@ -1,1 +1,2 @@
 #nullable enable
+NCode.Secrets.Keys.AkpSecretKey.AkpSecretKey(NCode.Secrets.Keys.KeyMetadata metadata, System.Security.Cryptography.MLDsaAlgorithm! algorithm, System.ReadOnlyMemory<byte> publicKey, System.ReadOnlyMemory<byte>? certificateRawData, System.Collections.Generic.IReadOnlyList<System.ReadOnlyMemory<byte>>? issuerCertificatesRawData) -> void
