@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Frozen;
 using System.Formats.Asn1;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
@@ -60,25 +61,27 @@ internal class DefaultSecretKeyFactory(
     ["2.16.840.1.101.3.4.4.1", "2.16.840.1.101.3.4.4.2", "2.16.840.1.101.3.4.4.3"];
 
     /// <summary>
-    /// Gets the algorithm identifiers of an <c>SLH-DSA</c> key in <c>PKCS#8</c>, <c>id-slh-dsa-sha2-128s</c> to
-    /// <c>id-slh-dsa-shake-256f</c> (RFC 9909).
+    /// Gets the algorithm identifier of each <c>SLH-DSA</c> parameter set in <c>PKCS#8</c> and
+    /// <c>SubjectPublicKeyInfo</c>, <c>id-slh-dsa-sha2-128s</c> to <c>id-slh-dsa-shake-256f</c> (RFC 9909), by the
+    /// parameter set's name.
     /// </summary>
     // See ADR-1600 decision 2.
-    private static string[] SlhDsaOids { get; } =
-    [
-        "2.16.840.1.101.3.4.3.20",
-        "2.16.840.1.101.3.4.3.21",
-        "2.16.840.1.101.3.4.3.22",
-        "2.16.840.1.101.3.4.3.23",
-        "2.16.840.1.101.3.4.3.24",
-        "2.16.840.1.101.3.4.3.25",
-        "2.16.840.1.101.3.4.3.26",
-        "2.16.840.1.101.3.4.3.27",
-        "2.16.840.1.101.3.4.3.28",
-        "2.16.840.1.101.3.4.3.29",
-        "2.16.840.1.101.3.4.3.30",
-        "2.16.840.1.101.3.4.3.31",
-    ];
+    private static FrozenDictionary<string, string> SlhDsaOidsByName { get; } =
+        new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["SLH-DSA-SHA2-128s"] = "2.16.840.1.101.3.4.3.20",
+            ["SLH-DSA-SHA2-128f"] = "2.16.840.1.101.3.4.3.21",
+            ["SLH-DSA-SHA2-192s"] = "2.16.840.1.101.3.4.3.22",
+            ["SLH-DSA-SHA2-192f"] = "2.16.840.1.101.3.4.3.23",
+            ["SLH-DSA-SHA2-256s"] = "2.16.840.1.101.3.4.3.24",
+            ["SLH-DSA-SHA2-256f"] = "2.16.840.1.101.3.4.3.25",
+            ["SLH-DSA-SHAKE-128s"] = "2.16.840.1.101.3.4.3.26",
+            ["SLH-DSA-SHAKE-128f"] = "2.16.840.1.101.3.4.3.27",
+            ["SLH-DSA-SHAKE-192s"] = "2.16.840.1.101.3.4.3.28",
+            ["SLH-DSA-SHAKE-192f"] = "2.16.840.1.101.3.4.3.29",
+            ["SLH-DSA-SHAKE-256s"] = "2.16.840.1.101.3.4.3.30",
+            ["SLH-DSA-SHAKE-256f"] = "2.16.840.1.101.3.4.3.31",
+        }.ToFrozenDictionary(StringComparer.Ordinal);
 
     /// <summary>
     /// The <c>PEM</c> label of an unencrypted <c>PKCS#8</c> private key of any family. A block whose label is none of
@@ -1048,7 +1051,7 @@ internal class DefaultSecretKeyFactory(
             EcPublicKeyOid => CreateEccPkcs8(metadata, bytes, certificate),
             MlDsa44Oid or MlDsa65Oid or MlDsa87Oid => CreateAkpPkcs8(metadata, bytes, certificate),
             _ when MlKemOids.Contains(algorithm) => CreateMlKemPkcs8(metadata, bytes, certificate),
-            _ when SlhDsaOids.Contains(algorithm) => CreateSlhDsaPkcs8(
+            _ when SlhDsaOidsByName.Values.Contains(algorithm) => CreateSlhDsaPkcs8(
                 metadata,
                 bytes,
                 certificate
@@ -1763,29 +1766,16 @@ internal class DefaultSecretKeyFactory(
             );
         RequireSecretType(binding, SecretKeyTypes.SlhDsa);
 
-        if (!SlhDsaParameterSets.TryGetByName(binding.Algorithm.Curve, out var algorithm))
+        if (
+            !SlhDsaParameterSets.TryGetByName(binding.Algorithm.Curve, out var algorithm)
+            || !SlhDsaOidsByName.TryGetValue(algorithm.Name, out var oid)
+        )
             throw new ArgumentException(
                 $"The mapping row's parameter set '{binding.Algorithm.Curve}' is not an SLH-DSA parameter set.",
                 nameof(binding)
             );
         RequireKeySizeBits(binding, algorithm.PublicKeySizeInBytes * 8);
 
-        // SlhDsaOids lists the SHA2 sets, then the SHAKE sets, each as 128s, 128f, 192s, 192f, 256s and 256f.
-        var oid = algorithm.Name switch
-        {
-            "SLH-DSA-SHA2-128s" => SlhDsaOids[0],
-            "SLH-DSA-SHA2-128f" => SlhDsaOids[1],
-            "SLH-DSA-SHA2-192s" => SlhDsaOids[2],
-            "SLH-DSA-SHA2-192f" => SlhDsaOids[3],
-            "SLH-DSA-SHA2-256s" => SlhDsaOids[4],
-            "SLH-DSA-SHA2-256f" => SlhDsaOids[5],
-            "SLH-DSA-SHAKE-128s" => SlhDsaOids[6],
-            "SLH-DSA-SHAKE-128f" => SlhDsaOids[7],
-            "SLH-DSA-SHAKE-192s" => SlhDsaOids[8],
-            "SLH-DSA-SHAKE-192f" => SlhDsaOids[9],
-            "SLH-DSA-SHAKE-256s" => SlhDsaOids[10],
-            _ => SlhDsaOids[11],
-        };
         var publicKey = ReadRemotePublicKey(
             subjectPublicKeyInfo,
             oid,
