@@ -180,6 +180,11 @@ public interface ISecretKeyFactory
     /// <param name="chars">The cryptographic key material using <c>PEM</c> encoding.</param>
     /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
     /// <returns>The newly created secret key.</returns>
+    /// <exception cref="ArgumentException">The <c>PEM</c> holds no <c>RSA PRIVATE KEY</c>, <c>PRIVATE KEY</c>,
+    /// <c>RSA PUBLIC KEY</c> or <c>PUBLIC KEY</c> block, more than one such block, or an encrypted private key, which
+    /// <see cref="CreateRsaEncryptedPem"/> imports.</exception>
+    /// <exception cref="CryptographicException">The key is not a valid <c>RSA</c> key, such as a <c>PRIVATE KEY</c> of
+    /// another family, or is a public key, which holds no private key.</exception>
     RsaSecretKey CreateRsaPem(
         KeyMetadata metadata,
         ReadOnlySpan<char> chars,
@@ -564,6 +569,7 @@ public interface ISecretKeyFactory
     /// <returns>The newly created secret key.</returns>
     /// <exception cref="ArgumentException">The binding's mapping row neither signs nor decrypts, is not for <c>RSA</c>
     /// keys, or its key size differs from the size of the public key.</exception>
+    /// <exception cref="CryptographicException">The bytes are not a valid <c>RSA</c> public key.</exception>
     // See ADR-1575.
     RsaSecretKey CreateRsaRemote(
         KeyMetadata metadata,
