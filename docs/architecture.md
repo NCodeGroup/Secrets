@@ -45,7 +45,8 @@ The library's code and records started as a copy of NCodeGroup/Jose's key model 
 - NCode.Secrets references nothing of NCode.Jose, and a package references only the packages
   `build/NCode.Secrets.Boundary.targets` allows
   ([ADR-1594](decisions/1594-the-product-carries-ncode-joses-analyzer-rules-banned-api-lists-and-build-guards-as-copies-of-its-own.md)).
-- Before 1.0.0 each package's whole public API stays in its `PublicAPI.Unshipped.txt`.
+- Each package's released public API is in its `PublicAPI.Shipped.txt`, and what changed since the last release in
+  its `PublicAPI.Unshipped.txt` ([api-compatibility.md](api-compatibility.md)).
 
 ## Build and Release
 

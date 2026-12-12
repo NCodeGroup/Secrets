@@ -10,8 +10,8 @@ import { ApiMap } from '@ncodegroup/docs/components';
 This page lists every public type of each NCode.Secrets package. Each section names the package's namespaces and the
 pages that explain them, then gives a card for each type: its declaration, what it does and the page that explains it.
 
-The gate's check, `build/check-api-map.mjs`, fails when a type that a package's `PublicAPI.Unshipped.txt` declares has
-no card here, or when a card names a type that no package declares.
+The gate's check, `build/check-api-map.mjs`, fails when a type that a package's `PublicAPI.Shipped.txt` or
+`PublicAPI.Unshipped.txt` declares has no card here, or when a card names a type that no package declares.
 
 ## NCode.Secrets
 

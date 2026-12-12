@@ -45,5 +45,5 @@ their implementations. A key type a package contributes is an `ISecretKeyTypeDes
   on them live in NCode.Secrets.
 - [NCodeGroup/Jose ADR-1592](https://github.com/NCodeGroup/Jose/blob/v0.8.1/docs/decisions/1592-the-key-model-is-the-product-ncode-secrets-in-a-repository-of-its-own-and-a-keys-json-web-key-form-is-ncode-joses.md):
   NCode.Secrets is a product in a repository of its own, and a key's JSON Web Key form is NCode.Jose's.
-- NCode.Secrets is pre-release: its API and formats change without a deprecation cycle until 1.0.0
-  ([project-template ADR-0015](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/project-template/0015-a-pre-release-project-describes-the-product-as-it-is.md)).
+- [ADR-1608](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1608-the-public-api-is-stable-from-1-0-0-its-members-that-name-an-experimental-dotnet-type-included.md):
+  the public API follows Semantic Versioning from 1.0.0, its members that name an experimental .NET type included.

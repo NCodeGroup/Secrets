@@ -88,5 +88,5 @@ so the identity could otherwise destroy or retag another application's keys.
 - [ADR-1577](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1577-a-remote-key-provider-lists-only-its-configured-locations-keys-retags-a-key-by-its-identifier-and-destroys-keys-recoverably.md):
   a remote key provider lists only its configured location's keys, retags a key by its identifier, and destroys keys
   recoverably.
-- NCode.Secrets is pre-release: its API and formats change without a deprecation cycle until 1.0.0
-  ([project-template ADR-0015](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/project-template/0015-a-pre-release-project-describes-the-product-as-it-is.md)).
+- [ADR-1608](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1608-the-public-api-is-stable-from-1-0-0-its-members-that-name-an-experimental-dotnet-type-included.md):
+  the public API follows Semantic Versioning from 1.0.0, its members that name an experimental .NET type included.

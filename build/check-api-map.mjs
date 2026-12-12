@@ -3,8 +3,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Checks that the site's API map, docs/site/_components/data/api-map.json, has an entry for every public type of every
-// package and for nothing else. The public types are the lines of each src/<package>/PublicAPI.Unshipped.txt that
-// declare a type: a line with no " -> " that is no C# 14 extension block (".extension(") and no "*REMOVED*" line.
+// package and for nothing else. The public types are the lines of each src/<package>/PublicAPI.Shipped.txt and
+// PublicAPI.Unshipped.txt that declare a type: a line with no " -> " that is no C# 14 extension block
+// (".extension("), less each type a "*REMOVED*" line of PublicAPI.Unshipped.txt removes.
 // Each type is in the `api` of exactly one entry, whose `package` is the package that declares it, and each name an
 // entry lists is such a type.
 // Prints "API map: FAILED." and each problem and exits 1, or prints how many types it checked and exits 0.
@@ -35,17 +36,24 @@ const fail = (problems) => {
   process.exit(1);
 };
 
-// Each public type's name, as its package's PublicAPI.Unshipped.txt writes it, and the package that declares it.
+// Each public type's name, as its package's PublicAPI.Shipped.txt or PublicAPI.Unshipped.txt writes it, and the
+// package that declares it: the shipped types, then the unshipped ones, less each type a "*REMOVED*" line removes.
 const packages = new Map();
 const sourceFolder = join(root, 'src');
 for (const folder of readdirSync(sourceFolder, { withFileTypes: true })) {
-  const file = join(sourceFolder, folder.name, 'PublicAPI.Unshipped.txt');
-  if (!folder.isDirectory() || !existsSync(file)) continue;
-  for (const text of readFileSync(file, 'utf8').split(/\r?\n/)) {
-    const line = text.trim();
-    if (line === '' || line.startsWith('#') || line.startsWith('*REMOVED*')) continue;
-    if (line.includes(' -> ') || line.includes('.extension(')) continue;
-    packages.set(line, folder.name);
+  if (!folder.isDirectory()) continue;
+  for (const fileName of ['PublicAPI.Shipped.txt', 'PublicAPI.Unshipped.txt']) {
+    const file = join(sourceFolder, folder.name, fileName);
+    if (!existsSync(file)) continue;
+    for (const text of readFileSync(file, 'utf8').split(/\r?\n/)) {
+      let line = text.trim();
+      const removed = line.startsWith('*REMOVED*');
+      if (removed) line = line.slice('*REMOVED*'.length);
+      if (line === '' || line.startsWith('#')) continue;
+      if (line.includes(' -> ') || line.includes('.extension(')) continue;
+      if (removed) packages.delete(line);
+      else packages.set(line, folder.name);
+    }
   }
 }
 
@@ -65,7 +73,7 @@ for (const entry of map.entries ?? []) {
     listers.get(name).push(entry.id);
     const owner = packages.get(name);
     if (owner === undefined)
-      problems.push(`entry "${entry.id}" lists ${name}, which no src/*/PublicAPI.Unshipped.txt declares as a type`);
+      problems.push(`entry "${entry.id}" lists ${name}, which no src/*/PublicAPI.*.txt declares as a type`);
     else if (entry.package !== owner)
       problems.push(`entry "${entry.id}" names the package ${entry.package} for ${name}, which ${owner} declares`);
   }

@@ -10,6 +10,7 @@ and [ADR-0150](decisions/project-template/0150-a-workflow-raises-the-package-val
 - Take required inputs as constructor parameters and optional ones as `init` properties.
 - Deprecate with `[Obsolete]`, then remove in the next major version.
 - Nullability is part of the signature: changing `string` to `string?` or back is a change to the API.
+- A member that names a .NET type marked `[Experimental]`, such as `SlhDsa` or `CompositeMLDsa`, is part of this promise: a break that a change to that type forces ships in a new major version ([ADR-1608](decisions/1608-the-public-api-is-stable-from-1-0-0-its-members-that-name-an-experimental-dotnet-type-included.md)).
 
 ## What checks it
 
