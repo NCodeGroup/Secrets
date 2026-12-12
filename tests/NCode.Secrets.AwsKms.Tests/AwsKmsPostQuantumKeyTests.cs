@@ -22,6 +22,17 @@ public class AwsKmsPostQuantumKeyTests : BaseTests
     private const string KeyArn =
         "arn:aws:kms:us-west-2:111122223333:key/1234abcd-12ab-34cd-56ef-1234567890ab";
 
+    // The skip reasons of PostQuantumSkipReasons in NCode.Secrets.Tests, which this project doesn't reference
+    // (ADR-1606).
+    private const string MLDsaMissing =
+        "Needs ML-DSA, which the platform's cryptography lacks: OpenSSL 3.5 or later has it, and so do Windows 11 24H2 or later and Windows Server 2025 with the November 2025 update.";
+
+    private const string MLKemMissing =
+        "Needs ML-KEM, which the platform's cryptography lacks: OpenSSL 3.5 or later has it, and so do Windows 11 24H2 or later and Windows Server 2025 with the November 2025 update.";
+
+    private const string Shake256Missing =
+        "Needs SHAKE256, which the platform's cryptography lacks, to compute ML-DSA's message representative μ.";
+
     private Mock<IAwsKmsClientFactory> ClientFactory { get; }
 
     private Mock<IAmazonKeyManagementService> Client { get; }
@@ -202,8 +213,8 @@ public class AwsKmsPostQuantumKeyTests : BaseTests
         string name
     )
     {
-        if (!MLDsa.IsSupported || !Shake256.IsSupported)
-            return;
+        Assert.SkipUnless(MLDsa.IsSupported, MLDsaMissing);
+        Assert.SkipUnless(Shake256.IsSupported, Shake256Missing);
 
         var algorithm = GetMlDsaAlgorithm(name);
         using var generated = MLDsa.GenerateKey(algorithm);
@@ -287,8 +298,7 @@ public class AwsKmsPostQuantumKeyTests : BaseTests
         string name
     )
     {
-        if (!MLKem.IsSupported)
-            return;
+        Assert.SkipUnless(MLKem.IsSupported, MLKemMissing);
 
         var algorithm = GetMlKemAlgorithm(name);
         using var generated = MLKem.GenerateKey(algorithm);
