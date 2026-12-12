@@ -52,17 +52,6 @@ public sealed class CompositeMlDsaAlgorithmsTests
         return algorithm;
     }
 
-    [Fact]
-    public void All_HoldsTheEighteenCombinationsInTheOrderOfTheirOids()
-    {
-        var expected = Combinations.Select(row => row.Data.Item1).ToArray();
-
-        var actual = CompositeMlDsaAlgorithms.All.Select(algorithm => algorithm.Name).ToArray();
-
-        Assert.Equal(18, actual.Length);
-        Assert.Equal(expected, actual);
-    }
-
     [Theory]
     [MemberData(nameof(CombinationNames))]
     public void TryGetByName_WithACombinationName_ReturnsTheCombination(string name)

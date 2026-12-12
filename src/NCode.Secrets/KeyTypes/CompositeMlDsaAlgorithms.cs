@@ -22,6 +22,10 @@ namespace NCode.Secrets.KeyTypes;
 // See ADR-1605.
 internal static class CompositeMlDsaAlgorithms
 {
+    /// <summary>
+    /// Gets the catalog: each combination with its object identifier (RFC 10073) and its <c>ML-DSA</c> component's
+    /// parameter set, in the order of their object identifiers.
+    /// </summary>
     private static (
         CompositeMLDsaAlgorithm Algorithm,
         string Oid,
@@ -109,12 +113,6 @@ internal static class CompositeMlDsaAlgorithms
     ];
 
     /// <summary>
-    /// Gets all supported composite ML-DSA combinations, in the order of their object identifiers.
-    /// </summary>
-    public static IReadOnlyList<CompositeMLDsaAlgorithm> All { get; } =
-    [.. Entries.Select(entry => entry.Algorithm)];
-
-    /// <summary>
     /// Resolves a combination by its name (for example <c>MLDSA65-ECDSA-P256-SHA512</c>).
     /// </summary>
     /// <param name="name">The combination name to look up, compared case-sensitively.</param>
@@ -170,11 +168,12 @@ internal static class CompositeMlDsaAlgorithms
 
     /// <summary>
     /// Gets the size of a combination's <c>ML-DSA</c> public key, in bits, which is the size the key model reports for
-    /// the combination (ADR-1605 decision 4).
+    /// the combination.
     /// </summary>
     /// <param name="algorithm">The combination.</param>
     /// <returns>The <c>ML-DSA</c> public key's size, in bits.</returns>
     /// <exception cref="ArgumentOutOfRangeException">The combination is not in the catalog.</exception>
+    // See ADR-1605 decision 4.
     public static int GetKeySizeBits(CompositeMLDsaAlgorithm algorithm)
     {
         foreach (var entry in Entries)
@@ -239,6 +238,14 @@ internal static class CompositeMlDsaAlgorithms
         return Resolve(publicKey.Oid.Value);
     }
 
+    /// <summary>
+    /// Resolves the combination that an algorithm identifier's object identifier names, and checks that the platform
+    /// supports it.
+    /// </summary>
+    /// <param name="oid">The object identifier, in dotted-decimal form.</param>
+    /// <returns>The combination, which the platform supports.</returns>
+    /// <exception cref="CryptographicException">The object identifier names no composite ML-DSA combination.</exception>
+    /// <exception cref="PlatformNotSupportedException">The platform does not support the combination.</exception>
     private static CompositeMLDsaAlgorithm Resolve(string? oid)
     {
         if (!TryGetByOid(oid, out var algorithm))
