@@ -118,9 +118,11 @@ public class DefaultSecretKeyFactoryUnsupportedCurveTests : BaseTests
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var spki = WithAnUnknownCurve(ecdsa.ExportSubjectPublicKeyInfo());
 
-        Assert.ThrowsAny<CryptographicException>(() =>
+        var exception = Assert.ThrowsAny<CryptographicException>(() =>
             factory.CreateEccSpki(new KeyMetadata(), spki)
         );
+
+        Assert.IsType<PlatformNotSupportedException>(exception.InnerException);
     }
 
     // The last byte is the last byte of the public point's y coordinate, so the changed point is off the curve.
@@ -149,9 +151,11 @@ public class DefaultSecretKeyFactoryUnsupportedCurveTests : BaseTests
         var sec1 = WithAnUnknownCurve(ecdsa.ExportECPrivateKey());
         var pem = PemEncoding.WriteString("EC PRIVATE KEY", sec1);
 
-        Assert.ThrowsAny<CryptographicException>(() =>
+        var exception = Assert.ThrowsAny<CryptographicException>(() =>
             factory.CreateEccPem(new KeyMetadata(), pem)
         );
+
+        Assert.IsType<PlatformNotSupportedException>(exception.InnerException);
     }
 
     #endregion
@@ -166,7 +170,11 @@ public class DefaultSecretKeyFactoryUnsupportedCurveTests : BaseTests
         var sec1 = WithAnUnknownCurve(ecdsa.ExportECPrivateKey());
         var pem = PemEncoding.WriteString("EC PRIVATE KEY", sec1);
 
-        Assert.ThrowsAny<CryptographicException>(() => factory.CreatePem(new KeyMetadata(), pem));
+        var exception = Assert.ThrowsAny<CryptographicException>(() =>
+            factory.CreatePem(new KeyMetadata(), pem)
+        );
+
+        Assert.IsType<PlatformNotSupportedException>(exception.InnerException);
     }
 
     #endregion
@@ -181,9 +189,11 @@ public class DefaultSecretKeyFactoryUnsupportedCurveTests : BaseTests
         var spki = WithAnUnknownCurve(ecdsa.ExportSubjectPublicKeyInfo());
         var binding = CreateSigningBinding();
 
-        Assert.ThrowsAny<CryptographicException>(() =>
+        var exception = Assert.ThrowsAny<CryptographicException>(() =>
             factory.CreateEccRemote(new KeyMetadata(), spki, binding)
         );
+
+        Assert.IsType<PlatformNotSupportedException>(exception.InnerException);
     }
 
     #endregion
