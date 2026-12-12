@@ -97,8 +97,10 @@ tell whether the platform has each one, and a platform without an algorithm refu
 `PlatformNotSupportedException`.
 
 CI runs the tests on every pull request and every commit to `main`: those of all three algorithms on Linux, and
-those of ML-DSA and ML-KEM on Windows, where the SLH-DSA tests report as skipped. A job fails when its platform lacks
-an algorithm it should have: ML-DSA, ML-KEM or SLH-DSA on Linux, and ML-DSA or ML-KEM on Windows.
+those of ML-DSA and ML-KEM on Windows, where the tests that need SLH-DSA report as skipped. Each job also skips the
+refusal tests of each algorithm its platform has: those of ML-KEM and SLH-DSA on Linux, and those of ML-KEM on
+Windows. A job fails when its platform lacks an algorithm it should have: ML-DSA, ML-KEM or SLH-DSA on Linux, and
+ML-DSA or ML-KEM on Windows.
 
 ## What it does not do yet
 
