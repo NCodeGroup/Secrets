@@ -74,8 +74,7 @@ public class RemoteMlKemSecretKeyTests : BaseTests
     [Fact]
     public void ExportMLKem_WhereThePlatformHasMlKem_EncapsulatesToTheKey()
     {
-        if (!MLKem.IsSupported)
-            return;
+        Assert.SkipUnless(MLKem.IsSupported, PostQuantumSkipReasons.MLKemMissing);
 
         using var localKey = MLKem.GenerateKey(MLKemAlgorithm.MLKem768);
         var key = CreateKey(localKey.ExportEncapsulationKey());

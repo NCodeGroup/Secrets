@@ -93,8 +93,7 @@ public class DefaultSecretKeyFactoryRemoteTests : BaseTests
     [Fact]
     public void CreateAkpRemote_WhereThePlatformHasMlDsa_VerifiesWithTheServicesPublicHalf()
     {
-        if (!MLDsa.IsSupported)
-            return;
+        Assert.SkipUnless(MLDsa.IsSupported, PostQuantumSkipReasons.MLDsaMissing);
 
         var factory = CreateSecretKeyFactory();
         using var localKey = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa65);
@@ -230,8 +229,7 @@ public class DefaultSecretKeyFactoryRemoteTests : BaseTests
     [Fact]
     public void CreateMlKemRemote_WhereThePlatformHasMlKem_EncapsulatesToTheServicesPublicHalf()
     {
-        if (!MLKem.IsSupported)
-            return;
+        Assert.SkipUnless(MLKem.IsSupported, PostQuantumSkipReasons.MLKemMissing);
 
         var factory = CreateSecretKeyFactory();
         using var localKey = MLKem.GenerateKey(MLKemAlgorithm.MLKem768);

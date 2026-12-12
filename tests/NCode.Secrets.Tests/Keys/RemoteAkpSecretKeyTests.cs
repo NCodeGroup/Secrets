@@ -86,8 +86,7 @@ public class RemoteAkpSecretKeyTests : BaseTests
     [Fact]
     public void ExportMLDsa_WhereThePlatformHasMlDsa_VerifiesTheKeysSignatures()
     {
-        if (!MLDsa.IsSupported)
-            return;
+        Assert.SkipUnless(MLDsa.IsSupported, PostQuantumSkipReasons.MLDsaMissing);
 
         using var localKey = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa44);
         var key = CreateKey(Row, localKey.ExportMLDsaPublicKey());
@@ -106,8 +105,7 @@ public class RemoteAkpSecretKeyTests : BaseTests
     [Fact]
     public async Task SignAsync_SigningInputLongerThan4096Bytes_SendsItsMessageRepresentative()
     {
-        if (!Shake256.IsSupported)
-            return;
+        Assert.SkipUnless(Shake256.IsSupported, PostQuantumSkipReasons.Shake256Missing);
 
         var signingInput = RandomNumberGenerator.GetBytes(5000);
         var mu = new byte[MlDsaExternalMu.SizeInBytes];

@@ -27,8 +27,7 @@ public class MlDsaExternalMuTests
     [Fact]
     public void Compute_KnownPublicKeyAndMessage_WritesTheReferenceMu()
     {
-        if (!Shake256.IsSupported)
-            return;
+        Assert.SkipUnless(Shake256.IsSupported, PostQuantumSkipReasons.Shake256Missing);
 
         var publicKey = new byte[1312];
         for (var i = 0; i < publicKey.Length; i++)
@@ -44,8 +43,8 @@ public class MlDsaExternalMuTests
     [Fact]
     public void Compute_WhereThePlatformSignsMu_SignsWhatPureMlDsaVerifies()
     {
-        if (!MLDsa.IsSupported || !Shake256.IsSupported)
-            return;
+        Assert.SkipUnless(MLDsa.IsSupported, PostQuantumSkipReasons.MLDsaMissing);
+        Assert.SkipUnless(Shake256.IsSupported, PostQuantumSkipReasons.Shake256Missing);
 
         using var key = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa44);
         var message = RandomNumberGenerator.GetBytes(5000);
@@ -60,8 +59,10 @@ public class MlDsaExternalMuTests
         }
         catch (PlatformNotSupportedException)
         {
-            // Windows signs no external μ.
-            return;
+            // Windows signs no external μ. Assert.Skip throws; the throw after it only tells the compiler that
+            // signature is assigned after the try statement.
+            Assert.Skip(PostQuantumSkipReasons.MLDsaExternalMuMissing);
+            throw;
         }
 
         Assert.True(key.VerifyData(message, signature));

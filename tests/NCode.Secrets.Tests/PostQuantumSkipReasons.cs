@@ -3,8 +3,8 @@
 
 namespace NCode.Secrets.Tests;
 
-// The reasons a post-quantum test gives Assert.SkipUnless or Assert.SkipWhen, each naming the algorithm and what the
-// test needs (ADR-1606).
+// The reasons a post-quantum test gives Assert.SkipUnless, Assert.SkipWhen or Assert.Skip, each naming the
+// algorithm and what the test needs (ADR-1606).
 internal static class PostQuantumSkipReasons
 {
     public const string MLDsaMissing =
@@ -15,6 +15,12 @@ internal static class PostQuantumSkipReasons
 
     public const string SlhDsaMissing =
         "Needs SLH-DSA, which the platform's cryptography lacks: OpenSSL 3.5 or later has it, and Windows has none.";
+
+    public const string MLDsaExternalMuMissing =
+        "Needs ML-DSA to sign an external message representative μ, which the platform's cryptography can't: Windows signs none.";
+
+    public const string Shake256Missing =
+        "Needs SHAKE256, which the platform's cryptography lacks, to compute ML-DSA's message representative μ.";
 
     public const string MLKemPresent =
         "Needs a platform without ML-KEM, to check its refusal, and the platform's cryptography has ML-KEM.";
