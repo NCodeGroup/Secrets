@@ -687,6 +687,26 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
     }
 
     [Fact]
+    public void CreatePem_FromACompositeMlDsaKey_WhereThePlatformLacksTheCombination_Throws()
+    {
+        Assert.SkipWhen(
+            CompositeMLDsa.IsAlgorithmSupported(CompositeMLDsaAlgorithm.MLDsa44WithEd25519),
+            PostQuantumSkipReasons.CompositeMLDsaCombinationPresent
+        );
+
+        var factory = CreateSecretKeyFactory();
+        var pkcs8 = CompositeMlDsaTestMaterial.CreateEdDsaPkcs8(
+            CompositeMlDsaTestMaterial.MLDsa44WithEd25519Oid,
+            32
+        );
+        var pem = PemEncoding.WriteString("PRIVATE KEY", pkcs8);
+
+        Assert.Throws<PlatformNotSupportedException>(() =>
+            factory.CreatePem(new KeyMetadata(), pem)
+        );
+    }
+
+    [Fact]
     public void CreatePem_WithACertificateBeforeTheKey_SkipsTheCertificate()
     {
         var factory = CreateSecretKeyFactory();
@@ -1085,6 +1105,30 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
 
         var compositeKey = Assert.IsAssignableFrom<CompositeMlDsaSecretKey>(key);
         Assert.Equal(algorithm.Name, compositeKey.AlgorithmName);
+    }
+
+    [Fact]
+    public void CreateEncryptedPem_FromABrainpoolCompositeMlDsaKeyThePlatformLacks_Throws()
+    {
+        Assert.SkipUnless(CompositeMLDsa.IsSupported, PostQuantumSkipReasons.CompositeMLDsaMissing);
+        Assert.SkipWhen(
+            CompositeMLDsa.IsAlgorithmSupported(
+                CompositeMLDsaAlgorithm.MLDsa65WithECDsaBrainpoolP256r1
+            ),
+            PostQuantumSkipReasons.CompositeMLDsaCombinationPresent
+        );
+
+        var factory = CreateSecretKeyFactory();
+        var pkcs8 = CompositeMlDsaTestMaterial.CreateMLDsa65WithECDsaBrainpoolP256r1Pkcs8();
+        var encrypted = CompositeMlDsaTestMaterial.Encrypt(
+            CompositeMLDsaAlgorithm.MLDsa65WithECDsaBrainpoolP256r1,
+            pkcs8
+        );
+        var pem = PemEncoding.WriteString("ENCRYPTED PRIVATE KEY", encrypted);
+
+        Assert.Throws<PlatformNotSupportedException>(() =>
+            factory.CreateEncryptedPem(new KeyMetadata(), pem, CompositeMlDsaTestMaterial.Password)
+        );
     }
 
     [Fact]
