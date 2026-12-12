@@ -204,8 +204,7 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
     [MemberData(nameof(ParameterSetNames))]
     public void CreateMlKem_WithAPrivateKey_CreatesAKeyWithAPrivateKey(string name)
     {
-        if (!MLKem.IsSupported)
-            return;
+        Assert.SkipUnless(MLKem.IsSupported, PostQuantumSkipReasons.MLKemMissing);
 
         using var mlKem = MLKem.GenerateKey(GetAlgorithm(name));
 
@@ -218,8 +217,7 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
     [MemberData(nameof(ParameterSetNames))]
     public void CreateMlKem_WithAPrivateKey_DescribesTheParameterSet(string name)
     {
-        if (!MLKem.IsSupported)
-            return;
+        Assert.SkipUnless(MLKem.IsSupported, PostQuantumSkipReasons.MLKemMissing);
 
         var algorithm = GetAlgorithm(name);
         using var mlKem = MLKem.GenerateKey(algorithm);
@@ -235,8 +233,7 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
     [MemberData(nameof(ParameterSetNames))]
     public void CreateMlKem_WithAPrivateKey_ExportsTheSamePkcs8(string name)
     {
-        if (!MLKem.IsSupported)
-            return;
+        Assert.SkipUnless(MLKem.IsSupported, PostQuantumSkipReasons.MLKemMissing);
 
         using var mlKem = MLKem.GenerateKey(GetAlgorithm(name));
         var key = Factory.CreateMlKem(new KeyMetadata(), mlKem);
@@ -250,8 +247,7 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
     [MemberData(nameof(ParameterSetNames))]
     public void CreateMlKem_WithAPrivateKey_DecapsulatesWhatThePublicHalfEncapsulated(string name)
     {
-        if (!MLKem.IsSupported)
-            return;
+        Assert.SkipUnless(MLKem.IsSupported, PostQuantumSkipReasons.MLKemMissing);
 
         using var mlKem = MLKem.GenerateKey(GetAlgorithm(name));
         using var publicHalf = MLKem.ImportSubjectPublicKeyInfo(mlKem.ExportSubjectPublicKeyInfo());
@@ -267,8 +263,7 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
     [MemberData(nameof(ParameterSetNames))]
     public void CreateMlKem_WithAKeyWithNoDecapsulationKey_Throws(string name)
     {
-        if (!MLKem.IsSupported)
-            return;
+        Assert.SkipUnless(MLKem.IsSupported, PostQuantumSkipReasons.MLKemMissing);
 
         using var mlKem = MLKem.GenerateKey(GetAlgorithm(name));
         using var publicOnly = MLKem.ImportSubjectPublicKeyInfo(mlKem.ExportSubjectPublicKeyInfo());
@@ -291,8 +286,7 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
     [Fact]
     public void CreateMlKem_WithACertificate_CreatesAKeyThatCarriesIt()
     {
-        if (!MLKem.IsSupported)
-            return;
+        Assert.SkipUnless(MLKem.IsSupported, PostQuantumSkipReasons.MLKemMissing);
 
         using var mlKem = MLKem.GenerateKey(MLKemAlgorithm.MLKem768);
         using var certificate = CreateCertificate();
@@ -310,8 +304,7 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
     [MemberData(nameof(ParameterSetNames))]
     public void CreateMlKemPublicKey_WithAKey_CreatesAKeyWithNoPrivateKey(string name)
     {
-        if (!MLKem.IsSupported)
-            return;
+        Assert.SkipUnless(MLKem.IsSupported, PostQuantumSkipReasons.MLKemMissing);
 
         using var mlKem = MLKem.GenerateKey(GetAlgorithm(name));
 
@@ -324,8 +317,7 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
     [MemberData(nameof(ParameterSetNames))]
     public void CreateMlKemPublicKey_WithAKey_ExportsTheEncapsulationKey(string name)
     {
-        if (!MLKem.IsSupported)
-            return;
+        Assert.SkipUnless(MLKem.IsSupported, PostQuantumSkipReasons.MLKemMissing);
 
         using var mlKem = MLKem.GenerateKey(GetAlgorithm(name));
         var key = Factory.CreateMlKemPublicKey(new KeyMetadata(), mlKem);
@@ -349,8 +341,7 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
     [Fact]
     public void CreateMlKemPublicKey_WithACertificate_CreatesAKeyThatCarriesIt()
     {
-        if (!MLKem.IsSupported)
-            return;
+        Assert.SkipUnless(MLKem.IsSupported, PostQuantumSkipReasons.MLKemMissing);
 
         using var mlKem = MLKem.GenerateKey(MLKemAlgorithm.MLKem768);
         using var certificate = CreateCertificate();
@@ -368,8 +359,7 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
     [MemberData(nameof(ParameterSetNames))]
     public void CreateMlKemPem_WithAPrivateKeyPem_CreatesAKeyWithAPrivateKey(string name)
     {
-        if (!MLKem.IsSupported)
-            return;
+        Assert.SkipUnless(MLKem.IsSupported, PostQuantumSkipReasons.MLKemMissing);
 
         using var mlKem = MLKem.GenerateKey(GetAlgorithm(name));
 
@@ -381,8 +371,7 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
     [Fact]
     public void CreateMlKemPem_WhereThePlatformLacksTheAlgorithm_Throws()
     {
-        if (MLKem.IsSupported)
-            return;
+        Assert.SkipWhen(MLKem.IsSupported, PostQuantumSkipReasons.MLKemPresent);
 
         var pem = PemEncoding.WriteString("PRIVATE KEY", MlKemPkcs8);
 
@@ -399,8 +388,7 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
     [MemberData(nameof(ParameterSetNames))]
     public void CreateMlKemPkcs8_WithAPrivateKey_CreatesAKeyWithAPrivateKey(string name)
     {
-        if (!MLKem.IsSupported)
-            return;
+        Assert.SkipUnless(MLKem.IsSupported, PostQuantumSkipReasons.MLKemMissing);
 
         using var mlKem = MLKem.GenerateKey(GetAlgorithm(name));
 
@@ -413,8 +401,7 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
     [MemberData(nameof(ParameterSetNames))]
     public void CreateMlKemPkcs8_WithAPrivateKey_ExportsTheSamePkcs8(string name)
     {
-        if (!MLKem.IsSupported)
-            return;
+        Assert.SkipUnless(MLKem.IsSupported, PostQuantumSkipReasons.MLKemMissing);
 
         using var mlKem = MLKem.GenerateKey(GetAlgorithm(name));
         var pkcs8 = mlKem.ExportPkcs8PrivateKey();
@@ -428,8 +415,7 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
     [Fact]
     public void CreateMlKemPkcs8_WhereThePlatformLacksTheAlgorithm_Throws()
     {
-        if (MLKem.IsSupported)
-            return;
+        Assert.SkipWhen(MLKem.IsSupported, PostQuantumSkipReasons.MLKemPresent);
 
         Assert.Throws<PlatformNotSupportedException>(() =>
             Factory.CreateMlKemPkcs8(new KeyMetadata(), MlKemPkcs8)
@@ -444,8 +430,7 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
     [MemberData(nameof(ParameterSetNames))]
     public void CreateMlKemEncryptedPem_RoundTripsTheKey(string name)
     {
-        if (!MLKem.IsSupported)
-            return;
+        Assert.SkipUnless(MLKem.IsSupported, PostQuantumSkipReasons.MLKemMissing);
 
         using var mlKem = MLKem.GenerateKey(GetAlgorithm(name));
         var pem = mlKem.ExportEncryptedPkcs8PrivateKeyPem(Password, Pbe);
@@ -460,8 +445,7 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
     [Fact]
     public void CreateMlKemEncryptedPem_WithAnUnencryptedPrivateKey_Throws()
     {
-        if (!MLKem.IsSupported)
-            return;
+        Assert.SkipUnless(MLKem.IsSupported, PostQuantumSkipReasons.MLKemMissing);
 
         using var mlKem = MLKem.GenerateKey(MLKemAlgorithm.MLKem768);
         var pem = mlKem.ExportPkcs8PrivateKeyPem();
@@ -476,8 +460,7 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
     [Fact]
     public void CreateMlKemEncryptedPem_WithAWrongPassword_Throws()
     {
-        if (!MLKem.IsSupported)
-            return;
+        Assert.SkipUnless(MLKem.IsSupported, PostQuantumSkipReasons.MLKemMissing);
 
         using var mlKem = MLKem.GenerateKey(MLKemAlgorithm.MLKem768);
         var pem = mlKem.ExportEncryptedPkcs8PrivateKeyPem(Password, Pbe);
@@ -490,8 +473,7 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
     [Fact]
     public void CreateMlKemEncryptedPem_WhereThePlatformLacksTheAlgorithm_Throws()
     {
-        if (MLKem.IsSupported)
-            return;
+        Assert.SkipWhen(MLKem.IsSupported, PostQuantumSkipReasons.MLKemPresent);
 
         // The BCL refuses the platform before it decrypts, so any encrypted block shows the refusal.
         var pem = PemEncoding.WriteString("ENCRYPTED PRIVATE KEY", [0x30, 0x00]);
@@ -509,8 +491,7 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
     [MemberData(nameof(ParameterSetNames))]
     public void CreateMlKemEncryptedPkcs8_RoundTripsTheKey(string name)
     {
-        if (!MLKem.IsSupported)
-            return;
+        Assert.SkipUnless(MLKem.IsSupported, PostQuantumSkipReasons.MLKemMissing);
 
         using var mlKem = MLKem.GenerateKey(GetAlgorithm(name));
         var encrypted = mlKem.ExportEncryptedPkcs8PrivateKey(Password, Pbe);
@@ -525,8 +506,7 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
     [Fact]
     public void CreateMlKemEncryptedPkcs8_WithAWrongPassword_Throws()
     {
-        if (!MLKem.IsSupported)
-            return;
+        Assert.SkipUnless(MLKem.IsSupported, PostQuantumSkipReasons.MLKemMissing);
 
         using var mlKem = MLKem.GenerateKey(MLKemAlgorithm.MLKem768);
         var encrypted = mlKem.ExportEncryptedPkcs8PrivateKey(Password, Pbe);
@@ -539,8 +519,7 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
     [Fact]
     public void CreateMlKemEncryptedPkcs8_WhereThePlatformLacksTheAlgorithm_Throws()
     {
-        if (MLKem.IsSupported)
-            return;
+        Assert.SkipWhen(MLKem.IsSupported, PostQuantumSkipReasons.MLKemPresent);
 
         // The BCL refuses the platform before it decrypts, so any bytes show the refusal.
         Assert.Throws<PlatformNotSupportedException>(() =>
@@ -556,8 +535,7 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
     [MemberData(nameof(ParameterSetNames))]
     public void CreateMlKemSpki_WithASubjectPublicKeyInfo_CreatesAKeyWithNoPrivateKey(string name)
     {
-        if (!MLKem.IsSupported)
-            return;
+        Assert.SkipUnless(MLKem.IsSupported, PostQuantumSkipReasons.MLKemMissing);
 
         using var mlKem = MLKem.GenerateKey(GetAlgorithm(name));
 
@@ -570,8 +548,7 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
     [MemberData(nameof(ParameterSetNames))]
     public void CreateMlKemSpki_WithASubjectPublicKeyInfo_ExportsTheSamePublicKey(string name)
     {
-        if (!MLKem.IsSupported)
-            return;
+        Assert.SkipUnless(MLKem.IsSupported, PostQuantumSkipReasons.MLKemMissing);
 
         using var mlKem = MLKem.GenerateKey(GetAlgorithm(name));
         var key = Factory.CreateMlKemSpki(new KeyMetadata(), mlKem.ExportSubjectPublicKeyInfo());
@@ -587,8 +564,7 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
     [Fact]
     public void CreateMlKemSpki_WhereThePlatformLacksTheAlgorithm_Throws()
     {
-        if (MLKem.IsSupported)
-            return;
+        Assert.SkipWhen(MLKem.IsSupported, PostQuantumSkipReasons.MLKemPresent);
 
         Assert.Throws<PlatformNotSupportedException>(() =>
             Factory.CreateMlKemSpki(new KeyMetadata(), MlKemSpki)
@@ -602,8 +578,7 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
     [Fact]
     public void DeserializeKeyMaterial_WithPkcs8_ReturnsAKeyWithAPrivateKey()
     {
-        if (!MLKem.IsSupported)
-            return;
+        Assert.SkipUnless(MLKem.IsSupported, PostQuantumSkipReasons.MLKemMissing);
 
         var key = Descriptor.DeserializeKeyMaterial(
             new KeyMetadata(),
@@ -617,8 +592,7 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
     [Fact]
     public void DeserializeKeyMaterial_WithPkcs8_ReturnsTheKeyOfTheEncodedParameterSet()
     {
-        if (!MLKem.IsSupported)
-            return;
+        Assert.SkipUnless(MLKem.IsSupported, PostQuantumSkipReasons.MLKemMissing);
 
         var key = Descriptor.DeserializeKeyMaterial(
             new KeyMetadata(),
@@ -634,8 +608,7 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
     [Fact]
     public void DeserializeKeyMaterial_WithPkcs8_ExportsTheSubjectPublicKeyInfoOfTheKey()
     {
-        if (!MLKem.IsSupported)
-            return;
+        Assert.SkipUnless(MLKem.IsSupported, PostQuantumSkipReasons.MLKemMissing);
 
         var key = Descriptor.DeserializeKeyMaterial(
             new KeyMetadata(),
@@ -649,8 +622,7 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
     [Fact]
     public void DeserializeKeyMaterial_WithSpki_ReturnsAKeyWithNoPrivateKey()
     {
-        if (!MLKem.IsSupported)
-            return;
+        Assert.SkipUnless(MLKem.IsSupported, PostQuantumSkipReasons.MLKemMissing);
 
         var key = Descriptor.DeserializeKeyMaterial(
             new KeyMetadata(),
@@ -664,8 +636,7 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
     [Fact]
     public void DeserializeKeyMaterial_WithSpki_ReturnsTheKeyOfTheEncodedParameterSet()
     {
-        if (!MLKem.IsSupported)
-            return;
+        Assert.SkipUnless(MLKem.IsSupported, PostQuantumSkipReasons.MLKemMissing);
 
         var key = Descriptor.DeserializeKeyMaterial(
             new KeyMetadata(),
@@ -681,8 +652,7 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
     [Fact]
     public void DeserializeKeyMaterial_WithPkcs8_WhereThePlatformLacksTheAlgorithm_Throws()
     {
-        if (MLKem.IsSupported)
-            return;
+        Assert.SkipWhen(MLKem.IsSupported, PostQuantumSkipReasons.MLKemPresent);
 
         Assert.Throws<PlatformNotSupportedException>(() =>
             Descriptor.DeserializeKeyMaterial(new KeyMetadata(), SecretEncodings.Pkcs8, MlKemPkcs8)
@@ -710,8 +680,7 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
     [MemberData(nameof(ParameterSetNames))]
     public void ExportPublicKey_WithAnMlKemKey_ReturnsItsSubjectPublicKeyInfo(string name)
     {
-        if (!MLKem.IsSupported)
-            return;
+        Assert.SkipUnless(MLKem.IsSupported, PostQuantumSkipReasons.MLKemMissing);
 
         using var mlKem = MLKem.GenerateKey(GetAlgorithm(name));
         var key = Factory.CreateMlKem(new KeyMetadata(), mlKem);
@@ -737,8 +706,7 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
     [MemberData(nameof(ParameterSetNames))]
     public void ImportPublicKeyMaterial_WithAPublicKeyPem_Imports(string name)
     {
-        if (!MLKem.IsSupported)
-            return;
+        Assert.SkipUnless(MLKem.IsSupported, PostQuantumSkipReasons.MLKemMissing);
 
         var algorithm = GetAlgorithm(name);
         using var mlKem = MLKem.GenerateKey(algorithm);
@@ -751,8 +719,7 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
     [Fact]
     public void ImportPublicKeyMaterial_WhereThePlatformLacksTheAlgorithm_Throws()
     {
-        if (MLKem.IsSupported)
-            return;
+        Assert.SkipWhen(MLKem.IsSupported, PostQuantumSkipReasons.MLKemPresent);
 
         Assert.Throws<PlatformNotSupportedException>(() =>
             Import(SecretKeyImportFormats.Pem, MlKemPublicKeyPem)
@@ -803,8 +770,7 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
     [Fact]
     public void ImportPublicKeyMaterial_WithThePublicKeyPemOfAnotherAlgorithm_Throws()
     {
-        if (!MLKem.IsSupported)
-            return;
+        Assert.SkipUnless(MLKem.IsSupported, PostQuantumSkipReasons.MLKemMissing);
 
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var pem = ecdsa.ExportSubjectPublicKeyInfoPem();
@@ -825,8 +791,7 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
     [MemberData(nameof(ParameterSetNames))]
     public void GenerateKey_WithAParameterSet_CreatesAKeyWithAPrivateKey(string name)
     {
-        if (!MLKem.IsSupported)
-            return;
+        Assert.SkipUnless(MLKem.IsSupported, PostQuantumSkipReasons.MLKemMissing);
 
         var catalog = ServiceProvider.GetRequiredService<ISecretKeyTypeCatalog>();
         var parameters = new SecretKeyGenerationParameters
@@ -844,8 +809,7 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
     [MemberData(nameof(ParameterSetNames))]
     public void GenerateKey_WithAParameterSet_CreatesAKeyOfThatParameterSet(string name)
     {
-        if (!MLKem.IsSupported)
-            return;
+        Assert.SkipUnless(MLKem.IsSupported, PostQuantumSkipReasons.MLKemMissing);
 
         var catalog = ServiceProvider.GetRequiredService<ISecretKeyTypeCatalog>();
         var parameters = new SecretKeyGenerationParameters
@@ -863,8 +827,7 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
     [MemberData(nameof(ParameterSetNames))]
     public void GenerateKey_WhereThePlatformLacksTheAlgorithm_Throws(string name)
     {
-        if (MLKem.IsSupported)
-            return;
+        Assert.SkipWhen(MLKem.IsSupported, PostQuantumSkipReasons.MLKemPresent);
 
         var catalog = ServiceProvider.GetRequiredService<ISecretKeyTypeCatalog>();
         var parameters = new SecretKeyGenerationParameters
@@ -902,8 +865,7 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
     [MemberData(nameof(ParameterSetNames))]
     public void GenerateKeyMaterial_WithAParameterSet_ReturnsThePkcs8Encoding(string name)
     {
-        if (!MLKem.IsSupported)
-            return;
+        Assert.SkipUnless(MLKem.IsSupported, PostQuantumSkipReasons.MLKemMissing);
 
         var keyWriter = new ArrayBufferWriter<byte>();
         var parameters = new SecretKeyGenerationParameters
@@ -923,8 +885,7 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
         string name
     )
     {
-        if (!MLKem.IsSupported)
-            return;
+        Assert.SkipUnless(MLKem.IsSupported, PostQuantumSkipReasons.MLKemMissing);
 
         var keyWriter = new ArrayBufferWriter<byte>();
         var parameters = new SecretKeyGenerationParameters

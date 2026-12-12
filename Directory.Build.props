@@ -7,7 +7,7 @@
   <PropertyGroup></PropertyGroup>
 
   <!-- The repository's own analyzers run in every project but themselves and their tests: NCS0001, NCS0002, NCS0003 and
-       NCS0006 (ADR-1594). -->
+       NCS0006 (ADR-1594), and NCS0007 (ADR-1606). -->
   <ItemGroup Condition="'$(MSBuildProjectName)' != 'NCode.Secrets.Analyzers' And '$(MSBuildProjectName)' != 'NCode.Secrets.Analyzers.Tests'">
     <ProjectReference
       Include="$(MSBuildThisFileDirectory)analyzers/NCode.Secrets.Analyzers/NCode.Secrets.Analyzers.csproj"

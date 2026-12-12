@@ -1,6 +1,6 @@
 # 1594. The product carries NCode.Jose's analyzer rules, banned-API lists and build guards as copies of its own
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1606)
 - **Date:** 2026-12-10
 - **Deciders:** NCode Group
 

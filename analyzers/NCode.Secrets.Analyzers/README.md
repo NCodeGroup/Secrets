@@ -13,5 +13,9 @@ and no package ships them
   that doesn't take a `CancellationToken` last.
 - `NCS0006` fails the build on a call, an await or an object creation nested in another call's arguments, in
   production code only.
+- `NCS0007` fails the build on a test, a method with xUnit's `[Fact]` or `[Theory]`, that returns early where the
+  platform lacks a capability, such as through `if (!MLDsa.IsSupported) return;`, which counts it as passed: it calls
+  `Assert.SkipUnless`, `Assert.SkipWhen` or `Assert.Skip` instead, so it reports as skipped
+  ([ADR-1606](../../docs/decisions/1606-a-test-is-skipped-where-the-platform-lacks-what-it-needs-and-ci-requires-each-post-quantum-algorithm-its-runner-has.md)).
 
 Their tests are in `tests/NCode.Secrets.Analyzers.Tests`.

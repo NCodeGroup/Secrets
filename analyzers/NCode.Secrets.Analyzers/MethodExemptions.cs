@@ -90,7 +90,13 @@ internal static class MethodExemptions
             );
     }
 
-    private static bool IsTestMethod(IMethodSymbol method)
+    /// <summary>
+    /// Determines whether a method carries xUnit's fact attribute or an attribute that derives from it, such as the
+    /// theory attribute.
+    /// </summary>
+    /// <param name="method">The method to examine.</param>
+    /// <returns><see langword="true"/> when the method is an xUnit test method.</returns>
+    public static bool IsTestMethod(IMethodSymbol method)
     {
         foreach (var attribute in method.GetAttributes())
         {

@@ -171,9 +171,11 @@ public class DefaultAwsKmsClientFactoryTests
 
         factory.Dispose();
 
-        await Assert.ThrowsAsync<ObjectDisposedException>(() => client.ListKeysAsync(request));
         await Assert.ThrowsAsync<ObjectDisposedException>(() =>
-            clientWithoutRetry.ListKeysAsync(request)
+            client.ListKeysAsync(request, TestContext.Current.CancellationToken)
+        );
+        await Assert.ThrowsAsync<ObjectDisposedException>(() =>
+            clientWithoutRetry.ListKeysAsync(request, TestContext.Current.CancellationToken)
         );
     }
 

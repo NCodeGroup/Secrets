@@ -42,10 +42,8 @@ public class GenerateAKeySamples
     [Fact]
     public async Task SiteGeneratePostQuantumKeysSample_Runs()
     {
-        if (!MLDsa.IsSupported)
-            return;
-        if (!MLKem.IsSupported)
-            return;
+        Assert.SkipUnless(MLDsa.IsSupported, PostQuantumSkipReasons.MLDsaMissing);
+        Assert.SkipUnless(MLKem.IsSupported, PostQuantumSkipReasons.MLKemMissing);
 
         await using var provider = SiteSamples.CreateServiceProvider();
 
