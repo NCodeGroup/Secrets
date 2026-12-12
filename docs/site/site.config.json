@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/NCodeGroup/docs/main/schema/site.config.schema.json",
   "title": "NCode.Secrets",
-  "description": "Post-quantum keys for .NET: signatures with ML-DSA and SLH-DSA and key exchange with ML-KEM, beside RSA, elliptic-curve and symmetric keys, each with its private material encrypted in memory, and RSA and elliptic-curve keys held in AWS KMS, Azure Key Vault or Google Cloud KMS.",
+  "description": "Post-quantum keys for .NET: signatures with ML-DSA and SLH-DSA and key exchange with ML-KEM, beside RSA, elliptic-curve and symmetric keys, each with its private material encrypted in memory, and keys held in AWS KMS, Azure Key Vault or Google Cloud KMS.",
   "product": "Secrets",
   "package": { "id": "NCode.Secrets" },
   "repository": { "url": "https://github.com/NCodeGroup/Secrets", "branch": "main" },
