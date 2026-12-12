@@ -22,11 +22,6 @@ public sealed class PlatformEarlyReturnAnalyzer : DiagnosticAnalyzer
     public const string DiagnosticId = "NCS0007";
 
     /// <summary>
-    /// The full name of xUnit's fact attribute, which the theory attribute derives from.
-    /// </summary>
-    private const string FactAttributeName = "Xunit.FactAttribute";
-
-    /// <summary>
     /// The full name of the exception a platform throws for a capability it lacks.
     /// </summary>
     private const string PlatformNotSupportedName = "System.PlatformNotSupportedException";
@@ -109,7 +104,7 @@ public sealed class PlatformEarlyReturnAnalyzer : DiagnosticAnalyzer
         }
 
         var symbol = context.SemanticModel.GetDeclaredSymbol(method, context.CancellationToken);
-        if (symbol is null || !IsTest(symbol))
+        if (symbol is null || !MethodExemptions.IsTestMethod(symbol))
         {
             return;
         }
@@ -156,30 +151,6 @@ public sealed class PlatformEarlyReturnAnalyzer : DiagnosticAnalyzer
             )
             {
                 return true;
-            }
-        }
-
-        return false;
-    }
-
-    /// <summary>
-    /// Determines whether a method carries xUnit's fact attribute or an attribute that derives from it, such as the
-    /// theory attribute.
-    /// </summary>
-    /// <param name="method">The method to inspect.</param>
-    /// <returns>
-    /// <see langword="true" /> when the method is a test; otherwise, <see langword="false" />.
-    /// </returns>
-    private static bool IsTest(IMethodSymbol method)
-    {
-        foreach (var attribute in method.GetAttributes())
-        {
-            for (var type = attribute.AttributeClass; type is not null; type = type.BaseType)
-            {
-                if (type.ToDisplayString() == FactAttributeName)
-                {
-                    return true;
-                }
             }
         }
 
