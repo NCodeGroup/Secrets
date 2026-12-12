@@ -21,6 +21,8 @@ public class DefaultSecretKeyFactoryRemoteTests : BaseTests
     private const string MlDsa65Oid = "2.16.840.1.101.3.4.3.18";
     private const string MlKem768Oid = "2.16.840.1.101.3.4.4.2";
     private const string MlKem1024Oid = "2.16.840.1.101.3.4.4.3";
+    private const string SlhDsaSha2128sOid = "2.16.840.1.101.3.4.3.20";
+    private const string SlhDsaShake128sOid = "2.16.840.1.101.3.4.3.26";
 
     private DefaultSecretKeyFactory CreateSecretKeyFactory() =>
         new(SecretKeyMaterialProtector, new DefaultEccCurveCatalog([]));
@@ -62,6 +64,23 @@ public class DefaultSecretKeyFactoryRemoteTests : BaseTests
             Curve = "ML-KEM-768",
             KeySpec = "ML_KEM_768",
             KeyEncapsulationAlgorithm = "ML_KEM",
+        };
+
+    private static RemoteSigningAlgorithm CreateSlhDsaRow(
+        string secretType = SecretKeyTypes.SlhDsa,
+        int keySizeBits = 256,
+        bool isExternalMu = false
+    ) =>
+        new()
+        {
+            Provider = RemoteKeyProviderNames.GoogleCloudKms,
+            Algorithm = "SLH-DSA-SHA2-128s",
+            SecretType = secretType,
+            KeySizeBits = keySizeBits,
+            Curve = "SLH-DSA-SHA2-128s",
+            KeySpec = "PQ_SIGN_SLH_DSA_SHA2_128S",
+            SigningAlgorithm = "PQ_SIGN_SLH_DSA_SHA2_128S",
+            IsExternalMu = isExternalMu,
         };
 
     #region CreateAkpRemote Tests
@@ -314,6 +333,112 @@ public class DefaultSecretKeyFactoryRemoteTests : BaseTests
 
         Assert.Equal("subjectPublicKeyInfo", exception.ParamName);
         Assert.Contains("1183", exception.Message);
+    }
+
+    #endregion
+
+    #region CreateSlhDsaRemote Tests
+
+    [Fact]
+    public void CreateSlhDsaRemote_SubjectPublicKeyInfoOfTheRowsParameterSet_ReturnsRemoteKeyWithoutTheAlgorithm()
+    {
+        var factory = CreateSecretKeyFactory();
+        var publicKey = RandomNumberGenerator.GetBytes(32);
+        var subjectPublicKeyInfo = CreateSubjectPublicKeyInfo(SlhDsaSha2128sOid, publicKey);
+        var binding = CreateBinding(CreateSlhDsaRow());
+
+        var key = factory.CreateSlhDsaRemote(
+            new KeyMetadata { KeyId = "slh-dsa-remote" },
+            subjectPublicKeyInfo,
+            binding
+        );
+
+        var remoteKey = Assert.IsAssignableFrom<IRemoteSecretKey>(key);
+        Assert.Same(binding, remoteKey.Binding);
+        Assert.Equal("SLH-DSA-SHA2-128s", key.AlgorithmName);
+        Assert.Equal(256, key.KeySizeBits);
+        Assert.False(key.HasPrivateKey);
+        var publicKeyWriter = new ArrayBufferWriter<byte>();
+        key.ExportPublicKey(ref publicKeyWriter);
+        Assert.Equal(publicKey, publicKeyWriter.WrittenSpan.ToArray());
+        var spkiWriter = new ArrayBufferWriter<byte>();
+        key.ExportSubjectPublicKeyInfo(ref spkiWriter);
+        Assert.Equal(subjectPublicKeyInfo, spkiWriter.WrittenSpan.ToArray());
+    }
+
+    [Fact]
+    public void CreateSlhDsaRemote_WhereThePlatformHasSlhDsa_VerifiesWithTheServicesPublicHalf()
+    {
+        Assert.SkipUnless(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaMissing);
+
+        var factory = CreateSecretKeyFactory();
+        using var localKey = SlhDsa.GenerateKey(SlhDsaAlgorithm.SlhDsaSha2_128s);
+        var binding = CreateBinding(CreateSlhDsaRow());
+        byte[] message = [1, 2, 3, 4];
+        var signature = localKey.SignData(message);
+
+        var key = factory.CreateSlhDsaRemote(
+            new KeyMetadata { KeyId = "slh-dsa-remote" },
+            localKey.ExportSubjectPublicKeyInfo(),
+            binding
+        );
+
+        using var exported = key.ExportSlhDsa();
+        Assert.True(exported.VerifyData(message, signature));
+    }
+
+    [Theory]
+    [InlineData(SlhDsaShake128sOid, 32, SlhDsaShake128sOid)]
+    [InlineData(SlhDsaSha2128sOid, 31, "31")]
+    public void CreateSlhDsaRemote_PublicKeyOfAnotherParameterSet_Throws(
+        string oid,
+        int publicKeyLength,
+        string named
+    )
+    {
+        var factory = CreateSecretKeyFactory();
+        var subjectPublicKeyInfo = CreateSubjectPublicKeyInfo(
+            oid,
+            RandomNumberGenerator.GetBytes(publicKeyLength)
+        );
+        var binding = CreateBinding(CreateSlhDsaRow());
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            factory.CreateSlhDsaRemote(new KeyMetadata(), subjectPublicKeyInfo, binding)
+        );
+
+        Assert.Equal("subjectPublicKeyInfo", exception.ParamName);
+        Assert.Contains(named, exception.Message);
+    }
+
+    [Theory]
+    [InlineData(true, SecretKeyTypes.SlhDsa, 256)]
+    [InlineData(false, SecretKeyTypes.Akp, 256)]
+    [InlineData(false, SecretKeyTypes.SlhDsa, 384)]
+    public void CreateSlhDsaRemote_RowThatDoesNotFitTheKey_Throws(
+        bool isExternalMu,
+        string secretType,
+        int keySizeBits
+    )
+    {
+        var factory = CreateSecretKeyFactory();
+        var subjectPublicKeyInfo = CreateSubjectPublicKeyInfo(
+            SlhDsaSha2128sOid,
+            RandomNumberGenerator.GetBytes(32)
+        );
+        var binding = CreateBinding(
+            CreateSlhDsaRow(
+                secretType: secretType,
+                keySizeBits: keySizeBits,
+                isExternalMu: isExternalMu
+            )
+        );
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            factory.CreateSlhDsaRemote(new KeyMetadata(), subjectPublicKeyInfo, binding)
+        );
+
+        Assert.Equal("binding", exception.ParamName);
     }
 
     #endregion
