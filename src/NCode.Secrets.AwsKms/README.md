@@ -51,6 +51,8 @@ applications in one region never list each other's keys.
 
 ## Supported algorithms
 
+The provider holds keys for these JWA algorithms. Key is the key type, and Operation is what the key does.
+
 | Algorithm | Key | Operation |
 | --- | --- | --- |
 | `RS256`, `RS384`, `RS512` | RSA, 2048, 3072 or 4096 bits | Sign, PKCS #1 v1.5 |
