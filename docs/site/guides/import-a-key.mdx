@@ -55,14 +55,14 @@ Every import takes the key's `KeyMetadata` first, and most take an optional cert
   key's issuers.
 - A certificate: `Create` takes an `X509Certificate2`, or an `X509Certificate2Collection` that holds a certificate and
   its issuers.
-- A public key alone: `CreateRsaSpki`, `CreateEccSpki`, `CreateAkpSpki`, `CreateMlKemSpki` and `CreateSlhDsaSpki` take
-  a subject public key info, which makes a key that verifies and never signs.
+- A public key alone: `CreateRsaSpki`, `CreateEccSpki`, `CreateAkpSpki`, `CreateMlKemSpki`, `CreateSlhDsaSpki` and
+  `CreateCompositeMlDsaSpki` take a subject public key info, which makes a key that verifies and never signs.
 - A symmetric key: `CreateSymmetric` takes its bytes, or a password as a `ReadOnlySpan<char>`.
 
-ML-KEM and SLH-DSA keys import by their family as the other asymmetric keys do, with `CreateMlKem…` and
-`CreateSlhDsa…` members for PEM, PKCS#8 and encrypted forms. `CreatePem`, `CreatePkcs8`, `CreateEncryptedPem` and
-`CreateEncryptedPkcs8` read the family from the PEM label or the PKCS#8 algorithm identifier, so a caller that doesn't
-know the family calls one member.
+ML-KEM, SLH-DSA and composite ML-DSA keys import by their family as the other asymmetric keys do, with `CreateMlKem…`,
+`CreateSlhDsa…` and `CreateCompositeMlDsa…` members for PEM, PKCS#8 and encrypted forms. `CreatePem`, `CreatePkcs8`,
+`CreateEncryptedPem` and `CreateEncryptedPkcs8` read the family from the PEM label or the PKCS#8 algorithm identifier,
+so a caller that doesn't know the family calls one member.
 
 ## The errors
 
@@ -71,6 +71,9 @@ know the family calls one member.
 - `CreatePem` throws `ArgumentException` for a PEM with no private key, with more than one, or with an encrypted one;
   `CreateEncryptedPem` does so for an unencrypted one.
 - A PKCS#8 key whose algorithm the library doesn't know throws `NotSupportedException`.
+- A composite ML-DSA import throws `PlatformNotSupportedException` for a combination the platform lacks, except an
+  encrypted key the platform can't read as its combination, such as an Ed25519 one, which throws
+  `CryptographicException`.
 - `CreatePkcs12` throws `CryptographicException` when the password doesn't decrypt the file or the file is malformed,
   and `ArgumentException` when the file doesn't hold exactly one certificate with a private key, as `Create` does for
   an `X509Certificate2Collection`.
@@ -119,3 +122,4 @@ know the family calls one member.
 - [ADR-1581](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1581-a-certificate-key-carries-its-issuers-certificates-and-one-factory-method-builds-it-from-a-whole-chain.md)
 - [ADR-1596](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1596-a-protected-key-is-imported-through-the-key-factory-and-its-family-is-read-from-its-pem-label-or-pkcs8-algorithm.md)
 - [ADR-1600](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1600-ml-kem-and-slh-dsa-keys-import-encrypted-and-by-their-family-as-the-other-asymmetric-keys-do.md)
+- [ADR-1605](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1605-composite-ml-dsa-keys-are-a-key-type-of-their-own-created-through-the-key-factory-and-refused-where-the-platform-lacks-their-combination.md)

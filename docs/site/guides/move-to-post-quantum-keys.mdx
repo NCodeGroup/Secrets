@@ -38,9 +38,9 @@ built after `AddSecretsLibrary()`.
 
 ## Find the keys that are not post-quantum
 
-A key's `KeyType` says whether it is post-quantum: `akp` for ML-DSA, `slh-dsa` for SLH-DSA and `ml-kem` for ML-KEM,
-the `SecretKeyTypes` constants. The sample lists the keys of `keys`, any sequence of `SecretKey` such as a
-collection's, whose type is none of them, so each one left is a key to move.
+A key's `KeyType` says whether it is post-quantum: `akp` for ML-DSA, `slh-dsa` for SLH-DSA, `composite-ml-dsa` for
+composite ML-DSA and `ml-kem` for ML-KEM, the `SecretKeyTypes` constants. The sample lists the keys of `keys`, any
+sequence of `SecretKey` such as a collection's, whose type is none of them, so each one left is a key to move.
 
 ```cs snippet=SiteListKeysNotPostQuantum
 ```

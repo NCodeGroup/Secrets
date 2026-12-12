@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Collections.Frozen;
-using System.Formats.Asn1;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using NCode.Buffers;
@@ -1059,7 +1058,7 @@ internal class DefaultSecretKeyFactory(
         X509Certificate2? certificate = null
     )
     {
-        var algorithm = ReadPkcs8Algorithm(bytes);
+        var algorithm = Pkcs8AlgorithmIdentifier.Read(bytes);
         return algorithm switch
         {
             RsaEncryptionOid => CreateRsaPkcs8(metadata, bytes, certificate),
@@ -1075,61 +1074,12 @@ internal class DefaultSecretKeyFactory(
                 bytes,
                 certificate
             ),
+            _ when CompositeMlDsaAlgorithms.TryGetByOid(algorithm, out _) =>
+                CreateCompositeMlDsaPkcs8(metadata, bytes, certificate),
             _ => throw new NotSupportedException(
                 $"The PKCS#8 private key's algorithm '{algorithm}' is of a family the model has no key type for."
             ),
         };
-    }
-
-    /// <summary>
-    /// Reads the object identifier of a <c>PKCS#8</c> <c>PrivateKeyInfo</c>'s algorithm identifier (RFC 5208): a
-    /// <c>SEQUENCE</c> of a version and an <c>AlgorithmIdentifier</c> <c>SEQUENCE</c> whose first element is the object
-    /// identifier. The family's own import checks the rest of the key.
-    /// </summary>
-    /// <param name="pkcs8">The private key using <c>PKCS#8</c> encoding.</param>
-    /// <returns>The algorithm's object identifier, in dotted-decimal form.</returns>
-    /// <exception cref="CryptographicException">The fields read are not a valid encoding.</exception>
-    private static string ReadPkcs8Algorithm(ReadOnlySpan<byte> pkcs8)
-    {
-        try
-        {
-            AsnDecoder.ReadSequence(
-                pkcs8,
-                AsnEncodingRules.BER,
-                out var contentOffset,
-                out var contentLength,
-                out _
-            );
-            var content = pkcs8.Slice(contentOffset, contentLength);
-            AsnDecoder.ReadEncodedValue(
-                content,
-                AsnEncodingRules.BER,
-                out _,
-                out _,
-                out var versionLength
-            );
-            var afterVersion = content[versionLength..];
-            AsnDecoder.ReadSequence(
-                afterVersion,
-                AsnEncodingRules.BER,
-                out var algorithmOffset,
-                out var algorithmLength,
-                out _
-            );
-            var algorithmIdentifier = afterVersion.Slice(algorithmOffset, algorithmLength);
-            return AsnDecoder.ReadObjectIdentifier(
-                algorithmIdentifier,
-                AsnEncodingRules.BER,
-                out _
-            );
-        }
-        catch (AsnContentException exception)
-        {
-            throw new CryptographicException(
-                "The PKCS#8 private key is not a valid encoding.",
-                exception
-            );
-        }
     }
 
     /// <inheritdoc />
@@ -1232,7 +1182,7 @@ internal class DefaultSecretKeyFactory(
     {
         // The algorithm identifier is inside the ciphertext, and the BCL decrypts a key only as the family it imports,
         // so each family's decryption is tried in turn; a failure after a family decrypts the key is thrown as it is.
-        // See ADR-1596 decision 4, ADR-1600 decision 3 and ADR-1602.
+        // See ADR-1596 decision 4, ADR-1600 decision 3, ADR-1602 and ADR-1605 decision 6.
         var failures = new List<CryptographicException>();
 
         using var rsa = RSA.Create();
@@ -1257,6 +1207,10 @@ internal class DefaultSecretKeyFactory(
         using var slhDsa = TryImportSlhDsaEncryptedPkcs8(bytes, password, failures);
         if (slhDsa is not null)
             return CreateSlhDsa(metadata, slhDsa, certificate);
+
+        using var compositeMLDsa = TryImportCompositeMLDsaEncryptedPkcs8(bytes, password, failures);
+        if (compositeMLDsa is not null)
+            return CreateCompositeMlDsa(metadata, compositeMLDsa, certificate);
 
         var innerException = new AggregateException(failures);
         throw new CryptographicException(
@@ -1814,6 +1768,206 @@ internal class DefaultSecretKeyFactory(
     /// <param name="key">The <see cref="SlhDsa"/> key to export.</param>
     /// <returns>The <c>PKCS#8</c> private key, protected in memory.</returns>
     private ReadOnlyMemory<byte> ExportProtectedPkcs8PrivateKey(SlhDsa key)
+    {
+        var byteCount = SecureMemoryPool<byte>.PageSize;
+        while (true)
+        {
+            using var _ = BufferFactory.Rent(byteCount, isSensitive: true, out Span<byte> span);
+
+            if (key.TryExportPkcs8PrivateKey(span, out var bytesWritten))
+            {
+                var pkcs8PrivateKey = span[..bytesWritten];
+
+                return Protector.Protect(pkcs8PrivateKey);
+            }
+
+            byteCount = checked(byteCount * 2);
+        }
+    }
+
+#pragma warning restore SYSLIB5006
+
+    #endregion
+
+    #region Composite ML-DSA
+
+    // .NET 10's CompositeMLDsa type is [Experimental] (SYSLIB5006), but RFC 10073 fixes the algorithm and its
+    // encodings.
+    // See ADR-1605.
+#pragma warning disable SYSLIB5006
+
+    /// <inheritdoc />
+    public CompositeMlDsaSecretKey CreateCompositeMlDsa(
+        KeyMetadata metadata,
+        CompositeMLDsa key,
+        X509Certificate2? certificate = null
+    )
+    {
+        ArgumentNullException.ThrowIfNull(key);
+
+        var algorithm = key.Algorithm;
+        CompositeMlDsaAlgorithms.ThrowIfNotSupported(algorithm);
+        var keySizeBits = CompositeMlDsaAlgorithms.GetKeySizeBits(algorithm);
+
+        var protectedPkcs8PrivateKey = ExportProtectedPkcs8PrivateKey(key);
+        var publicKey = key.ExportCompositeMLDsaPublicKey();
+        var certificateRawData = certificate?.Export(X509ContentType.Cert);
+        return new DefaultCompositeMlDsaSecretKey(
+            Protector,
+            metadata,
+            algorithm,
+            keySizeBits,
+            protectedPkcs8PrivateKey,
+            publicKey,
+            certificateRawData is null ? null : (ReadOnlyMemory<byte>?)certificateRawData
+        );
+    }
+
+    /// <inheritdoc />
+    public CompositeMlDsaSecretKey CreateCompositeMlDsaPublicKey(
+        KeyMetadata metadata,
+        CompositeMLDsa publicKey,
+        X509Certificate2? certificate = null
+    )
+    {
+        ArgumentNullException.ThrowIfNull(publicKey);
+
+        var algorithm = publicKey.Algorithm;
+        CompositeMlDsaAlgorithms.ThrowIfNotSupported(algorithm);
+        var keySizeBits = CompositeMlDsaAlgorithms.GetKeySizeBits(algorithm);
+
+        var rawPublicKey = publicKey.ExportCompositeMLDsaPublicKey();
+        var certificateRawData = certificate?.Export(X509ContentType.Cert);
+        return new PublicCompositeMlDsaSecretKey(
+            metadata,
+            algorithm,
+            keySizeBits,
+            rawPublicKey,
+            certificateRawData is null ? null : (ReadOnlyMemory<byte>?)certificateRawData
+        );
+    }
+
+    /// <inheritdoc />
+    public CompositeMlDsaSecretKey CreateCompositeMlDsaPem(
+        KeyMetadata metadata,
+        ReadOnlySpan<char> chars,
+        X509Certificate2? certificate = null
+    )
+    {
+        var label = FindPrivateKeyPem(chars, out _, out var base64Data);
+        if (label != Pkcs8PemLabel)
+            throw new ArgumentException(
+                $"The PEM holds no unencrypted PKCS#8 private key; its private key's label is '{label}'.",
+                nameof(chars)
+            );
+
+        var base64 = chars[base64Data];
+        using var lease = BinaryTextEncoding.RentDecoded(
+            base64,
+            BinaryTextFormat.Base64,
+            isSensitive: true,
+            out Span<byte> pkcs8
+        );
+        return CreateCompositeMlDsaPkcs8(metadata, pkcs8, certificate);
+    }
+
+    /// <inheritdoc />
+    public CompositeMlDsaSecretKey CreateCompositeMlDsaPkcs8(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        X509Certificate2? certificate = null
+    )
+    {
+        CompositeMlDsaAlgorithms.ReadPkcs8(bytes);
+
+        using var key = CompositeMLDsa.ImportPkcs8PrivateKey(bytes);
+        return CreateCompositeMlDsa(metadata, key, certificate);
+    }
+
+    /// <inheritdoc />
+    public CompositeMlDsaSecretKey CreateCompositeMlDsaEncryptedPem(
+        KeyMetadata metadata,
+        ReadOnlySpan<char> chars,
+        ReadOnlySpan<char> password,
+        X509Certificate2? certificate = null
+    )
+    {
+        CompositeMLDsa key;
+        try
+        {
+            key = CompositeMLDsa.ImportFromEncryptedPem(chars, password);
+        }
+        catch (ArgumentException exception)
+        {
+            throw new ArgumentException(NotOneEncryptedPrivateKeyMessage, nameof(chars), exception);
+        }
+
+        using (key)
+            return CreateCompositeMlDsa(metadata, key, certificate);
+    }
+
+    /// <inheritdoc />
+    public CompositeMlDsaSecretKey CreateCompositeMlDsaEncryptedPkcs8(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        ReadOnlySpan<char> password,
+        X509Certificate2? certificate = null
+    )
+    {
+        using var key = CompositeMLDsa.ImportEncryptedPkcs8PrivateKey(password, bytes);
+        return CreateCompositeMlDsa(metadata, key, certificate);
+    }
+
+    /// <summary>
+    /// Decrypts an encrypted <c>PKCS#8</c> private key as a composite <c>ML-DSA</c> key, where the platform supports
+    /// composite <c>ML-DSA</c>.
+    /// </summary>
+    /// <param name="bytes">The encrypted private key using <c>PKCS#8</c> encoding.</param>
+    /// <param name="password">The password that decrypts the private key.</param>
+    /// <param name="failures">The failures of the families tried so far, which a failed decryption adds to.</param>
+    /// <returns>The composite <c>ML-DSA</c> key, or <see langword="null"/> when the platform does not support composite
+    /// <c>ML-DSA</c> or the private key doesn't decrypt as one.</returns>
+    // See ADR-1605 decision 6.
+    private static CompositeMLDsa? TryImportCompositeMLDsaEncryptedPkcs8(
+        ReadOnlySpan<byte> bytes,
+        ReadOnlySpan<char> password,
+        List<CryptographicException> failures
+    )
+    {
+        if (!CompositeMLDsa.IsSupported)
+            return null;
+
+        try
+        {
+            return CompositeMLDsa.ImportEncryptedPkcs8PrivateKey(password, bytes);
+        }
+        catch (CryptographicException exception)
+        {
+            failures.Add(exception);
+            return null;
+        }
+    }
+
+    /// <inheritdoc />
+    public CompositeMlDsaSecretKey CreateCompositeMlDsaSpki(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        X509Certificate2? certificate = null
+    )
+    {
+        CompositeMlDsaAlgorithms.ReadSubjectPublicKeyInfo(bytes);
+
+        using var key = CompositeMLDsa.ImportSubjectPublicKeyInfo(bytes);
+        return CreateCompositeMlDsaPublicKey(metadata, key, certificate);
+    }
+
+    /// <summary>
+    /// Exports the specified key as <c>PKCS#8</c> into a rented sensitive buffer, growing the buffer until the export
+    /// succeeds, and returns the key protected in memory.
+    /// </summary>
+    /// <param name="key">The <see cref="CompositeMLDsa"/> key to export.</param>
+    /// <returns>The <c>PKCS#8</c> private key, protected in memory.</returns>
+    private ReadOnlyMemory<byte> ExportProtectedPkcs8PrivateKey(CompositeMLDsa key)
     {
         var byteCount = SecureMemoryPool<byte>.PageSize;
         while (true)

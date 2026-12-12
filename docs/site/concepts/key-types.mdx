@@ -25,9 +25,9 @@ An `ISecretKeyTypeDescriptor`, in `NCode.Secrets.KeyTypes`, is a key type's one 
 Registering one descriptor adds a key type for generation, public import, reading stored material and public export. No
 generator or reader switches on the key type.
 
-`AddSecretsLibrary()` registers the six built-in types: `symmetric`, `rsa`, `ecc`, `akp`, `ml-kem` and `slh-dsa`. A
-package that adds a type registers its descriptor beside them, as [Extend the key model](/guides/extend-the-model/)
-shows.
+`AddSecretsLibrary()` registers the seven built-in types: `symmetric`, `rsa`, `ecc`, `akp`, `ml-kem`, `slh-dsa` and
+`composite-ml-dsa`. A package that adds a type registers its descriptor beside them, as
+[Extend the key model](/guides/extend-the-model/) shows.
 
 ## One catalog
 
@@ -77,8 +77,8 @@ A key to generate resolves onto one curve, and a key type refuses a curve that d
 - An `ecc` key requested without a curve takes the catalog's curve of that size, and only when exactly one curve has it.
   When several do, the descriptor refuses the request and names them, so a host that adds a curve to the catalog names
   the curve of each key it requests.
-- The `akp`, `ml-kem` and `slh-dsa` types take their parameter set by name, and refuse a name whose size isn't the
-  size asked for.
+- The `akp`, `ml-kem` and `slh-dsa` types take their parameter set by name, and the `composite-ml-dsa` type its
+  combination, and each refuses a name whose size isn't the size asked for.
 - A symmetric key has no curve, and the type and size are all of its parameters.
 
 An `ecc` key on a curve that the catalog doesn't hold has no `CurveName`, and still exports its public half.

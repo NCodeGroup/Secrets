@@ -242,7 +242,7 @@
       "signatures": [
         "public static class SecretKeyTypes"
       ],
-      "summary": "Names the built-in key types: `symmetric`, `rsa`, `ecc`, `akp`, `ml-kem` and `slh-dsa`.",
+      "summary": "Names the built-in key types: `symmetric`, `rsa`, `ecc`, `akp`, `ml-kem`, `slh-dsa` and `composite-ml-dsa`.",
       "page": "/concepts/keys/",
       "package": "NCode.Secrets.Abstractions",
       "api": [
@@ -307,6 +307,21 @@
       "package": "NCode.Secrets.Abstractions",
       "api": [
         "NCode.Secrets.Keys.AsymmetricSecretKey"
+      ]
+    },
+    {
+      "id": "composite-ml-dsa-secret-key",
+      "group": "ncode-secrets-abstractions",
+      "type": "CompositeMlDsaSecretKey",
+      "member": null,
+      "signatures": [
+        "public abstract class CompositeMlDsaSecretKey : AsymmetricSecretKey"
+      ],
+      "summary": "A composite ML-DSA key (RFC 10073), which pairs ML-DSA with RSA, ECDSA or EdDSA, whose private key `ExportCompositeMLDsa()` returns.",
+      "page": "/concepts/keys/",
+      "package": "NCode.Secrets.Abstractions",
+      "api": [
+        "NCode.Secrets.Keys.CompositeMlDsaSecretKey"
       ]
     },
     {

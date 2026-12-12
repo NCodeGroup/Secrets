@@ -15,10 +15,10 @@ namespace NCode.Secrets.KeyMaterial;
 /// </summary>
 /// <remarks>
 /// This is a low-level convenience primitive for the <b>built-in</b> key families (symmetric, RSA, ECC and the
-/// post-quantum AKP, ML-KEM and SLH-DSA keys); its typed methods serve callers that already know which family they
-/// want. It is deliberately a closed set and is <b>not</b> the extensibility seam — a custom key type is added by
-/// registering an <see cref="ISecretKeyTypeDescriptor"/> that constructs its own <see cref="SecretKey"/> subtype,
-/// without routing through this factory.
+/// post-quantum AKP, ML-KEM, SLH-DSA and composite ML-DSA keys); its typed methods serve callers that already know
+/// which family they want. It is deliberately a closed set and is <b>not</b> the extensibility seam — a custom key type
+/// is added by registering an <see cref="ISecretKeyTypeDescriptor"/> that constructs its own <see cref="SecretKey"/>
+/// subtype, without routing through this factory.
 /// </remarks>
 [PublicAPI]
 public interface ISecretKeyFactory
@@ -450,7 +450,8 @@ public interface ISecretKeyFactory
     /// for <c>rsaEncryption</c>, an <see cref="EccSecretKey"/> for <c>id-ecPublicKey</c>, an
     /// <see cref="AkpSecretKey"/> for <c>id-ml-dsa-44</c>, <c>id-ml-dsa-65</c> and <c>id-ml-dsa-87</c>, an
     /// <see cref="MlKemSecretKey"/> for <c>id-alg-ml-kem-512</c>, <c>-768</c> and <c>-1024</c>, and an
-    /// <see cref="SlhDsaSecretKey"/> for the twelve <c>id-slh-dsa</c> parameter sets.
+    /// <see cref="SlhDsaSecretKey"/> for the twelve <c>id-slh-dsa</c> parameter sets, and a
+    /// <see cref="CompositeMlDsaSecretKey"/> for the eighteen composite <c>ML-DSA</c> combinations of RFC 10073.
     /// </summary>
     /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
     /// <param name="bytes">The private key using <c>PKCS#8</c> encoding.</param>
@@ -459,9 +460,9 @@ public interface ISecretKeyFactory
     /// <exception cref="CryptographicException">The bytes are not a valid <c>PKCS#8</c> private key.</exception>
     /// <exception cref="NotSupportedException">The key's algorithm is of a family the model has no key type
     /// for.</exception>
-    /// <exception cref="PlatformNotSupportedException">The key is an <c>ML-DSA</c>, <c>ML-KEM</c> or <c>SLH-DSA</c>
-    /// key, and the platform does not support its algorithm.</exception>
-    // See ADR-1596 decision 3 and ADR-1600 decision 2.
+    /// <exception cref="PlatformNotSupportedException">The key is an <c>ML-DSA</c>, <c>ML-KEM</c>, <c>SLH-DSA</c> or
+    /// composite <c>ML-DSA</c> key, and the platform does not support its algorithm or combination.</exception>
+    // See ADR-1596 decision 3, ADR-1600 decision 2 and ADR-1605 decision 6.
     AsymmetricSecretKey CreatePkcs8(
         KeyMetadata metadata,
         ReadOnlySpan<byte> bytes,
@@ -484,9 +485,9 @@ public interface ISecretKeyFactory
     /// <exception cref="CryptographicException">The private key is not a valid key of its family.</exception>
     /// <exception cref="NotSupportedException">The key's algorithm is of a family the model has no key type
     /// for.</exception>
-    /// <exception cref="PlatformNotSupportedException">The key is an <c>ML-DSA</c>, <c>ML-KEM</c> or <c>SLH-DSA</c>
-    /// key, and the platform does not support its algorithm.</exception>
-    // See ADR-1596 decision 3 and ADR-1600 decision 2.
+    /// <exception cref="PlatformNotSupportedException">The key is an <c>ML-DSA</c>, <c>ML-KEM</c>, <c>SLH-DSA</c> or
+    /// composite <c>ML-DSA</c> key, and the platform does not support its algorithm or combination.</exception>
+    // See ADR-1596 decision 3, ADR-1600 decision 2 and ADR-1605 decision 6.
     AsymmetricSecretKey CreatePem(
         KeyMetadata metadata,
         ReadOnlySpan<char> chars,
@@ -497,8 +498,8 @@ public interface ISecretKeyFactory
     /// Factory method to create an <see cref="AsymmetricSecretKey"/> from an encrypted <c>PKCS#8</c> private key
     /// (<c>EncryptedPrivateKeyInfo</c>) of any family the model has a key type for, and its password. The key's
     /// algorithm identifier is inside its ciphertext, so the key is decrypted as an <c>RSA</c>, an elliptic-curve, an
-    /// <c>ML-DSA</c>, an <c>ML-KEM</c> and then an <c>SLH-DSA</c> key, each post-quantum family only where the platform
-    /// supports it, until one succeeds.
+    /// <c>ML-DSA</c>, an <c>ML-KEM</c>, an <c>SLH-DSA</c> and then a composite <c>ML-DSA</c> key, each post-quantum
+    /// family only where the platform supports it, until one succeeds.
     /// </summary>
     /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
     /// <param name="bytes">The encrypted private key using <c>PKCS#8</c> encoding.</param>
@@ -507,7 +508,9 @@ public interface ISecretKeyFactory
     /// <returns>The newly created secret key.</returns>
     /// <exception cref="CryptographicException">The password does not decrypt the private key, the key is of a family
     /// the model has no key type for, or bytes follow the key.</exception>
-    // See ADR-1596 decision 4 and ADR-1600 decision 3.
+    /// <exception cref="PlatformNotSupportedException">The key decrypts as a composite <c>ML-DSA</c> combination the
+    /// platform does not support.</exception>
+    // See ADR-1596 decision 4, ADR-1600 decision 3 and ADR-1605 decision 6.
     AsymmetricSecretKey CreateEncryptedPkcs8(
         KeyMetadata metadata,
         ReadOnlySpan<byte> bytes,
@@ -530,7 +533,9 @@ public interface ISecretKeyFactory
     /// encrypted, which <see cref="CreatePem"/> imports.</exception>
     /// <exception cref="CryptographicException">The password does not decrypt the private key, the key is of a family
     /// the model has no key type for, or bytes follow the key.</exception>
-    // See ADR-1596 decision 4 and ADR-1600 decision 3.
+    /// <exception cref="PlatformNotSupportedException">The key decrypts as a composite <c>ML-DSA</c> combination the
+    /// platform does not support.</exception>
+    // See ADR-1596 decision 4, ADR-1600 decision 3 and ADR-1605 decision 6.
     AsymmetricSecretKey CreateEncryptedPem(
         KeyMetadata metadata,
         ReadOnlySpan<char> chars,
@@ -894,6 +899,152 @@ public interface ISecretKeyFactory
     /// <exception cref="PlatformNotSupportedException">The platform does not support <c>SLH-DSA</c>.</exception>
     // See ADR-1597.
     SlhDsaSecretKey CreateSlhDsaSpki(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        X509Certificate2? certificate = null
+    );
+
+#pragma warning restore SYSLIB5006
+
+    // .NET 10's CompositeMLDsa type is [Experimental] (SYSLIB5006), but RFC 10073 fixes the algorithm and its
+    // encodings.
+    // See ADR-1605.
+#pragma warning disable SYSLIB5006
+
+    /// <summary>
+    /// Factory method to create a <see cref="CompositeMlDsaSecretKey"/> that signs with composite <c>ML-DSA</c>
+    /// (RFC 10073) from a <see cref="CompositeMLDsa"/> key with its private key, such as one from
+    /// <see cref="CompositeMLDsa.GenerateKey(CompositeMLDsaAlgorithm)"/>. The key's combination is the
+    /// <see cref="CompositeMLDsa"/> key's, and its private key stays encrypted in memory.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="key">The <c>CompositeMLDsa</c> key, with its private key.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="CryptographicException">The key holds no private key.</exception>
+    /// <exception cref="PlatformNotSupportedException">The platform does not support the key's combination.</exception>
+    // See ADR-1605.
+    CompositeMlDsaSecretKey CreateCompositeMlDsa(
+        KeyMetadata metadata,
+        CompositeMLDsa key,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
+    /// Factory method to create a verify-only <see cref="CompositeMlDsaSecretKey"/> from the <b>public</b> half of a
+    /// <c>CompositeMLDsa</c> key. The resulting key can verify composite <c>ML-DSA</c> signatures but not produce them,
+    /// and holds no private material.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="publicKey">The <c>CompositeMLDsa</c> key whose public half the secret key holds.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="PlatformNotSupportedException">The platform does not support the key's combination.</exception>
+    // See ADR-1605.
+    CompositeMlDsaSecretKey CreateCompositeMlDsaPublicKey(
+        KeyMetadata metadata,
+        CompositeMLDsa publicKey,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
+    /// Factory method to create a <see cref="CompositeMlDsaSecretKey"/> from a composite <c>ML-DSA</c> private key
+    /// using <c>PEM</c> encoding.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="chars">The composite <c>ML-DSA</c> private key using <c>PEM</c> encoding.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="ArgumentException">The <c>PEM</c> holds no unencrypted <c>PKCS#8</c> private key, or more than
+    /// one private key.</exception>
+    /// <exception cref="CryptographicException">The private key is not a valid <c>PKCS#8</c> private key, or not a
+    /// composite <c>ML-DSA</c> key.</exception>
+    /// <exception cref="PlatformNotSupportedException">The platform does not support the key's combination.</exception>
+    // See ADR-1605.
+    CompositeMlDsaSecretKey CreateCompositeMlDsaPem(
+        KeyMetadata metadata,
+        ReadOnlySpan<char> chars,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
+    /// Factory method to create a <see cref="CompositeMlDsaSecretKey"/> from a composite <c>ML-DSA</c> private key
+    /// using <c>PKCS#8</c> encoding (RFC 10073).
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="bytes">The composite <c>ML-DSA</c> private key using <c>PKCS#8</c> encoding.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="CryptographicException">The bytes are not a valid <c>PKCS#8</c> private key, or the key is not
+    /// a composite <c>ML-DSA</c> key.</exception>
+    /// <exception cref="PlatformNotSupportedException">The platform does not support the key's combination.</exception>
+    // See ADR-1605.
+    CompositeMlDsaSecretKey CreateCompositeMlDsaPkcs8(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
+    /// Factory method to create a <see cref="CompositeMlDsaSecretKey"/> from a composite <c>ML-DSA</c> private key in
+    /// an encrypted <c>PKCS#8</c> <c>PEM</c> (an <c>ENCRYPTED PRIVATE KEY</c> block) and its password.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="chars">The encrypted private key using <c>PEM</c> encoding.</param>
+    /// <param name="password">The password that decrypts the private key.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="ArgumentException">The <c>PEM</c> holds no encrypted private key, or more than one.</exception>
+    /// <exception cref="CryptographicException">The password does not decrypt the private key, the key is not a
+    /// composite <c>ML-DSA</c> key, or the platform can't read its combination, such as an <c>Ed25519</c>
+    /// one.</exception>
+    /// <exception cref="PlatformNotSupportedException">The key decrypts as a combination the platform does not
+    /// support.</exception>
+    // See ADR-1605.
+    CompositeMlDsaSecretKey CreateCompositeMlDsaEncryptedPem(
+        KeyMetadata metadata,
+        ReadOnlySpan<char> chars,
+        ReadOnlySpan<char> password,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
+    /// Factory method to create a <see cref="CompositeMlDsaSecretKey"/> from a composite <c>ML-DSA</c> private key in
+    /// an encrypted <c>PKCS#8</c> DER (<c>EncryptedPrivateKeyInfo</c>) and its password.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="bytes">The encrypted private key using <c>PKCS#8</c> encoding.</param>
+    /// <param name="password">The password that decrypts the private key.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="CryptographicException">The password does not decrypt the private key, the key is not a
+    /// composite <c>ML-DSA</c> key, or the platform can't read its combination, such as an <c>Ed25519</c>
+    /// one.</exception>
+    /// <exception cref="PlatformNotSupportedException">The key decrypts as a combination the platform does not
+    /// support.</exception>
+    // See ADR-1605.
+    CompositeMlDsaSecretKey CreateCompositeMlDsaEncryptedPkcs8(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        ReadOnlySpan<char> password,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
+    /// Factory method to create a verify-only <see cref="CompositeMlDsaSecretKey"/> from the <b>public</b> half of a
+    /// composite <c>ML-DSA</c> key encoded as <c>SubjectPublicKeyInfo</c> (SPKI) DER (RFC 10073). The resulting key can
+    /// verify composite <c>ML-DSA</c> signatures but not produce them, and holds no private material.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="bytes">The composite <c>ML-DSA</c> public key material encoded as <c>SubjectPublicKeyInfo</c> (SPKI)
+    /// DER.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="CryptographicException">The bytes are not a valid <c>SubjectPublicKeyInfo</c>, or the key is
+    /// not a composite <c>ML-DSA</c> key.</exception>
+    /// <exception cref="PlatformNotSupportedException">The platform does not support the key's combination.</exception>
+    // See ADR-1605.
+    CompositeMlDsaSecretKey CreateCompositeMlDsaSpki(
         KeyMetadata metadata,
         ReadOnlySpan<byte> bytes,
         X509Certificate2? certificate = null

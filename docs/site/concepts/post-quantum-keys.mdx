@@ -11,6 +11,8 @@ each one encrypted in memory, as it does for every key:
 
 - post-quantum signatures: ML-DSA (FIPS 204), the `akp` key type, an `AkpSecretKey`;
 - post-quantum hash-based signatures: SLH-DSA (FIPS 205), the `slh-dsa` key type, an `SlhDsaSecretKey`;
+- post-quantum composite signatures: ML-DSA beside RSA, ECDSA or EdDSA (RFC 10073), the `composite-ml-dsa` key type, a
+  `CompositeMlDsaSecretKey`;
 - post-quantum key exchange: ML-KEM (FIPS 203), the `ml-kem` key type, an `MlKemSecretKey`.
 
 This page says why they matter now, which one fits which job, what each costs, where each runs and what the library
@@ -35,6 +37,9 @@ adds that U.S. federal high-value systems move their key establishment by 2030 a
 - **To sign where only hash assumptions are wanted:** post-quantum hash-based signatures, SLH-DSA, such as for a
   long-lived root key whose signatures must hold for decades. Its security rests on its hash function alone, and its
   signatures are the largest of the three ([FIPS 205](https://csrc.nist.gov/pubs/fips/205/final)).
+- **To sign without relying on ML-DSA alone:** composite ML-DSA, which pairs ML-DSA with RSA, ECDSA or EdDSA, so a
+  forger has to break both. RFC 10073 recommends `MLDSA65-ECDSA-P256-SHA512` where no regulation or deployed key
+  decides ([RFC 10073, section 10.4](https://www.rfc-editor.org/rfc/rfc10073#section-10.4)).
 - **To exchange a key:** post-quantum key exchange, ML-KEM, with `ML-KEM-768`, the parameter set NIST recommends as
   the default ([FIPS 203](https://csrc.nist.gov/pubs/fips/203/final)). The library holds the key, and the `MLKem` that
   `ExportMLKem()` returns decapsulates the shared secret a peer encapsulated to its public half.
@@ -60,6 +65,7 @@ sizes, in bytes:
 | ML-DSA-44 | 1,312 | 2,420 |
 | ML-DSA-65 | 1,952 | 3,309 |
 | ML-DSA-87 | 2,592 | 4,627 |
+| MLDSA65-ECDSA-P256-SHA512 | 2,017 | at most 3,381 |
 | SLH-DSA-SHA2-128s | 32 | 7,856 |
 | SLH-DSA-SHA2-128f | 32 | 17,088 |
 | SLH-DSA-SHA2-192s | 48 | 16,224 |
@@ -77,7 +83,8 @@ An RSA key's public half is its modulus, and a P-256 key's its two 32-byte coord
 ML-KEM sizes are those of [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final),
 [FIPS 205](https://csrc.nist.gov/pubs/fips/205/final) and [FIPS 203](https://csrc.nist.gov/pubs/fips/203/final). An
 ML-KEM ciphertext carries a 32-byte shared secret. Each SHAKE parameter set of SLH-DSA has the sizes of the SHA2 set
-of the same name.
+of the same name. A composite key's public key is its ML-DSA public key followed by its traditional one, here a 65-byte
+P-256 point, and its signature holds both signatures, as .NET's `CompositeMLDsa` writes them.
 
 ## Where each runs
 
@@ -96,11 +103,19 @@ says which Windows versions have ML-DSA and ML-KEM. `MLDsa.IsSupported`, `MLKem.
 tell whether the platform has each one, and a platform without an algorithm refuses its key with a
 `PlatformNotSupportedException`.
 
+Composite ML-DSA runs a combination only where the platform has it, as `CompositeMLDsa.IsAlgorithmSupported` tells: on
+Windows 11 version 26H1 and on Ubuntu 26.04 with OpenSSL 3.5.5, thirteen of the eighteen combinations, all but the two
+Ed25519, the Ed448 and the two brainpool ones. The library refuses a key of a combination the platform lacks with a
+`PlatformNotSupportedException` as soon as it reads the combination. An encrypted key names its combination only once
+decrypted, and the platform throws the `CryptographicException` of a wrong password for a combination it can't read,
+such as an Ed25519 one, which the library passes on.
+
 CI runs the tests on every pull request and every commit to `main`: those of all three algorithms on Linux, and
 those of ML-DSA and ML-KEM on Windows, where the tests that need SLH-DSA report as skipped, and so does the test that
 signs an ML-DSA message representative μ, which Windows doesn't. Each job also skips the refusal tests of each
 algorithm its platform has: those of ML-KEM and SLH-DSA on Linux, and those of ML-KEM on Windows. A job fails when its
-platform lacks an algorithm it should have: ML-DSA, ML-KEM or SLH-DSA on Linux, and ML-DSA or ML-KEM on Windows.
+platform lacks an algorithm it should have: ML-DSA, ML-KEM or SLH-DSA on Linux, and ML-DSA or ML-KEM on Windows. The
+composite ML-DSA tests run each combination the job's platform has and check the refusal of each other one.
 
 ## What it does not do yet
 
@@ -112,11 +127,13 @@ platform lacks an algorithm it should have: ML-DSA, ML-KEM or SLH-DSA on Linux, 
   are in Preview, and Azure Key Vault holds no post-quantum key. No NCode.Jose `SignatureAlgorithm` verifies an SLH-DSA
   signature, so a caller verifies a remote SLH-DSA key's signature with `ExportSlhDsa()`.
   [Epic #41](https://github.com/NCodeGroup/Secrets/issues/41) tracks post-quantum keys in the key management services.
-- **No composite keys.** Each key is one algorithm: no key type pairs ML-DSA with RSA or an elliptic curve in one
-  hybrid key.
-- **SLH-DSA rests on an experimental .NET type.** `SlhDsa` is marked `[Experimental]` (`SYSLIB5006`). The library's
-  own SLH-DSA members carry no such mark, and code that calls `SlhDsa` itself, such as on the object
-  `ExportSlhDsa()` returns, suppresses the warning.
+- **Composite keys are held in the library alone.** A composite ML-DSA key isn't read from a certificate or a PKCS#12
+  file, and no key management service holds one
+  ([ADR-1605](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1605-composite-ml-dsa-keys-are-a-key-type-of-their-own-created-through-the-key-factory-and-refused-where-the-platform-lacks-their-combination.md)).
+- **SLH-DSA and composite ML-DSA rest on experimental .NET types.** `SlhDsa` and `CompositeMLDsa` are marked
+  `[Experimental]` (`SYSLIB5006`). The library's own SLH-DSA and composite ML-DSA members carry no such mark, and code
+  that calls `SlhDsa` or `CompositeMLDsa` itself, such as on the object `ExportSlhDsa()` or `ExportCompositeMLDsa()`
+  returns, suppresses the warning.
 
 ## Related
 
@@ -125,3 +142,4 @@ platform lacks an algorithm it should have: ML-DSA, ML-KEM or SLH-DSA on Linux, 
 - [Move to post-quantum keys](/guides/move-to-post-quantum-keys/)
 - [ADR-1590](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1590-an-akp-key-is-created-through-the-key-factory-as-an-rsa-or-elliptic-curve-key-is.md)
 - [ADR-1597](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1597-ml-kem-and-slh-dsa-keys-are-key-types-of-their-own-created-through-the-key-factory-as-an-akp-key-is.md)
+- [ADR-1605](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1605-composite-ml-dsa-keys-are-a-key-type-of-their-own-created-through-the-key-factory-and-refused-where-the-platform-lacks-their-combination.md)

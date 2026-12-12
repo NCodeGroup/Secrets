@@ -72,4 +72,37 @@ public class GenerateAKeySamples
         Assert.True(akpKey.HasPrivateKey);
         Assert.True(mlKemKey.HasPrivateKey);
     }
+
+    [Fact]
+    public async Task SiteGenerateCompositeKeySample_Runs()
+    {
+        // CompositeMLDsa is [Experimental] (SYSLIB5006) as a whole (ADR-1605 decision 8).
+#pragma warning disable SYSLIB5006
+        var supported = CompositeMLDsa.IsAlgorithmSupported(
+            CompositeMLDsaAlgorithm.MLDsa65WithECDsaP256
+        );
+#pragma warning restore SYSLIB5006
+        Assert.SkipUnless(supported, PostQuantumSkipReasons.CompositeMLDsaCombinationMissing);
+
+        await using var provider = SiteSamples.CreateServiceProvider();
+
+        // begin-snippet: SiteGenerateCompositeKey
+        var catalog = provider.GetRequiredService<ISecretKeyTypeCatalog>();
+
+        // Composite ML-DSA: ML-DSA-65 beside ECDSA on P-256. The size is the ML-DSA-65 public key's, 1952 bytes.
+        var compositeKey = catalog.GenerateKey(
+            SecretKeyTypes.CompositeMlDsa,
+            new KeyMetadata { KeyId = "composite-2027", Use = SecretKeyUses.Signature },
+            new SecretKeyGenerationParameters
+            {
+                KeySizeBits = 15616,
+                Curve = "MLDSA65-ECDSA-P256-SHA512",
+            }
+        );
+        // end-snippet
+
+        var key = Assert.IsAssignableFrom<CompositeMlDsaSecretKey>(compositeKey);
+        Assert.Equal("MLDSA65-ECDSA-P256-SHA512", key.AlgorithmName);
+        Assert.True(key.HasPrivateKey);
+    }
 }

@@ -7,10 +7,11 @@
 Post-quantum keys for .NET, in the key model of NCode.Secrets: post-quantum signatures with ML-DSA (FIPS 204) and
 SLH-DSA (FIPS 205), and post-quantum key exchange with ML-KEM (FIPS 203), beside RSA, elliptic-curve and symmetric
 keys, with their collections, providers and factories, and the resolution of remote keys that a key management service
-holds. An ML-DSA key is the `akp` key type of RFC 9964, an ML-KEM key encapsulates a shared secret, and an SLH-DSA key
-signs with a stateless hash-based signature. A key's private material stays encrypted in memory under a key the
-library makes once per process, through `ISecretKeyMaterialProtector`; a host replaces it by registering its own before
-`AddSecretsLibrary()`, and the package uses no ASP.NET Core Data Protection.
+holds. An ML-DSA key is the `akp` key type of RFC 9964, an ML-KEM key encapsulates a shared secret, an SLH-DSA key
+signs with a stateless hash-based signature, and a composite ML-DSA key (RFC 10073) signs with ML-DSA and an RSA,
+ECDSA or EdDSA key at once. A key's private material stays encrypted in memory under a key the library makes once per
+process, through `ISecretKeyMaterialProtector`; a host replaces it by registering its own before `AddSecretsLibrary()`,
+and the package uses no ASP.NET Core Data Protection.
 
 ## Registration
 
