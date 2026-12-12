@@ -127,7 +127,6 @@ or composite ML-DSA on Windows.
   SLH-DSA parameter set, `SLH-DSA-SHA2-128s`, without its pre-hash form; it holds no ML-KEM or X-Wing key while those
   are in Preview, and Azure Key Vault holds no post-quantum key. No NCode.Jose `SignatureAlgorithm` verifies an SLH-DSA
   signature, so a caller verifies a remote SLH-DSA key's signature with `ExportSlhDsa()`.
-  [Epic #41](https://github.com/NCodeGroup/Secrets/issues/41) tracks post-quantum keys in the key management services.
 - **Composite keys are held in the library alone.** A composite ML-DSA key isn't read from a certificate or a PKCS#12
   file, and no key management service holds one
   ([ADR-1605](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1605-composite-ml-dsa-keys-are-a-key-type-of-their-own-created-through-the-key-factory-and-refused-where-the-platform-lacks-their-combination.md)).
