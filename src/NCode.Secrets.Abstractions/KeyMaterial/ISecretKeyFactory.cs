@@ -877,4 +877,144 @@ public interface ISecretKeyFactory
     );
 
 #pragma warning restore SYSLIB5006
+
+    // .NET 10's CompositeMLDsa type is [Experimental] (SYSLIB5006), but RFC 10073 fixes the algorithm and its
+    // encodings.
+    // See ADR-1605.
+#pragma warning disable SYSLIB5006
+
+    /// <summary>
+    /// Factory method to create a <see cref="CompositeMlDsaSecretKey"/> that signs with composite <c>ML-DSA</c>
+    /// (RFC 10073) from a <see cref="CompositeMLDsa"/> key with its private key, such as one from
+    /// <see cref="CompositeMLDsa.GenerateKey(CompositeMLDsaAlgorithm)"/>. The key's combination is the
+    /// <see cref="CompositeMLDsa"/> key's, and its private key stays encrypted in memory.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="key">The <c>CompositeMLDsa</c> key, with its private key.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="CryptographicException">The key holds no private key.</exception>
+    /// <exception cref="PlatformNotSupportedException">The platform does not support the key's combination.</exception>
+    // See ADR-1605.
+    CompositeMlDsaSecretKey CreateCompositeMlDsa(
+        KeyMetadata metadata,
+        CompositeMLDsa key,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
+    /// Factory method to create a verify-only <see cref="CompositeMlDsaSecretKey"/> from the <b>public</b> half of a
+    /// <c>CompositeMLDsa</c> key. The resulting key can verify composite <c>ML-DSA</c> signatures but not produce them,
+    /// and holds no private material.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="publicKey">The <c>CompositeMLDsa</c> key whose public half the secret key holds.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="PlatformNotSupportedException">The platform does not support the key's combination.</exception>
+    // See ADR-1605.
+    CompositeMlDsaSecretKey CreateCompositeMlDsaPublicKey(
+        KeyMetadata metadata,
+        CompositeMLDsa publicKey,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
+    /// Factory method to create a <see cref="CompositeMlDsaSecretKey"/> from a composite <c>ML-DSA</c> private key
+    /// using <c>PEM</c> encoding.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="chars">The composite <c>ML-DSA</c> private key using <c>PEM</c> encoding.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="ArgumentException">The <c>PEM</c> holds no unencrypted <c>PKCS#8</c> private key, or more than
+    /// one private key.</exception>
+    /// <exception cref="PlatformNotSupportedException">The platform does not support the key's combination.</exception>
+    // See ADR-1605.
+    CompositeMlDsaSecretKey CreateCompositeMlDsaPem(
+        KeyMetadata metadata,
+        ReadOnlySpan<char> chars,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
+    /// Factory method to create a <see cref="CompositeMlDsaSecretKey"/> from a composite <c>ML-DSA</c> private key
+    /// using <c>PKCS#8</c> encoding (RFC 10073).
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="bytes">The composite <c>ML-DSA</c> private key using <c>PKCS#8</c> encoding.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="PlatformNotSupportedException">The platform does not support the key's combination.</exception>
+    // See ADR-1605.
+    CompositeMlDsaSecretKey CreateCompositeMlDsaPkcs8(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
+    /// Factory method to create a <see cref="CompositeMlDsaSecretKey"/> from a composite <c>ML-DSA</c> private key in
+    /// an encrypted <c>PKCS#8</c> <c>PEM</c> (an <c>ENCRYPTED PRIVATE KEY</c> block) and its password.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="chars">The encrypted private key using <c>PEM</c> encoding.</param>
+    /// <param name="password">The password that decrypts the private key.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="ArgumentException">The <c>PEM</c> holds no encrypted private key, or more than one.</exception>
+    /// <exception cref="CryptographicException">The password does not decrypt the private key, the key is not a
+    /// composite <c>ML-DSA</c> key, or the platform can't read its combination, such as an <c>Ed25519</c>
+    /// one.</exception>
+    /// <exception cref="PlatformNotSupportedException">The key decrypts as a combination the platform does not
+    /// support.</exception>
+    // See ADR-1605.
+    CompositeMlDsaSecretKey CreateCompositeMlDsaEncryptedPem(
+        KeyMetadata metadata,
+        ReadOnlySpan<char> chars,
+        ReadOnlySpan<char> password,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
+    /// Factory method to create a <see cref="CompositeMlDsaSecretKey"/> from a composite <c>ML-DSA</c> private key in
+    /// an encrypted <c>PKCS#8</c> DER (<c>EncryptedPrivateKeyInfo</c>) and its password.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="bytes">The encrypted private key using <c>PKCS#8</c> encoding.</param>
+    /// <param name="password">The password that decrypts the private key.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="CryptographicException">The password does not decrypt the private key, the key is not a
+    /// composite <c>ML-DSA</c> key, or the platform can't read its combination, such as an <c>Ed25519</c>
+    /// one.</exception>
+    /// <exception cref="PlatformNotSupportedException">The key decrypts as a combination the platform does not
+    /// support.</exception>
+    // See ADR-1605.
+    CompositeMlDsaSecretKey CreateCompositeMlDsaEncryptedPkcs8(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        ReadOnlySpan<char> password,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
+    /// Factory method to create a verify-only <see cref="CompositeMlDsaSecretKey"/> from the <b>public</b> half of a
+    /// composite <c>ML-DSA</c> key encoded as <c>SubjectPublicKeyInfo</c> (SPKI) DER (RFC 10073). The resulting key can
+    /// verify composite <c>ML-DSA</c> signatures but not produce them, and holds no private material.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="bytes">The composite <c>ML-DSA</c> public key material encoded as <c>SubjectPublicKeyInfo</c> (SPKI)
+    /// DER.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="PlatformNotSupportedException">The platform does not support the key's combination.</exception>
+    // See ADR-1605.
+    CompositeMlDsaSecretKey CreateCompositeMlDsaSpki(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        X509Certificate2? certificate = null
+    );
+
+#pragma warning restore SYSLIB5006
 }
