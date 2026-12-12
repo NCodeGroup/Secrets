@@ -598,9 +598,11 @@ public class DefaultSecretKeyFactoryTests : BaseTests
     [Fact]
     public void Create_FromCertificateCollectionWithANonExportableKey_ThrowsOnWindows()
     {
-        // Windows refuses to export a private key loaded without the Exportable flag.
-        if (!OperatingSystem.IsWindows())
-            return;
+        var isWindows = OperatingSystem.IsWindows();
+        Assert.SkipUnless(
+            isWindows,
+            "Needs Windows, which refuses to export a private key loaded without the Exportable flag."
+        );
 
         var factory = CreateSecretKeyFactory();
         using var leafKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
