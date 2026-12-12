@@ -13,18 +13,18 @@ the keys it creates.
 
 ## What a remote key is
 
-A remote key is an RSA, elliptic-curve, ML-DSA (`akp`) or ML-KEM key of the key model that also implements
-`IRemoteSecretKey`
+A remote key is an RSA, elliptic-curve, ML-DSA (`akp`), SLH-DSA (`slh-dsa`) or ML-KEM key of the key model that also
+implements `IRemoteSecretKey`
 ([ADR-1575](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1575-a-remote-key-is-an-rsa-or-ecc-key-that-holds-its-public-half-acts-only-as-its-rows-kind-and-has-every-result-checked-locally.md),
 [ADR-1604](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1604-a-remote-key-is-also-an-ml-dsa-slh-dsa-or-ml-kem-key-and-an-ml-kem-key-decapsulates-through-an-operation-of-its-own.md)):
 
 - It holds the service's public half locally, exports it as any asymmetric key does, and verifies or encapsulates
-  locally, without a call to the service. `HasPrivateKey` is `false`. An ML-DSA or ML-KEM key reads its public half
-  without the platform's support for its algorithm, which only the work that runs the algorithm on the host needs.
+  locally, without a call to the service. `HasPrivateKey` is `false`. An ML-DSA, SLH-DSA or ML-KEM key reads its public
+  half without the platform's support for its algorithm, which only the work that runs the algorithm on the host needs.
 - `SignAsync`, `DecryptAsync`, `DeriveSharedSecretAsync` and `DecapsulateAsync` send the operation to the service.
-  An RSA key signs or decrypts, an elliptic-curve key signs or agrees keys, an ML-DSA key signs and an ML-KEM key
-  decapsulates. An ML-DSA key sends the service the message representative μ of FIPS 204 that it computes from the
-  signing input, never the input itself.
+  An RSA key signs or decrypts, an elliptic-curve key signs or agrees keys, an ML-DSA or SLH-DSA key signs and an ML-KEM
+  key decapsulates. An ML-DSA key sends the service the message representative μ of FIPS 204 that it computes from the
+  signing input, never the input itself, and an SLH-DSA key sends the whole signing input.
 - It acts only as its row says: a call with another algorithm, or an operation the row's kind doesn't do, throws an
   `InvalidOperationException`.
 - It doesn't verify what the service returns: it checks only that the result fits its buffer, and that a decapsulated
@@ -32,7 +32,8 @@ A remote key is an RSA, elliptic-curve, ML-DSA (`akp`) or ML-KEM key of the key 
   remote signature's length, verifies it with the key's public half and throws a `JoseException` for one that fails, and
   its `IRemoteKeyProver.ProveAsync` proves that a key holds the private half of its public half. Code that calls the
   key's own `SignAsync` gets the signature unverified and has to verify it itself. That includes the signature of a
-  remote ML-DSA key: verify it with the key's public half, which `ExportMLDsa()` returns, before you use it
+  remote ML-DSA or SLH-DSA key: verify it with the key's public half, which `ExportMLDsa()` or `ExportSlhDsa()` returns,
+  before you use it, since no NCode.Jose `SignatureAlgorithm` verifies an SLH-DSA signature
   ([ADR-1604](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1604-a-remote-key-is-also-an-ml-dsa-slh-dsa-or-ml-kem-key-and-an-ml-kem-key-decapsulates-through-an-operation-of-its-own.md)
   decision 7). A decapsulated shared secret of another length than 32 bytes throws an `IOException`, and a ciphertext
   made for another key decapsulates to a pseudo-random secret rather than an error, so the caller authenticates the
@@ -40,9 +41,8 @@ A remote key is an RSA, elliptic-curve, ML-DSA (`akp`) or ML-KEM key of the key 
 - Its `Binding` names the provider, the reference and the row it stands for. Its stored form is the reference, which
   holds no private material.
 
-AWS KMS holds ML-DSA and ML-KEM keys. No built-in provider holds an SLH-DSA key, and the Azure Key Vault and Google
-Cloud KMS providers hold no post-quantum key, as
-[Post-quantum keys](/concepts/post-quantum-keys/#what-it-does-not-do-yet) says.
+AWS KMS holds ML-DSA and ML-KEM keys, and Google Cloud KMS holds ML-DSA and SLH-DSA keys. The Azure Key Vault provider
+holds no post-quantum key, as [Post-quantum keys](/concepts/post-quantum-keys/#what-it-does-not-do-yet) says.
 
 ## Providers, sources and rows
 
