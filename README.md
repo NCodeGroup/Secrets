@@ -24,14 +24,16 @@
   <a href="https://secrets.ncode.io/concepts/post-quantum-keys/"><img alt="Post-quantum: ML-DSA, ML-KEM, SLH-DSA" src="https://img.shields.io/badge/post--quantum-ML--DSA%20%C2%B7%20ML--KEM%20%C2%B7%20SLH--DSA-2ea44f"></a>
 </p>
 
-NCode.Secrets gives .NET post-quantum keys: post-quantum signatures with ML-DSA (FIPS 204) and SLH-DSA (FIPS 205),
-and post-quantum key exchange with ML-KEM (FIPS 203), beside RSA, elliptic-curve and symmetric keys, with the private
-material of every key encrypted in memory. They matter now: data recorded today can be decrypted once a quantum
-computer breaks RSA and elliptic-curve keys, and NIST deprecates those algorithms after 2030 and disallows them after
-2035 ([NIST IR 8547](https://csrc.nist.gov/pubs/ir/8547/final)). A key can also stay in a key management service that
-never lets its private half out: an RSA or elliptic-curve key in AWS KMS, Azure Key Vault or Google Cloud KMS, an
-ML-DSA or ML-KEM key in AWS KMS, and an ML-DSA or SLH-DSA key in Google Cloud KMS. A host adds a key management service
-of its own with one provider and one descriptor source.
+NCode.Secrets holds the cryptographic keys of a .NET application: RSA, elliptic-curve and symmetric keys, and
+post-quantum keys that sign with ML-DSA (FIPS 204) or SLH-DSA (FIPS 205) or exchange keys with ML-KEM (FIPS 203). Every
+key keeps its private material encrypted in memory, and the library generates keys, imports them from PEM, PKCS#8,
+PKCS#12 or a certificate, picks the current one by its active and validity windows, and loads them from configuration
+and reloads them when it changes. A key can also stay in a key management service that never lets its private half out:
+an RSA or elliptic-curve key in AWS KMS, Azure Key Vault or Google Cloud KMS, an ML-DSA or ML-KEM key in AWS KMS, and an
+ML-DSA or SLH-DSA key in Google Cloud KMS. A host adds a key management service of its own with one provider and one
+descriptor source. Post-quantum keys matter now: data recorded today can be decrypted once a quantum computer breaks RSA
+and elliptic-curve keys, and NIST deprecates those algorithms after 2030 and disallows them after 2035
+([NIST IR 8547](https://csrc.nist.gov/pubs/ir/8547/final)).
 
 Outside issues and pull requests are welcome: [CONTRIBUTING.md](CONTRIBUTING.md) says how to propose a change.
 
