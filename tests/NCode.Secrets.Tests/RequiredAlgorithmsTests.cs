@@ -5,11 +5,8 @@ using System.Security.Cryptography;
 
 namespace NCode.Secrets.Tests;
 
-// SlhDsa is [Experimental] (SYSLIB5006), and these tests read only its IsSupported.
 // CI names in NCODE_SECRETS_REQUIRED_ALGORITHMS the post-quantum algorithms its runner's platform has, so a job whose
 // platform lacks one fails here, where that algorithm's own tests are skipped (ADR-1606).
-#pragma warning disable SYSLIB5006
-
 public sealed class RequiredAlgorithmsTests
 {
     private const string VariableName = "NCODE_SECRETS_REQUIRED_ALGORITHMS";
@@ -31,9 +28,14 @@ public sealed class RequiredAlgorithmsTests
         {
             "ML-DSA" => MLDsa.IsSupported,
             "ML-KEM" => MLKem.IsSupported,
-            "SLH-DSA" => SlhDsa.IsSupported,
+            "SLH-DSA" => IsSlhDsaSupported(),
             _ => null,
         };
+
+    // SlhDsa is [Experimental] (SYSLIB5006), and this reads only its IsSupported; see ADR-1597.
+#pragma warning disable SYSLIB5006
+    private static bool IsSlhDsaSupported() => SlhDsa.IsSupported;
+#pragma warning restore SYSLIB5006
 
     #region Platform Tests
 
@@ -69,5 +71,3 @@ public sealed class RequiredAlgorithmsTests
 
     #endregion
 }
-
-#pragma warning restore SYSLIB5006
