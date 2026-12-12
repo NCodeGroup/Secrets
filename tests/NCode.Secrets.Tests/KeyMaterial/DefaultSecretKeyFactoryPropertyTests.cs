@@ -71,5 +71,57 @@ public class DefaultSecretKeyFactoryPropertyTests : BaseTests
         );
     }
 
+    [Property(Replay = "1594,1597")]
+    public void CreatePkcs8_ForAnyStrictPrefixOfAnEcOrRsaKey_Throws(bool isRsa, int length)
+    {
+        var factory = CreateSecretKeyFactory();
+        var pkcs8 = isRsa ? RsaPkcs8 : EcPkcs8;
+        var prefix = pkcs8[..(int)((uint)length % (uint)pkcs8.Length)];
+
+        Assert.ThrowsAny<CryptographicException>(() =>
+            factory.CreatePkcs8(new KeyMetadata(), prefix)
+        );
+    }
+
+    #endregion
+
+    #region CreatePem Tests
+
+    [Property(Replay = "1594,1597")]
+    public void CreatePem_WhenOneByteOfAnEcOrRsaKeyIsChanged_ReturnsAKeyOrThrowsADocumentedException(
+        bool isRsa,
+        int position,
+        byte change
+    )
+    {
+        var factory = CreateSecretKeyFactory();
+        var pkcs8 = ChangeOneByte(isRsa ? RsaPkcs8 : EcPkcs8, position, change);
+        var pem = PemEncoding.WriteString("PRIVATE KEY", pkcs8);
+
+        var exception = Record.Exception(() => factory.CreatePem(new KeyMetadata(), pem));
+
+        Assert.True(
+            exception is null or CryptographicException or NotSupportedException,
+            exception?.ToString()
+        );
+    }
+
+    [Property(Replay = "1594,1597")]
+    public void CreatePem_ForAnyText_ReturnsAKeyOrThrowsADocumentedException(string? text)
+    {
+        var factory = CreateSecretKeyFactory();
+
+        var exception = Record.Exception(() => factory.CreatePem(new KeyMetadata(), text ?? ""));
+
+        Assert.True(
+            exception
+                is null
+                    or ArgumentException
+                    or CryptographicException
+                    or NotSupportedException,
+            exception?.ToString()
+        );
+    }
+
     #endregion
 }
