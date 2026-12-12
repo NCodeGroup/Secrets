@@ -72,6 +72,15 @@ public sealed class CompositeMlDsaSecretKeyTests : IAsyncDisposable
         await ServiceProvider.DisposeAsync();
     }
 
+    private ImportedSecretKeyMaterial Import(string format, string keyMaterial)
+    {
+        var writer = new ArrayBufferWriter<byte>();
+        return Descriptor.ImportPublicKeyMaterial(
+            new SecretKeyImportParameters { Format = format, KeyMaterial = keyMaterial },
+            ref writer
+        );
+    }
+
     private static PublicCompositeMlDsaSecretKey CreatePublicKey() =>
         new(
             new KeyMetadata(),
@@ -379,6 +388,249 @@ public sealed class CompositeMlDsaSecretKeyTests : IAsyncDisposable
     public void PublicKeyImportFormats_OfTheDescriptor_IsPem()
     {
         Assert.Equal([SecretKeyImportFormats.Pem], Descriptor.PublicKeyImportFormats);
+    }
+
+    #endregion
+
+    #region DeserializeKeyMaterial Tests
+
+    [Theory]
+    [MemberData(nameof(CombinationNames))]
+    public void DeserializeKeyMaterial_WithPkcs8_ReturnsAKeyOfTheCombinationWithAPrivateKey(
+        string name
+    )
+    {
+        var algorithm = GetAlgorithm(name);
+        SkipUnlessSupported(algorithm);
+
+        using var generated = CompositeMLDsa.GenerateKey(algorithm);
+        var pkcs8 = generated.ExportPkcs8PrivateKey();
+
+        var key = Descriptor.DeserializeKeyMaterial(
+            new KeyMetadata(),
+            SecretEncodings.Pkcs8,
+            pkcs8
+        );
+
+        var compositeKey = Assert.IsAssignableFrom<CompositeMlDsaSecretKey>(key);
+        Assert.IsType<DefaultCompositeMlDsaSecretKey>(compositeKey);
+        Assert.True(compositeKey.HasPrivateKey);
+        Assert.Equal(name, compositeKey.AlgorithmName);
+        Assert.Equal(CompositeMlDsaAlgorithms.GetKeySizeBits(algorithm), compositeKey.KeySizeBits);
+        using var exported = compositeKey.ExportCompositeMLDsa();
+        Assert.Equal(pkcs8, exported.ExportPkcs8PrivateKey());
+    }
+
+    [Theory]
+    [MemberData(nameof(CombinationNames))]
+    public void DeserializeKeyMaterial_WithSpki_ReturnsAKeyOfTheCombinationWithNoPrivateKey(
+        string name
+    )
+    {
+        var algorithm = GetAlgorithm(name);
+        SkipUnlessSupported(algorithm);
+
+        using var generated = CompositeMLDsa.GenerateKey(algorithm);
+        var spki = generated.ExportSubjectPublicKeyInfo();
+
+        var key = Descriptor.DeserializeKeyMaterial(new KeyMetadata(), SecretEncodings.Spki, spki);
+
+        var compositeKey = Assert.IsAssignableFrom<CompositeMlDsaSecretKey>(key);
+        Assert.IsType<PublicCompositeMlDsaSecretKey>(compositeKey);
+        Assert.False(compositeKey.HasPrivateKey);
+        Assert.Equal(name, compositeKey.AlgorithmName);
+        Assert.Equal(CompositeMlDsaAlgorithms.GetKeySizeBits(algorithm), compositeKey.KeySizeBits);
+        var writer = new ArrayBufferWriter<byte>();
+        compositeKey.ExportPublicKey(ref writer);
+        Assert.Equal(generated.ExportCompositeMLDsaPublicKey(), writer.WrittenSpan.ToArray());
+    }
+
+    [Fact]
+    public void DeserializeKeyMaterial_WithPkcs8_WhereThePlatformLacksTheCombination_Throws()
+    {
+        SkipWhenSupported(CompositeMLDsaAlgorithm.MLDsa44WithEd25519);
+
+        var pkcs8 = CompositeMlDsaTestMaterial.CreateEdDsaPkcs8(
+            CompositeMlDsaTestMaterial.MLDsa44WithEd25519Oid,
+            32
+        );
+
+        Assert.Throws<PlatformNotSupportedException>(() =>
+            Descriptor.DeserializeKeyMaterial(new KeyMetadata(), SecretEncodings.Pkcs8, pkcs8)
+        );
+    }
+
+    [Fact]
+    public void DeserializeKeyMaterial_WithSpki_WhereThePlatformLacksTheCombination_Throws()
+    {
+        SkipWhenSupported(CompositeMLDsaAlgorithm.MLDsa44WithEd25519);
+
+        var spki = CompositeMlDsaTestMaterial.CreateSubjectPublicKeyInfo(
+            CompositeMlDsaTestMaterial.MLDsa44WithEd25519Oid,
+            new byte[1312 + 32]
+        );
+
+        Assert.Throws<PlatformNotSupportedException>(() =>
+            Descriptor.DeserializeKeyMaterial(new KeyMetadata(), SecretEncodings.Spki, spki)
+        );
+    }
+
+    [Fact]
+    public void DeserializeKeyMaterial_WithPkcs8OfABrainpoolCombinationThePlatformLacks_Throws()
+    {
+        Assert.SkipUnless(CompositeMLDsa.IsSupported, PostQuantumSkipReasons.CompositeMLDsaMissing);
+        SkipWhenSupported(CompositeMLDsaAlgorithm.MLDsa65WithECDsaBrainpoolP256r1);
+
+        var pkcs8 = CompositeMlDsaTestMaterial.CreateMLDsa65WithECDsaBrainpoolP256r1Pkcs8();
+        using var imported = CompositeMLDsa.ImportPkcs8PrivateKey(pkcs8);
+
+        Assert.Throws<PlatformNotSupportedException>(() =>
+            Descriptor.DeserializeKeyMaterial(new KeyMetadata(), SecretEncodings.Pkcs8, pkcs8)
+        );
+    }
+
+    [Fact]
+    public void DeserializeKeyMaterial_WithAnUnsupportedEncoding_Throws()
+    {
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            Descriptor.DeserializeKeyMaterial(new KeyMetadata(), SecretEncodings.SymmetricRaw, [1])
+        );
+
+        Assert.Equal(
+            $"The '{SecretEncodings.SymmetricRaw}' encoding is not supported for a composite ML-DSA secret.",
+            exception.Message
+        );
+    }
+
+    #endregion
+
+    #region ExportPublicKey Tests
+
+    [Fact]
+    public void ExportPublicKey_WithACompositeKey_ReturnsItsSubjectPublicKeyInfo()
+    {
+        SkipUnlessSupported(CompositeMLDsaAlgorithm.MLDsa65WithECDsaP256);
+
+        using var generated = CompositeMLDsa.GenerateKey(
+            CompositeMLDsaAlgorithm.MLDsa65WithECDsaP256
+        );
+        var key = Descriptor.DeserializeKeyMaterial(
+            new KeyMetadata(),
+            SecretEncodings.Pkcs8,
+            generated.ExportPkcs8PrivateKey()
+        );
+
+        var exported = Descriptor.ExportPublicKey(key);
+
+        Assert.NotNull(exported);
+        Assert.Equal(
+            generated.ExportSubjectPublicKeyInfo(),
+            exported.SubjectPublicKeyInfo.ToArray()
+        );
+        Assert.Equal(generated.ExportSubjectPublicKeyInfoPem(), exported.Pem);
+    }
+
+    [Fact]
+    public void ExportPublicKey_WithAnotherKeyType_ReturnsNull()
+    {
+        var factory = ServiceProvider.GetRequiredService<ISecretKeyFactory>();
+        var symmetricKey = factory.CreateSymmetric(new KeyMetadata(), [1, 2, 3, 4]);
+
+        Assert.Null(Descriptor.ExportPublicKey(symmetricKey));
+    }
+
+    #endregion
+
+    #region ImportPublicKeyMaterial Tests
+
+    [Theory]
+    [MemberData(nameof(CombinationNames))]
+    public void ImportPublicKeyMaterial_WithAPublicKeyPem_Imports(string name)
+    {
+        var algorithm = GetAlgorithm(name);
+        SkipUnlessSupported(algorithm);
+
+        using var generated = CompositeMLDsa.GenerateKey(algorithm);
+
+        var imported = Import(
+            SecretKeyImportFormats.Pem,
+            generated.ExportSubjectPublicKeyInfoPem()
+        );
+
+        Assert.Equal(CompositeMlDsaAlgorithms.GetKeySizeBits(algorithm), imported.KeySizeBits);
+        Assert.Equal(SecretEncodings.Spki, imported.SecretEncoding);
+    }
+
+    [Fact]
+    public void ImportPublicKeyMaterial_WhereThePlatformLacksTheCombination_Throws()
+    {
+        SkipWhenSupported(CompositeMLDsaAlgorithm.MLDsa44WithEd25519);
+
+        var spki = CompositeMlDsaTestMaterial.CreateSubjectPublicKeyInfo(
+            CompositeMlDsaTestMaterial.MLDsa44WithEd25519Oid,
+            new byte[1312 + 32]
+        );
+        var pem = PemEncoding.WriteString("PUBLIC KEY", spki);
+
+        Assert.Throws<PlatformNotSupportedException>(() => Import(SecretKeyImportFormats.Pem, pem));
+    }
+
+    [Fact]
+    public void ImportPublicKeyMaterial_WithAnUnsupportedFormat_Throws()
+    {
+        var privateKeyPem = PemEncoding.WriteString("PRIVATE KEY", [1, 2, 3, 4]);
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            Import(SecretKeyImportFormats.Certificate, privateKeyPem)
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
+        Assert.Contains(
+            $"The import format '{SecretKeyImportFormats.Certificate}' is not supported for composite ML-DSA keys.",
+            exception.Message
+        );
+    }
+
+    [Fact]
+    public void ImportPublicKeyMaterial_WithTextThatIsNotPem_Throws()
+    {
+        var exception = Assert.Throws<ArgumentException>(() =>
+            Import(SecretKeyImportFormats.Pem, "not PEM")
+        );
+
+        Assert.Contains("The supplied PEM material is malformed.", exception.Message);
+    }
+
+    [Fact]
+    public void ImportPublicKeyMaterial_WithAPrivateKeyPem_Throws()
+    {
+        var privateKeyPem = PemEncoding.WriteString("PRIVATE KEY", [1, 2, 3, 4]);
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            Import(SecretKeyImportFormats.Pem, privateKeyPem)
+        );
+
+        Assert.Contains(
+            "Only 'PUBLIC KEY' PEM material may be imported for composite ML-DSA keys; got 'PRIVATE KEY'.",
+            exception.Message
+        );
+    }
+
+    [Fact]
+    public void ImportPublicKeyMaterial_WithThePublicKeyPemOfAnotherAlgorithm_Throws()
+    {
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var pem = ecdsa.ExportSubjectPublicKeyInfoPem();
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            Import(SecretKeyImportFormats.Pem, pem)
+        );
+
+        Assert.Equal(
+            "The supplied PEM is not a supported composite ML-DSA public key.",
+            exception.Message
+        );
+        Assert.IsAssignableFrom<CryptographicException>(exception.InnerException);
     }
 
     #endregion
