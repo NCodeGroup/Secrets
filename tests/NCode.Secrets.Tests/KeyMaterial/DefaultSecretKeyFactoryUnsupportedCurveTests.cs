@@ -218,4 +218,71 @@ public class DefaultSecretKeyFactoryUnsupportedCurveTests : BaseTests
     }
 
     #endregion
+
+    #region CreateEccPkcs8 Tests
+
+    [Fact]
+    public void CreateEccPkcs8_WithAnUnknownCurve_ThrowsCryptographicException()
+    {
+        var factory = CreateSecretKeyFactory();
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var pkcs8 = WithAnUnknownCurve(ecdsa.ExportPkcs8PrivateKey());
+
+        Assert.ThrowsAny<CryptographicException>(() =>
+            factory.CreateEccPkcs8(new KeyMetadata(), pkcs8)
+        );
+    }
+
+    #endregion
+
+    #region CreatePkcs8 Tests
+
+    [Fact]
+    public void CreatePkcs8_WithAnUnknownCurve_ThrowsCryptographicException()
+    {
+        var factory = CreateSecretKeyFactory();
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var pkcs8 = WithAnUnknownCurve(ecdsa.ExportPkcs8PrivateKey());
+
+        Assert.ThrowsAny<CryptographicException>(() =>
+            factory.CreatePkcs8(new KeyMetadata(), pkcs8)
+        );
+    }
+
+    #endregion
+
+    #region CreateEccEncryptedPem Tests
+
+    [Fact]
+    public void CreateEccEncryptedPem_WithAnUnknownCurve_ThrowsCryptographicException()
+    {
+        var factory = CreateSecretKeyFactory();
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var pkcs8 = WithAnUnknownCurve(ecdsa.ExportPkcs8PrivateKey());
+        var encrypted = EncryptPkcs8(pkcs8);
+        var pem = PemEncoding.WriteString("ENCRYPTED PRIVATE KEY", encrypted);
+
+        Assert.ThrowsAny<CryptographicException>(() =>
+            factory.CreateEccEncryptedPem(new KeyMetadata(), pem, Password)
+        );
+    }
+
+    #endregion
+
+    #region CreateEncryptedPkcs8 Tests
+
+    [Fact]
+    public void CreateEncryptedPkcs8_WithAnUnknownCurve_ThrowsCryptographicException()
+    {
+        var factory = CreateSecretKeyFactory();
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var pkcs8 = WithAnUnknownCurve(ecdsa.ExportPkcs8PrivateKey());
+        var encrypted = EncryptPkcs8(pkcs8);
+
+        Assert.ThrowsAny<CryptographicException>(() =>
+            factory.CreateEncryptedPkcs8(new KeyMetadata(), encrypted, Password)
+        );
+    }
+
+    #endregion
 }
