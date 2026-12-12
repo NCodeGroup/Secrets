@@ -92,5 +92,49 @@ public class EcdsaSignatureConverterPropertyTests
         Assert.Equal("The signature is not a valid DER encoding.", exception.Message);
     }
 
+    [Property(Replay = "1594,1597")]
+    public void ConvertDerToIeeeP1363_WhenOneByteIsChanged_ThrowsOrReadsTheDerItAccepted(
+        byte[] r,
+        byte[] s,
+        int position,
+        byte change
+    )
+    {
+        const int fieldSizeBytes = 32;
+        var der = BuildDer(Fit(r, fieldSizeBytes), Fit(s, fieldSizeBytes));
+        var index = (int)((uint)position % (uint)der.Length);
+        der[index] ^= (byte)(change == 0 ? 1 : change);
+        var destination = new byte[fieldSizeBytes * 2];
+
+        var exception = Record.Exception(() =>
+            EcdsaSignatureConverter.ConvertDerToIeeeP1363(der, fieldSizeBytes, destination)
+        );
+
+        if (exception is null)
+            Assert.Equal(
+                der,
+                BuildDer(destination[..fieldSizeBytes], destination[fieldSizeBytes..])
+            );
+        else
+            Assert.IsType<CryptographicException>(exception);
+    }
+
+    [Property(Replay = "1594,1597")]
+    public void ConvertDerToIeeeP1363_ForAnySequenceContent_ThrowsOnlyCryptographicException(
+        byte[] content
+    )
+    {
+        const int fieldSizeBytes = 32;
+        var body = content.Length > 127 ? content[..127] : content;
+        byte[] der = [0x30, (byte)body.Length, .. body];
+        var destination = new byte[fieldSizeBytes * 2];
+
+        var exception = Record.Exception(() =>
+            EcdsaSignatureConverter.ConvertDerToIeeeP1363(der, fieldSizeBytes, destination)
+        );
+
+        Assert.True(exception is null or CryptographicException, exception?.ToString());
+    }
+
     #endregion
 }
