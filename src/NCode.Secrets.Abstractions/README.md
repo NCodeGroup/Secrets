@@ -7,12 +7,13 @@
 The contracts of the NCode.Secrets key model, which holds post-quantum keys: post-quantum signatures with ML-DSA
 (FIPS 204) and SLH-DSA (FIPS 205), and post-quantum key exchange with ML-KEM (FIPS 203), beside RSA, elliptic-curve and
 symmetric keys. An `AkpSecretKey` holds an ML-DSA key, the `akp` key type of RFC 9964, an `SlhDsaSecretKey` an SLH-DSA
-stateless hash-based signature key, and an `MlKemSecretKey` an ML-KEM key encapsulation key. The package holds
-`SecretKey` and its kinds (`RsaSecretKey`, `EccSecretKey`, `SymmetricSecretKey`, `AkpSecretKey`, `MlKemSecretKey`,
-`SlhDsaSecretKey`), key generation and import parameters, `ISecretKeyFactory`, `ISecretKeyMaterialProtector`, which
-protects a key's private material in memory, `ISecretKeyCollection` and its providers, the key type and curve catalogs
-(`ISecretKeyTypeCatalog` and `IEccCurveCatalog`), the remote-key contracts (`IRemoteSecretKey`, `IRemoteKeyProvider`,
-`IRemoteKeyResolver` and their catalogs), and the `SecretsLibrary` marker.
+stateless hash-based signature key, a `CompositeMlDsaSecretKey` a composite ML-DSA key (RFC 10073), which pairs ML-DSA
+with RSA, ECDSA or EdDSA, and an `MlKemSecretKey` an ML-KEM key encapsulation key. The package holds `SecretKey` and
+its kinds (`RsaSecretKey`, `EccSecretKey`, `SymmetricSecretKey`, `AkpSecretKey`, `MlKemSecretKey`, `SlhDsaSecretKey`,
+`CompositeMlDsaSecretKey`), key generation and import parameters, `ISecretKeyFactory`, `ISecretKeyMaterialProtector`,
+which protects a key's private material in memory, `ISecretKeyCollection` and its providers, the key type and curve
+catalogs (`ISecretKeyTypeCatalog` and `IEccCurveCatalog`), the remote-key contracts (`IRemoteSecretKey`,
+`IRemoteKeyProvider`, `IRemoteKeyResolver` and their catalogs), and the `SecretsLibrary` marker.
 
 ## Registration
 
