@@ -88,7 +88,9 @@ that the key's public half encapsulated on the host, and returns the 32-byte sha
 
 AWS KMS offers ML-KEM keys in every region but Middle East (UAE), Middle East (Bahrain) and the China Regions, and
 refuses to create one elsewhere with an error of the service. A ciphertext made for another key decapsulates to a
-pseudo-random secret rather than an error, so authenticate the secret by what it keys before you trust it.
+pseudo-random secret rather than an error, so authenticate the secret by what it keys before you trust it. The key's own
+`SignAsync` returns an ML-DSA signature unverified, so verify it with the key's public half, which `ExportMLDsa()`
+returns, before you use it.
 
 ## The keys it creates
 

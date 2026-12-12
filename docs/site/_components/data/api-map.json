@@ -332,7 +332,7 @@
       "signatures": [
         "public interface IRemoteSecretKey"
       ],
-      "summary": "A key whose private half a key management service holds: it signs, decrypts or agrees keys through the service, as the row of its `Binding` says.",
+      "summary": "A key whose private half a key management service holds: it signs, decrypts, agrees keys or decapsulates through the service, as the row of its `Binding` says.",
       "page": "/concepts/remote-keys/",
       "package": "NCode.Secrets.Abstractions",
       "api": [
@@ -857,7 +857,7 @@
       "signatures": [
         "public interface IRemoteKeyProvider"
       ],
-      "summary": "Reaches one key management service: it creates, lists, retags and destroys keys, reads their public half, and signs, decrypts and agrees keys with them.",
+      "summary": "Reaches one key management service: it creates, lists, retags and destroys keys, reads their public half, and signs, decrypts, agrees keys and decapsulates with them.",
       "page": "/guides/write-a-remote-key-provider/",
       "package": "NCode.Secrets.Abstractions",
       "api": [
