@@ -88,9 +88,9 @@ public interface ISecretKeyFactory
     /// exceeds the default <c>PKCS#12</c> limits.</exception>
     /// <exception cref="ArgumentException">The file does not hold exactly one certificate with a private
     /// key.</exception>
-    /// <exception cref="NotSupportedException">The certificate's key is not an <c>RSA</c> or elliptic-curve
-    /// key.</exception>
-    // See ADR-1596.
+    /// <exception cref="NotSupportedException">The certificate's key is not an <c>RSA</c>, elliptic-curve or
+    /// <c>ML-DSA</c> key.</exception>
+    // See ADR-1596 and ADR-1610.
     AsymmetricSecretKey CreatePkcs12(
         KeyMetadata metadata,
         ReadOnlySpan<byte> bytes,

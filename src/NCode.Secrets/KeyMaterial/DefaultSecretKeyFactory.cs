@@ -342,6 +342,14 @@ internal class DefaultSecretKeyFactory(
         if (rsa != null)
             return CreateRsa(newMetadata, rsa, certificate, issuerCertificatesRawData);
 
+        // GetMLDsaPrivateKey is [Experimental] (SYSLIB5006), as the ML-DSA members ADR-1590 decision 5 suppresses
+        // are. See ADR-1610 decisions 2 and 3.
+#pragma warning disable SYSLIB5006
+        using var mlDsa = certificate.GetMLDsaPrivateKey();
+#pragma warning restore SYSLIB5006
+        if (mlDsa != null)
+            return CreateAkp(newMetadata, mlDsa, certificate, issuerCertificatesRawData);
+
         var algorithm = certificate.GetKeyAlgorithm();
         throw new NotSupportedException(
             $"The certificate uses a key algorithm '{algorithm}' that is not supported."
@@ -352,7 +360,8 @@ internal class DefaultSecretKeyFactory(
     /// Creates a verify-only public key from the public key of a certificate that has no private key.
     /// </summary>
     /// <param name="metadata">The metadata of the key.</param>
-    /// <param name="certificate">The certificate whose <c>RSA</c> or <c>ECDSA</c> public key to use.</param>
+    /// <param name="certificate">The certificate whose <c>RSA</c>, <c>ECDSA</c> or <c>ML-DSA</c> public key to
+    /// use.</param>
     /// <returns>The new public key, which holds the certificate.</returns>
     /// <exception cref="NotSupportedException">The certificate uses a key algorithm that is not supported.</exception>
     private AsymmetricSecretKey CreatePublicFromCertificate(
@@ -367,6 +376,14 @@ internal class DefaultSecretKeyFactory(
         using var ecDsa = certificate.GetECDsaPublicKey();
         if (ecDsa != null)
             return CreateEccPublicKey(metadata, ecDsa, certificate);
+
+        // GetMLDsaPublicKey is [Experimental] (SYSLIB5006), as the ML-DSA members ADR-1590 decision 5 suppresses are.
+        // See ADR-1610 decisions 2 and 3.
+#pragma warning disable SYSLIB5006
+        using var mlDsa = certificate.GetMLDsaPublicKey();
+#pragma warning restore SYSLIB5006
+        if (mlDsa != null)
+            return CreateAkpPublicKey(metadata, mlDsa, certificate);
 
         var algorithm = certificate.GetKeyAlgorithm();
         throw new NotSupportedException(
@@ -908,6 +925,22 @@ internal class DefaultSecretKeyFactory(
         KeyMetadata metadata,
         MLDsa key,
         X509Certificate2? certificate = null
+    ) => CreateAkp(metadata, key, certificate, issuerCertificatesRawData: []);
+
+    /// <summary>
+    /// Creates an <c>AKP</c> key by exporting the private key of an <c>ML-DSA</c> key and protecting it.
+    /// </summary>
+    /// <param name="metadata">The metadata of the key.</param>
+    /// <param name="key">The <c>ML-DSA</c> key whose private key to export.</param>
+    /// <param name="certificate">The certificate of the key, or <see langword="null"/> when it has none.</param>
+    /// <param name="issuerCertificatesRawData">The raw data of the issuers of the key's certificate.</param>
+    /// <returns>The new <c>AKP</c> key.</returns>
+    // See ADR-1610 decision 2.
+    private DefaultAkpSecretKey CreateAkp(
+        KeyMetadata metadata,
+        MLDsa key,
+        X509Certificate2? certificate,
+        IReadOnlyList<ReadOnlyMemory<byte>> issuerCertificatesRawData
     )
     {
         ArgumentNullException.ThrowIfNull(key);
@@ -921,7 +954,8 @@ internal class DefaultSecretKeyFactory(
             key.Algorithm,
             protectedPkcs8PrivateKey,
             publicKey,
-            certificateRawData is null ? null : (ReadOnlyMemory<byte>?)certificateRawData
+            certificateRawData is null ? null : (ReadOnlyMemory<byte>?)certificateRawData,
+            issuerCertificatesRawData
         );
     }
 

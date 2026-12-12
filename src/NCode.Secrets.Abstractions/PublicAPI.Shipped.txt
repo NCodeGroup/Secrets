@@ -172,6 +172,7 @@ NCode.Secrets.KeyMaterial.SecretKeyImportParameters.KeyMaterial.get -> string!
 NCode.Secrets.KeyMaterial.SecretKeyImportParameters.KeyMaterial.init -> void
 NCode.Secrets.KeyMaterial.SecretKeyImportParameters.SecretKeyImportParameters() -> void
 NCode.Secrets.Keys.AkpSecretKey
+NCode.Secrets.Keys.AkpSecretKey.AkpSecretKey(NCode.Secrets.Keys.KeyMetadata metadata, System.Security.Cryptography.MLDsaAlgorithm! algorithm, System.ReadOnlyMemory<byte> publicKey, System.ReadOnlyMemory<byte>? certificateRawData, System.Collections.Generic.IReadOnlyList<System.ReadOnlyMemory<byte>>? issuerCertificatesRawData) -> void
 NCode.Secrets.Keys.AkpSecretKey.AkpSecretKey(NCode.Secrets.Keys.KeyMetadata metadata, System.Security.Cryptography.MLDsaAlgorithm! algorithm, System.ReadOnlyMemory<byte> publicKey, System.ReadOnlyMemory<byte>? certificateRawData) -> void
 NCode.Secrets.Keys.AkpSecretKey.Algorithm.get -> System.Security.Cryptography.MLDsaAlgorithm!
 NCode.Secrets.Keys.AkpSecretKey.AlgorithmName.get -> string!

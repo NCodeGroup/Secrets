@@ -18,22 +18,59 @@ namespace NCode.Secrets.Keys;
 /// have no <see cref="AsymmetricAlgorithm"/> representation; their public material is produced as
 /// <c>SubjectPublicKeyInfo</c> DER (RFC 9881).
 /// </summary>
-/// <param name="metadata">The <see cref="KeyMetadata"/> for the key.</param>
-/// <param name="algorithm">The ML-DSA parameter set (<c>ML-DSA-44</c>, <c>ML-DSA-65</c>, or <c>ML-DSA-87</c>).</param>
-/// <param name="publicKey">The raw ML-DSA public key bytes.</param>
-/// <param name="certificateRawData">The optional DER-encoded certificate bytes, or <see langword="null"/>.</param>
 [PublicAPI]
-public abstract class AkpSecretKey(
-    KeyMetadata metadata,
-    MLDsaAlgorithm algorithm,
-    ReadOnlyMemory<byte> publicKey,
-    ReadOnlyMemory<byte>? certificateRawData
-) : AsymmetricSecretKey(metadata, algorithm.PublicKeySizeInBytes * 8, certificateRawData)
+public abstract class AkpSecretKey : AsymmetricSecretKey
 {
     /// <summary>
     /// The <see cref="SecretKey.KeyType"/> value for an AKP key.
     /// </summary>
     public const string TypeName = SecretKeyTypes.Akp;
+
+    /// <summary>
+    /// Initializes a new AKP key without the certificates of the authorities that issued its certificate.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the key.</param>
+    /// <param name="algorithm">The ML-DSA parameter set (<c>ML-DSA-44</c>, <c>ML-DSA-65</c>, or
+    /// <c>ML-DSA-87</c>).</param>
+    /// <param name="publicKey">The raw ML-DSA public key bytes.</param>
+    /// <param name="certificateRawData">The optional DER-encoded certificate bytes, or <see langword="null"/>.</param>
+    public AkpSecretKey(
+        KeyMetadata metadata,
+        MLDsaAlgorithm algorithm,
+        ReadOnlyMemory<byte> publicKey,
+        ReadOnlyMemory<byte>? certificateRawData
+    )
+        : this(metadata, algorithm, publicKey, certificateRawData, issuerCertificatesRawData: null)
+    { }
+
+    /// <summary>
+    /// Initializes a new AKP key with the certificates of the authorities that issued its certificate.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the key.</param>
+    /// <param name="algorithm">The ML-DSA parameter set (<c>ML-DSA-44</c>, <c>ML-DSA-65</c>, or
+    /// <c>ML-DSA-87</c>).</param>
+    /// <param name="publicKey">The raw ML-DSA public key bytes.</param>
+    /// <param name="certificateRawData">The optional DER-encoded certificate bytes, or <see langword="null"/>.</param>
+    /// <param name="issuerCertificatesRawData">The DER-encoded certificates of the authorities that issued the key's
+    /// certificate, such as an intermediate CA's, or <see langword="null"/> for none.</param>
+    // See ADR-1610 decision 1: the shipped constructor keeps its signature, and this one carries the issuers.
+    protected AkpSecretKey(
+        KeyMetadata metadata,
+        MLDsaAlgorithm algorithm,
+        ReadOnlyMemory<byte> publicKey,
+        ReadOnlyMemory<byte>? certificateRawData,
+        IReadOnlyList<ReadOnlyMemory<byte>>? issuerCertificatesRawData
+    )
+        : base(
+            metadata,
+            algorithm.PublicKeySizeInBytes * 8,
+            certificateRawData,
+            issuerCertificatesRawData
+        )
+    {
+        Algorithm = algorithm;
+        RawPublicKey = publicKey;
+    }
 
     /// <inheritdoc />
     public override string KeyType => TypeName;
@@ -41,7 +78,7 @@ public abstract class AkpSecretKey(
     /// <summary>
     /// Gets the ML-DSA parameter set this key uses.
     /// </summary>
-    public MLDsaAlgorithm Algorithm { get; } = algorithm;
+    public MLDsaAlgorithm Algorithm { get; }
 
     /// <summary>
     /// Gets the JOSE <c>alg</c> / JWK <c>alg</c> identifier of the key (for example <c>ML-DSA-65</c>).
@@ -51,7 +88,7 @@ public abstract class AkpSecretKey(
     /// <summary>
     /// Gets the raw ML-DSA public key as read-only memory (the JWK <c>pub</c> material).
     /// </summary>
-    protected ReadOnlyMemory<byte> RawPublicKey { get; } = publicKey;
+    protected ReadOnlyMemory<byte> RawPublicKey { get; }
 
     /// <summary>
     /// Writes the raw ML-DSA public key bytes to the destination (the JWK <c>pub</c> material).

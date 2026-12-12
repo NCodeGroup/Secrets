@@ -20,8 +20,9 @@ internal sealed class DefaultAkpSecretKey(
     MLDsaAlgorithm algorithm,
     ReadOnlyMemory<byte> protectedPkcs8PrivateKey,
     ReadOnlyMemory<byte> publicKey,
-    ReadOnlyMemory<byte>? certificateRawData
-) : AkpSecretKey(metadata, algorithm, publicKey, certificateRawData)
+    ReadOnlyMemory<byte>? certificateRawData,
+    IReadOnlyList<ReadOnlyMemory<byte>>? issuerCertificatesRawData = null
+) : AkpSecretKey(metadata, algorithm, publicKey, certificateRawData, issuerCertificatesRawData)
 {
     /// <summary>
     /// Gets the protector that unprotects the private key when <see cref="ExportMLDsa"/> is called.

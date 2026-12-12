@@ -42,7 +42,7 @@ Two public abstract bases make a descriptor shorter to write:
 
 - `SecretKeyTypeDescriptor` has no constructor dependencies. A type that builds its own `SecretKey` derives from it.
 - `AsymmetricSecretKeyTypeDescriptor` takes an `ISecretKeyFactory` and supplies the import of a PEM or a certificate and
-  the read of PKCS#8, `SubjectPublicKeyInfo` and X.509 material that the RSA and elliptic-curve descriptors share.
+  the read of PKCS#8, `SubjectPublicKeyInfo` and X.509 material that the RSA, elliptic-curve and AKP descriptors share.
 
 `ISecretKeyFactory` is a low-level way to make the built-in families, and the descriptor is the seam to extend.
 
@@ -60,7 +60,8 @@ decode. `SecretEncodings`, in `NCode.Secrets`, names the encodings:
 
 `IsPublic`, `IsRemote`, `IsUnprotected` and `IsVerifier` classify an encoding. A descriptor returns the encoding with
 the material it generates or imports, and `DeserializeKeyMaterial` takes it back, so stored material is read by its
-type and its encoding together. A certificate is an `rsa` or `ecc` key with the `x509` encoding, not a type of its own.
+type and its encoding together. A certificate is an `rsa`, `ecc` or `akp` key with the `x509` encoding, not a type
+of its own.
 
 ## Elliptic curves
 

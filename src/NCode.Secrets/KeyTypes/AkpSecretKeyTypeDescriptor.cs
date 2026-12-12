@@ -4,6 +4,7 @@
 using System.Buffers;
 using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using NCode.Buffers;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
@@ -17,55 +18,41 @@ namespace NCode.Secrets.KeyTypes;
 
 /// <summary>
 /// The built-in <see cref="ISecretKeyTypeDescriptor"/> for <c>AKP</c> (Algorithm Key Pair) keys backing post-quantum
-/// <c>ML-DSA</c> (FIPS 204 / RFC 9964) signatures. Generates key pairs, imports public <c>PEM</c> material, and
-/// deserializes stored <c>PKCS#8</c> / <c>SPKI</c> DER into
-/// <see cref="AkpSecretKey"/> instances, which hold the private key protected in memory. Creates the key whose private
-/// half a key management service holds through <see cref="ISecretKeyFactory.CreateAkpRemote"/>.
+/// <c>ML-DSA</c> (FIPS 204 / RFC 9964) signatures. Generates key pairs, imports a public key as a <c>PUBLIC KEY</c> or
+/// <c>CERTIFICATE</c> PEM or in the <c>certificate</c> import format, and deserializes stored <c>PKCS#8</c>,
+/// <c>SPKI</c> and <c>X.509</c> DER into <see cref="AkpSecretKey"/> instances, which hold the private key protected in
+/// memory. Creates the key whose private half a key management service holds through
+/// <see cref="ISecretKeyFactory.CreateAkpRemote"/>.
 /// </summary>
 /// <param name="secretKeyMaterialProtector">Protects the private key each key holds in memory.</param>
-/// <param name="secretKeyFactory">Creates the key that a key management service holds.</param>
-// See NCodeGroup/Jose ADR-1118 and ADR-1604.
+/// <param name="secretKeyFactory">Creates the key of a stored certificate and the key that a key management service
+/// holds.</param>
+// See NCodeGroup/Jose ADR-1118, ADR-1604 and ADR-1610 decision 5.
 internal class AkpSecretKeyTypeDescriptor(
     ISecretKeyMaterialProtector secretKeyMaterialProtector,
     ISecretKeyFactory secretKeyFactory
-) : ISecretKeyTypeDescriptor, IRemoteSecretKeyTypeDescriptor
+) : AsymmetricSecretKeyTypeDescriptor(secretKeyFactory), IRemoteSecretKeyTypeDescriptor
 {
     /// <summary>
     /// Gets the protector that wraps the private key each key holds in memory.
     /// </summary>
     private ISecretKeyMaterialProtector Protector { get; } = secretKeyMaterialProtector;
 
-    /// <summary>
-    /// Gets the factory that creates the key that a key management service holds.
-    /// </summary>
-    private ISecretKeyFactory SecretKeyFactory { get; } = secretKeyFactory;
+    /// <inheritdoc />
+    public override string KeyType => AkpSecretKey.TypeName;
 
     /// <inheritdoc />
-    public string KeyType => AkpSecretKey.TypeName;
+    public override Type KeyClrType => typeof(AkpSecretKey);
 
     /// <inheritdoc />
-    public Type KeyClrType => typeof(AkpSecretKey);
-
-    /// <inheritdoc />
-    public bool IsAsymmetric => true;
-
-    /// <inheritdoc />
-    public bool SupportsPublicKeyExport => true;
-
-    /// <inheritdoc />
-    public IReadOnlyCollection<string> PublicKeyImportFormats { get; } =
-    [SecretKeyImportFormats.Pem];
-
-    /// <inheritdoc />
-    public string? ValidateGeneration(SecretKeyGenerationParameters parameters) =>
+    public override string? ValidateGeneration(SecretKeyGenerationParameters parameters) =>
         TryResolveAlgorithm(parameters, out _, out var error) ? null : error;
 
     /// <inheritdoc />
-    public GeneratedSecretKeyMaterial GenerateKeyMaterial<TWriter>(
+    public override GeneratedSecretKeyMaterial GenerateKeyMaterial<TWriter>(
         SecretKeyGenerationParameters parameters,
         ref TWriter keyMaterial
     )
-        where TWriter : IBufferWriter<byte>, allows ref struct
     {
         if (!TryResolveAlgorithm(parameters, out var algorithm, out var error))
         {
@@ -137,94 +124,70 @@ internal class AkpSecretKeyTypeDescriptor(
 
 #pragma warning disable SYSLIB5006 // See the note above the type.
     /// <inheritdoc />
-    public ImportedSecretKeyMaterial ImportPublicKeyMaterial<TWriter>(
-        SecretKeyImportParameters parameters,
-        ref TWriter keyMaterial
-    )
-        where TWriter : IBufferWriter<byte>, allows ref struct
+    protected override (byte[] SubjectPublicKeyInfo, int KeySizeBits) ImportPublicKeyPem(string pem)
     {
-        var subjectPublicKeyInfo = parameters.Format switch
+        try
         {
-            SecretKeyImportFormats.Pem => ParsePemPublicKey(parameters.KeyMaterial),
-            _ => throw new ArgumentException(
-                $"The import format '{parameters.Format}' is not supported for AKP keys.",
-                nameof(parameters)
-            ),
-        };
+            using var key = MLDsa.ImportFromPem(pem);
+            return (key.ExportSubjectPublicKeyInfo(), key.Algorithm.PublicKeySizeInBytes * 8);
+        }
+        catch (CryptographicException exception)
+        {
+            throw new ArgumentException(
+                "The supplied PEM is not a supported AKP public key.",
+                exception
+            );
+        }
+    }
+#pragma warning restore SYSLIB5006
 
-        using var key = MLDsa.ImportSubjectPublicKeyInfo(subjectPublicKeyInfo);
-        var span = keyMaterial.GetSpan(subjectPublicKeyInfo.Length);
-        subjectPublicKeyInfo.CopyTo(span);
-        keyMaterial.Advance(subjectPublicKeyInfo.Length);
-        return new ImportedSecretKeyMaterial
-        {
-            KeySizeBits = key.Algorithm.PublicKeySizeInBytes * 8,
-            SecretEncoding = SecretEncodings.Spki,
-        };
+    /// <inheritdoc />
+    // See ADR-1610 decisions 3 and 5.
+    protected override bool TryGetCertificateKeySizeBits(
+        X509Certificate2 certificate,
+        out int keySizeBits
+    )
+    {
+#pragma warning disable SYSLIB5006 // See the note above the type.
+        using var key = certificate.GetMLDsaPublicKey();
+#pragma warning restore SYSLIB5006
+        keySizeBits = key is null ? 0 : key.Algorithm.PublicKeySizeInBytes * 8;
+        return key is not null;
+    }
+
+#pragma warning disable SYSLIB5006 // See the note above the type.
+    /// <inheritdoc />
+    protected override SecretKey CreatePrivateKeyFromPkcs8(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> pkcs8
+    )
+    {
+        using var key = MLDsa.ImportPkcs8PrivateKey(pkcs8);
+        var publicKey = key.ExportMLDsaPublicKey();
+        var protectedKeyMaterial = Protector.Protect(pkcs8);
+        return new DefaultAkpSecretKey(
+            Protector,
+            metadata,
+            key.Algorithm,
+            protectedKeyMaterial,
+            publicKey,
+            certificateRawData: null
+        );
     }
 #pragma warning restore SYSLIB5006
 
 #pragma warning disable SYSLIB5006 // See the note above the type.
     /// <inheritdoc />
-    public SecretKey DeserializeKeyMaterial(
+    protected override SecretKey CreatePublicKeyFromSpki(
         KeyMetadata metadata,
-        string secretEncoding,
-        ReadOnlySpan<byte> keyMaterial
+        ReadOnlySpan<byte> subjectPublicKeyInfo
     )
     {
-        switch (secretEncoding)
-        {
-            case SecretEncodings.Pkcs8:
-            {
-                using var key = MLDsa.ImportPkcs8PrivateKey(keyMaterial);
-                var publicKey = key.ExportMLDsaPublicKey();
-                var protectedKeyMaterial = Protector.Protect(keyMaterial);
-                return new DefaultAkpSecretKey(
-                    Protector,
-                    metadata,
-                    key.Algorithm,
-                    protectedKeyMaterial,
-                    publicKey,
-                    certificateRawData: null
-                );
-            }
-
-            case SecretEncodings.Spki:
-            {
-                using var key = MLDsa.ImportSubjectPublicKeyInfo(keyMaterial);
-                var publicKey = key.ExportMLDsaPublicKey();
-                return new PublicAkpSecretKey(
-                    metadata,
-                    key.Algorithm,
-                    publicKey,
-                    certificateRawData: null
-                );
-            }
-
-            default:
-                throw new InvalidOperationException(
-                    $"The '{secretEncoding}' encoding is not supported for an AKP secret."
-                );
-        }
+        using var key = MLDsa.ImportSubjectPublicKeyInfo(subjectPublicKeyInfo);
+        var publicKey = key.ExportMLDsaPublicKey();
+        return new PublicAkpSecretKey(metadata, key.Algorithm, publicKey, certificateRawData: null);
     }
 #pragma warning restore SYSLIB5006
-
-    /// <inheritdoc />
-    public ExportedPublicKey? ExportPublicKey(SecretKey secretKey)
-    {
-        if (secretKey is not AkpSecretKey akp)
-        {
-            return null;
-        }
-
-        var subjectPublicKeyInfo = BufferFactory.CreateArrayBufferWriter();
-        akp.ExportSubjectPublicKeyInfo(ref subjectPublicKeyInfo);
-        return new ExportedPublicKey
-        {
-            SubjectPublicKeyInfo = subjectPublicKeyInfo.WrittenMemory,
-            Pem = akp.ExportSubjectPublicKeyInfoPem(),
-        };
-    }
 
     /// <inheritdoc />
     public SecretKey CreateRemoteKey(
@@ -282,43 +245,4 @@ internal class AkpSecretKeyTypeDescriptor(
             $"The ML-DSA key size '{parameters.KeySizeBits}' bits does not match a supported parameter set.";
         return false;
     }
-
-#pragma warning disable SYSLIB5006 // See the note above the type.
-    /// <summary>
-    /// Reads the <c>SubjectPublicKeyInfo</c> of a <c>PUBLIC KEY</c> PEM and refuses any other label.
-    /// </summary>
-    /// <param name="keyMaterial">The PEM text to read.</param>
-    /// <returns>The DER-encoded <c>SubjectPublicKeyInfo</c> of the public key.</returns>
-    /// <exception cref="ArgumentException">
-    /// The PEM is malformed, its label is not <c>PUBLIC KEY</c>, or it is not an AKP public key.
-    /// </exception>
-    private static byte[] ParsePemPublicKey(string keyMaterial)
-    {
-        if (!PemEncoding.TryFind(keyMaterial, out var fields))
-        {
-            throw new ArgumentException("The supplied PEM material is malformed.");
-        }
-
-        var label = keyMaterial.AsSpan()[fields.Label];
-        if (!label.SequenceEqual("PUBLIC KEY"))
-        {
-            throw new ArgumentException(
-                $"Only 'PUBLIC KEY' PEM material may be imported for AKP keys; got '{label}'."
-            );
-        }
-
-        try
-        {
-            using var key = MLDsa.ImportFromPem(keyMaterial);
-            return key.ExportSubjectPublicKeyInfo();
-        }
-        catch (CryptographicException exception)
-        {
-            throw new ArgumentException(
-                "The supplied PEM is not a supported AKP public key.",
-                exception
-            );
-        }
-    }
-#pragma warning restore SYSLIB5006
 }
