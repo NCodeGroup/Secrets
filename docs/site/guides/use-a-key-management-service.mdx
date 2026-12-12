@@ -55,7 +55,8 @@ from its SDK's default credential chain, never from configuration.
 - **Destruction.** A destroyed key stays recoverable: AWS KMS schedules its deletion, Azure Key Vault disables its
   version, and Google Cloud KMS schedules the destruction of its version.
 - **Location.** A provider creates and lists keys only where its options name a location: a region, a vault or a key
-  ring. Without one, it still reads, signs with and decrypts with the keys that each identifier names.
+  ring. Without one, it still reads, signs with, decrypts with, agrees with and decapsulates with the keys that each
+  identifier names, each as far as its service offers it.
 
 ## Pitfalls
 
@@ -74,7 +75,7 @@ from its SDK's default credential chain, never from configuration.
 - **Calling a remote key with an algorithm its row does not name.**
   - *You write* a `SignAsync` call with an algorithm the key's row does not allow.
   - *What happens:* the key throws an `InvalidOperationException` that names the algorithm its row allows.
-  - *Write instead:* sign and decrypt with the algorithm the key's row names.
+  - *Write instead:* call each operation with the algorithm the key's row names.
 
 </Pitfalls>
 

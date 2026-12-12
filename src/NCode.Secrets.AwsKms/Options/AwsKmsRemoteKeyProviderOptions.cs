@@ -23,7 +23,7 @@ public sealed class AwsKmsRemoteKeyProviderOptions
     /// <summary>
     /// Gets or sets the system name of the AWS region in which the provider creates and lists keys, such as
     /// <c>us-west-2</c>. When it is not set, the provider creates and lists no keys and still reads, signs with,
-    /// decrypts with and destroys keys in the region each key's ARN names.
+    /// decrypts with, agrees with, decapsulates with and destroys keys in the region each key's ARN names.
     /// </summary>
     public string? Region { get; set; }
 

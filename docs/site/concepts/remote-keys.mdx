@@ -99,8 +99,9 @@ A provider whose options name a location creates keys there and looks after them
 - `DestroyKeyAsync` leaves each key recoverable for a while: AWS KMS schedules its deletion, Azure Key Vault disables
   its version, and Google Cloud KMS schedules the destruction of its version.
 
-A provider without a location creates and lists no keys, and still reads, signs with, decrypts with and destroys the
-keys each identifier names. Its `CreateKeyAsync` and `ListKeysAsync` throw an `InvalidOperationException`.
+A provider without a location creates and lists no keys, and still reads, signs with, decrypts with, agrees with,
+decapsulates with and destroys the keys each identifier names, each as far as its service offers it. Its
+`CreateKeyAsync` and `ListKeysAsync` throw an `InvalidOperationException`.
 
 ## Refusals
 
