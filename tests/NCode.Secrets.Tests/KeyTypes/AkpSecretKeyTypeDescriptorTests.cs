@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using NCode.Buffers;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
@@ -150,6 +151,59 @@ public class AkpSecretKeyTypeDescriptorTests : BaseTests
 
         Assert.Equal(SecretEncodings.X509, material.SecretEncoding);
         Assert.Equal(certificate.RawData, stored);
+    }
+
+    [Fact]
+    public void ImportPublicKeyMaterial_FromAnRsaCertificate_IsRejected()
+    {
+        using var rsa = RSA.Create(2048);
+        var request = new CertificateRequest(
+            "CN=test",
+            rsa,
+            HashAlgorithmName.SHA256,
+            RSASignaturePadding.Pkcs1
+        );
+        using var certificate = request.CreateSelfSigned(
+            DateTimeOffset.UtcNow.AddDays(-1),
+            DateTimeOffset.UtcNow.AddDays(1)
+        );
+        var pem = certificate.ExportCertificatePem();
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            Import(CreateDescriptor(), SecretKeyImportFormats.Certificate, pem, out _)
+        );
+
+        Assert.Equal("keyMaterial", exception.ParamName);
+    }
+
+    [Fact]
+    public void ImportPublicKeyMaterial_FromAnMlDsaPublicKeyPem_ProducesSpkiMaterial()
+    {
+        Assert.SkipUnless(MLDsa.IsSupported, PostQuantumSkipReasons.MLDsaMissing);
+
+        using var mlDsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa87);
+        var pem = mlDsa.ExportSubjectPublicKeyInfoPem();
+
+        var material = Import(CreateDescriptor(), SecretKeyImportFormats.Pem, pem, out var stored);
+
+        Assert.Equal(SecretEncodings.Spki, material.SecretEncoding);
+        Assert.Equal(MLDsaAlgorithm.MLDsa87.PublicKeySizeInBytes * 8, material.KeySizeBits);
+        Assert.Equal(mlDsa.ExportSubjectPublicKeyInfo(), stored);
+    }
+
+    [Fact]
+    public void ImportPublicKeyMaterial_FromAnRsaPublicKeyPem_IsRejected()
+    {
+        Assert.SkipUnless(MLDsa.IsSupported, PostQuantumSkipReasons.MLDsaMissing);
+
+        using var rsa = RSA.Create(2048);
+        var pem = rsa.ExportSubjectPublicKeyInfoPem();
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            Import(CreateDescriptor(), SecretKeyImportFormats.Pem, pem, out _)
+        );
+
+        Assert.Equal("The supplied PEM is not a supported AKP public key.", exception.Message);
     }
 
     #endregion
