@@ -38,30 +38,33 @@ public class DefaultSecretKeyFactoryRemoteTests : BaseTests
     private static RemoteSigningAlgorithm CreateAkpRow(
         string secretType = SecretKeyTypes.Akp,
         int keySizeBits = 15616,
-        bool isExternalMu = true
+        bool isExternalMu = true,
+        string name = "ML-DSA-65"
     ) =>
         new()
         {
             Provider = RemoteKeyProviderNames.AwsKms,
-            Algorithm = "ML-DSA-65",
+            Algorithm = name,
             SecretType = secretType,
             KeySizeBits = keySizeBits,
-            Curve = "ML-DSA-65",
+            Curve = name,
             KeySpec = "ML_DSA_65",
             SigningAlgorithm = "ML_DSA_SHAKE_256",
             IsExternalMu = isExternalMu,
         };
 
     private static RemoteKeyEncapsulationAlgorithm CreateMlKemRow(
-        string secretType = SecretKeyTypes.MlKem
+        string secretType = SecretKeyTypes.MlKem,
+        string name = "ML-KEM-768",
+        int keySizeBits = 9472
     ) =>
         new()
         {
             Provider = RemoteKeyProviderNames.AwsKms,
-            Algorithm = "ML-KEM-768",
+            Algorithm = name,
             SecretType = secretType,
-            KeySizeBits = 9472,
-            Curve = "ML-KEM-768",
+            KeySizeBits = keySizeBits,
+            Curve = name,
             KeySpec = "ML_KEM_768",
             KeyEncapsulationAlgorithm = "ML_KEM",
         };
@@ -69,15 +72,16 @@ public class DefaultSecretKeyFactoryRemoteTests : BaseTests
     private static RemoteSigningAlgorithm CreateSlhDsaRow(
         string secretType = SecretKeyTypes.SlhDsa,
         int keySizeBits = 256,
-        bool isExternalMu = false
+        bool isExternalMu = false,
+        string name = "SLH-DSA-SHA2-128s"
     ) =>
         new()
         {
             Provider = RemoteKeyProviderNames.GoogleCloudKms,
-            Algorithm = "SLH-DSA-SHA2-128s",
+            Algorithm = name,
             SecretType = secretType,
             KeySizeBits = keySizeBits,
-            Curve = "SLH-DSA-SHA2-128s",
+            Curve = name,
             KeySpec = "PQ_SIGN_SLH_DSA_SHA2_128S",
             SigningAlgorithm = "PQ_SIGN_SLH_DSA_SHA2_128S",
             IsExternalMu = isExternalMu,
@@ -217,6 +221,40 @@ public class DefaultSecretKeyFactoryRemoteTests : BaseTests
         Assert.Equal("binding", exception.ParamName);
     }
 
+    [Fact]
+    public void CreateAkpRemote_NullBinding_Throws()
+    {
+        var factory = CreateSecretKeyFactory();
+        var subjectPublicKeyInfo = CreateSubjectPublicKeyInfo(
+            MlDsa65Oid,
+            RandomNumberGenerator.GetBytes(1952)
+        );
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            factory.CreateAkpRemote(new KeyMetadata(), subjectPublicKeyInfo, null!)
+        );
+
+        Assert.Equal("binding", exception.ParamName);
+    }
+
+    [Fact]
+    public void CreateAkpRemote_RowOfAnUnknownParameterSet_Throws()
+    {
+        var factory = CreateSecretKeyFactory();
+        var subjectPublicKeyInfo = CreateSubjectPublicKeyInfo(
+            MlDsa65Oid,
+            RandomNumberGenerator.GetBytes(1952)
+        );
+        var binding = CreateBinding(CreateAkpRow(name: "ML-DSA-99"));
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            factory.CreateAkpRemote(new KeyMetadata(), subjectPublicKeyInfo, binding)
+        );
+
+        Assert.Equal("binding", exception.ParamName);
+        Assert.Contains("'ML-DSA-99' is not an ML-DSA parameter set", exception.Message);
+    }
+
     #endregion
 
     #region CreateMlKemRemote Tests
@@ -335,6 +373,40 @@ public class DefaultSecretKeyFactoryRemoteTests : BaseTests
         Assert.Contains("1183", exception.Message);
     }
 
+    [Fact]
+    public void CreateMlKemRemote_NullBinding_Throws()
+    {
+        var factory = CreateSecretKeyFactory();
+        var subjectPublicKeyInfo = CreateSubjectPublicKeyInfo(
+            MlKem768Oid,
+            RandomNumberGenerator.GetBytes(1184)
+        );
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            factory.CreateMlKemRemote(new KeyMetadata(), subjectPublicKeyInfo, null!)
+        );
+
+        Assert.Equal("binding", exception.ParamName);
+    }
+
+    [Fact]
+    public void CreateMlKemRemote_RowOfAnUnknownParameterSet_Throws()
+    {
+        var factory = CreateSecretKeyFactory();
+        var subjectPublicKeyInfo = CreateSubjectPublicKeyInfo(
+            MlKem768Oid,
+            RandomNumberGenerator.GetBytes(1184)
+        );
+        var binding = CreateBinding(CreateMlKemRow(name: "ML-KEM-999"));
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            factory.CreateMlKemRemote(new KeyMetadata(), subjectPublicKeyInfo, binding)
+        );
+
+        Assert.Equal("binding", exception.ParamName);
+        Assert.Contains("'ML-KEM-999' is not an ML-KEM parameter set", exception.Message);
+    }
+
     #endregion
 
     #region CreateSlhDsaRemote Tests
@@ -412,13 +484,19 @@ public class DefaultSecretKeyFactoryRemoteTests : BaseTests
     }
 
     [Theory]
-    [InlineData(true, SecretKeyTypes.SlhDsa, 256)]
-    [InlineData(false, SecretKeyTypes.Akp, 256)]
-    [InlineData(false, SecretKeyTypes.SlhDsa, 384)]
+    [InlineData(true, SecretKeyTypes.SlhDsa, 256, "must sign the whole signing input")]
+    [InlineData(false, SecretKeyTypes.Akp, 256, "secret type 'akp' is not 'slh-dsa'")]
+    [InlineData(
+        false,
+        SecretKeyTypes.SlhDsa,
+        384,
+        "size '256' bits differs from the size '384' bits"
+    )]
     public void CreateSlhDsaRemote_RowThatDoesNotFitTheKey_Throws(
         bool isExternalMu,
         string secretType,
-        int keySizeBits
+        int keySizeBits,
+        string named
     )
     {
         var factory = CreateSecretKeyFactory();
@@ -439,6 +517,41 @@ public class DefaultSecretKeyFactoryRemoteTests : BaseTests
         );
 
         Assert.Equal("binding", exception.ParamName);
+        Assert.Contains(named, exception.Message);
+    }
+
+    [Fact]
+    public void CreateSlhDsaRemote_NullBinding_Throws()
+    {
+        var factory = CreateSecretKeyFactory();
+        var subjectPublicKeyInfo = CreateSubjectPublicKeyInfo(
+            SlhDsaSha2128sOid,
+            RandomNumberGenerator.GetBytes(32)
+        );
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            factory.CreateSlhDsaRemote(new KeyMetadata(), subjectPublicKeyInfo, null!)
+        );
+
+        Assert.Equal("binding", exception.ParamName);
+    }
+
+    [Fact]
+    public void CreateSlhDsaRemote_RowOfAnUnknownParameterSet_Throws()
+    {
+        var factory = CreateSecretKeyFactory();
+        var subjectPublicKeyInfo = CreateSubjectPublicKeyInfo(
+            SlhDsaSha2128sOid,
+            RandomNumberGenerator.GetBytes(32)
+        );
+        var binding = CreateBinding(CreateSlhDsaRow(name: "SLH-DSA-SHA2-999s"));
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            factory.CreateSlhDsaRemote(new KeyMetadata(), subjectPublicKeyInfo, binding)
+        );
+
+        Assert.Equal("binding", exception.ParamName);
+        Assert.Contains("'SLH-DSA-SHA2-999s' is not an SLH-DSA parameter set", exception.Message);
     }
 
     #endregion
