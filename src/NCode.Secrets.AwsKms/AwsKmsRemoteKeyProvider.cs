@@ -571,6 +571,108 @@ internal class AwsKmsRemoteKeyProvider(
     }
 
     /// <summary>
+    /// Asks AWS KMS to decapsulate the ciphertext with the request's ML-KEM key and writes the shared secret into the
+    /// caller's buffer.
+    /// </summary>
+    /// <param name="request">The decapsulation to perform.</param>
+    /// <param name="sharedSecret">The buffer that receives the shared secret.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>The number of bytes written to <paramref name="sharedSecret"/>.</returns>
+    /// <exception cref="ArgumentException">
+    /// Thrown when the key identifier of <paramref name="request"/> is not a KMS key ARN.
+    /// </exception>
+    /// <exception cref="IOException">
+    /// Thrown when the service reports that another key or another algorithm decapsulated the ciphertext.
+    /// </exception>
+    /// <exception cref="CryptographicException">
+    /// Thrown when the service refuses the ciphertext or the shared secret does not fit in the buffer.
+    /// </exception>
+    // See ADR-1604 decision 6.
+    public async ValueTask<int> DecapsulateAsync(
+        RemoteDecapsulationRequest request,
+        Memory<byte> sharedSecret,
+        CancellationToken cancellationToken
+    )
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var keyId = request.KeyId;
+        if (!AwsKmsKeyArn.IsValid(keyId))
+        {
+            throw new ArgumentException(NotKeyArnMessage, nameof(request));
+        }
+
+        var row = request.Algorithm;
+        var region = AwsKmsKeyArn.GetRegion(keyId);
+
+        using var ciphertext = CreateReadOnlyStream(request.Ciphertext);
+        var decapsulateRequest = new DecapsulateRequest
+        {
+            KeyId = keyId,
+            SharedSecretCiphertextBlob = ciphertext,
+            EncapsulationAlgorithm = EncapsulationAlgorithmSpec.FindValue(
+                row.KeyEncapsulationAlgorithm
+            ),
+        };
+
+        DecapsulateResponse response;
+        try
+        {
+            response = await ClientFactory
+                .ExecuteAsync(
+                    region,
+                    (client, token) =>
+                    {
+                        var decapsulateTask = client.DecapsulateAsync(decapsulateRequest, token);
+                        return new ValueTask<DecapsulateResponse>(decapsulateTask);
+                    },
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
+        }
+        catch (InvalidCiphertextException exception)
+        {
+            throw new CryptographicException(
+                $"AWS KMS key '{keyId}' refused the ciphertext.",
+                exception
+            );
+        }
+
+        try
+        {
+            if (!string.Equals(response.KeyId, keyId, StringComparison.Ordinal))
+            {
+                throw new IOException(
+                    $"AWS KMS key '{keyId}' was asked to decapsulate, but the service reports another key decapsulated the ciphertext."
+                );
+            }
+
+            if (
+                !string.Equals(
+                    response.EncapsulationAlgorithm?.Value,
+                    row.KeyEncapsulationAlgorithm,
+                    StringComparison.Ordinal
+                )
+            )
+            {
+                throw new IOException(
+                    $"AWS KMS key '{keyId}' was asked to decapsulate with '{row.KeyEncapsulationAlgorithm}', but the service reports another algorithm decapsulated the ciphertext."
+                );
+            }
+
+            return CopyResult(
+                response.SharedSecret,
+                sharedSecret,
+                $"The shared secret of AWS KMS key '{keyId}'"
+            );
+        }
+        finally
+        {
+            ZeroStream(response.SharedSecret);
+        }
+    }
+
+    /// <summary>
     /// Wraps bytes in a read-only stream for the SDK, without a copy when the bytes are backed by an array.
     /// </summary>
     /// <param name="data">The bytes to wrap.</param>

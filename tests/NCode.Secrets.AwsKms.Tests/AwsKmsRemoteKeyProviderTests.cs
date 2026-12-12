@@ -80,6 +80,18 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
             KeyAgreementAlgorithm = "ECDH",
         };
 
+    private static RemoteKeyEncapsulationAlgorithm MlKem768 { get; } =
+        new()
+        {
+            Provider = RemoteKeyProviderNames.AwsKms,
+            Algorithm = "ML-KEM-768",
+            SecretType = SecretKeyTypes.MlKem,
+            KeySizeBits = 9472,
+            Curve = "ML-KEM-768",
+            KeySpec = "ML_KEM_768",
+            KeyEncapsulationAlgorithm = "ML_KEM",
+        };
+
     private Mock<IAwsKmsClientFactory> ClientFactory { get; }
 
     private Mock<IAmazonKeyManagementService> Client { get; }
@@ -1382,6 +1394,256 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
             provider
                 .DeriveSharedSecretAsync(
                     CreateAgreementRequest(new byte[91], "not-an-arn"),
+                    new byte[64],
+                    CancellationToken.None
+                )
+                .AsTask()
+        );
+
+        Assert.Equal("request", exception.ParamName);
+    }
+
+    #endregion
+
+    #region DecapsulateAsync Tests
+
+    private void SetupDecapsulate(
+        DecapsulateResponse response,
+        Action<DecapsulateRequest>? capture = null
+    ) =>
+        Client
+            .Setup(x =>
+                x.DecapsulateAsync(It.IsAny<DecapsulateRequest>(), It.IsAny<CancellationToken>())
+            )
+            .Callback<DecapsulateRequest, CancellationToken>(
+                (request, _) => capture?.Invoke(request)
+            )
+            .ReturnsAsync(response)
+            .Verifiable();
+
+    private static RemoteDecapsulationRequest CreateDecapsulationRequest(
+        ReadOnlyMemory<byte> ciphertext,
+        string keyId = KeyArn
+    ) =>
+        new()
+        {
+            KeyId = keyId,
+            Algorithm = MlKem768,
+            Ciphertext = ciphertext,
+        };
+
+    [Fact]
+    public async Task DecapsulateAsync_SendsCiphertextAndMlKem_WritesSecret()
+    {
+        var ciphertext = RandomNumberGenerator.GetBytes(1088);
+        var secret = RandomNumberGenerator.GetBytes(32);
+        SetupClient<DecapsulateResponse>("eu-central-1");
+        DecapsulateRequest? sent = null;
+        byte[]? sentCiphertext = null;
+        SetupDecapsulate(
+            new DecapsulateResponse
+            {
+                KeyId = OtherRegionKeyArn,
+                EncapsulationAlgorithm = EncapsulationAlgorithmSpec.ML_KEM,
+                SharedSecret = new MemoryStream(secret),
+            },
+            request =>
+            {
+                sent = request;
+                sentCiphertext = request.SharedSecretCiphertextBlob.ToArray();
+            }
+        );
+        var provider = CreateProvider(region: "us-west-2");
+        var buffer = new byte[64];
+
+        var written = await provider.DecapsulateAsync(
+            CreateDecapsulationRequest(ciphertext, OtherRegionKeyArn),
+            buffer,
+            CancellationToken.None
+        );
+
+        Assert.Equal(secret, buffer[..written]);
+        var request = Assert.IsType<DecapsulateRequest>(sent);
+        Assert.Equal(OtherRegionKeyArn, request.KeyId);
+        Assert.Equal(EncapsulationAlgorithmSpec.ML_KEM, request.EncapsulationAlgorithm);
+        Assert.Equal(ciphertext, sentCiphertext);
+    }
+
+    [Fact]
+    public async Task DecapsulateAsync_ResponseSharedSecret_IsZeroedAfterTheCopy()
+    {
+        var secret = RandomNumberGenerator.GetBytes(32);
+        var responseBuffer = (byte[])secret.Clone();
+        SetupClient<DecapsulateResponse>("us-west-2");
+        SetupDecapsulate(
+            new DecapsulateResponse
+            {
+                KeyId = KeyArn,
+                EncapsulationAlgorithm = EncapsulationAlgorithmSpec.ML_KEM,
+                SharedSecret = new MemoryStream(
+                    responseBuffer,
+                    0,
+                    responseBuffer.Length,
+                    writable: true,
+                    publiclyVisible: true
+                ),
+            }
+        );
+        var provider = CreateProvider();
+        var buffer = new byte[64];
+
+        var written = await provider.DecapsulateAsync(
+            CreateDecapsulationRequest(new byte[1088]),
+            buffer,
+            CancellationToken.None
+        );
+
+        Assert.Equal(secret, buffer[..written]);
+        Assert.All(responseBuffer, x => Assert.Equal(0, x));
+    }
+
+    [Fact]
+    public async Task DecapsulateAsync_InvalidCiphertext_ThrowsCryptographicException()
+    {
+        SetupClient<DecapsulateResponse>("us-west-2");
+        Client
+            .Setup(x =>
+                x.DecapsulateAsync(It.IsAny<DecapsulateRequest>(), It.IsAny<CancellationToken>())
+            )
+            .ThrowsAsync(new InvalidCiphertextException("invalid"))
+            .Verifiable();
+        var provider = CreateProvider();
+
+        var exception = await Assert.ThrowsAsync<CryptographicException>(() =>
+            provider
+                .DecapsulateAsync(
+                    CreateDecapsulationRequest(new byte[1088]),
+                    new byte[64],
+                    CancellationToken.None
+                )
+                .AsTask()
+        );
+
+        Assert.Contains(KeyArn, exception.Message);
+        Assert.IsType<InvalidCiphertextException>(exception.InnerException);
+    }
+
+    [Fact]
+    public async Task DecapsulateAsync_ResponseNamesAnotherKey_ThrowsIOException()
+    {
+        SetupClient<DecapsulateResponse>("us-west-2");
+        SetupDecapsulate(
+            new DecapsulateResponse
+            {
+                KeyId = OtherKeyArn,
+                EncapsulationAlgorithm = EncapsulationAlgorithmSpec.ML_KEM,
+                SharedSecret = new MemoryStream([1, 2, 3]),
+            }
+        );
+        var provider = CreateProvider();
+
+        var exception = await Assert.ThrowsAsync<IOException>(() =>
+            provider
+                .DecapsulateAsync(
+                    CreateDecapsulationRequest(new byte[1088]),
+                    new byte[64],
+                    CancellationToken.None
+                )
+                .AsTask()
+        );
+
+        Assert.Contains(KeyArn, exception.Message);
+    }
+
+    [Fact]
+    public async Task DecapsulateAsync_ResponseNamesAnotherAlgorithm_ThrowsIOException()
+    {
+        SetupClient<DecapsulateResponse>("us-west-2");
+        SetupDecapsulate(
+            new DecapsulateResponse
+            {
+                KeyId = KeyArn,
+                EncapsulationAlgorithm = EncapsulationAlgorithmSpec.FindValue("OTHER"),
+                SharedSecret = new MemoryStream([1, 2, 3]),
+            }
+        );
+        var provider = CreateProvider();
+
+        var exception = await Assert.ThrowsAsync<IOException>(() =>
+            provider
+                .DecapsulateAsync(
+                    CreateDecapsulationRequest(new byte[1088]),
+                    new byte[64],
+                    CancellationToken.None
+                )
+                .AsTask()
+        );
+
+        Assert.Contains(MlKem768.KeyEncapsulationAlgorithm, exception.Message);
+    }
+
+    [Fact]
+    public async Task DecapsulateAsync_SecretLongerThanTheBuffer_Throws()
+    {
+        SetupClient<DecapsulateResponse>("us-west-2");
+        SetupDecapsulate(
+            new DecapsulateResponse
+            {
+                KeyId = KeyArn,
+                EncapsulationAlgorithm = EncapsulationAlgorithmSpec.ML_KEM,
+                SharedSecret = new MemoryStream(RandomNumberGenerator.GetBytes(32)),
+            }
+        );
+        var provider = CreateProvider();
+
+        var exception = await Assert.ThrowsAsync<CryptographicException>(() =>
+            provider
+                .DecapsulateAsync(
+                    CreateDecapsulationRequest(new byte[1088]),
+                    new byte[31],
+                    CancellationToken.None
+                )
+                .AsTask()
+        );
+
+        Assert.Contains(KeyArn, exception.Message);
+    }
+
+    [Fact]
+    public async Task DecapsulateAsync_ResponseWithoutSharedSecret_Throws()
+    {
+        SetupClient<DecapsulateResponse>("us-west-2");
+        SetupDecapsulate(
+            new DecapsulateResponse
+            {
+                KeyId = KeyArn,
+                EncapsulationAlgorithm = EncapsulationAlgorithmSpec.ML_KEM,
+            }
+        );
+        var provider = CreateProvider();
+
+        var exception = await Assert.ThrowsAsync<CryptographicException>(() =>
+            provider
+                .DecapsulateAsync(
+                    CreateDecapsulationRequest(new byte[1088]),
+                    new byte[64],
+                    CancellationToken.None
+                )
+                .AsTask()
+        );
+
+        Assert.Contains(KeyArn, exception.Message);
+    }
+
+    [Fact]
+    public async Task DecapsulateAsync_KeyIdIsNotAnArn_Throws()
+    {
+        var provider = CreateProvider();
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(() =>
+            provider
+                .DecapsulateAsync(
+                    CreateDecapsulationRequest(new byte[1088], "not-an-arn"),
                     new byte[64],
                     CancellationToken.None
                 )
