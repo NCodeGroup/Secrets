@@ -3,6 +3,7 @@
 
 using System.Buffers;
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Buffers;
 using NCode.Secrets.KeyMaterial;
@@ -29,7 +30,20 @@ public sealed class CompositeMlDsaSecretKeyTests : IAsyncDisposable
     public static TheoryData<string> CombinationNames =>
         CompositeMlDsaAlgorithmsTests.CombinationNames;
 
+    // A self-signed certificate of a P-256 key: the factory keeps the certificate it is given without matching it to
+    // the key, so any certificate shows that the key carries it.
+    private static X509Certificate2 CreateCertificate()
+    {
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var request = new CertificateRequest("CN=test", ecdsa, HashAlgorithmName.SHA256);
+        return request.CreateSelfSigned(
+            new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
+            new DateTimeOffset(2027, 1, 1, 0, 0, 0, TimeSpan.Zero)
+        );
+    }
+
     private ServiceProvider ServiceProvider { get; }
+    private ISecretKeyFactory Factory { get; }
     private ISecretKeyTypeDescriptor Descriptor { get; }
 
     public CompositeMlDsaSecretKeyTests()
@@ -37,6 +51,7 @@ public sealed class CompositeMlDsaSecretKeyTests : IAsyncDisposable
         var serviceCollection = new ServiceCollection();
         serviceCollection.AddSecretsLibrary();
         ServiceProvider = serviceCollection.BuildServiceProvider();
+        Factory = ServiceProvider.GetRequiredService<ISecretKeyFactory>();
         var catalog = ServiceProvider.GetRequiredService<ISecretKeyTypeCatalog>();
         Descriptor = catalog.TryGet(SecretKeyTypes.CompositeMlDsa, out var descriptor)
             ? descriptor
@@ -631,6 +646,307 @@ public sealed class CompositeMlDsaSecretKeyTests : IAsyncDisposable
             exception.Message
         );
         Assert.IsAssignableFrom<CryptographicException>(exception.InnerException);
+    }
+
+    #endregion
+
+    #region CreateCompositeMlDsa Tests
+
+    [Theory]
+    [MemberData(nameof(CombinationNames))]
+    public void CreateCompositeMlDsa_WithAPrivateKey_RoundTripsTheKey(string name)
+    {
+        var algorithm = GetAlgorithm(name);
+        SkipUnlessSupported(algorithm);
+
+        using var generated = CompositeMLDsa.GenerateKey(algorithm);
+        byte[] data = [1, 2, 3, 4, 5];
+
+        var key = Factory.CreateCompositeMlDsa(new KeyMetadata(), generated);
+
+        Assert.True(key.HasPrivateKey);
+        Assert.Equal(SecretKeyTypes.CompositeMlDsa, key.KeyType);
+        Assert.Equal(name, key.AlgorithmName);
+        Assert.Equal(CompositeMlDsaAlgorithms.GetKeySizeBits(algorithm), key.KeySizeBits);
+        using var exported = key.ExportCompositeMLDsa();
+        Assert.Equal(generated.ExportPkcs8PrivateKey(), exported.ExportPkcs8PrivateKey());
+        var signature = exported.SignData(data);
+        Assert.True(generated.VerifyData(data, signature));
+    }
+
+    [Fact]
+    public void CreateCompositeMlDsa_WithAKeyWithNoPrivateKey_Throws()
+    {
+        SkipUnlessSupported(CompositeMLDsaAlgorithm.MLDsa65WithECDsaP256);
+
+        using var generated = CompositeMLDsa.GenerateKey(
+            CompositeMLDsaAlgorithm.MLDsa65WithECDsaP256
+        );
+        using var publicOnly = CompositeMLDsa.ImportSubjectPublicKeyInfo(
+            generated.ExportSubjectPublicKeyInfo()
+        );
+
+        Assert.ThrowsAny<CryptographicException>(() =>
+            Factory.CreateCompositeMlDsa(new KeyMetadata(), publicOnly)
+        );
+    }
+
+    [Fact]
+    public void CreateCompositeMlDsa_WithANullKey_Throws()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            Factory.CreateCompositeMlDsa(new KeyMetadata(), null!)
+        );
+
+        Assert.Equal("key", exception.ParamName);
+    }
+
+    [Fact]
+    public void CreateCompositeMlDsa_WithACertificate_CreatesAKeyThatCarriesIt()
+    {
+        SkipUnlessSupported(CompositeMLDsaAlgorithm.MLDsa65WithECDsaP256);
+
+        using var generated = CompositeMLDsa.GenerateKey(
+            CompositeMLDsaAlgorithm.MLDsa65WithECDsaP256
+        );
+        using var certificate = CreateCertificate();
+
+        var key = Factory.CreateCompositeMlDsa(new KeyMetadata(), generated, certificate);
+
+        Assert.Equal(certificate.RawData, key.CertificateRawData?.ToArray());
+    }
+
+    [Theory]
+    [MemberData(nameof(CombinationNames))]
+    public void CreateCompositeMlDsa_WhereThePlatformLacksTheCombination_Throws(string name)
+    {
+        var algorithm = GetAlgorithm(name);
+        SkipWhenSupported(algorithm);
+
+        using var compositeMLDsa = new Pkcs8OnlyCompositeMLDsa(algorithm, [0]);
+
+        Assert.Throws<PlatformNotSupportedException>(() =>
+            Factory.CreateCompositeMlDsa(new KeyMetadata(), compositeMLDsa)
+        );
+    }
+
+    #endregion
+
+    #region CreateCompositeMlDsaPublicKey Tests
+
+    [Theory]
+    [MemberData(nameof(CombinationNames))]
+    public void CreateCompositeMlDsaPublicKey_WithAKey_CreatesAKeyWithItsPublicKey(string name)
+    {
+        var algorithm = GetAlgorithm(name);
+        SkipUnlessSupported(algorithm);
+
+        using var generated = CompositeMLDsa.GenerateKey(algorithm);
+
+        var key = Factory.CreateCompositeMlDsaPublicKey(new KeyMetadata(), generated);
+
+        Assert.False(key.HasPrivateKey);
+        Assert.Equal(name, key.AlgorithmName);
+        Assert.Equal(CompositeMlDsaAlgorithms.GetKeySizeBits(algorithm), key.KeySizeBits);
+        var rawPublicKey = new ArrayBufferWriter<byte>();
+        key.ExportPublicKey(ref rawPublicKey);
+        Assert.Equal(generated.ExportCompositeMLDsaPublicKey(), rawPublicKey.WrittenSpan.ToArray());
+    }
+
+    [Fact]
+    public void CreateCompositeMlDsaPublicKey_WithANullKey_Throws()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            Factory.CreateCompositeMlDsaPublicKey(new KeyMetadata(), null!)
+        );
+
+        Assert.Equal("publicKey", exception.ParamName);
+    }
+
+    [Theory]
+    [MemberData(nameof(CombinationNames))]
+    public void CreateCompositeMlDsaPublicKey_WhereThePlatformLacksTheCombination_Throws(
+        string name
+    )
+    {
+        var algorithm = GetAlgorithm(name);
+        SkipWhenSupported(algorithm);
+
+        using var compositeMLDsa = new Pkcs8OnlyCompositeMLDsa(algorithm, [0]);
+
+        Assert.Throws<PlatformNotSupportedException>(() =>
+            Factory.CreateCompositeMlDsaPublicKey(new KeyMetadata(), compositeMLDsa)
+        );
+    }
+
+    #endregion
+
+    #region CreateCompositeMlDsaPem Tests
+
+    [Theory]
+    [MemberData(nameof(CombinationNames))]
+    public void CreateCompositeMlDsaPem_WithAPrivateKeyPem_CreatesTheKey(string name)
+    {
+        var algorithm = GetAlgorithm(name);
+        SkipUnlessSupported(algorithm);
+
+        using var generated = CompositeMLDsa.GenerateKey(algorithm);
+
+        var key = Factory.CreateCompositeMlDsaPem(
+            new KeyMetadata(),
+            generated.ExportPkcs8PrivateKeyPem()
+        );
+
+        Assert.True(key.HasPrivateKey);
+        Assert.Equal(name, key.AlgorithmName);
+        using var exported = key.ExportCompositeMLDsa();
+        Assert.Equal(generated.ExportPkcs8PrivateKey(), exported.ExportPkcs8PrivateKey());
+    }
+
+    [Fact]
+    public void CreateCompositeMlDsaPem_WithAnEncryptedPrivateKeyPem_Throws()
+    {
+        SkipUnlessSupported(CompositeMLDsaAlgorithm.MLDsa65WithECDsaP256);
+
+        using var generated = CompositeMLDsa.GenerateKey(
+            CompositeMLDsaAlgorithm.MLDsa65WithECDsaP256
+        );
+        var pem = generated.ExportEncryptedPkcs8PrivateKeyPem(
+            CompositeMlDsaTestMaterial.Password,
+            CompositeMlDsaTestMaterial.Pbe
+        );
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            Factory.CreateCompositeMlDsaPem(new KeyMetadata(), pem)
+        );
+
+        Assert.Equal("chars", exception.ParamName);
+        Assert.StartsWith("The PEM holds no unencrypted PKCS#8 private key.", exception.Message);
+    }
+
+    [Fact]
+    public void CreateCompositeMlDsaPem_WhereThePlatformLacksTheCombination_Throws()
+    {
+        SkipWhenSupported(CompositeMLDsaAlgorithm.MLDsa44WithEd25519);
+
+        var pkcs8 = CompositeMlDsaTestMaterial.CreateEdDsaPkcs8(
+            CompositeMlDsaTestMaterial.MLDsa44WithEd25519Oid,
+            32
+        );
+        var pem = PemEncoding.WriteString("PRIVATE KEY", pkcs8);
+
+        Assert.Throws<PlatformNotSupportedException>(() =>
+            Factory.CreateCompositeMlDsaPem(new KeyMetadata(), pem)
+        );
+    }
+
+    #endregion
+
+    #region CreateCompositeMlDsaPkcs8 Tests
+
+    [Theory]
+    [MemberData(nameof(CombinationNames))]
+    public void CreateCompositeMlDsaPkcs8_WithAPrivateKey_CreatesTheKey(string name)
+    {
+        var algorithm = GetAlgorithm(name);
+        SkipUnlessSupported(algorithm);
+
+        using var generated = CompositeMLDsa.GenerateKey(algorithm);
+
+        var key = Factory.CreateCompositeMlDsaPkcs8(
+            new KeyMetadata(),
+            generated.ExportPkcs8PrivateKey()
+        );
+
+        Assert.True(key.HasPrivateKey);
+        Assert.Equal(name, key.AlgorithmName);
+        using var exported = key.ExportCompositeMLDsa();
+        Assert.Equal(generated.ExportPkcs8PrivateKey(), exported.ExportPkcs8PrivateKey());
+    }
+
+    [Fact]
+    public void CreateCompositeMlDsaPkcs8_WhereThePlatformLacksTheCombination_Throws()
+    {
+        SkipWhenSupported(CompositeMLDsaAlgorithm.MLDsa44WithEd25519);
+
+        var pkcs8 = CompositeMlDsaTestMaterial.CreateEdDsaPkcs8(
+            CompositeMlDsaTestMaterial.MLDsa44WithEd25519Oid,
+            32
+        );
+
+        Assert.Throws<PlatformNotSupportedException>(() =>
+            Factory.CreateCompositeMlDsaPkcs8(new KeyMetadata(), pkcs8)
+        );
+    }
+
+    [Fact]
+    public void CreateCompositeMlDsaPkcs8_OfABrainpoolCombinationThePlatformImports_Throws()
+    {
+        Assert.SkipUnless(CompositeMLDsa.IsSupported, PostQuantumSkipReasons.CompositeMLDsaMissing);
+        SkipWhenSupported(CompositeMLDsaAlgorithm.MLDsa65WithECDsaBrainpoolP256r1);
+
+        var pkcs8 = CompositeMlDsaTestMaterial.CreateMLDsa65WithECDsaBrainpoolP256r1Pkcs8();
+        using var imported = CompositeMLDsa.ImportPkcs8PrivateKey(pkcs8);
+
+        Assert.Throws<PlatformNotSupportedException>(() =>
+            Factory.CreateCompositeMlDsaPkcs8(new KeyMetadata(), pkcs8)
+        );
+    }
+
+    [Fact]
+    public void CreateCompositeMlDsaPkcs8_OfAnotherAlgorithm_Throws()
+    {
+        using var rsa = RSA.Create(2048);
+        var pkcs8 = rsa.ExportPkcs8PrivateKey();
+
+        var exception = Assert.Throws<CryptographicException>(() =>
+            Factory.CreateCompositeMlDsaPkcs8(new KeyMetadata(), pkcs8)
+        );
+
+        Assert.Equal(
+            "The key's algorithm '1.2.840.113549.1.1.1' is not a composite ML-DSA combination.",
+            exception.Message
+        );
+    }
+
+    #endregion
+
+    #region CreateCompositeMlDsaSpki Tests
+
+    [Theory]
+    [MemberData(nameof(CombinationNames))]
+    public void CreateCompositeMlDsaSpki_WithASubjectPublicKeyInfo_CreatesAKeyWithNoPrivateKey(
+        string name
+    )
+    {
+        var algorithm = GetAlgorithm(name);
+        SkipUnlessSupported(algorithm);
+
+        using var generated = CompositeMLDsa.GenerateKey(algorithm);
+        var spki = generated.ExportSubjectPublicKeyInfo();
+
+        var key = Factory.CreateCompositeMlDsaSpki(new KeyMetadata(), spki);
+
+        Assert.False(key.HasPrivateKey);
+        Assert.Equal(name, key.AlgorithmName);
+        var writer = new ArrayBufferWriter<byte>();
+        key.ExportSubjectPublicKeyInfo(ref writer);
+        Assert.Equal(spki, writer.WrittenSpan.ToArray());
+    }
+
+    [Fact]
+    public void CreateCompositeMlDsaSpki_WhereThePlatformLacksTheCombination_Throws()
+    {
+        SkipWhenSupported(CompositeMLDsaAlgorithm.MLDsa44WithEd25519);
+
+        var spki = CompositeMlDsaTestMaterial.CreateSubjectPublicKeyInfo(
+            CompositeMlDsaTestMaterial.MLDsa44WithEd25519Oid,
+            new byte[1312 + 32]
+        );
+
+        Assert.Throws<PlatformNotSupportedException>(() =>
+            Factory.CreateCompositeMlDsaSpki(new KeyMetadata(), spki)
+        );
     }
 
     #endregion
