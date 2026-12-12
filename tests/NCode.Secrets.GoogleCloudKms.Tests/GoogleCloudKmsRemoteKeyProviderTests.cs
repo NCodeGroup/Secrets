@@ -938,13 +938,14 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
         string versionName,
         byte[] rawPublicKey,
         CryptoKeyVersion.Types.CryptoKeyVersionAlgorithm algorithm,
-        long? crc32C = null
+        long? crc32C = null,
+        PublicKey.Types.PublicKeyFormat format = PublicKey.Types.PublicKeyFormat.NistPqc
     ) =>
         new()
         {
             Name = versionName,
             Algorithm = algorithm,
-            PublicKeyFormat = PublicKey.Types.PublicKeyFormat.NistPqc,
+            PublicKeyFormat = format,
             PublicKey_ = new ChecksummedData
             {
                 Data = ByteString.CopyFrom(rawPublicKey),
@@ -1045,6 +1046,34 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
         );
 
         Assert.Contains(versionName, exception.Message);
+    }
+
+    [Fact]
+    public async Task GetPublicKeyAsync_PostQuantumPublicKeyInAnotherFormat_Throws()
+    {
+        var versionName = VersionName(CreateCreationRequest(SlhDsaSha2128s), 's');
+        var rawPublicKey = RandomNumberGenerator.GetBytes(32);
+        SetupReadOfAnEnabledVersion(
+            CreatePostQuantumPublicKey(
+                versionName,
+                rawPublicKey,
+                CryptoKeyVersion.Types.CryptoKeyVersionAlgorithm.PqSignSlhDsaSha2128S,
+                format: PublicKey.Types.PublicKeyFormat.Pem
+            )
+        );
+        var provider = CreateProvider(hardwareProtected: false);
+
+        var exception = await Assert.ThrowsAsync<CryptographicException>(() =>
+            ReadPublicKeyAsync(
+                    provider,
+                    CreatePublicKeyRequest(SlhDsaSha2128s, versionName),
+                    CancellationToken.None
+                )
+                .AsTask()
+        );
+
+        Assert.Contains(versionName, exception.Message);
+        Assert.Contains("NIST_PQC", exception.Message);
     }
 
     #endregion
