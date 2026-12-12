@@ -8,6 +8,7 @@ using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 using NCode.Secrets.KeyTypes;
 using NCode.Secrets.Tests.Keys;
+using NCode.Secrets.Tests.KeyTypes;
 
 namespace NCode.Secrets.Tests.KeyMaterial;
 
@@ -522,6 +523,48 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
         );
     }
 
+    [Theory]
+    [MemberData(
+        nameof(CompositeMlDsaAlgorithmsTests.CombinationNames),
+        MemberType = typeof(CompositeMlDsaAlgorithmsTests)
+    )]
+    public void CreatePkcs8_FromACompositeMlDsaKey_CreatesACompositeMlDsaKey(string name)
+    {
+        Assert.True(CompositeMlDsaAlgorithms.TryGetByName(name, out var algorithm));
+        Assert.SkipUnless(
+            CompositeMLDsa.IsAlgorithmSupported(algorithm),
+            PostQuantumSkipReasons.CompositeMLDsaCombinationMissing
+        );
+
+        var factory = CreateSecretKeyFactory();
+        using var compositeMLDsa = CompositeMLDsa.GenerateKey(algorithm);
+        var pkcs8 = compositeMLDsa.ExportPkcs8PrivateKey();
+
+        var key = factory.CreatePkcs8(new KeyMetadata(), pkcs8);
+
+        var compositeKey = Assert.IsAssignableFrom<CompositeMlDsaSecretKey>(key);
+        Assert.Equal(name, compositeKey.AlgorithmName);
+    }
+
+    [Fact]
+    public void CreatePkcs8_FromACompositeMlDsaKey_WhereThePlatformLacksTheCombination_Throws()
+    {
+        Assert.SkipWhen(
+            CompositeMLDsa.IsAlgorithmSupported(CompositeMLDsaAlgorithm.MLDsa44WithEd25519),
+            PostQuantumSkipReasons.CompositeMLDsaCombinationPresent
+        );
+
+        var factory = CreateSecretKeyFactory();
+        var pkcs8 = CompositeMlDsaTestMaterial.CreateEdDsaPkcs8(
+            CompositeMlDsaTestMaterial.MLDsa44WithEd25519Oid,
+            32
+        );
+
+        Assert.Throws<PlatformNotSupportedException>(() =>
+            factory.CreatePkcs8(new KeyMetadata(), pkcs8)
+        );
+    }
+
     [Fact]
     public void CreatePkcs8_ForAFamilyWithoutAKeyType_Throws()
     {
@@ -622,6 +665,25 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
 
         var slhDsaKey = Assert.IsAssignableFrom<SlhDsaSecretKey>(key);
         Assert.Equal("SLH-DSA-SHAKE-128f", slhDsaKey.AlgorithmName);
+    }
+
+    [Fact]
+    public void CreatePem_FromACompositeMlDsaKey_CreatesACompositeMlDsaKey()
+    {
+        var algorithm = CompositeMLDsaAlgorithm.MLDsa65WithECDsaP256;
+        Assert.SkipUnless(
+            CompositeMLDsa.IsAlgorithmSupported(algorithm),
+            PostQuantumSkipReasons.CompositeMLDsaCombinationMissing
+        );
+
+        var factory = CreateSecretKeyFactory();
+        using var compositeMLDsa = CompositeMLDsa.GenerateKey(algorithm);
+        var pem = compositeMLDsa.ExportPkcs8PrivateKeyPem();
+
+        var key = factory.CreatePem(new KeyMetadata(), pem);
+
+        var compositeKey = Assert.IsAssignableFrom<CompositeMlDsaSecretKey>(key);
+        Assert.Equal(algorithm.Name, compositeKey.AlgorithmName);
     }
 
     [Fact]
@@ -807,6 +869,80 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
     }
 
     [Fact]
+    public void CreateEncryptedPkcs8_FromACompositeMlDsaKey_CreatesACompositeMlDsaKey()
+    {
+        var algorithm = CompositeMLDsaAlgorithm.MLDsa87WithECDsaP384;
+        Assert.SkipUnless(
+            CompositeMLDsa.IsAlgorithmSupported(algorithm),
+            PostQuantumSkipReasons.CompositeMLDsaCombinationMissing
+        );
+
+        var factory = CreateSecretKeyFactory();
+        using var compositeMLDsa = CompositeMLDsa.GenerateKey(algorithm);
+        var encrypted = compositeMLDsa.ExportEncryptedPkcs8PrivateKey(Password, Pbe);
+
+        var key = factory.CreateEncryptedPkcs8(new KeyMetadata(), encrypted, Password);
+
+        var compositeKey = Assert.IsAssignableFrom<CompositeMlDsaSecretKey>(key);
+        Assert.Equal(algorithm.Name, compositeKey.AlgorithmName);
+    }
+
+    [Fact]
+    public void CreateEncryptedPkcs8_FromABrainpoolCompositeMlDsaKeyThePlatformLacks_Throws()
+    {
+        Assert.SkipUnless(CompositeMLDsa.IsSupported, PostQuantumSkipReasons.CompositeMLDsaMissing);
+        Assert.SkipWhen(
+            CompositeMLDsa.IsAlgorithmSupported(
+                CompositeMLDsaAlgorithm.MLDsa65WithECDsaBrainpoolP256r1
+            ),
+            PostQuantumSkipReasons.CompositeMLDsaCombinationPresent
+        );
+
+        var factory = CreateSecretKeyFactory();
+        var pkcs8 = CompositeMlDsaTestMaterial.CreateMLDsa65WithECDsaBrainpoolP256r1Pkcs8();
+        var encrypted = CompositeMlDsaTestMaterial.Encrypt(
+            CompositeMLDsaAlgorithm.MLDsa65WithECDsaBrainpoolP256r1,
+            pkcs8
+        );
+
+        Assert.Throws<PlatformNotSupportedException>(() =>
+            factory.CreateEncryptedPkcs8(
+                new KeyMetadata(),
+                encrypted,
+                CompositeMlDsaTestMaterial.Password
+            )
+        );
+    }
+
+    [Fact]
+    public void CreateEncryptedPkcs8_FromAnEd25519CompositeMlDsaKeyThePlatformLacks_Throws()
+    {
+        Assert.SkipUnless(CompositeMLDsa.IsSupported, PostQuantumSkipReasons.CompositeMLDsaMissing);
+        Assert.SkipWhen(
+            CompositeMLDsa.IsAlgorithmSupported(CompositeMLDsaAlgorithm.MLDsa44WithEd25519),
+            PostQuantumSkipReasons.CompositeMLDsaCombinationPresent
+        );
+
+        var factory = CreateSecretKeyFactory();
+        var pkcs8 = CompositeMlDsaTestMaterial.CreateEdDsaPkcs8(
+            CompositeMlDsaTestMaterial.MLDsa44WithEd25519Oid,
+            32
+        );
+        var encrypted = CompositeMlDsaTestMaterial.Encrypt(
+            CompositeMLDsaAlgorithm.MLDsa44WithEd25519,
+            pkcs8
+        );
+
+        Assert.ThrowsAny<CryptographicException>(() =>
+            factory.CreateEncryptedPkcs8(
+                new KeyMetadata(),
+                encrypted,
+                CompositeMlDsaTestMaterial.Password
+            )
+        );
+    }
+
+    [Fact]
     public void CreateEncryptedPkcs8_WithAWrongPassword_Throws()
     {
         var factory = CreateSecretKeyFactory();
@@ -822,7 +958,8 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
             2
             + (MLDsa.IsSupported ? 1 : 0)
             + (MLKem.IsSupported ? 1 : 0)
-            + (SlhDsa.IsSupported ? 1 : 0);
+            + (SlhDsa.IsSupported ? 1 : 0)
+            + (CompositeMLDsa.IsSupported ? 1 : 0);
         Assert.Equal(familiesTried, failures.InnerExceptions.Count);
     }
 
@@ -929,6 +1066,25 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
 
         var slhDsaKey = Assert.IsAssignableFrom<SlhDsaSecretKey>(key);
         Assert.Equal("SLH-DSA-SHAKE-256s", slhDsaKey.AlgorithmName);
+    }
+
+    [Fact]
+    public void CreateEncryptedPem_FromACompositeMlDsaKey_CreatesACompositeMlDsaKey()
+    {
+        var algorithm = CompositeMLDsaAlgorithm.MLDsa44WithRSA2048Pss;
+        Assert.SkipUnless(
+            CompositeMLDsa.IsAlgorithmSupported(algorithm),
+            PostQuantumSkipReasons.CompositeMLDsaCombinationMissing
+        );
+
+        var factory = CreateSecretKeyFactory();
+        using var compositeMLDsa = CompositeMLDsa.GenerateKey(algorithm);
+        var pem = compositeMLDsa.ExportEncryptedPkcs8PrivateKeyPem(Password, Pbe);
+
+        var key = factory.CreateEncryptedPem(new KeyMetadata(), pem, Password);
+
+        var compositeKey = Assert.IsAssignableFrom<CompositeMlDsaSecretKey>(key);
+        Assert.Equal(algorithm.Name, compositeKey.AlgorithmName);
     }
 
     [Fact]

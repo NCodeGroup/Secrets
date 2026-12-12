@@ -1052,6 +1052,8 @@ internal class DefaultSecretKeyFactory(
                 bytes,
                 certificate
             ),
+            _ when CompositeMlDsaAlgorithms.TryGetByOid(algorithm, out _) =>
+                CreateCompositeMlDsaPkcs8(metadata, bytes, certificate),
             _ => throw new NotSupportedException(
                 $"The PKCS#8 private key's algorithm '{algorithm}' is of a family the model has no key type for."
             ),
@@ -1158,7 +1160,7 @@ internal class DefaultSecretKeyFactory(
     {
         // The algorithm identifier is inside the ciphertext, and the BCL decrypts a key only as the family it imports,
         // so each family's decryption is tried in turn; a failure after a family decrypts the key is thrown as it is.
-        // See ADR-1596 decision 4, ADR-1600 decision 3 and ADR-1602.
+        // See ADR-1596 decision 4, ADR-1600 decision 3, ADR-1602 and ADR-1605 decision 6.
         var failures = new List<CryptographicException>();
 
         using var rsa = RSA.Create();
@@ -1183,6 +1185,10 @@ internal class DefaultSecretKeyFactory(
         using var slhDsa = TryImportSlhDsaEncryptedPkcs8(bytes, password, failures);
         if (slhDsa is not null)
             return CreateSlhDsa(metadata, slhDsa, certificate);
+
+        using var compositeMLDsa = TryImportCompositeMLDsaEncryptedPkcs8(bytes, password, failures);
+        if (compositeMLDsa is not null)
+            return CreateCompositeMlDsa(metadata, compositeMLDsa, certificate);
 
         var innerException = new AggregateException(failures);
         throw new CryptographicException(
@@ -1846,6 +1852,36 @@ internal class DefaultSecretKeyFactory(
     {
         using var key = CompositeMLDsa.ImportEncryptedPkcs8PrivateKey(password, bytes);
         return CreateCompositeMlDsa(metadata, key, certificate);
+    }
+
+    /// <summary>
+    /// Decrypts an encrypted <c>PKCS#8</c> private key as a composite <c>ML-DSA</c> key, where the platform supports
+    /// composite <c>ML-DSA</c>.
+    /// </summary>
+    /// <param name="bytes">The encrypted private key using <c>PKCS#8</c> encoding.</param>
+    /// <param name="password">The password that decrypts the private key.</param>
+    /// <param name="failures">The failures of the families tried so far, which a failed decryption adds to.</param>
+    /// <returns>The composite <c>ML-DSA</c> key, or <see langword="null"/> when the platform does not support composite
+    /// <c>ML-DSA</c> or the private key doesn't decrypt as one.</returns>
+    // See ADR-1605 decision 6.
+    private static CompositeMLDsa? TryImportCompositeMLDsaEncryptedPkcs8(
+        ReadOnlySpan<byte> bytes,
+        ReadOnlySpan<char> password,
+        List<CryptographicException> failures
+    )
+    {
+        if (!CompositeMLDsa.IsSupported)
+            return null;
+
+        try
+        {
+            return CompositeMLDsa.ImportEncryptedPkcs8PrivateKey(password, bytes);
+        }
+        catch (CryptographicException exception)
+        {
+            failures.Add(exception);
+            return null;
+        }
     }
 
     /// <inheritdoc />
