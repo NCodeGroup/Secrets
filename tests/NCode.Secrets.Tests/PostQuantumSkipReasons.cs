@@ -22,6 +22,9 @@ internal static class PostQuantumSkipReasons
     public const string Shake256Missing =
         "Needs SHAKE256, which the platform's cryptography lacks, to compute ML-DSA's message representative μ.";
 
+    public const string MLDsaPresent =
+        "Needs a platform without ML-DSA, to check its refusal, and the platform's cryptography has ML-DSA.";
+
     public const string MLKemPresent =
         "Needs a platform without ML-KEM, to check its refusal, and the platform's cryptography has ML-KEM.";
 
