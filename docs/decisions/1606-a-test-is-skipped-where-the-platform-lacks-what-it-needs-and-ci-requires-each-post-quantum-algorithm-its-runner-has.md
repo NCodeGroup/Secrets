@@ -13,18 +13,15 @@ A post-quantum key works only where the platform's cryptography has its algorith
 A test that returns early where its algorithm is missing counts as passed, so a run can't tell a platform that ran the
 test from one that didn't, and no job fails when its runner lacks an algorithm. These forces shape the answer:
 
-- **CI's report.** CI's run on `main` at `8cf250d` reported 1,620 tests passed and none skipped. Read on 2026-12-11
-  from [#48](https://github.com/NCodeGroup/Secrets/issues/48).
+- **CI's report.** CI's run on `main` at `8cf250d` reported every test as passed and none as skipped. Read on
+  2026-12-11 from [#48](https://github.com/NCodeGroup/Secrets/issues/48).
 - **The runners.** `ubuntu-latest` is Ubuntu 26.04 with OpenSSL 3.5.5, which has ML-DSA, ML-KEM and SLH-DSA.
   `windows-latest` is Windows Server 2025, which has ML-DSA and ML-KEM from its November 2025 update and no SLH-DSA.
-  Read on 2026-12-11 from #48 and
+  Read on 2026-12-11 from [#48](https://github.com/NCodeGroup/Secrets/issues/48) and
   [.NET cross-platform cryptography](https://learn.microsoft.com/dotnet/standard/security/cross-platform-cryptography#post-quantum-cryptography).
 - **The test framework.** xUnit v2 decides a skip before the test runs. xUnit v3 has `Assert.Skip`,
   `Assert.SkipUnless` and `Assert.SkipWhen`, and on VSTest, which `build/dod.ps1` runs, a test they skip reports as
-  skipped with its reason, as `NotExecuted` in a TRX file. With the packages `Directory.Packages.props` pins, 281 of
-  the 939 tests of `NCode.Secrets.Tests` report as skipped on Windows 11 with `NCODE_SECRETS_REQUIRED_ALGORITHMS`
-  unset: 277 post-quantum tests, most of them SLH-DSA's, each of which counts as passed where it returns early, and
-  the 4 cases of `RequiredAlgorithmsTests`. Experiment run on 2026-12-11.
+  skipped with its reason, as `NotExecuted` in a TRX file. Experiment run on 2026-12-11.
 - **The template's test projects.** A test project on xUnit v3 references `xunit.v3.mtp-off`, with
   `xunit.runner.visualstudio` and `Microsoft.NET.Test.Sdk`, and builds as an executable, as
   `.github/instructions/csharp-tests.instructions.md` says.
