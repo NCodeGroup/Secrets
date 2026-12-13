@@ -15,23 +15,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   from a certificate with its private key, a key that verifies from one without it, and the certificates of its
   issuers from a chain or a PKCS#12 file in `IssuerCertificatesRawData`.
   ([#89](https://github.com/NCodeGroup/Secrets/issues/89),
-  [ADR-1610](docs/decisions/1610-an-akp-key-is-created-from-an-ml-dsa-certificate-as-an-rsa-or-elliptic-curve-key-is-with-its-issuers-certificates.md))
+  [ADR-1620](docs/decisions/1620-an-akp-key-is-created-from-an-ml-dsa-certificate-as-an-rsa-or-elliptic-curve-key-is-with-its-issuers-certificates.md))
 - The `akp` key type imports a public key in the `certificate` import format or as a `CERTIFICATE` PEM, and stores a
   certificate key under the `x509` encoding and reads it back with its certificate.
   ([#89](https://github.com/NCodeGroup/Secrets/issues/89),
-  [ADR-1610](docs/decisions/1610-an-akp-key-is-created-from-an-ml-dsa-certificate-as-an-rsa-or-elliptic-curve-key-is-with-its-issuers-certificates.md))
+  [ADR-1620](docs/decisions/1620-an-akp-key-is-created-from-an-ml-dsa-certificate-as-an-rsa-or-elliptic-curve-key-is-with-its-issuers-certificates.md))
 - `AkpSecretKey` has a protected constructor that takes the certificates of the authorities that issued its
   certificate, for a subclass that carries a chain. ([#89](https://github.com/NCodeGroup/Secrets/issues/89),
-  [ADR-1610](docs/decisions/1610-an-akp-key-is-created-from-an-ml-dsa-certificate-as-an-rsa-or-elliptic-curve-key-is-with-its-issuers-certificates.md))
+  [ADR-1620](docs/decisions/1620-an-akp-key-is-created-from-an-ml-dsa-certificate-as-an-rsa-or-elliptic-curve-key-is-with-its-issuers-certificates.md))
 
 ## [1.0.3] - 2026-12-12
 
 ### Changed
 
-- ADR-1610 records how `ISecretKeyFactory` creates an AKP key from a certificate whose key is ML-DSA, with its
+- ADR-1620 records how `ISecretKeyFactory` creates an AKP key from a certificate whose key is ML-DSA, with its
   issuers' certificates from a chain or a PKCS#12 file, and how the `akp` key type imports and stores such a
   certificate. ([#88](https://github.com/NCodeGroup/Secrets/issues/88),
-  [ADR-1610](docs/decisions/1610-an-akp-key-is-created-from-an-ml-dsa-certificate-as-an-rsa-or-elliptic-curve-key-is-with-its-issuers-certificates.md))
+  [ADR-1620](docs/decisions/1620-an-akp-key-is-created-from-an-ml-dsa-certificate-as-an-rsa-or-elliptic-curve-key-is-with-its-issuers-certificates.md))
 - The repository's readme on GitHub says in plain terms what the library does and why to use it, then shows how to
   install it, a quick start, the supported keys and the platforms that run them, how to load keys from
   configuration, the cloud key management service packages, and the guides.

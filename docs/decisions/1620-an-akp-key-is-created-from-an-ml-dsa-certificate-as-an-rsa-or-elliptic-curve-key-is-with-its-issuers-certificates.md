@@ -1,4 +1,4 @@
-# 1610. An AKP key is created from an ML-DSA certificate as an RSA or elliptic-curve key is, with its issuers' certificates
+# 1620. An AKP key is created from an ML-DSA certificate as an RSA or elliptic-curve key is, with its issuers' certificates
 
 - **Status:** Accepted
 - **Date:** 2026-12-12
