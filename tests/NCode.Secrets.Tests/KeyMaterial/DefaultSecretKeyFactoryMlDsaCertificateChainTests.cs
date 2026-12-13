@@ -9,12 +9,12 @@ using NCode.Secrets.KeyTypes;
 
 namespace NCode.Secrets.Tests.KeyMaterial;
 
-// ML-DSA's certificate members are [Experimental] (SYSLIB5006); see ADR-1590 and ADR-1610. The suppression spans the
+// ML-DSA's certificate members are [Experimental] (SYSLIB5006); see ADR-1590 and ADR-1620. The suppression spans the
 // test class, which names them throughout, and ends after it.
 #pragma warning disable SYSLIB5006
 
 // The keys ISecretKeyFactory creates from an ML-DSA certificate and its issuer's, as a chain or a PKCS#12 file, which
-// keep the issuer's certificate (ADR-1581 and ADR-1610).
+// keep the issuer's certificate (ADR-1581 and ADR-1620).
 public class DefaultSecretKeyFactoryMlDsaCertificateChainTests : BaseTests
 {
     private const string Password = "correct horse battery staple";

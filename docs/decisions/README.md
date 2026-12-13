@@ -18,11 +18,13 @@ builds it. Work bigger than one plan starts as a design document in `docs/design
   are the project template's, in [project-template/](project-template/README.md), so an ADR number names one record
   across both folders. `.template/Test-AdrIndex.ps1` fails a new record numbered below 1000; records the project
   already had keep their numbers.
-- Take a number no one else holds. Fetch first, then take the next number above both the highest record numbered 1000
-  or more on `origin/<default branch>` and any record an open branch, pull request or worktree is writing. Check again
-  after rebasing or merging the default branch, and when the number was taken meanwhile, renumber the file, its title,
-  its index row and every link to it. Two records never share a number; `.template/Test-AdrIndex.ps1` fails when they
-  do.
+- Take a number no one else holds. Fetch first, then take the next number above the highest record numbered 1000
+  or more on `origin/<default branch>` here and in NCodeGroup/Jose, which
+  `gh api repos/NCodeGroup/Jose/contents/docs/decisions` lists, and above any record an open branch, pull request or
+  worktree of either repository is writing, so that no number names two records across the two. Check again after
+  rebasing or merging the default branch, and when the number was taken meanwhile, renumber the file, its title, its
+  index row and every link to it. Two records never share a number; `.template/Test-AdrIndex.ps1` fails when two
+  records here do.
 - Add the record to the index below, in the same change.
 
 ## Statuses
@@ -88,7 +90,7 @@ records are indexed in [project-template/](project-template/README.md).
 | [ADR-1579](1579-a-key-signs-and-encrypts-only-in-its-active-window-and-verifies-and-decrypts-only-in-its-validity-window.md) | A key signs and encrypts only in its active window, and verifies and decrypts only in its validity window | Accepted (amended by NCodeGroup/Jose ADR-1587) |
 | [ADR-1581](1581-a-certificate-key-carries-its-issuers-certificates-and-one-factory-method-builds-it-from-a-whole-chain.md) | A certificate key carries its issuers' certificates, and one factory method builds it from a whole chain | Accepted |
 | [ADR-1582](1582-a-generated-key-returns-its-public-half-beside-it-and-only-material-without-a-secret-is-stored-unencrypted.md) | A generated key returns its public half beside it, and only material without a secret is stored unencrypted | Accepted |
-| [ADR-1590](1590-an-akp-key-is-created-through-the-key-factory-as-an-rsa-or-elliptic-curve-key-is.md) | An AKP key is created through the key factory as an RSA or elliptic-curve key is (amends NCodeGroup/Jose ADR-1118) | Accepted (amended by 1604, 1606, 1610) |
+| [ADR-1590](1590-an-akp-key-is-created-through-the-key-factory-as-an-rsa-or-elliptic-curve-key-is.md) | An AKP key is created through the key factory as an RSA or elliptic-curve key is (amends NCodeGroup/Jose ADR-1118) | Accepted (amended by 1604, 1606, 1620) |
 | [ADR-1593](1593-the-key-models-code-arrives-as-a-copy-of-ncodegroup-jose-at-a-release-tag-and-its-history-stays-there.md) | The key model's code arrives as a copy of NCodeGroup/Jose at a release tag, and its history stays there | Accepted |
 | [ADR-1594](1594-the-product-carries-ncode-joses-analyzer-rules-banned-api-lists-and-build-guards-as-copies-of-its-own.md) | The product carries NCode.Jose's analyzer rules, banned-API lists and build guards as copies of its own | Accepted (amended by 1606) |
 | [ADR-1595](1595-every-asymmetric-key-says-whether-it-holds-its-private-half-and-a-collections-current-key-is-the-active-match-that-activated-last.md) | Every asymmetric key says whether it holds its private half, and a collection's current key is the active match that activated last | Accepted |
@@ -106,4 +108,4 @@ records are indexed in [project-template/](project-template/README.md).
 | [ADR-1607](1607-ci-requires-composite-ml-dsa-wherever-its-runner-has-ml-dsa.md) | CI requires composite ML-DSA wherever its runner has ML-DSA (amends 1606) | Accepted |
 | [ADR-1608](1608-the-public-api-is-stable-from-1-0-0-its-members-that-name-an-experimental-dotnet-type-included.md) | The public API is stable from 1.0.0, its members that name an experimental .NET type included | Accepted |
 | [ADR-1609](1609-an-elliptic-curve-import-refuses-a-curve-the-platform-lacks-or-a-point-off-its-curve-with-a-cryptographicexception.md) | An elliptic-curve import refuses a curve the platform lacks, or a point off its curve, with a CryptographicException (amends 1596) | Accepted |
-| [ADR-1610](1610-an-akp-key-is-created-from-an-ml-dsa-certificate-as-an-rsa-or-elliptic-curve-key-is-with-its-issuers-certificates.md) | An AKP key is created from an ML-DSA certificate as an RSA or elliptic-curve key is, with its issuers' certificates (amends 1590) | Accepted |
+| [ADR-1620](1620-an-akp-key-is-created-from-an-ml-dsa-certificate-as-an-rsa-or-elliptic-curve-key-is-with-its-issuers-certificates.md) | An AKP key is created from an ML-DSA certificate as an RSA or elliptic-curve key is, with its issuers' certificates (amends 1590) | Accepted |
