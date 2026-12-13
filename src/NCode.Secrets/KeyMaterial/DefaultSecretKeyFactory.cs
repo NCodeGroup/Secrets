@@ -343,7 +343,7 @@ internal class DefaultSecretKeyFactory(
             return CreateRsa(newMetadata, rsa, certificate, issuerCertificatesRawData);
 
         // GetMLDsaPrivateKey is [Experimental] (SYSLIB5006), as the ML-DSA members ADR-1590 decision 5 suppresses
-        // are. See ADR-1610 decisions 2 and 3.
+        // are. See ADR-1620 decisions 2 and 3.
 #pragma warning disable SYSLIB5006
         using var mlDsa = certificate.GetMLDsaPrivateKey();
 #pragma warning restore SYSLIB5006
@@ -378,7 +378,7 @@ internal class DefaultSecretKeyFactory(
             return CreateEccPublicKey(metadata, ecDsa, certificate);
 
         // GetMLDsaPublicKey is [Experimental] (SYSLIB5006), as the ML-DSA members ADR-1590 decision 5 suppresses are.
-        // See ADR-1610 decisions 2 and 3.
+        // See ADR-1620 decisions 2 and 3.
 #pragma warning disable SYSLIB5006
         using var mlDsa = certificate.GetMLDsaPublicKey();
 #pragma warning restore SYSLIB5006
@@ -935,7 +935,7 @@ internal class DefaultSecretKeyFactory(
     /// <param name="certificate">The certificate of the key, or <see langword="null"/> when it has none.</param>
     /// <param name="issuerCertificatesRawData">The raw data of the issuers of the key's certificate.</param>
     /// <returns>The new <c>AKP</c> key.</returns>
-    // See ADR-1610 decision 2.
+    // See ADR-1620 decision 2.
     private DefaultAkpSecretKey CreateAkp(
         KeyMetadata metadata,
         MLDsa key,

@@ -27,7 +27,7 @@ namespace NCode.Secrets.KeyTypes;
 /// <param name="secretKeyMaterialProtector">Protects the private key each key holds in memory.</param>
 /// <param name="secretKeyFactory">Creates the key of a stored certificate and the key that a key management service
 /// holds.</param>
-// See NCodeGroup/Jose ADR-1118, ADR-1604 and ADR-1610 decision 5.
+// See NCodeGroup/Jose ADR-1118 and this repository's ADR-1604 and ADR-1620 decision 5.
 internal class AkpSecretKeyTypeDescriptor(
     ISecretKeyMaterialProtector secretKeyMaterialProtector,
     ISecretKeyFactory secretKeyFactory
@@ -142,7 +142,7 @@ internal class AkpSecretKeyTypeDescriptor(
 #pragma warning restore SYSLIB5006
 
     /// <inheritdoc />
-    // See ADR-1610 decisions 3 and 5.
+    // See ADR-1620 decisions 3 and 5.
     protected override bool TryGetCertificateKeySizeBits(
         X509Certificate2 certificate,
         out int keySizeBits
