@@ -90,7 +90,7 @@ public interface ISecretKeyFactory
     /// key.</exception>
     /// <exception cref="NotSupportedException">The certificate's key is not an <c>RSA</c>, elliptic-curve or
     /// <c>ML-DSA</c> key.</exception>
-    // See ADR-1596 and ADR-1610.
+    // See ADR-1596 and ADR-1620.
     AsymmetricSecretKey CreatePkcs12(
         KeyMetadata metadata,
         ReadOnlySpan<byte> bytes,

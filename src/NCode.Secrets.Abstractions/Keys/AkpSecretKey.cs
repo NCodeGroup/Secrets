@@ -53,7 +53,7 @@ public abstract class AkpSecretKey : AsymmetricSecretKey
     /// <param name="certificateRawData">The optional DER-encoded certificate bytes, or <see langword="null"/>.</param>
     /// <param name="issuerCertificatesRawData">The DER-encoded certificates of the authorities that issued the key's
     /// certificate, such as an intermediate CA's, or <see langword="null"/> for none.</param>
-    // See ADR-1610 decision 1: the shipped constructor keeps its signature, and this one carries the issuers.
+    // See ADR-1620 decision 1: the shipped constructor keeps its signature, and this one carries the issuers.
     protected AkpSecretKey(
         KeyMetadata metadata,
         MLDsaAlgorithm algorithm,
