@@ -11,10 +11,10 @@ using NCode.Secrets.KeyTypes;
 namespace NCode.Secrets.Tests.KeyMaterial;
 
 // ML-DSA's certificate, PKCS#8 and SubjectPublicKeyInfo members are [Experimental] (SYSLIB5006); see ADR-1590 and
-// ADR-1610. The suppression spans the test class, which names them throughout, and ends after it.
+// ADR-1620. The suppression spans the test class, which names them throughout, and ends after it.
 #pragma warning disable SYSLIB5006
 
-// The keys ISecretKeyFactory creates from a self-signed certificate whose key is ML-DSA (ADR-1610).
+// The keys ISecretKeyFactory creates from a self-signed certificate whose key is ML-DSA (ADR-1620).
 public class DefaultSecretKeyFactoryMlDsaCertificateTests : BaseTests
 {
     public static TheoryData<string> MlDsaParameterSetNames { get; } =

@@ -64,7 +64,7 @@ public class AkpSecretKeyTypeDescriptorTests : BaseTests
     // ML-DSA's certificate, PEM and SubjectPublicKeyInfo members are [Experimental] (SYSLIB5006); see ADR-1590.
 #pragma warning disable SYSLIB5006
 
-    // See ADR-1610 decision 5.
+    // See ADR-1620 decision 5.
     private AkpSecretKeyTypeDescriptor CreateDescriptor() =>
         new(
             SecretKeyMaterialProtector,
