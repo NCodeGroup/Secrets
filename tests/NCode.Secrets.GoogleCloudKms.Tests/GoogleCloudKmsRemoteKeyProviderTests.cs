@@ -1772,34 +1772,81 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
 
     #region DecapsulateAsync Tests
 
-    [Fact]
-    public async Task DecapsulateAsync_Always_ThrowsNotSupportedException()
-    {
-        var provider = CreateProvider();
+    private void SetupDecapsulate(
+        DecapsulateResponse response,
+        Action<DecapsulateRequest, CallSettings?>? capture = null
+    ) =>
+        Client
+            .Setup(x =>
+                x.DecapsulateAsync(It.IsAny<DecapsulateRequest>(), It.IsAny<CallSettings>())
+            )
+            .Callback<DecapsulateRequest, CallSettings?>(
+                (request, settings) => capture?.Invoke(request, settings)
+            )
+            .Returns(Task.FromResult(response))
+            .Verifiable();
 
-        await Assert.ThrowsAsync<NotSupportedException>(() =>
-            provider
-                .DecapsulateAsync(
-                    new RemoteDecapsulationRequest
-                    {
-                        KeyId = SignKeyName,
-                        Algorithm = new RemoteKeyEncapsulationAlgorithm
-                        {
-                            Provider = RemoteKeyProviderNames.GoogleCloudKms,
-                            Algorithm = "ML-KEM-768",
-                            SecretType = SecretKeyTypes.MlKem,
-                            KeySizeBits = 9472,
-                            Curve = "ML-KEM-768",
-                            KeySpec = "ML_KEM_768",
-                            KeyEncapsulationAlgorithm = "ML_KEM",
-                        },
-                        Ciphertext = new byte[1088],
-                    },
-                    new byte[32],
-                    CancellationToken.None
-                )
-                .AsTask()
+    private static DecapsulateResponse CreateDecapsulateResponse(
+        byte[] secret,
+        bool verifiedCiphertext = true,
+        bool hasSecretCrc32C = true,
+        long? secretCrc32C = null,
+        string? name = null
+    )
+    {
+        var response = new DecapsulateResponse
+        {
+            Name = name ?? SignKeyName,
+            SharedSecret = ByteString.CopyFrom(secret),
+            VerifiedCiphertextCrc32C = verifiedCiphertext,
+        };
+        if (hasSecretCrc32C)
+        {
+            response.SharedSecretCrc32C = secretCrc32C ?? GoogleCloudKmsChecksum.Compute(secret);
+        }
+
+        return response;
+    }
+
+    private static RemoteDecapsulationRequest CreateDecapsulationRequest(byte[] ciphertext) =>
+        new()
+        {
+            KeyId = SignKeyName,
+            Algorithm = MlKem768,
+            Ciphertext = ciphertext,
+        };
+
+    [Fact]
+    public async Task DecapsulateAsync_SendsCiphertextWithChecksum_WritesTheSharedSecret()
+    {
+        var ciphertext = RandomNumberGenerator.GetBytes(1088);
+        var secret = RandomNumberGenerator.GetBytes(32);
+        using var cancellationSource = new CancellationTokenSource();
+        DecapsulateRequest? sent = null;
+        CallSettings? sentSettings = null;
+        var response = CreateDecapsulateResponse(secret);
+        SetupClient<DecapsulateResponse>();
+        SetupDecapsulate(response, (request, settings) =>
+        {
+            sent = request;
+            sentSettings = settings;
+        });
+        var provider = CreateProvider();
+        var buffer = new byte[64];
+
+        var written = await provider.DecapsulateAsync(
+            CreateDecapsulationRequest(ciphertext),
+            buffer,
+            cancellationSource.Token
         );
+
+        Assert.Equal(secret, buffer[..written]);
+        var request = Assert.IsType<DecapsulateRequest>(sent);
+        Assert.Equal(SignKeyName, request.Name);
+        Assert.Equal(ciphertext, request.Ciphertext.ToByteArray());
+        Assert.Equal(GoogleCloudKmsChecksum.Compute(ciphertext), request.CiphertextCrc32C);
+        AssertSettings(sentSettings, GoogleCloudKmsCallSettings.Retrying, cancellationSource.Token);
+        Assert.All(response.SharedSecret.ToByteArray(), x => Assert.Equal(0, x));
     }
 
     #endregion

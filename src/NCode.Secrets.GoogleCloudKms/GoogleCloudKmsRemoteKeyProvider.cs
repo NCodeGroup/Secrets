@@ -6,6 +6,7 @@ using System.Collections.Frozen;
 using System.Formats.Asn1;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using Google.Api.Gax.Grpc;
 using Google.Cloud.Kms.V1;
@@ -463,19 +464,78 @@ internal class GoogleCloudKmsRemoteKeyProvider(
     ) => throw new NotSupportedException("Google Cloud KMS agrees no keys.");
 
     /// <inheritdoc />
-    /// <exception cref="NotSupportedException">
-    /// Always thrown, because the provider holds no key encapsulation row while Google Cloud KMS offers its key
-    /// encapsulation keys in Preview.
+    /// <exception cref="ArgumentException">
+    /// Thrown when the key identifier of <paramref name="request"/> is not a Cloud KMS crypto key version name.
     /// </exception>
-    // See ADR-1604 decision 9.
-    public ValueTask<int> DecapsulateAsync(
+    /// <exception cref="IOException">
+    /// Thrown when the service does not confirm the integrity of the request and response, or reports that another key
+    /// version decapsulated the ciphertext.
+    /// </exception>
+    /// <exception cref="CryptographicException">
+    /// Thrown when the service refuses the ciphertext or the shared secret does not fit in the buffer.
+    /// </exception>
+    // See ADR-1655 decision 4.
+    public async ValueTask<int> DecapsulateAsync(
         RemoteDecapsulationRequest request,
         Memory<byte> sharedSecret,
         CancellationToken cancellationToken
-    ) =>
-        throw new NotSupportedException(
-            "The Google Cloud KMS provider holds no key encapsulation key."
+    )
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var keyId = request.KeyId;
+        ThrowIfNotCryptoKeyVersionName(keyId, nameof(request));
+
+        var ciphertext = ByteString.CopyFrom(request.Ciphertext.Span);
+        var decapsulateRequest = new DecapsulateRequest
+        {
+            Name = keyId,
+            Ciphertext = ciphertext,
+            CiphertextCrc32C = GoogleCloudKmsChecksum.Compute(request.Ciphertext.Span),
+        };
+
+        var callSettings = CreateCallSettings(
+            GoogleCloudKmsCallSettings.Retrying,
+            cancellationToken
         );
+
+        DecapsulateResponse response;
+        try
+        {
+            response = await ClientFactory
+                .ExecuteAsync(
+                    (client, _) =>
+                    {
+                        var decapsulateTask = client.DecapsulateAsync(
+                            decapsulateRequest,
+                            callSettings
+                        );
+                        return new ValueTask<DecapsulateResponse>(decapsulateTask);
+                    },
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
+        }
+        catch (RpcException exception) when (exception.StatusCode == StatusCode.InvalidArgument)
+        {
+            throw new CryptographicException(
+                $"Google Cloud KMS key version '{keyId}' refused the ciphertext.",
+                exception
+            );
+        }
+
+        var secret = response.SharedSecret;
+        try
+        {
+            return CopySharedSecret(keyId, response, sharedSecret);
+        }
+        finally
+        {
+            // The response's copy of the shared secret does not outlive the call.
+            var secretMemory = MemoryMarshal.AsMemory(secret.Memory);
+            CryptographicOperations.ZeroMemory(secretMemory.Span);
+        }
+    }
 
     /// <inheritdoc />
     /// <exception cref="ArgumentException">
@@ -1180,6 +1240,53 @@ internal class GoogleCloudKmsRemoteKeyProvider(
             CryptoKeyVersion.Types.CryptoKeyVersionAlgorithm.MlKem1024 => "2.16.840.1.101.3.4.4.3",
             _ => null,
         };
+
+    /// <summary>
+    /// Checks a decapsulation's response against its integrity checksums and the name of the key version, and copies
+    /// its shared secret into the caller's buffer.
+    /// </summary>
+    /// <param name="keyId">The resource name of the key version that was asked to decapsulate.</param>
+    /// <param name="response">The service's response.</param>
+    /// <param name="sharedSecret">The buffer that receives the shared secret.</param>
+    /// <returns>The number of bytes written to <paramref name="sharedSecret"/>.</returns>
+    /// <exception cref="IOException">The service does not confirm the integrity of the request and response, or
+    /// reports that another key version decapsulated the ciphertext.</exception>
+    /// <exception cref="CryptographicException">The shared secret does not fit in the buffer.</exception>
+    private static int CopySharedSecret(
+        string keyId,
+        DecapsulateResponse response,
+        Memory<byte> sharedSecret
+    )
+    {
+        var bytes = response.SharedSecret.Span;
+        if (
+            !response.VerifiedCiphertextCrc32C
+            || !response.HasSharedSecretCrc32C
+            || response.SharedSecretCrc32C != GoogleCloudKmsChecksum.Compute(bytes)
+        )
+        {
+            throw new IOException(
+                $"Google Cloud KMS did not confirm the integrity of the decapsulation for '{keyId}'; the call can be retried."
+            );
+        }
+
+        if (!string.Equals(response.Name, keyId, StringComparison.Ordinal))
+        {
+            throw new IOException(
+                $"Google Cloud KMS key version '{keyId}' was asked to decapsulate, but the service reports that '{response.Name}' decapsulated the ciphertext; the call can be retried."
+            );
+        }
+
+        if (bytes.Length > sharedSecret.Length)
+        {
+            throw new CryptographicException(
+                $"The shared secret of Google Cloud KMS key version '{keyId}' does not fit in the buffer."
+            );
+        }
+
+        bytes.CopyTo(sharedSecret.Span);
+        return bytes.Length;
+    }
 
     /// <summary>
     /// Throws when a key identifier is not the name of a Cloud KMS crypto key version.
