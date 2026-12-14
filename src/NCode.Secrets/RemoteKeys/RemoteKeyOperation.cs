@@ -110,16 +110,15 @@ internal readonly struct RemoteKeyOperation(Activity? activity, TagList tags, lo
         CancellationToken cancellationToken
     )
     {
-        var remoteKeyOperation = Start(operation, provider, algorithm);
-        try
+        // The overload that returns a result records this call too, so a call with no result records its outcome as
+        // every other call does.
+        await RunAsync<bool>(operation, provider, algorithm, CallAsync, cancellationToken)
+            .ConfigureAwait(false);
+
+        async ValueTask<bool> CallAsync(CancellationToken token)
         {
-            await call(cancellationToken).ConfigureAwait(false);
-            remoteKeyOperation.Complete();
-        }
-        catch (Exception exception)
-        {
-            remoteKeyOperation.Fail(exception, cancellationToken);
-            throw;
+            await call(token).ConfigureAwait(false);
+            return true;
         }
     }
 
