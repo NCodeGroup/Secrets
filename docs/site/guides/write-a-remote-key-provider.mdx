@@ -128,8 +128,9 @@ The registration test beside it gives an `http` endpoint and checks that reading
 
 A provider gets the library's traces and metrics with no code of its own: each call a remote key or the resolver makes
 through it is a span, a count and a duration, tagged with the provider's name, and so is each call a host makes to
-create, destroy or retag a key through a provider that `IRemoteKeyProviderCatalog.TryGetProvider` returns or a
-`RemoteKeyResolution` holds, as [Trace and measure remote key calls](/guides/trace-remote-key-calls/) describes.
+create, destroy or retag a key, and each listing of keys a host reads, through a provider that
+`IRemoteKeyProviderCatalog.TryGetProvider` returns or a `RemoteKeyResolution` holds, as
+[Trace and measure remote key calls](/guides/trace-remote-key-calls/) describes.
 
 ## Pitfalls
 
