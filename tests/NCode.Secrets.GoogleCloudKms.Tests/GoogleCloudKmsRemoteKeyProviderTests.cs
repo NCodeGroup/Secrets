@@ -1821,7 +1821,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
             .Callback<DecapsulateRequest, CallSettings?>(
                 (request, settings) => capture?.Invoke(request, settings)
             )
-            .Returns(Task.FromResult(response))
+            .ReturnsAsync(response)
             .Verifiable();
 
     private static DecapsulateResponse CreateDecapsulateResponse(
@@ -1870,7 +1870,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
             sentSettings = settings;
         });
         var provider = CreateProvider();
-        var buffer = new byte[64];
+        var buffer = new byte[32];
 
         var written = await provider.DecapsulateAsync(
             CreateDecapsulationRequest(ciphertext),
@@ -1928,9 +1928,17 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     [Fact]
     public async Task DecapsulateAsync_SharedSecretChecksumMissing_ThrowsIOException()
     {
-        var response = CreateDecapsulateResponse(new byte[32], hasSecretCrc32C: false);
+        var response = CreateDecapsulateResponse([], hasSecretCrc32C: false);
 
-        await AssertDecapsulateThrowsAsync<IOException>(response, 32, CancellationToken.None);
+        Assert.Equal(GoogleCloudKmsChecksum.Compute([]), response.SharedSecretCrc32C);
+
+        var exception = await AssertDecapsulateThrowsAsync<IOException>(
+            response,
+            32,
+            CancellationToken.None
+        );
+
+        Assert.Contains("did not confirm the integrity of the decapsulation", exception.Message);
     }
 
     [Fact]
