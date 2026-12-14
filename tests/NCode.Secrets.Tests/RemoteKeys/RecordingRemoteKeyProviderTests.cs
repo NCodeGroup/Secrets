@@ -495,6 +495,28 @@ public class RecordingRemoteKeyProviderTests : BaseTests
             throw exception;
     }
 
+    // Yields each listing, and runs onDisposed once the listing is disposed, however far it was read.
+    private static async IAsyncEnumerable<RemoteKeyListing> ListUntilDisposedAsync(
+        IEnumerable<RemoteKeyListing> listings,
+        Action onDisposed,
+        [EnumeratorCancellation] CancellationToken cancellationToken
+    )
+    {
+        try
+        {
+            foreach (var listing in listings)
+            {
+                await Task.Yield();
+                cancellationToken.ThrowIfCancellationRequested();
+                yield return listing;
+            }
+        }
+        finally
+        {
+            onDisposed();
+        }
+    }
+
     private Mock<IRemoteKeyProvider> CreateListingInner(
         IEnumerable<RemoteKeyListing> listings,
         Exception? exception = null
@@ -580,6 +602,30 @@ public class RecordingRemoteKeyProviderTests : BaseTests
 
         var tags = recorder.CreateTags("list_keys", algorithm: null, "success");
         recorder.AssertSingleCall(tags, ActivityStatusCode.Unset);
+    }
+
+    [Fact]
+    public async Task ListKeysAsync_WhenTheCallerStopsReading_DisposesTheRegisteredProvidersListing()
+    {
+        var disposed = false;
+        var inner = CreateInner();
+        inner
+            .Setup(x => x.ListKeysAsync(ListRequest, It.IsAny<CancellationToken>()))
+            .Returns(
+                (RemoteKeyListRequest _, CancellationToken token) =>
+                    ListUntilDisposedAsync(
+                        [CreateListing("key-1"), CreateListing("key-2")],
+                        () => disposed = true,
+                        token
+                    )
+            )
+            .Verifiable();
+        var provider = new RecordingRemoteKeyProvider(inner.Object);
+
+        await foreach (var _ in provider.ListKeysAsync(ListRequest, CancellationToken.None))
+            break;
+
+        Assert.True(disposed);
     }
 
     [Fact]
