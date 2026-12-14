@@ -1,0 +1,265 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
+using NCode.Buffers;
+
+namespace NCode.Secrets.Fuzz;
+
+// .NET 10's ML-DSA, SLH-DSA and composite ML-DSA members are [Experimental] (SYSLIB5006); the seed corpus only exports
+// keys through them, as the tests do.
+#pragma warning disable SYSLIB5006
+
+/// <summary>
+/// Writes the seed corpus: a folder per target, of keys this run generates in the formats the target reads. A key kind
+/// the platform lacks gets no seeds, and its target starts from an empty input.
+/// </summary>
+// See ADR-1667 decision 4: the keys are generated as the tests build theirs, so no key is committed.
+internal static class SeedCorpus
+{
+    /// <summary>
+    /// Gets the password-based encryption of every encrypted seed, with few iterations so each run decrypts it quickly.
+    /// </summary>
+    private static PbeParameters Pbe { get; } =
+        new(PbeEncryptionAlgorithm.Aes256Cbc, HashAlgorithmName.SHA256, iterationCount: 10);
+
+    /// <summary>
+    /// Gets the start of each seed certificate's validity, a fixed instant.
+    /// </summary>
+    private static DateTimeOffset NotBefore { get; } = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+    /// <summary>
+    /// Writes a folder of seeds for each target under the folder.
+    /// </summary>
+    /// <param name="folder">The folder that receives the seed corpus.</param>
+    public static void Write(string folder)
+    {
+        foreach (var target in FuzzTargets.Names)
+            Directory.CreateDirectory(Path.Join(folder, target));
+
+        using var rsa = RSA.Create(2048);
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        List<KindSeed> kinds =
+        [
+            new(
+                "rsa",
+                rsa.ExportPkcs8PrivateKey(),
+                rsa.ExportEncryptedPkcs8PrivateKey(FuzzImport.Password, Pbe),
+                rsa.ExportSubjectPublicKeyInfo(),
+                rsa.ExportPkcs8PrivateKeyPem(),
+                rsa.ExportEncryptedPkcs8PrivateKeyPem(FuzzImport.Password, Pbe),
+                rsa.ExportSubjectPublicKeyInfoPem()
+            ),
+            new(
+                "ecc",
+                ecdsa.ExportPkcs8PrivateKey(),
+                ecdsa.ExportEncryptedPkcs8PrivateKey(FuzzImport.Password, Pbe),
+                ecdsa.ExportSubjectPublicKeyInfo(),
+                ecdsa.ExportPkcs8PrivateKeyPem(),
+                ecdsa.ExportEncryptedPkcs8PrivateKeyPem(FuzzImport.Password, Pbe),
+                ecdsa.ExportSubjectPublicKeyInfoPem()
+            ),
+        ];
+        AddPostQuantumKinds(kinds);
+
+        foreach (var kind in kinds)
+            WriteKind(folder, kind);
+
+        WriteFile(folder, "pem", "rsa-legacy.pem", rsa.ExportRSAPrivateKeyPem());
+        WriteFile(folder, "pem", "ecc-legacy.pem", ecdsa.ExportECPrivateKeyPem());
+        WriteCertificates(folder, rsa, ecdsa);
+        WriteSymmetric(folder);
+        WriteConfiguration(folder, kinds[1]);
+    }
+
+    /// <summary>
+    /// Adds a generated key of each post-quantum kind the platform supports.
+    /// </summary>
+    /// <param name="kinds">The list that receives the keys.</param>
+    private static void AddPostQuantumKinds(List<KindSeed> kinds)
+    {
+        if (MLDsa.IsSupported)
+        {
+            using var key = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa65);
+            kinds.Add(
+                new(
+                    "ml-dsa",
+                    key.ExportPkcs8PrivateKey(),
+                    key.ExportEncryptedPkcs8PrivateKey(FuzzImport.Password, Pbe),
+                    key.ExportSubjectPublicKeyInfo(),
+                    key.ExportPkcs8PrivateKeyPem(),
+                    key.ExportEncryptedPkcs8PrivateKeyPem(FuzzImport.Password, Pbe),
+                    key.ExportSubjectPublicKeyInfoPem()
+                )
+            );
+        }
+
+        if (SlhDsa.IsSupported)
+        {
+            using var key = SlhDsa.GenerateKey(SlhDsaAlgorithm.SlhDsaSha2_128f);
+            kinds.Add(
+                new(
+                    "slh-dsa",
+                    key.ExportPkcs8PrivateKey(),
+                    key.ExportEncryptedPkcs8PrivateKey(FuzzImport.Password, Pbe),
+                    key.ExportSubjectPublicKeyInfo(),
+                    key.ExportPkcs8PrivateKeyPem(),
+                    key.ExportEncryptedPkcs8PrivateKeyPem(FuzzImport.Password, Pbe),
+                    key.ExportSubjectPublicKeyInfoPem()
+                )
+            );
+        }
+
+        if (MLKem.IsSupported)
+        {
+            using var key = MLKem.GenerateKey(MLKemAlgorithm.MLKem768);
+            kinds.Add(
+                new(
+                    "ml-kem",
+                    key.ExportPkcs8PrivateKey(),
+                    key.ExportEncryptedPkcs8PrivateKey(FuzzImport.Password, Pbe),
+                    key.ExportSubjectPublicKeyInfo(),
+                    key.ExportPkcs8PrivateKeyPem(),
+                    key.ExportEncryptedPkcs8PrivateKeyPem(FuzzImport.Password, Pbe),
+                    key.ExportSubjectPublicKeyInfoPem()
+                )
+            );
+        }
+
+        var composite = CompositeMLDsaAlgorithm.MLDsa65WithECDsaP256;
+        if (CompositeMLDsa.IsAlgorithmSupported(composite))
+        {
+            using var key = CompositeMLDsa.GenerateKey(composite);
+            kinds.Add(
+                new(
+                    "composite-ml-dsa",
+                    key.ExportPkcs8PrivateKey(),
+                    key.ExportEncryptedPkcs8PrivateKey(FuzzImport.Password, Pbe),
+                    key.ExportSubjectPublicKeyInfo(),
+                    key.ExportPkcs8PrivateKeyPem(),
+                    key.ExportEncryptedPkcs8PrivateKeyPem(FuzzImport.Password, Pbe),
+                    key.ExportSubjectPublicKeyInfoPem()
+                )
+            );
+        }
+    }
+
+    /// <summary>
+    /// Writes one key kind's seeds to its own target's folder and to the pkcs8, pem and spki targets' folders.
+    /// </summary>
+    /// <param name="folder">The seed corpus's folder.</param>
+    /// <param name="kind">The key kind's generated key.</param>
+    private static void WriteKind(string folder, KindSeed kind)
+    {
+        WriteFile(folder, kind.Kind, "pkcs8.der", kind.Pkcs8);
+        WriteFile(folder, kind.Kind, "encrypted-pkcs8.der", kind.EncryptedPkcs8);
+        WriteFile(folder, kind.Kind, "spki.der", kind.Spki);
+        WriteFile(folder, kind.Kind, "private.pem", kind.Pem);
+        WriteFile(folder, kind.Kind, "encrypted.pem", kind.EncryptedPem);
+        WriteFile(folder, "pkcs8", $"{kind.Kind}.der", kind.Pkcs8);
+        WriteFile(folder, "pkcs8", $"{kind.Kind}-encrypted.der", kind.EncryptedPkcs8);
+        WriteFile(folder, "pem", $"{kind.Kind}.pem", kind.Pem);
+        WriteFile(folder, "pem", $"{kind.Kind}-encrypted.pem", kind.EncryptedPem);
+        WriteFile(folder, "spki", $"{kind.Kind}.der", kind.Spki);
+        WriteFile(folder, "spki", $"{kind.Kind}.pem", kind.PublicPem);
+    }
+
+    /// <summary>
+    /// Writes a self-signed RSA and elliptic-curve certificate to the certificate target's folder, as DER and PEM,
+    /// and the RSA one with its key as PKCS#12 to the pkcs12 target's folder.
+    /// </summary>
+    /// <param name="folder">The seed corpus's folder.</param>
+    /// <param name="rsa">The RSA key.</param>
+    /// <param name="ecdsa">The elliptic-curve key.</param>
+    private static void WriteCertificates(string folder, RSA rsa, ECDsa ecdsa)
+    {
+        var notAfter = NotBefore.AddYears(1);
+        var rsaRequest = new CertificateRequest(
+            "CN=fuzz-rsa",
+            rsa,
+            HashAlgorithmName.SHA256,
+            RSASignaturePadding.Pkcs1
+        );
+        using var rsaCertificate = rsaRequest.CreateSelfSigned(NotBefore, notAfter);
+        var ecdsaRequest = new CertificateRequest("CN=fuzz-ecc", ecdsa, HashAlgorithmName.SHA256);
+        using var ecdsaCertificate = ecdsaRequest.CreateSelfSigned(NotBefore, notAfter);
+
+        WriteFile(folder, "certificate", "rsa.der", rsaCertificate.RawData);
+        WriteFile(folder, "certificate", "rsa.pem", rsaCertificate.ExportCertificatePem());
+        WriteFile(folder, "certificate", "ecc.der", ecdsaCertificate.RawData);
+        WriteFile(folder, "certificate", "ecc.pem", ecdsaCertificate.ExportCertificatePem());
+        WriteFile(folder, "pkcs12", "rsa.pfx", ExportPkcs12(rsaCertificate));
+    }
+
+    /// <summary>
+    /// Writes 32 bytes of key material and the fuzz password to the symmetric target's folder.
+    /// </summary>
+    /// <param name="folder">The seed corpus's folder.</param>
+    private static void WriteSymmetric(string folder)
+    {
+        byte[] material = [.. Enumerable.Range(0, 32).Select(x => (byte)x)];
+        WriteFile(folder, "symmetric", "material.bin", material);
+        WriteFile(folder, "symmetric", "password.txt", FuzzImport.Password);
+    }
+
+    /// <summary>
+    /// Writes an input for each source of key material the configuration target chooses by the input's first byte.
+    /// </summary>
+    /// <param name="folder">The seed corpus's folder.</param>
+    /// <param name="ecc">The elliptic-curve key, which the PEM inputs hold.</param>
+    private static void WriteConfiguration(string folder, KindSeed ecc)
+    {
+        const string symmetricKey = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8";
+        var pfx = File.ReadAllBytes(Path.Join(folder, "pkcs12", "rsa.pfx"));
+        WriteFile(
+            folder,
+            "configuration",
+            "symmetric",
+            [0, .. SecureEncoding.UTF8.GetBytes(symmetricKey)]
+        );
+        WriteFile(folder, "configuration", "pem", [1, .. SecureEncoding.UTF8.GetBytes(ecc.Pem)]);
+        WriteFile(
+            folder,
+            "configuration",
+            "encrypted-pem",
+            [2, .. SecureEncoding.UTF8.GetBytes(ecc.EncryptedPem)]
+        );
+        WriteFile(folder, "configuration", "pkcs12", [3, .. pfx]);
+    }
+
+    /// <summary>
+    /// Exports a certificate and its private key as PKCS#12 protected by the fuzz password.
+    /// </summary>
+    /// <param name="certificate">The certificate, with its private key.</param>
+    /// <returns>The PKCS#12 bytes.</returns>
+    private static byte[] ExportPkcs12(X509Certificate2 certificate) =>
+        certificate.ExportPkcs12(Pkcs12ExportPbeParameters.Pbes2Aes256Sha256, FuzzImport.Password);
+
+    /// <summary>
+    /// Writes text as UTF-8 to a seed file in a target's folder.
+    /// </summary>
+    /// <param name="folder">The seed corpus's folder.</param>
+    /// <param name="target">The target whose folder receives the file.</param>
+    /// <param name="name">The file's name.</param>
+    /// <param name="text">The file's text.</param>
+    private static void WriteFile(string folder, string target, string name, string text)
+    {
+        var bytes = SecureEncoding.UTF8.GetBytes(text);
+        WriteFile(folder, target, name, bytes);
+    }
+
+    /// <summary>
+    /// Writes bytes to a seed file in a target's folder, creating the folder.
+    /// </summary>
+    /// <param name="folder">The seed corpus's folder.</param>
+    /// <param name="target">The target whose folder receives the file.</param>
+    /// <param name="name">The file's name.</param>
+    /// <param name="bytes">The file's bytes.</param>
+    private static void WriteFile(string folder, string target, string name, byte[] bytes)
+    {
+        var targetFolder = Directory.CreateDirectory(Path.Join(folder, target));
+        File.WriteAllBytes(Path.Join(targetFolder.FullName, name), bytes);
+    }
+}
+#pragma warning restore SYSLIB5006
