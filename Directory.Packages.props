@@ -71,6 +71,12 @@
     <PackageVersion Include="SharpFuzz" Version="2.3.0" />
   </ItemGroup>
 
+  <!-- The benchmarks under benchmarks/NCode.Secrets.Benchmarks, which a developer runs and nothing in the build or CI
+       runs (ADR-1668). -->
+  <ItemGroup>
+    <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
+  </ItemGroup>
+
   <!-- The tests. -->
   <ItemGroup>
     <PackageVersion Include="coverlet.collector" Version="10.1.1" />
