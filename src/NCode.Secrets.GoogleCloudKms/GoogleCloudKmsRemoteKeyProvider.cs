@@ -434,26 +434,17 @@ internal class GoogleCloudKmsRemoteKeyProvider(
             );
         }
 
-        if (
-            !response.VerifiedCiphertextCrc32C
-            || response.PlaintextCrc32C != GoogleCloudKmsChecksum.Compute(response.Plaintext.Span)
-        )
+        var content = response.Plaintext;
+        try
         {
-            throw new IOException(
-                $"Google Cloud KMS did not confirm the integrity of the decryption for '{keyId}'; the call can be retried."
-            );
+            return CopyPlaintext(keyId, response, plaintext);
         }
-
-        var bytes = response.Plaintext.Span;
-        if (bytes.Length > plaintext.Length)
+        finally
         {
-            throw new CryptographicException(
-                $"The content key of Google Cloud KMS key version '{keyId}' does not fit in the buffer."
-            );
+            // The response's copy of the content key does not outlive the call.
+            var contentMemory = MemoryMarshal.AsMemory(content.Memory);
+            CryptographicOperations.ZeroMemory(contentMemory.Span);
         }
-
-        bytes.CopyTo(plaintext.Span);
-        return bytes.Length;
     }
 
     /// <inheritdoc />
@@ -1243,6 +1234,45 @@ internal class GoogleCloudKmsRemoteKeyProvider(
             CryptoKeyVersion.Types.CryptoKeyVersionAlgorithm.MlKem1024 => "2.16.840.1.101.3.4.4.3",
             _ => null,
         };
+
+    /// <summary>
+    /// Checks a decryption's response against its integrity checksums, and copies its plaintext into the caller's
+    /// buffer.
+    /// </summary>
+    /// <param name="keyId">The resource name of the key version that was asked to decrypt.</param>
+    /// <param name="response">The service's response.</param>
+    /// <param name="plaintext">The buffer that receives the plaintext.</param>
+    /// <returns>The number of bytes written to <paramref name="plaintext"/>.</returns>
+    /// <exception cref="IOException">The service does not confirm the integrity of the request and
+    /// response.</exception>
+    /// <exception cref="CryptographicException">The content key does not fit in the buffer.</exception>
+    private static int CopyPlaintext(
+        string keyId,
+        AsymmetricDecryptResponse response,
+        Memory<byte> plaintext
+    )
+    {
+        var bytes = response.Plaintext.Span;
+        if (
+            !response.VerifiedCiphertextCrc32C
+            || response.PlaintextCrc32C != GoogleCloudKmsChecksum.Compute(bytes)
+        )
+        {
+            throw new IOException(
+                $"Google Cloud KMS did not confirm the integrity of the decryption for '{keyId}'; the call can be retried."
+            );
+        }
+
+        if (bytes.Length > plaintext.Length)
+        {
+            throw new CryptographicException(
+                $"The content key of Google Cloud KMS key version '{keyId}' does not fit in the buffer."
+            );
+        }
+
+        bytes.CopyTo(plaintext.Span);
+        return bytes.Length;
+    }
 
     /// <summary>
     /// Checks a decapsulation's response against its integrity checksums and the name of the key version, and copies

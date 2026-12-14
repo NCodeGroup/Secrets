@@ -1712,6 +1712,44 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     }
 
     [Fact]
+    public async Task DecryptAsync_WritesPlaintext_ZeroesTheResponsePlaintext()
+    {
+        var response = CreateDecryptResponse([1, 2, 3]);
+        SetupClient<AsymmetricDecryptResponse>();
+        SetupDecrypt(response);
+        var provider = CreateProvider();
+
+        await provider.DecryptAsync(
+            CreateDecryptionRequest(new byte[384]),
+            new byte[64],
+            CancellationToken.None
+        );
+
+        Assert.All(response.Plaintext.ToByteArray(), x => Assert.Equal(0, x));
+    }
+
+    [Fact]
+    public async Task DecryptAsync_PlaintextLongerThanTheBuffer_ZeroesTheResponsePlaintext()
+    {
+        var response = CreateDecryptResponse([1, 2, 3, 4]);
+        SetupClient<AsymmetricDecryptResponse>();
+        SetupDecrypt(response);
+        var provider = CreateProvider();
+
+        await Assert.ThrowsAsync<CryptographicException>(() =>
+            provider
+                .DecryptAsync(
+                    CreateDecryptionRequest(new byte[384]),
+                    new byte[3],
+                    CancellationToken.None
+                )
+                .AsTask()
+        );
+
+        Assert.All(response.Plaintext.ToByteArray(), x => Assert.Equal(0, x));
+    }
+
+    [Fact]
     public async Task DecryptAsync_KeyIdIsNotAVersionName_Throws()
     {
         var provider = CreateProvider();
