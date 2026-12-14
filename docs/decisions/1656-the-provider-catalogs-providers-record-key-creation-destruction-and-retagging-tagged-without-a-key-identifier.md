@@ -1,6 +1,6 @@
 # 1656. The provider catalog's providers record key creation, destruction and retagging, tagged without a key identifier
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1669)
 - **Date:** 2026-12-13
 - **Deciders:** NCode Group
 - **Amends:** 1599
