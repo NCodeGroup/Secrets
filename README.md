@@ -173,7 +173,7 @@ for yours, and the key works like any other in your code:
 | --- | --- | --- |
 | [NCode.Secrets.AwsKms](https://www.nuget.org/packages/NCode.Secrets.AwsKms/) | AWS KMS | RSA, elliptic-curve, ML-DSA, ML-KEM |
 | [NCode.Secrets.AzureKeyVault](https://www.nuget.org/packages/NCode.Secrets.AzureKeyVault/) | Azure Key Vault and Managed HSM | RSA, elliptic-curve |
-| [NCode.Secrets.GoogleCloudKms](https://www.nuget.org/packages/NCode.Secrets.GoogleCloudKms/) | Google Cloud KMS | RSA, elliptic-curve, ML-DSA, SLH-DSA |
+| [NCode.Secrets.GoogleCloudKms](https://www.nuget.org/packages/NCode.Secrets.GoogleCloudKms/) | Google Cloud KMS | RSA, elliptic-curve, ML-DSA, SLH-DSA, ML-KEM |
 
 [Write a remote key provider](https://secrets.ncode.io/guides/write-a-remote-key-provider/) shows how to add a service
 of your own, and [Trace and measure remote key calls](https://secrets.ncode.io/guides/trace-remote-key-calls/) shows

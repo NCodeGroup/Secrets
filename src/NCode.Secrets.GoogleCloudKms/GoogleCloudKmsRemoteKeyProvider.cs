@@ -6,6 +6,7 @@ using System.Collections.Frozen;
 using System.Formats.Asn1;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using Google.Api.Gax.Grpc;
 using Google.Cloud.Kms.V1;
@@ -22,17 +23,19 @@ using FieldMask = Google.Protobuf.WellKnownTypes.FieldMask;
 namespace NCode.Secrets.GoogleCloudKms;
 
 /// <summary>
-/// Provides an implementation of <see cref="IRemoteKeyProvider"/> that creates signing and decryption keys in Google
-/// Cloud Key Management Service, signs and decrypts with them, and destroys them, so the private half of a key never
-/// leaves the service. The provider reaches the service with the credentials of the deployment.
+/// Provides an implementation of <see cref="IRemoteKeyProvider"/> that creates signing, decryption and key
+/// encapsulation keys in Google Cloud Key Management Service, signs, decrypts and decapsulates with them, and
+/// destroys them, so the private half of a key never leaves the service. The provider reaches the service with the
+/// credentials of the deployment.
 /// </summary>
 /// <remarks>
 /// <para>
 /// The group of a creation request names a Cloud KMS crypto key in the configured key ring, and every key the provider
-/// creates for the group is a version of that crypto key. The provider creates the crypto key, a signing or decryption
-/// key as the requested row says, with the algorithm of the row, the configured protection level and labels under the
-/// configured label prefix that name its group, algorithm and deployment, the first time a version is created in a
-/// crypto key that does not exist. The identifier of a key is the resource name of its crypto key version.
+/// creates for the group is a version of that crypto key. The provider creates the crypto key, a signing,
+/// decryption or key encapsulation key as the requested row says, with the algorithm of the row, the configured
+/// protection level and labels under the configured label prefix that name its group, algorithm and deployment, the
+/// first time a version is created in a crypto key that does not exist. The identifier of a key is the resource name
+/// of its crypto key version.
 /// </para>
 /// <para>
 /// A version of a hardware key is generated asynchronously, so reading the public key of a version polls the version
@@ -42,14 +45,15 @@ namespace NCode.Secrets.GoogleCloudKms;
 /// </para>
 /// <para>
 /// Every request and response carries CRC32C checksums, so a value corrupted in transit is detected. A response that
-/// fails its check fails with an <see cref="IOException"/>, because the call can be retried. Reads, signing, decryption
-/// and destruction are retried by the client library with jittered back-off; a call that creates a crypto key or a
-/// crypto key version is made once and never retried. A ciphertext that the service refuses fails with a
-/// <see cref="CryptographicException"/>. Cloud KMS agrees no keys, so the provider holds no key agreement key. Logs and
-/// messages carry identifiers only, never the signing input, a digest, a signature, a ciphertext or a content key.
+/// fails its check fails with an <see cref="IOException"/>, because the call can be retried. Reads, signing,
+/// decryption, decapsulation and destruction are retried by the client library with jittered back-off; a call that
+/// creates a crypto key or a crypto key version is made once and never retried. A ciphertext that the service refuses
+/// fails with a <see cref="CryptographicException"/>. Cloud KMS agrees no keys, so the provider holds no key agreement
+/// key. Logs and messages carry identifiers only, never the signing input, a digest, a signature, a ciphertext, a
+/// content key or a shared secret.
 /// </para>
 /// </remarks>
-// See ADR-1576.
+// See ADR-1576 and ADR-1655.
 internal class GoogleCloudKmsRemoteKeyProvider(
     IGoogleCloudKmsClientFactory clientFactory,
     IOptions<GoogleCloudKmsRemoteKeyProviderOptions> options,
@@ -173,10 +177,11 @@ internal class GoogleCloudKmsRemoteKeyProvider(
             );
         }
 
-        // Cloud KMS offers a post-quantum key at the SOFTWARE protection level alone (ADR-1604 decision 9).
+        // Cloud KMS offers a post-quantum key at the SOFTWARE protection level alone (ADR-1604 decision 9, ADR-1655
+        // decision 2).
         if (
             ProviderOptions.Value.HardwareProtected
-            && row.SecretType is SecretKeyTypes.Akp or SecretKeyTypes.SlhDsa
+            && row.SecretType is SecretKeyTypes.Akp or SecretKeyTypes.SlhDsa or SecretKeyTypes.MlKem
         )
         {
             throw new InvalidOperationException(
@@ -429,26 +434,17 @@ internal class GoogleCloudKmsRemoteKeyProvider(
             );
         }
 
-        if (
-            !response.VerifiedCiphertextCrc32C
-            || response.PlaintextCrc32C != GoogleCloudKmsChecksum.Compute(response.Plaintext.Span)
-        )
+        var content = response.Plaintext;
+        try
         {
-            throw new IOException(
-                $"Google Cloud KMS did not confirm the integrity of the decryption for '{keyId}'; the call can be retried."
-            );
+            return CopyPlaintext(keyId, response, plaintext);
         }
-
-        var bytes = response.Plaintext.Span;
-        if (bytes.Length > plaintext.Length)
+        finally
         {
-            throw new CryptographicException(
-                $"The content key of Google Cloud KMS key version '{keyId}' does not fit in the buffer."
-            );
+            // The response's copy of the content key does not outlive the call.
+            var contentMemory = MemoryMarshal.AsMemory(content.Memory);
+            CryptographicOperations.ZeroMemory(contentMemory.Span);
         }
-
-        bytes.CopyTo(plaintext.Span);
-        return bytes.Length;
     }
 
     /// <inheritdoc />
@@ -462,19 +458,78 @@ internal class GoogleCloudKmsRemoteKeyProvider(
     ) => throw new NotSupportedException("Google Cloud KMS agrees no keys.");
 
     /// <inheritdoc />
-    /// <exception cref="NotSupportedException">
-    /// Always thrown, because the provider holds no key encapsulation row while Google Cloud KMS offers its key
-    /// encapsulation keys in Preview.
+    /// <exception cref="ArgumentException">
+    /// Thrown when the key identifier of <paramref name="request"/> is not a Cloud KMS crypto key version name.
     /// </exception>
-    // See ADR-1604 decision 9.
-    public ValueTask<int> DecapsulateAsync(
+    /// <exception cref="IOException">
+    /// Thrown when the service does not confirm the integrity of the request and response, or reports that another key
+    /// version decapsulated the ciphertext.
+    /// </exception>
+    /// <exception cref="CryptographicException">
+    /// Thrown when the service refuses the ciphertext or the shared secret does not fit in the buffer.
+    /// </exception>
+    // See ADR-1655 decision 4.
+    public async ValueTask<int> DecapsulateAsync(
         RemoteDecapsulationRequest request,
         Memory<byte> sharedSecret,
         CancellationToken cancellationToken
-    ) =>
-        throw new NotSupportedException(
-            "The Google Cloud KMS provider holds no key encapsulation key."
+    )
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var keyId = request.KeyId;
+        ThrowIfNotCryptoKeyVersionName(keyId, nameof(request));
+
+        var ciphertext = ByteString.CopyFrom(request.Ciphertext.Span);
+        var decapsulateRequest = new DecapsulateRequest
+        {
+            Name = keyId,
+            Ciphertext = ciphertext,
+            CiphertextCrc32C = GoogleCloudKmsChecksum.Compute(request.Ciphertext.Span),
+        };
+
+        var callSettings = CreateCallSettings(
+            GoogleCloudKmsCallSettings.Retrying,
+            cancellationToken
         );
+
+        DecapsulateResponse response;
+        try
+        {
+            response = await ClientFactory
+                .ExecuteAsync(
+                    (client, _) =>
+                    {
+                        var decapsulateTask = client.DecapsulateAsync(
+                            decapsulateRequest,
+                            callSettings
+                        );
+                        return new ValueTask<DecapsulateResponse>(decapsulateTask);
+                    },
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
+        }
+        catch (RpcException exception) when (exception.StatusCode == StatusCode.InvalidArgument)
+        {
+            throw new CryptographicException(
+                $"Google Cloud KMS key version '{keyId}' refused the ciphertext.",
+                exception
+            );
+        }
+
+        var secret = response.SharedSecret;
+        try
+        {
+            return CopySharedSecret(keyId, response, sharedSecret);
+        }
+        finally
+        {
+            // The response's copy of the shared secret does not outlive the call.
+            var secretMemory = MemoryMarshal.AsMemory(secret.Memory);
+            CryptographicOperations.ZeroMemory(secretMemory.Span);
+        }
+    }
 
     /// <inheritdoc />
     /// <exception cref="ArgumentException">
@@ -826,7 +881,7 @@ internal class GoogleCloudKmsRemoteKeyProvider(
     /// A task that completes when the crypto key exists.
     /// </returns>
     /// <exception cref="ArgumentException">
-    /// Thrown when the algorithm of <paramref name="request"/> is not a signing or decryption row.
+    /// Thrown when the algorithm of <paramref name="request"/> is not a signing, decryption or key encapsulation row.
     /// </exception>
     private async ValueTask CreateCryptoKeyAsync(
         RemoteKeyCreationRequest request,
@@ -838,6 +893,7 @@ internal class GoogleCloudKmsRemoteKeyProvider(
         {
             RemoteSigningAlgorithm => CryptoKey.Types.CryptoKeyPurpose.AsymmetricSign,
             RemoteDecryptionAlgorithm => CryptoKey.Types.CryptoKeyPurpose.AsymmetricDecrypt,
+            RemoteKeyEncapsulationAlgorithm => CryptoKey.Types.CryptoKeyPurpose.KeyEncapsulation,
             _ => throw new ArgumentException(
                 $"The row '{request.Algorithm.Algorithm}' is not a kind of key that Google Cloud KMS holds.",
                 nameof(request)
@@ -1070,7 +1126,7 @@ internal class GoogleCloudKmsRemoteKeyProvider(
     /// <summary>
     /// Reads the raw public key of a post-quantum key version in the format <c>NIST_PQC</c>, checks it against the
     /// integrity checksum, the name of the version and the expected algorithm, and writes the
-    /// <c>SubjectPublicKeyInfo</c> that RFC 9881 or RFC 9909 gives it.
+    /// <c>SubjectPublicKeyInfo</c> that RFC 9881, RFC 9909 or RFC 9935 gives it.
     /// </summary>
     /// <param name="versionName">The resource name of the crypto key version.</param>
     /// <param name="algorithm">The algorithm that the key version must have.</param>
@@ -1137,8 +1193,8 @@ internal class GoogleCloudKmsRemoteKeyProvider(
             );
         }
 
-        // RFC 9881 and RFC 9909 give the key's algorithm identifier no parameters and its raw public key as the BIT
-        // STRING.
+        // RFC 9881, RFC 9909 and RFC 9935 give the key's algorithm identifier no parameters and its raw public key as
+        // the BIT STRING.
         var writer = new AsnWriter(AsnEncodingRules.DER);
         using (writer.PushSequence())
         {
@@ -1155,8 +1211,8 @@ internal class GoogleCloudKmsRemoteKeyProvider(
     }
 
     /// <summary>
-    /// Gets the algorithm identifier that RFC 9881 or RFC 9909 gives the public key of a post-quantum Cloud KMS
-    /// algorithm.
+    /// Gets the algorithm identifier that RFC 9881, RFC 9909 or RFC 9935 gives the public key of a post-quantum Cloud
+    /// KMS algorithm.
     /// </summary>
     /// <param name="algorithm">The Cloud KMS algorithm.</param>
     /// <returns>The algorithm identifier, or <see langword="null"/> for an algorithm that is not post-quantum.</returns>
@@ -1174,8 +1230,96 @@ internal class GoogleCloudKmsRemoteKeyProvider(
                 "2.16.840.1.101.3.4.3.19",
             CryptoKeyVersion.Types.CryptoKeyVersionAlgorithm.PqSignSlhDsaSha2128S =>
                 "2.16.840.1.101.3.4.3.20",
+            CryptoKeyVersion.Types.CryptoKeyVersionAlgorithm.MlKem768 => "2.16.840.1.101.3.4.4.2",
+            CryptoKeyVersion.Types.CryptoKeyVersionAlgorithm.MlKem1024 => "2.16.840.1.101.3.4.4.3",
             _ => null,
         };
+
+    /// <summary>
+    /// Checks a decryption's response against its integrity checksums, and copies its plaintext into the caller's
+    /// buffer.
+    /// </summary>
+    /// <param name="keyId">The resource name of the key version that was asked to decrypt.</param>
+    /// <param name="response">The service's response.</param>
+    /// <param name="plaintext">The buffer that receives the plaintext.</param>
+    /// <returns>The number of bytes written to <paramref name="plaintext"/>.</returns>
+    /// <exception cref="IOException">The service does not confirm the integrity of the request and
+    /// response.</exception>
+    /// <exception cref="CryptographicException">The content key does not fit in the buffer.</exception>
+    private static int CopyPlaintext(
+        string keyId,
+        AsymmetricDecryptResponse response,
+        Memory<byte> plaintext
+    )
+    {
+        var bytes = response.Plaintext.Span;
+        if (
+            !response.VerifiedCiphertextCrc32C
+            || response.PlaintextCrc32C != GoogleCloudKmsChecksum.Compute(bytes)
+        )
+        {
+            throw new IOException(
+                $"Google Cloud KMS did not confirm the integrity of the decryption for '{keyId}'; the call can be retried."
+            );
+        }
+
+        if (bytes.Length > plaintext.Length)
+        {
+            throw new CryptographicException(
+                $"The content key of Google Cloud KMS key version '{keyId}' does not fit in the buffer."
+            );
+        }
+
+        bytes.CopyTo(plaintext.Span);
+        return bytes.Length;
+    }
+
+    /// <summary>
+    /// Checks a decapsulation's response against its integrity checksums and the name of the key version, and copies
+    /// its shared secret into the caller's buffer.
+    /// </summary>
+    /// <param name="keyId">The resource name of the key version that was asked to decapsulate.</param>
+    /// <param name="response">The service's response.</param>
+    /// <param name="sharedSecret">The buffer that receives the shared secret.</param>
+    /// <returns>The number of bytes written to <paramref name="sharedSecret"/>.</returns>
+    /// <exception cref="IOException">The service does not confirm the integrity of the request and response, or
+    /// reports that another key version decapsulated the ciphertext.</exception>
+    /// <exception cref="CryptographicException">The shared secret does not fit in the buffer.</exception>
+    private static int CopySharedSecret(
+        string keyId,
+        DecapsulateResponse response,
+        Memory<byte> sharedSecret
+    )
+    {
+        var bytes = response.SharedSecret.Span;
+        if (
+            !response.VerifiedCiphertextCrc32C
+            || !response.HasSharedSecretCrc32C
+            || response.SharedSecretCrc32C != GoogleCloudKmsChecksum.Compute(bytes)
+        )
+        {
+            throw new IOException(
+                $"Google Cloud KMS did not confirm the integrity of the decapsulation for '{keyId}'; the call can be retried."
+            );
+        }
+
+        if (!string.Equals(response.Name, keyId, StringComparison.Ordinal))
+        {
+            throw new IOException(
+                $"Google Cloud KMS key version '{keyId}' was asked to decapsulate, but the service reports that '{response.Name}' decapsulated the ciphertext; the call can be retried."
+            );
+        }
+
+        if (bytes.Length > sharedSecret.Length)
+        {
+            throw new CryptographicException(
+                $"The shared secret of Google Cloud KMS key version '{keyId}' does not fit in the buffer."
+            );
+        }
+
+        bytes.CopyTo(sharedSecret.Span);
+        return bytes.Length;
+    }
 
     /// <summary>
     /// Throws when a key identifier is not the name of a Cloud KMS crypto key version.

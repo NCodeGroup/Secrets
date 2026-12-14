@@ -12,7 +12,8 @@ namespace NCode.Secrets.GoogleCloudKms;
 /// <summary>
 /// Describes the Google Cloud Key Management Service remote key provider and its rows of the mapping from a JOSE
 /// algorithm, or for a post-quantum key its parameter set, to the Google Cloud Key Management Service crypto key
-/// version algorithm that creates a key and signs or decrypts for it. The provider creates keys when a key ring is set.
+/// version algorithm that creates a key and signs, decrypts or decapsulates for it. The provider creates keys when a
+/// key ring is set.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -33,8 +34,12 @@ namespace NCode.Secrets.GoogleCloudKms;
 /// and <c>RSA-OAEP-256</c> over SHA-256 for keys of 2048, 3072 and 4096 bits, and <c>RSA-OAEP-512</c> over SHA-512 for
 /// keys of 4096 bits. Cloud KMS agrees no keys, so no row holds an <c>ECDH-ES</c> key.
 /// </para>
+/// <para>
+/// ML-KEM keys of <c>ML-KEM-768</c> and <c>ML-KEM-1024</c> decapsulate a shared secret with <c>ML_KEM_768</c> and
+/// <c>ML_KEM_1024</c>, whose name is both the key specification and the key encapsulation algorithm of the row.
+/// </para>
 /// </remarks>
-// See ADR-1576 and ADR-1604.
+// See ADR-1576, ADR-1604 and ADR-1655.
 internal sealed class GoogleCloudKmsRemoteKeyDescriptors(
     IOptions<GoogleCloudKmsRemoteKeyProviderOptions> options
 ) : IRemoteKeyDescriptorSource
@@ -54,6 +59,13 @@ internal sealed class GoogleCloudKmsRemoteKeyDescriptors(
         (MLDsaAlgorithm.MLDsa65, "PQ_SIGN_ML_DSA_65_EXTERNAL_MU"),
         (MLDsaAlgorithm.MLDsa87, "PQ_SIGN_ML_DSA_87_EXTERNAL_MU"),
     ];
+
+    /// <summary>
+    /// Gets the ML-KEM parameter sets of the key encapsulation rows, each with the Cloud KMS algorithm that
+    /// decapsulates with it.
+    /// </summary>
+    private static (MLKemAlgorithm Algorithm, string KeySpec)[] MlKemKeySpecs { get; } =
+    [(MLKemAlgorithm.MLKem768, "ML_KEM_768"), (MLKemAlgorithm.MLKem1024, "ML_KEM_1024")];
 
     /// <summary>
     /// Gets the rows of every algorithm that the provider describes, created once because they never change.
@@ -80,14 +92,15 @@ internal sealed class GoogleCloudKmsRemoteKeyDescriptors(
 
     /// <summary>
     /// Creates the rows of every algorithm that the provider describes: the signing rows of the RSA and ECC keys, then
-    /// the decryption rows of the RSA keys, then the ML-DSA rows and the SLH-DSA row.
+    /// the decryption rows of the RSA keys, then the ML-DSA rows, the SLH-DSA row and the ML-KEM rows.
     /// </summary>
     /// <returns>The rows, in that order.</returns>
     private static List<RemoteKeyAlgorithm> CreateRows()
     {
         // The RS256, PS256, RSA-OAEP and RSA-OAEP-256 rows of each size, and the RS512, PS512, ES256, ES384 and
-        // RSA-OAEP-512 rows, the ML-DSA rows and the SLH-DSA row.
-        var capacity = 4 * RsaKeySizesBits.Length + 5 + MlDsaKeySpecs.Length + 1;
+        // RSA-OAEP-512 rows, the ML-DSA rows, the SLH-DSA row and the ML-KEM rows.
+        var capacity =
+            4 * RsaKeySizesBits.Length + 5 + MlDsaKeySpecs.Length + 1 + MlKemKeySpecs.Length;
         var rows = new List<RemoteKeyAlgorithm>(capacity);
 
         foreach (var keySizeBits in RsaKeySizesBits)
@@ -201,6 +214,23 @@ internal sealed class GoogleCloudKmsRemoteKeyDescriptors(
             SigningAlgorithm = "PQ_SIGN_SLH_DSA_SHA2_128S",
         };
         rows.Add(slhDsaRow);
+
+        // An ML-KEM row has the service decapsulate the ciphertext that its public half encapsulated on the host
+        // (ADR-1655 decision 1).
+        foreach (var (algorithm, keySpec) in MlKemKeySpecs)
+        {
+            var row = new RemoteKeyEncapsulationAlgorithm
+            {
+                Provider = RemoteKeyProviderNames.GoogleCloudKms,
+                Algorithm = algorithm.Name,
+                SecretType = SecretKeyTypes.MlKem,
+                KeySizeBits = algorithm.EncapsulationKeySizeInBytes * 8,
+                Curve = algorithm.Name,
+                KeySpec = keySpec,
+                KeyEncapsulationAlgorithm = keySpec,
+            };
+            rows.Add(row);
+        }
 
         return rows;
     }

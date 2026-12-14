@@ -7,10 +7,10 @@
 [![NuGet version](https://img.shields.io/nuget/v/NCode.Secrets.GoogleCloudKms?logo=nuget)](https://www.nuget.org/packages/NCode.Secrets.GoogleCloudKms/) [![NuGet downloads](https://img.shields.io/nuget/dt/NCode.Secrets.GoogleCloudKms?logo=nuget)](https://www.nuget.org/packages/NCode.Secrets.GoogleCloudKms/)
 
 **Keep your NCode.Secrets keys in Google Cloud Key Management Service (Cloud KMS).** The provider creates RSA,
-elliptic-curve, ML-DSA and SLH-DSA keys in a key ring, signs with them and decrypts content keys with them there, so
-your application never holds their private halves. In your code, such a key is the same RSA, elliptic-curve or
-post-quantum key as one held in memory. Credentials come from Application Default Credentials, such as a service
-account the host runs as, never from configuration.
+elliptic-curve, ML-DSA, SLH-DSA and ML-KEM keys in a key ring, and signs, decrypts content keys and decapsulates with
+them there, so your application never holds their private halves. In your code, such a key is the same RSA,
+elliptic-curve or post-quantum key as one held in memory. Credentials come from Application Default Credentials, such
+as a service account the host runs as, never from configuration.
 
 ## Installation
 
@@ -64,10 +64,12 @@ The provider holds keys for these JWA algorithms. Key is the key type, and Opera
 | `RSA-OAEP-512` | RSA, 4096 bits | Decrypt a content key |
 | `ML-DSA-44`, `ML-DSA-65`, `ML-DSA-87` | ML-DSA of the same parameter set | Sign |
 | `SLH-DSA-SHA2-128s` | SLH-DSA of the same parameter set | Sign |
+| `ML-KEM-768`, `ML-KEM-1024` | ML-KEM of the same parameter set | Decapsulate a shared secret |
 
 Cloud KMS agrees no keys, so the provider holds no `ECDH-ES` key: encrypt to a Cloud KMS key with one of the
-`RSA-OAEP` algorithms. Cloud KMS holds ML-DSA and SLH-DSA keys as software keys alone, so creating one throws an
-`InvalidOperationException` while the `HardwareProtected` option is `true`, its default.
+`RSA-OAEP` algorithms, or encapsulate to the public half of one of its ML-KEM keys. Cloud KMS holds ML-DSA, SLH-DSA
+and ML-KEM keys as software keys alone, so creating one throws an `InvalidOperationException` while the
+`HardwareProtected` option is `true`, its default.
 
 ## Permissions
 
@@ -75,7 +77,8 @@ The host's identity needs only the permissions of the calls it makes:
 
 - to create a key: `cloudkms.cryptoKeys.create` and `cloudkms.cryptoKeyVersions.create`;
 - to use a key: `cloudkms.cryptoKeyVersions.get`, `cloudkms.cryptoKeyVersions.viewPublicKey`,
-  `cloudkms.cryptoKeyVersions.useToSign` and `cloudkms.cryptoKeyVersions.useToDecrypt`;
+  `cloudkms.cryptoKeyVersions.useToSign`, `cloudkms.cryptoKeyVersions.useToDecrypt` and
+  `cloudkms.cryptoKeyVersions.useToDecapsulate`;
 - to destroy a key: `cloudkms.cryptoKeyVersions.destroy`;
 - to list keys: `cloudkms.cryptoKeys.list` and `cloudkms.cryptoKeyVersions.list`;
 - to retag a key: `cloudkms.cryptoKeys.get` and `cloudkms.cryptoKeys.update`.

@@ -105,6 +105,30 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
             SigningAlgorithm = "PQ_SIGN_SLH_DSA_SHA2_128S",
         };
 
+    private static RemoteKeyEncapsulationAlgorithm MlKem768 { get; } =
+        new()
+        {
+            Provider = RemoteKeyProviderNames.GoogleCloudKms,
+            Algorithm = "ML-KEM-768",
+            SecretType = SecretKeyTypes.MlKem,
+            KeySizeBits = 9472,
+            Curve = "ML-KEM-768",
+            KeySpec = "ML_KEM_768",
+            KeyEncapsulationAlgorithm = "ML_KEM_768",
+        };
+
+    private static RemoteKeyEncapsulationAlgorithm MlKem1024 { get; } =
+        new()
+        {
+            Provider = RemoteKeyProviderNames.GoogleCloudKms,
+            Algorithm = "ML-KEM-1024",
+            SecretType = SecretKeyTypes.MlKem,
+            KeySizeBits = 12544,
+            Curve = "ML-KEM-1024",
+            KeySpec = "ML_KEM_1024",
+            KeyEncapsulationAlgorithm = "ML_KEM_1024",
+        };
+
     private static string PublicKeyPem { get; }
 
     private static byte[] PublicKeySpki { get; }
@@ -601,11 +625,17 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     [Theory]
     [InlineData(SecretKeyTypes.Akp)]
     [InlineData(SecretKeyTypes.SlhDsa)]
+    [InlineData(SecretKeyTypes.MlKem)]
     public async Task CreateKeyAsync_PostQuantumRowWhileHardwareProtected_ThrowsBeforeAnyCall(
         string secretType
     )
     {
-        var row = secretType == SecretKeyTypes.Akp ? MlDsa65 : SlhDsaSha2128s;
+        RemoteKeyAlgorithm row = secretType switch
+        {
+            SecretKeyTypes.Akp => MlDsa65,
+            SecretKeyTypes.SlhDsa => SlhDsaSha2128s,
+            _ => MlKem768,
+        };
         var provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -653,6 +683,49 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
         Assert.Equal(VersionName(request, 's'), result.KeyId);
         var cryptoKey = Assert.IsType<CreateCryptoKeyRequest>(sentCryptoKey).CryptoKey;
         Assert.Equal(CryptoKey.Types.CryptoKeyPurpose.AsymmetricSign, cryptoKey.Purpose);
+        Assert.Equal(algorithm, cryptoKey.VersionTemplate.Algorithm);
+        Assert.Equal(ProtectionLevel.Software, cryptoKey.VersionTemplate.ProtectionLevel);
+        Assert.Equal(algorithmLabel, cryptoKey.Labels[AlgorithmLabel]);
+    }
+
+    [Theory]
+    [InlineData(
+        "ML-KEM-768",
+        CryptoKeyVersion.Types.CryptoKeyVersionAlgorithm.MlKem768,
+        "ml-kem-768"
+    )]
+    [InlineData(
+        "ML-KEM-1024",
+        CryptoKeyVersion.Types.CryptoKeyVersionAlgorithm.MlKem1024,
+        "ml-kem-1024"
+    )]
+    public async Task CreateKeyAsync_MlKemRowOfSoftwareKeys_CreatesASoftwareKeyEncapsulationCryptoKey(
+        string name,
+        CryptoKeyVersion.Types.CryptoKeyVersionAlgorithm algorithm,
+        string algorithmLabel
+    )
+    {
+        var row = name == "ML-KEM-768" ? MlKem768 : MlKem1024;
+        var request = CreateCreationRequest(row);
+        CreateCryptoKeyRequest? sentCryptoKey = null;
+        SetupClient<CryptoKeyVersion>();
+        SetupClient<CryptoKey>();
+        SetupCreateVersion(call =>
+            call == 0
+                ? Task.FromException<CryptoKeyVersion>(CreateRpcException(StatusCode.NotFound))
+                : Task.FromResult(new CryptoKeyVersion { Name = VersionName(request, 's') })
+        );
+        SetupCreateCryptoKey(
+            () => Task.FromResult(new CryptoKey()),
+            (cryptoKeyRequest, _) => sentCryptoKey = cryptoKeyRequest
+        );
+        var provider = CreateProvider(hardwareProtected: false);
+
+        var result = await provider.CreateKeyAsync(request, CancellationToken.None);
+
+        Assert.Equal(VersionName(request, 's'), result.KeyId);
+        var cryptoKey = Assert.IsType<CreateCryptoKeyRequest>(sentCryptoKey).CryptoKey;
+        Assert.Equal(CryptoKey.Types.CryptoKeyPurpose.KeyEncapsulation, cryptoKey.Purpose);
         Assert.Equal(algorithm, cryptoKey.VersionTemplate.Algorithm);
         Assert.Equal(ProtectionLevel.Software, cryptoKey.VersionTemplate.ProtectionLevel);
         Assert.Equal(algorithmLabel, cryptoKey.Labels[AlgorithmLabel]);
@@ -967,6 +1040,49 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
             secretType == SecretKeyTypes.Akp
                 ? CryptoKeyVersion.Types.CryptoKeyVersionAlgorithm.PqSignMlDsa65ExternalMu
                 : CryptoKeyVersion.Types.CryptoKeyVersionAlgorithm.PqSignSlhDsaSha2128S;
+        var versionName = VersionName(CreateCreationRequest(row), 's');
+        var rawPublicKey = RandomNumberGenerator.GetBytes(publicKeyLength);
+        GetPublicKeyRequest? sent = null;
+        SetupClient<CryptoKeyVersion>();
+        SetupClient<PublicKey>();
+        SetupGetVersion(_ => CryptoKeyVersion.Types.CryptoKeyVersionState.Enabled);
+        SetupGetPublicKey(
+            CreatePostQuantumPublicKey(versionName, rawPublicKey, algorithm),
+            (publicKeyRequest, _) => sent = publicKeyRequest
+        );
+        var provider = CreateProvider(hardwareProtected: false);
+
+        var written = await ReadPublicKeyAsync(
+            provider,
+            CreatePublicKeyRequest(row, versionName),
+            CancellationToken.None
+        );
+
+        var request = Assert.IsType<GetPublicKeyRequest>(sent);
+        Assert.Equal(PublicKey.Types.PublicKeyFormat.NistPqc, request.PublicKeyFormat);
+        var publicKey =
+            System.Security.Cryptography.X509Certificates.PublicKey.CreateFromSubjectPublicKeyInfo(
+                written,
+                out var bytesRead
+            );
+        Assert.Equal(written.Length, bytesRead);
+        Assert.Equal(oid, publicKey.Oid.Value);
+        Assert.Equal(rawPublicKey, publicKey.EncodedKeyValue.RawData);
+    }
+
+    [Theory]
+    [InlineData("ML-KEM-768", 1184, "2.16.840.1.101.3.4.4.2")]
+    [InlineData("ML-KEM-1024", 1568, "2.16.840.1.101.3.4.4.3")]
+    public async Task GetPublicKeyAsync_MlKemVersion_ReadsNistPqcAndWritesTheSubjectPublicKeyInfo(
+        string name,
+        int publicKeyLength,
+        string oid
+    )
+    {
+        var row = name == "ML-KEM-768" ? MlKem768 : MlKem1024;
+        Assert.True(
+            GoogleCloudKmsRemoteKeyProvider.TryGetAlgorithm(row.KeySpec, out var algorithm)
+        );
         var versionName = VersionName(CreateCreationRequest(row), 's');
         var rawPublicKey = RandomNumberGenerator.GetBytes(publicKeyLength);
         GetPublicKeyRequest? sent = null;
@@ -1596,6 +1712,44 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     }
 
     [Fact]
+    public async Task DecryptAsync_WritesPlaintext_ZeroesTheResponsePlaintext()
+    {
+        var response = CreateDecryptResponse([1, 2, 3]);
+        SetupClient<AsymmetricDecryptResponse>();
+        SetupDecrypt(response);
+        var provider = CreateProvider();
+
+        await provider.DecryptAsync(
+            CreateDecryptionRequest(new byte[384]),
+            new byte[64],
+            CancellationToken.None
+        );
+
+        Assert.All(response.Plaintext.ToByteArray(), x => Assert.Equal(0, x));
+    }
+
+    [Fact]
+    public async Task DecryptAsync_PlaintextLongerThanTheBuffer_ZeroesTheResponsePlaintext()
+    {
+        var response = CreateDecryptResponse([1, 2, 3, 4]);
+        SetupClient<AsymmetricDecryptResponse>();
+        SetupDecrypt(response);
+        var provider = CreateProvider();
+
+        await Assert.ThrowsAsync<CryptographicException>(() =>
+            provider
+                .DecryptAsync(
+                    CreateDecryptionRequest(new byte[384]),
+                    new byte[3],
+                    CancellationToken.None
+                )
+                .AsTask()
+        );
+
+        Assert.All(response.Plaintext.ToByteArray(), x => Assert.Equal(0, x));
+    }
+
+    [Fact]
     public async Task DecryptAsync_KeyIdIsNotAVersionName_Throws()
     {
         var provider = CreateProvider();
@@ -1656,27 +1810,207 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
 
     #region DecapsulateAsync Tests
 
-    [Fact]
-    public async Task DecapsulateAsync_Always_ThrowsNotSupportedException()
-    {
-        var provider = CreateProvider();
+    private void SetupDecapsulate(
+        DecapsulateResponse response,
+        Action<DecapsulateRequest, CallSettings?>? capture = null
+    ) =>
+        Client
+            .Setup(x =>
+                x.DecapsulateAsync(It.IsAny<DecapsulateRequest>(), It.IsAny<CallSettings>())
+            )
+            .Callback<DecapsulateRequest, CallSettings?>(
+                (request, settings) => capture?.Invoke(request, settings)
+            )
+            .ReturnsAsync(response)
+            .Verifiable();
 
-        await Assert.ThrowsAsync<NotSupportedException>(() =>
+    private static DecapsulateResponse CreateDecapsulateResponse(
+        byte[] secret,
+        bool verifiedCiphertext = true,
+        bool hasSecretCrc32C = true,
+        long? secretCrc32C = null,
+        string? name = null
+    )
+    {
+        var response = new DecapsulateResponse
+        {
+            Name = name ?? SignKeyName,
+            SharedSecret = ByteString.CopyFrom(secret),
+            VerifiedCiphertextCrc32C = verifiedCiphertext,
+        };
+        if (hasSecretCrc32C)
+        {
+            response.SharedSecretCrc32C = secretCrc32C ?? GoogleCloudKmsChecksum.Compute(secret);
+        }
+
+        return response;
+    }
+
+    private static RemoteDecapsulationRequest CreateDecapsulationRequest(byte[] ciphertext) =>
+        new()
+        {
+            KeyId = SignKeyName,
+            Algorithm = MlKem768,
+            Ciphertext = ciphertext,
+        };
+
+    [Fact]
+    public async Task DecapsulateAsync_SendsCiphertextWithChecksum_WritesTheSharedSecret()
+    {
+        var ciphertext = RandomNumberGenerator.GetBytes(1088);
+        var secret = RandomNumberGenerator.GetBytes(32);
+        using var cancellationSource = new CancellationTokenSource();
+        DecapsulateRequest? sent = null;
+        CallSettings? sentSettings = null;
+        var response = CreateDecapsulateResponse(secret);
+        SetupClient<DecapsulateResponse>();
+        SetupDecapsulate(response, (request, settings) =>
+        {
+            sent = request;
+            sentSettings = settings;
+        });
+        var provider = CreateProvider();
+        var buffer = new byte[32];
+
+        var written = await provider.DecapsulateAsync(
+            CreateDecapsulationRequest(ciphertext),
+            buffer,
+            cancellationSource.Token
+        );
+
+        Assert.Equal(secret, buffer[..written]);
+        var request = Assert.IsType<DecapsulateRequest>(sent);
+        Assert.Equal(SignKeyName, request.Name);
+        Assert.Equal(ciphertext, request.Ciphertext.ToByteArray());
+        Assert.Equal(GoogleCloudKmsChecksum.Compute(ciphertext), request.CiphertextCrc32C);
+        AssertSettings(sentSettings, GoogleCloudKmsCallSettings.Retrying, cancellationSource.Token);
+        Assert.All(response.SharedSecret.ToByteArray(), x => Assert.Equal(0, x));
+    }
+
+    private async ValueTask<TException> AssertDecapsulateThrowsAsync<TException>(
+        DecapsulateResponse response,
+        int bufferLength,
+        CancellationToken cancellationToken
+    )
+        where TException : Exception
+    {
+        SetupClient<DecapsulateResponse>();
+        SetupDecapsulate(response);
+        var provider = CreateProvider(hardwareProtected: false);
+
+        return await Assert.ThrowsAsync<TException>(() =>
+            provider
+                .DecapsulateAsync(
+                    CreateDecapsulationRequest(new byte[1088]),
+                    new byte[bufferLength],
+                    cancellationToken
+                )
+                .AsTask()
+        );
+    }
+
+    [Fact]
+    public async Task DecapsulateAsync_CiphertextChecksumNotVerified_ThrowsIOException()
+    {
+        var response = CreateDecapsulateResponse(new byte[32], verifiedCiphertext: false);
+
+        await AssertDecapsulateThrowsAsync<IOException>(response, 32, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task DecapsulateAsync_SharedSecretChecksumMismatch_ThrowsIOException()
+    {
+        var response = CreateDecapsulateResponse(new byte[32], secretCrc32C: 1);
+
+        await AssertDecapsulateThrowsAsync<IOException>(response, 32, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task DecapsulateAsync_SharedSecretChecksumMissing_ThrowsIOException()
+    {
+        var response = CreateDecapsulateResponse([], hasSecretCrc32C: false);
+
+        Assert.Equal(GoogleCloudKmsChecksum.Compute([]), response.SharedSecretCrc32C);
+
+        var exception = await AssertDecapsulateThrowsAsync<IOException>(
+            response,
+            32,
+            CancellationToken.None
+        );
+
+        Assert.Contains("did not confirm the integrity of the decapsulation", exception.Message);
+    }
+
+    [Fact]
+    public async Task DecapsulateAsync_ResponseNamesAnotherVersion_ThrowsIOException()
+    {
+        var response = CreateDecapsulateResponse(new byte[32], name: OtherCryptoKeyVersionName);
+
+        var exception = await AssertDecapsulateThrowsAsync<IOException>(
+            response,
+            32,
+            CancellationToken.None
+        );
+
+        Assert.Contains(OtherCryptoKeyVersionName, exception.Message);
+    }
+
+    [Fact]
+    public async Task DecapsulateAsync_SharedSecretLongerThanTheBuffer_ThrowsCryptographicException()
+    {
+        var response = CreateDecapsulateResponse(RandomNumberGenerator.GetBytes(32));
+
+        await AssertDecapsulateThrowsAsync<CryptographicException>(
+            response,
+            31,
+            CancellationToken.None
+        );
+
+        Assert.All(response.SharedSecret.ToByteArray(), x => Assert.Equal(0, x));
+    }
+
+    [Fact]
+    public async Task DecapsulateAsync_InvalidArgument_ThrowsCryptographicException()
+    {
+        SetupClient<DecapsulateResponse>();
+        Client
+            .Setup(x =>
+                x.DecapsulateAsync(It.IsAny<DecapsulateRequest>(), It.IsAny<CallSettings>())
+            )
+            .Returns(
+                Task.FromException<DecapsulateResponse>(
+                    CreateRpcException(StatusCode.InvalidArgument)
+                )
+            )
+            .Verifiable();
+        var provider = CreateProvider(hardwareProtected: false);
+
+        var exception = await Assert.ThrowsAsync<CryptographicException>(() =>
+            provider
+                .DecapsulateAsync(
+                    CreateDecapsulationRequest(new byte[1088]),
+                    new byte[32],
+                    CancellationToken.None
+                )
+                .AsTask()
+        );
+
+        Assert.Contains(SignKeyName, exception.Message);
+        Assert.IsType<RpcException>(exception.InnerException);
+    }
+
+    [Fact]
+    public async Task DecapsulateAsync_KeyIdIsNotAVersionName_Throws()
+    {
+        var provider = CreateProvider(hardwareProtected: false);
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(() =>
             provider
                 .DecapsulateAsync(
                     new RemoteDecapsulationRequest
                     {
-                        KeyId = SignKeyName,
-                        Algorithm = new RemoteKeyEncapsulationAlgorithm
-                        {
-                            Provider = RemoteKeyProviderNames.GoogleCloudKms,
-                            Algorithm = "ML-KEM-768",
-                            SecretType = SecretKeyTypes.MlKem,
-                            KeySizeBits = 9472,
-                            Curve = "ML-KEM-768",
-                            KeySpec = "ML_KEM_768",
-                            KeyEncapsulationAlgorithm = "ML_KEM",
-                        },
+                        KeyId = KeyRing + "/cryptoKeys/signing",
+                        Algorithm = MlKem768,
                         Ciphertext = new byte[1088],
                     },
                     new byte[32],
@@ -1684,6 +2018,8 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
                 )
                 .AsTask()
         );
+
+        Assert.Equal("request", exception.ParamName);
     }
 
     #endregion
