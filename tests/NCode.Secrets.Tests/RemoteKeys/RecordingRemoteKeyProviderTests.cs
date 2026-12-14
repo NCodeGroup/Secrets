@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Buffers;
 using System.Diagnostics;
 using System.Security.Cryptography;
 using NCode.Secrets.RemoteKeys;
@@ -35,6 +36,41 @@ public class RecordingRemoteKeyProviderTests : BaseTests
             Algorithm = SigningRow,
             GroupName = "group-1",
             Deployment = Deployment,
+        };
+
+    private static RemoteDecryptionAlgorithm DecryptionRow { get; } =
+        new()
+        {
+            Provider = ProviderName,
+            Algorithm = "RSA-OAEP-256",
+            SecretType = "rsa",
+            KeySizeBits = 2048,
+            KeySpec = "RSA_2048",
+            EncryptionAlgorithm = "RSAES_OAEP_SHA_256",
+        };
+
+    private static RemoteKeyAgreementAlgorithm AgreementRow { get; } =
+        new()
+        {
+            Provider = ProviderName,
+            Algorithm = "ECDH-ES",
+            SecretType = "ecc",
+            KeySizeBits = 256,
+            Curve = "P-256",
+            KeySpec = "ECC_NIST_P256",
+            KeyAgreementAlgorithm = "ECDH",
+        };
+
+    private static RemoteKeyEncapsulationAlgorithm EncapsulationRow { get; } =
+        new()
+        {
+            Provider = ProviderName,
+            Algorithm = "ML-KEM-768",
+            SecretType = "ml-kem",
+            KeySizeBits = 9472,
+            Curve = "ML-KEM-768",
+            KeySpec = "ML_KEM_768",
+            KeyEncapsulationAlgorithm = "ML_KEM",
         };
 
     // A registered provider whose name the recorded calls carry.
@@ -242,6 +278,22 @@ public class RecordingRemoteKeyProviderTests : BaseTests
         Assert.Empty(recorder.Measurements);
     }
 
+    [Fact]
+    public async Task RetagKeyAsync_WhenTheKeyIdIsNull_ThrowsAndRecordsNothing()
+    {
+        var inner = CreateStrictMock<IRemoteKeyProvider>();
+        var provider = new RecordingRemoteKeyProvider(inner.Object);
+        using var recorder = new RemoteKeyTelemetryRecorder(ProviderName);
+
+        var exception = await Assert.ThrowsAsync<ArgumentNullException>(async () =>
+            await provider.RetagKeyAsync(null!, Deployment, CancellationToken.None)
+        );
+
+        Assert.Equal("keyId", exception.ParamName);
+        Assert.Empty(recorder.Activities);
+        Assert.Empty(recorder.Measurements);
+    }
+
     #endregion
 
     #region SignAsync Tests
@@ -266,6 +318,168 @@ public class RecordingRemoteKeyProviderTests : BaseTests
         var written = await provider.SignAsync(request, new byte[256], CancellationToken.None);
 
         Assert.Equal(256, written);
+        Assert.Empty(recorder.Activities);
+        Assert.Empty(recorder.Measurements);
+    }
+
+    #endregion
+
+    #region GetPublicKeyAsync Tests
+
+    [Fact]
+    public async Task GetPublicKeyAsync_ForwardsTheCallAndRecordsNothing()
+    {
+        var request = new RemotePublicKeyRequest { KeyId = KeyId, Algorithm = SigningRow };
+        var writer = CreateStrictMock<IBufferWriter<byte>>();
+        var inner = CreateStrictMock<IRemoteKeyProvider>();
+        inner
+            .Setup(x => x.GetPublicKeyAsync(request, writer.Object, CancellationToken.None))
+            .Returns(ValueTask.CompletedTask)
+            .Verifiable();
+        var provider = new RecordingRemoteKeyProvider(inner.Object);
+        using var recorder = new RemoteKeyTelemetryRecorder(ProviderName);
+
+        await provider.GetPublicKeyAsync(request, writer.Object, CancellationToken.None);
+
+        Assert.Empty(recorder.Activities);
+        Assert.Empty(recorder.Measurements);
+    }
+
+    #endregion
+
+    #region DecryptAsync Tests
+
+    [Fact]
+    public async Task DecryptAsync_ForwardsTheCallAndRecordsNothing()
+    {
+        var request = new RemoteDecryptionRequest
+        {
+            KeyId = KeyId,
+            Algorithm = DecryptionRow,
+            Ciphertext = new byte[256],
+        };
+        var inner = CreateStrictMock<IRemoteKeyProvider>();
+        inner
+            .Setup(x => x.DecryptAsync(request, It.IsAny<Memory<byte>>(), CancellationToken.None))
+            .ReturnsAsync(32)
+            .Verifiable();
+        var provider = new RecordingRemoteKeyProvider(inner.Object);
+        using var recorder = new RemoteKeyTelemetryRecorder(ProviderName);
+
+        var written = await provider.DecryptAsync(request, new byte[32], CancellationToken.None);
+
+        Assert.Equal(32, written);
+        Assert.Empty(recorder.Activities);
+        Assert.Empty(recorder.Measurements);
+    }
+
+    #endregion
+
+    #region DeriveSharedSecretAsync Tests
+
+    [Fact]
+    public async Task DeriveSharedSecretAsync_ForwardsTheCallAndRecordsNothing()
+    {
+        var request = new RemoteKeyAgreementRequest
+        {
+            KeyId = KeyId,
+            Algorithm = AgreementRow,
+            PeerSubjectPublicKeyInfo = new byte[91],
+        };
+        var inner = CreateStrictMock<IRemoteKeyProvider>();
+        inner
+            .Setup(x =>
+                x.DeriveSharedSecretAsync(request, It.IsAny<Memory<byte>>(), CancellationToken.None)
+            )
+            .ReturnsAsync(32)
+            .Verifiable();
+        var provider = new RecordingRemoteKeyProvider(inner.Object);
+        using var recorder = new RemoteKeyTelemetryRecorder(ProviderName);
+
+        var written = await provider.DeriveSharedSecretAsync(
+            request,
+            new byte[32],
+            CancellationToken.None
+        );
+
+        Assert.Equal(32, written);
+        Assert.Empty(recorder.Activities);
+        Assert.Empty(recorder.Measurements);
+    }
+
+    #endregion
+
+    #region DecapsulateAsync Tests
+
+    [Fact]
+    public async Task DecapsulateAsync_ForwardsTheCallAndRecordsNothing()
+    {
+        var request = new RemoteDecapsulationRequest
+        {
+            KeyId = KeyId,
+            Algorithm = EncapsulationRow,
+            Ciphertext = new byte[1088],
+        };
+        var inner = CreateStrictMock<IRemoteKeyProvider>();
+        inner
+            .Setup(x =>
+                x.DecapsulateAsync(request, It.IsAny<Memory<byte>>(), CancellationToken.None)
+            )
+            .ReturnsAsync(32)
+            .Verifiable();
+        var provider = new RecordingRemoteKeyProvider(inner.Object);
+        using var recorder = new RemoteKeyTelemetryRecorder(ProviderName);
+
+        var written = await provider.DecapsulateAsync(
+            request,
+            new byte[32],
+            CancellationToken.None
+        );
+
+        Assert.Equal(32, written);
+        Assert.Empty(recorder.Activities);
+        Assert.Empty(recorder.Measurements);
+    }
+
+    #endregion
+
+    #region IsInLocation Tests
+
+    [Fact]
+    public void IsInLocation_ForwardsTheCallAndRecordsNothing()
+    {
+        var inner = CreateStrictMock<IRemoteKeyProvider>();
+        inner.Setup(x => x.IsInLocation(KeyId)).Returns(true).Verifiable();
+        var provider = new RecordingRemoteKeyProvider(inner.Object);
+        using var recorder = new RemoteKeyTelemetryRecorder(ProviderName);
+
+        var inLocation = provider.IsInLocation(KeyId);
+
+        Assert.True(inLocation);
+        Assert.Empty(recorder.Activities);
+        Assert.Empty(recorder.Measurements);
+    }
+
+    #endregion
+
+    #region ListKeysAsync Tests
+
+    [Fact]
+    public void ListKeysAsync_ForwardsTheCallAndRecordsNothing()
+    {
+        var request = new RemoteKeyListRequest { Deployment = Deployment };
+        var listings = AsyncEnumerable.Empty<RemoteKeyListing>();
+        var inner = CreateStrictMock<IRemoteKeyProvider>();
+        inner
+            .Setup(x => x.ListKeysAsync(request, CancellationToken.None))
+            .Returns(listings)
+            .Verifiable();
+        var provider = new RecordingRemoteKeyProvider(inner.Object);
+        using var recorder = new RemoteKeyTelemetryRecorder(ProviderName);
+
+        var result = provider.ListKeysAsync(request, CancellationToken.None);
+
+        Assert.Same(listings, result);
         Assert.Empty(recorder.Activities);
         Assert.Empty(recorder.Measurements);
     }
