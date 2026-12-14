@@ -215,22 +215,30 @@ internal static class SeedCorpus
     /// <param name="ecc">The elliptic-curve key, which the PEM inputs hold.</param>
     private static void WriteConfiguration(string folder, KindSeed ecc)
     {
-        const string symmetricKey = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8";
+        var symmetricKey = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8"u8;
         var pfx = File.ReadAllBytes(Path.Join(folder, "pkcs12", "rsa.pfx"));
         WriteFile(
             folder,
             "configuration",
             "symmetric",
-            [0, .. SecureEncoding.UTF8.GetBytes(symmetricKey)]
+            [ConfigurationTarget.SymmetricSource, .. symmetricKey]
         );
-        WriteFile(folder, "configuration", "pem", [1, .. SecureEncoding.UTF8.GetBytes(ecc.Pem)]);
+        WriteFile(
+            folder,
+            "configuration",
+            "pem",
+            [ConfigurationTarget.PemSource, .. SecureEncoding.UTF8.GetBytes(ecc.Pem)]
+        );
         WriteFile(
             folder,
             "configuration",
             "encrypted-pem",
-            [2, .. SecureEncoding.UTF8.GetBytes(ecc.EncryptedPem)]
+            [
+                ConfigurationTarget.EncryptedPemSource,
+                .. SecureEncoding.UTF8.GetBytes(ecc.EncryptedPem),
+            ]
         );
-        WriteFile(folder, "configuration", "pkcs12", [3, .. pfx]);
+        WriteFile(folder, "configuration", "pkcs12", [ConfigurationTarget.Pkcs12Source, .. pfx]);
     }
 
     /// <summary>

@@ -16,6 +16,31 @@ namespace NCode.Secrets.Fuzz;
 internal static class ConfigurationTarget
 {
     /// <summary>
+    /// The source bits' value that makes the rest of the input the entry's symmetric key, as UTF-8 text.
+    /// </summary>
+    public const byte SymmetricSource = 0;
+
+    /// <summary>
+    /// The source bits' value that makes the rest of the input the entry's PEM file.
+    /// </summary>
+    public const byte PemSource = 1;
+
+    /// <summary>
+    /// The source bits' value that makes the rest of the input the entry's encrypted PEM file.
+    /// </summary>
+    public const byte EncryptedPemSource = 2;
+
+    /// <summary>
+    /// The source bits' value that makes the rest of the input the entry's PKCS#12 file.
+    /// </summary>
+    public const byte Pkcs12Source = 3;
+
+    /// <summary>
+    /// The source bits: the bits of the input's first byte that choose the source of the entry's key material.
+    /// </summary>
+    private const int SourceMask = 3;
+
+    /// <summary>
     /// The end of the message of a refusal whose exception the loader doesn't expect.
     /// </summary>
     private const string UnexpectedRefusal = "it cannot be loaded.";
@@ -26,10 +51,14 @@ internal static class ConfigurationTarget
     private const string Entry = "SecretProtection:Keys:0:";
 
     /// <summary>
+    /// Gets the folder that holds <see cref="MaterialFile"/>, one per process, which the process deletes as it exits.
+    /// </summary>
+    private static DirectoryInfo MaterialFolder { get; } = CreateMaterialFolder();
+
+    /// <summary>
     /// Gets the file that holds the input as the entry's PEM or PKCS#12 file.
     /// </summary>
-    private static string MaterialFile { get; } =
-        Path.Join(Directory.CreateTempSubdirectory("ncode-secrets-fuzz-").FullName, "material");
+    private static string MaterialFile { get; } = Path.Join(MaterialFolder.FullName, "material");
 
     /// <summary>
     /// Starts a host whose one configured key the input's first byte chooses the source of, and the rest of the input
@@ -44,25 +73,25 @@ internal static class ConfigurationTarget
         var material = input[1..];
         var settings = new Dictionary<string, string?>(StringComparer.Ordinal)
         {
-            [Entry + "KeyId"] = "fuzz-key",
+            [Entry + "KeyId"] = FuzzImport.KeyId,
         };
-        switch (input[0] & 3)
+        switch (input[0] & SourceMask)
         {
-            case 0:
+            case SymmetricSource:
                 if (!FuzzImport.TryDecodeText(material, out var text))
                     return;
                 settings[Entry + "SymmetricKey"] = text;
                 break;
-            case 1:
+            case PemSource:
                 File.WriteAllBytes(MaterialFile, material);
                 settings[Entry + "PemFile"] = MaterialFile;
                 break;
-            case 2:
+            case EncryptedPemSource:
                 File.WriteAllBytes(MaterialFile, material);
                 settings[Entry + "PemFile"] = MaterialFile;
                 settings[Entry + "Password"] = FuzzImport.Password;
                 break;
-            default:
+            case Pkcs12Source:
                 File.WriteAllBytes(MaterialFile, material);
                 settings[Entry + "Pkcs12File"] = MaterialFile;
                 settings[Entry + "Password"] = FuzzImport.Password;
@@ -70,6 +99,17 @@ internal static class ConfigurationTarget
         }
 
         Start(settings);
+    }
+
+    /// <summary>
+    /// Creates the folder that holds <see cref="MaterialFile"/>, and deletes it, with the file, when the process exits.
+    /// </summary>
+    /// <returns>The folder.</returns>
+    private static DirectoryInfo CreateMaterialFolder()
+    {
+        var folder = Directory.CreateTempSubdirectory("ncode-secrets-fuzz-");
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => folder.Delete(recursive: true);
+        return folder;
     }
 
     /// <summary>

@@ -133,7 +133,10 @@ internal static class RemoteTarget
         new()
         {
             Provider = KeyProvider,
-            Reference = new RemoteKeyReference(FuzzRemoteKeyProvider.ProviderName, "fuzz-key"),
+            Reference = new RemoteKeyReference(
+                FuzzRemoteKeyProvider.ProviderName,
+                FuzzImport.KeyId
+            ),
             Algorithm = row,
         };
 }

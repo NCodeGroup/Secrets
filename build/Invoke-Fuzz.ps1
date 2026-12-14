@@ -52,6 +52,8 @@ $findings = Join-Path $work "findings/$Target"
 $engine = Join-Path $work 'libfuzzer-dotnet'
 New-Item -ItemType Directory -Force -Path $work | Out-Null
 
+# The heap limit is the harness's alone: the finally block gives the session back its own value, or removes it.
+$heapLimit = $env:DOTNET_GCHeapHardLimit
 Push-Location -LiteralPath $root
 try {
     if (-not (Test-Path -LiteralPath $engine -PathType Leaf)) {
@@ -101,5 +103,6 @@ try {
     "Fuzzed '$Target' for $Seconds seconds: no failure."
 }
 finally {
+    $env:DOTNET_GCHeapHardLimit = $heapLimit
     Pop-Location
 }

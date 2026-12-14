@@ -26,6 +26,11 @@ internal static class FuzzImport
     public const string Password = "fuzz-password";
 
     /// <summary>
+    /// The identifier of every key a target imports or configures.
+    /// </summary>
+    public const string KeyId = "fuzz-key";
+
+    /// <summary>
     /// Gets the services of <c>AddSecretsLibrary()</c>, which the targets import through.
     /// </summary>
     private static ServiceProvider Services { get; } = CreateServices();
@@ -57,7 +62,7 @@ internal static class FuzzImport
     /// <summary>
     /// Gets the metadata of every key a target imports.
     /// </summary>
-    public static KeyMetadata Metadata { get; } = new() { KeyId = "fuzz-key" };
+    public static KeyMetadata Metadata { get; } = new() { KeyId = KeyId };
 
     /// <summary>
     /// Runs one import and ignores the documented failure that refuses its input.
