@@ -9,8 +9,9 @@ using NCode.Secrets.AzureKeyVault;
 namespace NCode.Secrets.AotSmoke;
 
 /// <summary>
-/// Runs each check of the packages, printing one line for each and then the verdict (ADR-1654).
+/// Runs each check of the packages, printing one line for each and then the verdict.
 /// </summary>
+// The checks prove that the packages are trim and AOT compatible when published with PublishAot (ADR-1654 decision 5).
 internal static class Program
 {
     /// <summary>
