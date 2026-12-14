@@ -17,7 +17,7 @@ namespace NCode.Secrets.RemoteKeys;
 /// <exception cref="InvalidOperationException">A provider name is invalid or registered twice, a provider has no
 /// descriptor, or a descriptor has no provider.</exception>
 // See ADR-1568.
-// See ADR-1656: the catalog is where a host reaches a provider to create, destroy and retag keys.
+// See ADR-1656 and ADR-1669: the catalog is where a host reaches a provider to create, destroy, retag and list keys.
 internal sealed class DefaultRemoteKeyProviderCatalog(
     IEnumerable<IRemoteKeyProvider> providers,
     IRemoteKeyDescriptorCatalog descriptorCatalog
