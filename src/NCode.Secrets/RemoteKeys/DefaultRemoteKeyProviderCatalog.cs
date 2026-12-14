@@ -8,7 +8,8 @@ namespace NCode.Secrets.RemoteKeys;
 
 /// <summary>
 /// Provides the default implementation of <see cref="IRemoteKeyProviderCatalog"/>. It holds the registered
-/// <see cref="IRemoteKeyProvider"/> instances by name, and the registered providers are exactly the providers that
+/// <see cref="IRemoteKeyProvider"/> instances by name, each behind a <see cref="RecordingRemoteKeyProvider"/> that
+/// records the keys it creates, destroys and retags, and the registered providers are exactly the providers that
 /// <see cref="IRemoteKeyDescriptorCatalog"/> describes.
 /// </summary>
 /// <param name="providers">The registered remote key providers.</param>
@@ -16,13 +17,15 @@ namespace NCode.Secrets.RemoteKeys;
 /// <exception cref="InvalidOperationException">A provider name is invalid or registered twice, a provider has no
 /// descriptor, or a descriptor has no provider.</exception>
 // See ADR-1568.
+// See ADR-1656: the catalog is where a host reaches a provider to create, destroy and retag keys.
 internal sealed class DefaultRemoteKeyProviderCatalog(
     IEnumerable<IRemoteKeyProvider> providers,
     IRemoteKeyDescriptorCatalog descriptorCatalog
 ) : IRemoteKeyProviderCatalog
 {
     /// <summary>
-    /// Gets the registered remote key providers by their names, which <see cref="TryGetProvider"/> looks up.
+    /// Gets the registered remote key providers, each behind its recording provider, by their names, which
+    /// <see cref="TryGetProvider"/> looks up.
     /// </summary>
     private FrozenDictionary<string, IRemoteKeyProvider> ProvidersByName { get; } =
         IndexProviders(providers, descriptorCatalog);
@@ -37,7 +40,7 @@ internal sealed class DefaultRemoteKeyProviderCatalog(
     /// </summary>
     /// <param name="providers">The registered remote key providers.</param>
     /// <param name="descriptorCatalog">The catalog of described remote key providers.</param>
-    /// <returns>The providers by their names.</returns>
+    /// <returns>The providers, each behind its recording provider, by their names.</returns>
     /// <exception cref="InvalidOperationException">A provider name is invalid or registered twice, a provider has no
     /// descriptor, or a descriptor has no provider.</exception>
     private static FrozenDictionary<string, IRemoteKeyProvider> IndexProviders(
@@ -59,7 +62,8 @@ internal sealed class DefaultRemoteKeyProviderCatalog(
                 );
             }
 
-            if (!byName.TryAdd(provider.Name, provider))
+            var recording = new RecordingRemoteKeyProvider(provider);
+            if (!byName.TryAdd(provider.Name, recording))
             {
                 throw new InvalidOperationException(
                     $"The remote key provider '{provider.Name}' is registered more than once."

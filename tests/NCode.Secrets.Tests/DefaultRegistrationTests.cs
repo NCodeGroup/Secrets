@@ -86,7 +86,8 @@ public sealed class DefaultRegistrationTests : BaseTests
         Assert.True(
             providerCatalog.TryGetProvider(RemoteKeyProviderNames.AwsKms, out var provider)
         );
-        Assert.Same(providerMock.Object, provider);
+        var recording = Assert.IsType<RecordingRemoteKeyProvider>(provider);
+        Assert.Same(providerMock.Object, recording.Inner);
     }
 
     [Fact]

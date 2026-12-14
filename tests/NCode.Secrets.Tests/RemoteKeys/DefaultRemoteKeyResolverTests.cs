@@ -229,7 +229,8 @@ public class DefaultRemoteKeyResolverTests : BaseTests
 
         var resolution = Resolver.Resolve(selector);
 
-        Assert.Same(Provider.Object, resolution.Provider);
+        var recording = Assert.IsType<RecordingRemoteKeyProvider>(resolution.Provider);
+        Assert.Same(Provider.Object, recording.Inner);
         Assert.Same(EccRow, resolution.Algorithm);
     }
 
