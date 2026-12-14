@@ -8,12 +8,17 @@ using Xunit;
 namespace NCode.Secrets.AzureKeyVault.Tests;
 
 // Records the spans and the measurements of the NCode.Secrets activity source and meter for the listings of one
-// provider, so the provider's other calls and the calls of tests that run at the same time never reach it (ADR-1669).
+// provider that the test which creates it makes (ADR-1669). It starts an activity of its own and keeps only what that
+// activity's trace holds, so a listing of the same provider by a test that runs at the same time never reaches it.
+// tests/NCode.Secrets.AwsKms.Tests and tests/NCode.Secrets.GoogleCloudKms.Tests hold the same class in their own
+// namespaces: a change to one copy is made in all three.
 internal sealed class RemoteKeyListingRecorder : IDisposable
 {
     public RemoteKeyListingRecorder(string provider)
     {
         Provider = provider;
+        // The test's listing runs under this activity, so its span and its measurements carry the activity's trace.
+        TestActivity = new Activity("RemoteKeyListingRecorder").Start();
         ActivityListener = new ActivityListener
         {
             ShouldListenTo = source => source.Name == SecretsTelemetry.ActivitySourceName,
@@ -40,6 +45,8 @@ internal sealed class RemoteKeyListingRecorder : IDisposable
 
     private string Provider { get; }
 
+    private Activity TestActivity { get; }
+
     private Lock Gate { get; } = new();
 
     private ActivityListener ActivityListener { get; }
@@ -54,8 +61,9 @@ internal sealed class RemoteKeyListingRecorder : IDisposable
         Dictionary<string, object?> Tags
     )> Measurements { get; } = [];
 
-    // Asserts that one listing was recorded as one span, one count and one duration, each tagged with exactly the
-    // provider's name, the list_keys operation, the outcome and, for an outcome other than success, error.type.
+    // Asserts that the test's one listing was recorded as one span, one count and one duration, each tagged with
+    // exactly the provider's name, the list_keys operation, the outcome and, for an outcome other than success,
+    // error.type.
     public void AssertSingleListing(string outcome, string? errorType)
     {
         var tags = new Dictionary<string, object?>
@@ -95,15 +103,19 @@ internal sealed class RemoteKeyListingRecorder : IDisposable
     {
         MeterListener.Dispose();
         ActivityListener.Dispose();
+        TestActivity.Dispose();
     }
 
-    private bool IsListing(Func<string, object?> getTag) =>
-        getTag("ncode.secrets.remote_key.provider") as string == Provider
+    // Gets whether a span, or a measurement made while an activity is current, is a listing of the provider in the
+    // test's own trace.
+    private bool IsTestListing(ActivityTraceId? traceId, Func<string, object?> getTag) =>
+        traceId == TestActivity.TraceId
+        && getTag("ncode.secrets.remote_key.provider") as string == Provider
         && getTag("ncode.secrets.remote_key.operation") as string == "list_keys";
 
     private void OnActivityStopped(Activity activity)
     {
-        if (!IsListing(activity.GetTagItem))
+        if (!IsTestListing(activity.TraceId, activity.GetTagItem))
             return;
         lock (Gate)
             Activities.Add(activity);
@@ -118,7 +130,7 @@ internal sealed class RemoteKeyListingRecorder : IDisposable
         var tagMap = new Dictionary<string, object?>();
         foreach (var tag in tags)
             tagMap[tag.Key] = tag.Value;
-        if (!IsListing(tagMap.GetValueOrDefault))
+        if (!IsTestListing(Activity.Current?.TraceId, tagMap.GetValueOrDefault))
             return;
         lock (Gate)
             Measurements.Add((instrument, value, tagMap));
