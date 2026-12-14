@@ -23,17 +23,19 @@ using FieldMask = Google.Protobuf.WellKnownTypes.FieldMask;
 namespace NCode.Secrets.GoogleCloudKms;
 
 /// <summary>
-/// Provides an implementation of <see cref="IRemoteKeyProvider"/> that creates signing and decryption keys in Google
-/// Cloud Key Management Service, signs and decrypts with them, and destroys them, so the private half of a key never
-/// leaves the service. The provider reaches the service with the credentials of the deployment.
+/// Provides an implementation of <see cref="IRemoteKeyProvider"/> that creates signing, decryption and key
+/// encapsulation keys in Google Cloud Key Management Service, signs, decrypts and decapsulates with them, and
+/// destroys them, so the private half of a key never leaves the service. The provider reaches the service with the
+/// credentials of the deployment.
 /// </summary>
 /// <remarks>
 /// <para>
 /// The group of a creation request names a Cloud KMS crypto key in the configured key ring, and every key the provider
-/// creates for the group is a version of that crypto key. The provider creates the crypto key, a signing or decryption
-/// key as the requested row says, with the algorithm of the row, the configured protection level and labels under the
-/// configured label prefix that name its group, algorithm and deployment, the first time a version is created in a
-/// crypto key that does not exist. The identifier of a key is the resource name of its crypto key version.
+/// creates for the group is a version of that crypto key. The provider creates the crypto key, a signing,
+/// decryption or key encapsulation key as the requested row says, with the algorithm of the row, the configured
+/// protection level and labels under the configured label prefix that name its group, algorithm and deployment, the
+/// first time a version is created in a crypto key that does not exist. The identifier of a key is the resource name
+/// of its crypto key version.
 /// </para>
 /// <para>
 /// A version of a hardware key is generated asynchronously, so reading the public key of a version polls the version
@@ -43,14 +45,15 @@ namespace NCode.Secrets.GoogleCloudKms;
 /// </para>
 /// <para>
 /// Every request and response carries CRC32C checksums, so a value corrupted in transit is detected. A response that
-/// fails its check fails with an <see cref="IOException"/>, because the call can be retried. Reads, signing, decryption
-/// and destruction are retried by the client library with jittered back-off; a call that creates a crypto key or a
-/// crypto key version is made once and never retried. A ciphertext that the service refuses fails with a
-/// <see cref="CryptographicException"/>. Cloud KMS agrees no keys, so the provider holds no key agreement key. Logs and
-/// messages carry identifiers only, never the signing input, a digest, a signature, a ciphertext or a content key.
+/// fails its check fails with an <see cref="IOException"/>, because the call can be retried. Reads, signing,
+/// decryption, decapsulation and destruction are retried by the client library with jittered back-off; a call that
+/// creates a crypto key or a crypto key version is made once and never retried. A ciphertext that the service refuses
+/// fails with a <see cref="CryptographicException"/>. Cloud KMS agrees no keys, so the provider holds no key agreement
+/// key. Logs and messages carry identifiers only, never the signing input, a digest, a signature, a ciphertext, a
+/// content key or a shared secret.
 /// </para>
 /// </remarks>
-// See ADR-1576.
+// See ADR-1576 and ADR-1655.
 internal class GoogleCloudKmsRemoteKeyProvider(
     IGoogleCloudKmsClientFactory clientFactory,
     IOptions<GoogleCloudKmsRemoteKeyProviderOptions> options,
