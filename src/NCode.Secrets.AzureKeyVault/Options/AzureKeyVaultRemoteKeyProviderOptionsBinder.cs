@@ -10,7 +10,9 @@ namespace NCode.Secrets.AzureKeyVault.Options;
 /// <see cref="AzureKeyVaultRemoteKeyProviderOptions"/>, so a key that maps to no property fails the binding.
 /// </summary>
 // The configuration binding source generator intercepts the call to Bind below, so the binding needs no reflection
-// (ADR-1654 decision 2).
+// (ADR-1654 decision 2). The same bind and rethrow is copied in ConfiguredSecretKeyDataSource.Bind,
+// AwsKmsRemoteKeyProviderOptionsBinder.Bind and GoogleCloudKmsRemoteKeyProviderOptionsBinder.Bind: the generator binds
+// only in the project that calls the binder, so the four copies can't share one helper (ADR-1654 option (c)).
 internal static class AzureKeyVaultRemoteKeyProviderOptionsBinder
 {
     /// <summary>

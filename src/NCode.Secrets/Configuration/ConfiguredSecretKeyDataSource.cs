@@ -40,7 +40,10 @@ internal sealed class ConfiguredSecretKeyDataSource(
     public static void Bind(IConfigurationSection section, ConfiguredSecretKeysOptions options)
     {
         // The configuration binding source generator intercepts this call, so the binding needs no reflection
-        // (ADR-1654 decision 2).
+        // (ADR-1654 decision 2). The same bind and rethrow is copied in AwsKmsRemoteKeyProviderOptionsBinder.Bind,
+        // AzureKeyVaultRemoteKeyProviderOptionsBinder.Bind and GoogleCloudKmsRemoteKeyProviderOptionsBinder.Bind: the
+        // generator binds only in the project that calls the binder, so the four copies can't share one helper
+        // (ADR-1654 option (c)).
         try
         {
             section.Bind(options.Keys, binderOptions =>
