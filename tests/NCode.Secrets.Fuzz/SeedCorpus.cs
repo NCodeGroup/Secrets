@@ -71,6 +71,7 @@ internal static class SeedCorpus
 
     // .NET 10's SLH-DSA and composite ML-DSA members are [Experimental] (SYSLIB5006); this only exports keys through
     // them, as the tests do.
+    // See ADR-1597 and ADR-1605.
 #pragma warning disable SYSLIB5006
     /// <summary>
     /// Adds a generated key of each post-quantum kind the platform supports.

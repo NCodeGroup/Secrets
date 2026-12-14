@@ -56,6 +56,7 @@ public class KeyMaterialBenchmarks
     }
 
     // .NET 10's SLH-DSA and composite ML-DSA types are [Experimental] (SYSLIB5006); this exports keys through them.
+    // See ADR-1597 and ADR-1605.
 #pragma warning disable SYSLIB5006
     /// <summary>
     /// Exports an asymmetric key's private material as its .NET algorithm.

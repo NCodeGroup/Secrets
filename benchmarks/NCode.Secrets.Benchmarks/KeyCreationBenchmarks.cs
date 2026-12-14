@@ -73,6 +73,7 @@ public class KeyCreationBenchmarks
             : Factory.CreatePkcs8(Metadata, Material);
 
     // .NET 10's SLH-DSA and composite ML-DSA types are [Experimental] (SYSLIB5006); this exports keys through them.
+    // See ADR-1597 and ADR-1605.
 #pragma warning disable SYSLIB5006
     /// <summary>
     /// Exports a generated key's material: a symmetric key's bytes, or an asymmetric key's PKCS#8 private key.
