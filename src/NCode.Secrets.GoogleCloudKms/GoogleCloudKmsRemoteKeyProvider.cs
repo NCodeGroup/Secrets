@@ -173,10 +173,11 @@ internal class GoogleCloudKmsRemoteKeyProvider(
             );
         }
 
-        // Cloud KMS offers a post-quantum key at the SOFTWARE protection level alone (ADR-1604 decision 9).
+        // Cloud KMS offers a post-quantum key at the SOFTWARE protection level alone (ADR-1604 decision 9, ADR-1655
+        // decision 2).
         if (
             ProviderOptions.Value.HardwareProtected
-            && row.SecretType is SecretKeyTypes.Akp or SecretKeyTypes.SlhDsa
+            && row.SecretType is SecretKeyTypes.Akp or SecretKeyTypes.SlhDsa or SecretKeyTypes.MlKem
         )
         {
             throw new InvalidOperationException(
@@ -826,7 +827,7 @@ internal class GoogleCloudKmsRemoteKeyProvider(
     /// A task that completes when the crypto key exists.
     /// </returns>
     /// <exception cref="ArgumentException">
-    /// Thrown when the algorithm of <paramref name="request"/> is not a signing or decryption row.
+    /// Thrown when the algorithm of <paramref name="request"/> is not a signing, decryption or key encapsulation row.
     /// </exception>
     private async ValueTask CreateCryptoKeyAsync(
         RemoteKeyCreationRequest request,
@@ -838,6 +839,7 @@ internal class GoogleCloudKmsRemoteKeyProvider(
         {
             RemoteSigningAlgorithm => CryptoKey.Types.CryptoKeyPurpose.AsymmetricSign,
             RemoteDecryptionAlgorithm => CryptoKey.Types.CryptoKeyPurpose.AsymmetricDecrypt,
+            RemoteKeyEncapsulationAlgorithm => CryptoKey.Types.CryptoKeyPurpose.KeyEncapsulation,
             _ => throw new ArgumentException(
                 $"The row '{request.Algorithm.Algorithm}' is not a kind of key that Google Cloud KMS holds.",
                 nameof(request)
@@ -1070,7 +1072,7 @@ internal class GoogleCloudKmsRemoteKeyProvider(
     /// <summary>
     /// Reads the raw public key of a post-quantum key version in the format <c>NIST_PQC</c>, checks it against the
     /// integrity checksum, the name of the version and the expected algorithm, and writes the
-    /// <c>SubjectPublicKeyInfo</c> that RFC 9881 or RFC 9909 gives it.
+    /// <c>SubjectPublicKeyInfo</c> that RFC 9881, RFC 9909 or RFC 9935 gives it.
     /// </summary>
     /// <param name="versionName">The resource name of the crypto key version.</param>
     /// <param name="algorithm">The algorithm that the key version must have.</param>
@@ -1137,8 +1139,8 @@ internal class GoogleCloudKmsRemoteKeyProvider(
             );
         }
 
-        // RFC 9881 and RFC 9909 give the key's algorithm identifier no parameters and its raw public key as the BIT
-        // STRING.
+        // RFC 9881, RFC 9909 and RFC 9935 give the key's algorithm identifier no parameters and its raw public key as
+        // the BIT STRING.
         var writer = new AsnWriter(AsnEncodingRules.DER);
         using (writer.PushSequence())
         {
@@ -1155,8 +1157,8 @@ internal class GoogleCloudKmsRemoteKeyProvider(
     }
 
     /// <summary>
-    /// Gets the algorithm identifier that RFC 9881 or RFC 9909 gives the public key of a post-quantum Cloud KMS
-    /// algorithm.
+    /// Gets the algorithm identifier that RFC 9881, RFC 9909 or RFC 9935 gives the public key of a post-quantum Cloud
+    /// KMS algorithm.
     /// </summary>
     /// <param name="algorithm">The Cloud KMS algorithm.</param>
     /// <returns>The algorithm identifier, or <see langword="null"/> for an algorithm that is not post-quantum.</returns>
@@ -1174,6 +1176,8 @@ internal class GoogleCloudKmsRemoteKeyProvider(
                 "2.16.840.1.101.3.4.3.19",
             CryptoKeyVersion.Types.CryptoKeyVersionAlgorithm.PqSignSlhDsaSha2128S =>
                 "2.16.840.1.101.3.4.3.20",
+            CryptoKeyVersion.Types.CryptoKeyVersionAlgorithm.MlKem768 => "2.16.840.1.101.3.4.4.2",
+            CryptoKeyVersion.Types.CryptoKeyVersionAlgorithm.MlKem1024 => "2.16.840.1.101.3.4.4.3",
             _ => null,
         };
 

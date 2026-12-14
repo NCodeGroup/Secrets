@@ -105,6 +105,30 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
             SigningAlgorithm = "PQ_SIGN_SLH_DSA_SHA2_128S",
         };
 
+    private static RemoteKeyEncapsulationAlgorithm MlKem768 { get; } =
+        new()
+        {
+            Provider = RemoteKeyProviderNames.GoogleCloudKms,
+            Algorithm = "ML-KEM-768",
+            SecretType = SecretKeyTypes.MlKem,
+            KeySizeBits = 9472,
+            Curve = "ML-KEM-768",
+            KeySpec = "ML_KEM_768",
+            KeyEncapsulationAlgorithm = "ML_KEM_768",
+        };
+
+    private static RemoteKeyEncapsulationAlgorithm MlKem1024 { get; } =
+        new()
+        {
+            Provider = RemoteKeyProviderNames.GoogleCloudKms,
+            Algorithm = "ML-KEM-1024",
+            SecretType = SecretKeyTypes.MlKem,
+            KeySizeBits = 12544,
+            Curve = "ML-KEM-1024",
+            KeySpec = "ML_KEM_1024",
+            KeyEncapsulationAlgorithm = "ML_KEM_1024",
+        };
+
     private static string PublicKeyPem { get; }
 
     private static byte[] PublicKeySpki { get; }
@@ -601,11 +625,17 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     [Theory]
     [InlineData(SecretKeyTypes.Akp)]
     [InlineData(SecretKeyTypes.SlhDsa)]
+    [InlineData(SecretKeyTypes.MlKem)]
     public async Task CreateKeyAsync_PostQuantumRowWhileHardwareProtected_ThrowsBeforeAnyCall(
         string secretType
     )
     {
-        var row = secretType == SecretKeyTypes.Akp ? MlDsa65 : SlhDsaSha2128s;
+        RemoteKeyAlgorithm row = secretType switch
+        {
+            SecretKeyTypes.Akp => MlDsa65,
+            SecretKeyTypes.SlhDsa => SlhDsaSha2128s,
+            _ => MlKem768,
+        };
         var provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -653,6 +683,49 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
         Assert.Equal(VersionName(request, 's'), result.KeyId);
         var cryptoKey = Assert.IsType<CreateCryptoKeyRequest>(sentCryptoKey).CryptoKey;
         Assert.Equal(CryptoKey.Types.CryptoKeyPurpose.AsymmetricSign, cryptoKey.Purpose);
+        Assert.Equal(algorithm, cryptoKey.VersionTemplate.Algorithm);
+        Assert.Equal(ProtectionLevel.Software, cryptoKey.VersionTemplate.ProtectionLevel);
+        Assert.Equal(algorithmLabel, cryptoKey.Labels[AlgorithmLabel]);
+    }
+
+    [Theory]
+    [InlineData(
+        "ML-KEM-768",
+        CryptoKeyVersion.Types.CryptoKeyVersionAlgorithm.MlKem768,
+        "ml-kem-768"
+    )]
+    [InlineData(
+        "ML-KEM-1024",
+        CryptoKeyVersion.Types.CryptoKeyVersionAlgorithm.MlKem1024,
+        "ml-kem-1024"
+    )]
+    public async Task CreateKeyAsync_MlKemRowOfSoftwareKeys_CreatesASoftwareKeyEncapsulationCryptoKey(
+        string name,
+        CryptoKeyVersion.Types.CryptoKeyVersionAlgorithm algorithm,
+        string algorithmLabel
+    )
+    {
+        var row = name == "ML-KEM-768" ? MlKem768 : MlKem1024;
+        var request = CreateCreationRequest(row);
+        CreateCryptoKeyRequest? sentCryptoKey = null;
+        SetupClient<CryptoKeyVersion>();
+        SetupClient<CryptoKey>();
+        SetupCreateVersion(call =>
+            call == 0
+                ? Task.FromException<CryptoKeyVersion>(CreateRpcException(StatusCode.NotFound))
+                : Task.FromResult(new CryptoKeyVersion { Name = VersionName(request, 's') })
+        );
+        SetupCreateCryptoKey(
+            () => Task.FromResult(new CryptoKey()),
+            (cryptoKeyRequest, _) => sentCryptoKey = cryptoKeyRequest
+        );
+        var provider = CreateProvider(hardwareProtected: false);
+
+        var result = await provider.CreateKeyAsync(request, CancellationToken.None);
+
+        Assert.Equal(VersionName(request, 's'), result.KeyId);
+        var cryptoKey = Assert.IsType<CreateCryptoKeyRequest>(sentCryptoKey).CryptoKey;
+        Assert.Equal(CryptoKey.Types.CryptoKeyPurpose.KeyEncapsulation, cryptoKey.Purpose);
         Assert.Equal(algorithm, cryptoKey.VersionTemplate.Algorithm);
         Assert.Equal(ProtectionLevel.Software, cryptoKey.VersionTemplate.ProtectionLevel);
         Assert.Equal(algorithmLabel, cryptoKey.Labels[AlgorithmLabel]);
@@ -967,6 +1040,49 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
             secretType == SecretKeyTypes.Akp
                 ? CryptoKeyVersion.Types.CryptoKeyVersionAlgorithm.PqSignMlDsa65ExternalMu
                 : CryptoKeyVersion.Types.CryptoKeyVersionAlgorithm.PqSignSlhDsaSha2128S;
+        var versionName = VersionName(CreateCreationRequest(row), 's');
+        var rawPublicKey = RandomNumberGenerator.GetBytes(publicKeyLength);
+        GetPublicKeyRequest? sent = null;
+        SetupClient<CryptoKeyVersion>();
+        SetupClient<PublicKey>();
+        SetupGetVersion(_ => CryptoKeyVersion.Types.CryptoKeyVersionState.Enabled);
+        SetupGetPublicKey(
+            CreatePostQuantumPublicKey(versionName, rawPublicKey, algorithm),
+            (publicKeyRequest, _) => sent = publicKeyRequest
+        );
+        var provider = CreateProvider(hardwareProtected: false);
+
+        var written = await ReadPublicKeyAsync(
+            provider,
+            CreatePublicKeyRequest(row, versionName),
+            CancellationToken.None
+        );
+
+        var request = Assert.IsType<GetPublicKeyRequest>(sent);
+        Assert.Equal(PublicKey.Types.PublicKeyFormat.NistPqc, request.PublicKeyFormat);
+        var publicKey =
+            System.Security.Cryptography.X509Certificates.PublicKey.CreateFromSubjectPublicKeyInfo(
+                written,
+                out var bytesRead
+            );
+        Assert.Equal(written.Length, bytesRead);
+        Assert.Equal(oid, publicKey.Oid.Value);
+        Assert.Equal(rawPublicKey, publicKey.EncodedKeyValue.RawData);
+    }
+
+    [Theory]
+    [InlineData("ML-KEM-768", 1184, "2.16.840.1.101.3.4.4.2")]
+    [InlineData("ML-KEM-1024", 1568, "2.16.840.1.101.3.4.4.3")]
+    public async Task GetPublicKeyAsync_MlKemVersion_ReadsNistPqcAndWritesTheSubjectPublicKeyInfo(
+        string name,
+        int publicKeyLength,
+        string oid
+    )
+    {
+        var row = name == "ML-KEM-768" ? MlKem768 : MlKem1024;
+        Assert.True(
+            GoogleCloudKmsRemoteKeyProvider.TryGetAlgorithm(row.KeySpec, out var algorithm)
+        );
         var versionName = VersionName(CreateCreationRequest(row), 's');
         var rawPublicKey = RandomNumberGenerator.GetBytes(publicKeyLength);
         GetPublicKeyRequest? sent = null;
