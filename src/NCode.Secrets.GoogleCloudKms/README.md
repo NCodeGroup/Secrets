@@ -84,6 +84,14 @@ Grant `cloudkms.cryptoKeyVersions.destroy` and `cloudkms.cryptoKeys.update` on a
 application's keys: a grant on a key ring reaches every crypto key in it, and one on a project every key in the
 project, so the identity could otherwise destroy or retag another application's keys.
 
+## Trimming and Native AOT
+
+This package declares itself neither trimmable nor compatible with native AOT, unlike `NCode.Secrets` and the AWS KMS
+and Azure Key Vault providers: the Google Cloud client libraries it calls, such as `Google.Api.Gax.Grpc` and
+`Google.Apis`, use reflection and code generated at run time, so an application that registers the provider and
+publishes with `PublishTrimmed` or `PublishAot` gets trim and AOT warnings from them. Publish such an application
+without trimming, or keep its keys in AWS KMS or Azure Key Vault.
+
 ## Documentation
 
 - [Use Google Cloud KMS](https://secrets.ncode.io/guides/use-google-cloud-kms/): every option, the keys the provider

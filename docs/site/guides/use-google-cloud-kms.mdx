@@ -127,6 +127,12 @@ service's default, during which an operator can restore it.
   - *What happens:* `CreateKeyAsync` throws an `InvalidOperationException` before any call, since Cloud KMS holds such
     a key as a software key alone.
   - *Write instead:* set `HardwareProtected` to `false`.
+- **Publishing the application with trimming or native AOT.**
+  - *You write* `PublishTrimmed` or `PublishAot` in the project of an application that registers the provider.
+  - *What happens:* the publish reports trim and AOT warnings from the Google Cloud client libraries the provider
+    calls, which use reflection and code generated at run time, and fails where warnings are errors.
+  - *Write instead:* publish the application without trimming, or keep its keys in AWS KMS or Azure Key Vault, whose
+    providers are trimmable and compatible with native AOT.
 
 </Pitfalls>
 

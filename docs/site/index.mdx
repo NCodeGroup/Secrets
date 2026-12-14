@@ -107,5 +107,8 @@ import AnagramTiles from '@site/components/AnagramTiles.astro';
   - `NCode.Secrets.GoogleCloudKms` holds keys in Google Cloud Key Management Service: it creates them there, signs and
     decrypts content keys through them, and destroys them.
 - Each package targets `net10.0`.
+- Every package but `NCode.Secrets.GoogleCloudKms` is trimmable and compatible with native AOT, so an application that
+  publishes with `PublishTrimmed` or `PublishAot` gets no trim or AOT warning from them; the Google Cloud client
+  libraries warn, as [Use Google Cloud KMS](/guides/use-google-cloud-kms/#pitfalls) says.
 - The public API follows Semantic Versioning from 1.0.0: only a new major version breaks it.
 - Apache License 2.0.
