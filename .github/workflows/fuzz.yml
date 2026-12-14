@@ -49,6 +49,7 @@ jobs:
           - pem
           - pkcs12
           - pkcs8
+          - remote
           - rsa
           - slh-dsa
           - spki

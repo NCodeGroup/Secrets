@@ -28,6 +28,7 @@ internal static class FuzzTargets
             ["pem"] = FormatTargets.Pem,
             ["pkcs12"] = FormatTargets.Pkcs12,
             ["pkcs8"] = FormatTargets.Pkcs8,
+            ["remote"] = RemoteTarget.Run,
             ["rsa"] = KeyKindTargets.Rsa,
             ["slh-dsa"] = KeyKindTargets.SlhDsa,
             ["spki"] = FormatTargets.Spki,

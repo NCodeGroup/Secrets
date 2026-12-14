@@ -7,7 +7,11 @@
 ## Context
 
 NCode.Secrets reads key material a host doesn't control: PEM, PKCS#8, SubjectPublicKeyInfo, certificates and PKCS#12
-through `ISecretKeyFactory` and each key type's descriptor, and files and text through the configuration loader
+through `ISecretKeyFactory` and each key type's descriptor, the SubjectPublicKeyInfo a key management service returns
+for a remote key
+([ADR-1575](1575-a-remote-key-is-an-rsa-or-ecc-key-that-holds-its-public-half-acts-only-as-its-rows-kind-and-has-every-result-checked-locally.md),
+[ADR-1604](1604-a-remote-key-is-also-an-ml-dsa-slh-dsa-or-ml-kem-key-and-an-ml-kem-key-decapsulates-through-an-operation-of-its-own.md)),
+and files and text through the configuration loader
 ([ADR-1596](1596-a-protected-key-is-imported-through-the-key-factory-and-its-family-is-read-from-its-pem-label-or-pkcs8-algorithm.md),
 [ADR-1598](1598-keys-listed-in-configuration-load-as-the-host-starts-and-reload-on-change-and-an-entry-the-model-refuses-fails-the-load.md)).
 Each import documents how it refuses an input: a `CryptographicException`, a `NotSupportedException`, its
@@ -35,7 +39,9 @@ its documented failure, takes more than 10 seconds or allocates more than 1 GiB.
    references SharpFuzz, and `.config/dotnet-tools.json` pins the `sharpfuzz` tool at the same version.
 2. **The targets.** `pem`, `pkcs8`, `spki`, `certificate` and `pkcs12` read one format of any key family;
    `configuration` starts a host whose one configured key the input holds; `rsa`, `ecc`, `symmetric`, `ml-dsa`,
-   `slh-dsa`, `ml-kem` and `composite-ml-dsa` read one key kind in every format the key factory reads.
+   `slh-dsa`, `ml-kem` and `composite-ml-dsa` read one key kind in every format the key factory reads; `remote` reads
+   a SubjectPublicKeyInfo as the public key of a remote RSA, elliptic-curve, ML-DSA, ML-KEM and SLH-DSA key, each
+   bound to a fixed mapping row of its kind and to a provider that reaches no service.
 3. **A finding.** A target ignores a `CryptographicException`, a `NotSupportedException` and an `ArgumentException` of
    that exact type, so an `ArgumentOutOfRangeException` from a slice is a finding. The `configuration` target ignores
    an `OptionsValidationException` and the loader's refusals, except the one whose reason is "it cannot be loaded",

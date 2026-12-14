@@ -16,6 +16,7 @@ each day, and on a pull request that changes the harness.
 | `spki` | A SubjectPublicKeyInfo through each asymmetric key type, as stored material and as `PUBLIC KEY` PEM |
 | `certificate` | A certificate through each asymmetric key type, as stored DER and as PEM or base64 text |
 | `pkcs12` | PKCS#12 through `CreatePkcs12` |
+| `remote` | A SubjectPublicKeyInfo that a key management service returns, through `CreateRsaRemote`, `CreateEccRemote`, `CreateAkpRemote`, `CreateMlKemRemote` and `CreateSlhDsaRemote`, each with a fixed binding of its kind |
 | `configuration` | A key the configuration loader reads from a symmetric key, a PEM file or a PKCS#12 file as a host starts |
 | `rsa`, `ecc`, `ml-dsa`, `slh-dsa`, `ml-kem`, `composite-ml-dsa` | That kind's PKCS#8, encrypted PKCS#8, SubjectPublicKeyInfo and PEM imports |
 | `symmetric` | Symmetric material, the symmetric key type's stored material and a password |

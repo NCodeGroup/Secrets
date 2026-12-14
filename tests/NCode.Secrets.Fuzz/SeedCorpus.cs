@@ -146,7 +146,9 @@ internal static class SeedCorpus
 #pragma warning restore SYSLIB5006
 
     /// <summary>
-    /// Writes one key kind's seeds to its own target's folder and to the pkcs8, pem and spki targets' folders.
+    /// Writes one key kind's seeds to its own target's folder and to the pkcs8, pem and spki targets' folders, and
+    /// its SubjectPublicKeyInfo to the remote target's folder unless it is a composite ML-DSA key, which the key
+    /// factory has no remote import for.
     /// </summary>
     /// <param name="folder">The seed corpus's folder.</param>
     /// <param name="kind">The key kind's generated key.</param>
@@ -163,6 +165,8 @@ internal static class SeedCorpus
         WriteFile(folder, "pem", $"{kind.Kind}-encrypted.pem", kind.EncryptedPem);
         WriteFile(folder, "spki", $"{kind.Kind}.der", kind.Spki);
         WriteFile(folder, "spki", $"{kind.Kind}.pem", kind.PublicPem);
+        if (!string.Equals(kind.Kind, "composite-ml-dsa", StringComparison.Ordinal))
+            WriteFile(folder, "remote", $"{kind.Kind}.der", kind.Spki);
     }
 
     /// <summary>
