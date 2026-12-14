@@ -114,10 +114,8 @@ public class DefaultRemoteKeyProviderCatalogTests : BaseTests
             .Setup(x => x.DestroyKeyAsync("key-1", CancellationToken.None))
             .Returns(ValueTask.CompletedTask)
             .Verifiable();
-        var catalog = new DefaultRemoteKeyProviderCatalog(
-            [inner.Object],
-            CreateDescriptorCatalog(name)
-        );
+        var descriptorCatalog = CreateDescriptorCatalog(name);
+        var catalog = new DefaultRemoteKeyProviderCatalog([inner.Object], descriptorCatalog);
         Assert.True(catalog.TryGetProvider(name, out var provider));
         using var recorder = new RemoteKeyTelemetryRecorder(name);
 
