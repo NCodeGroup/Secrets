@@ -57,7 +57,8 @@ jobs:
       - name: Check the README layout
         run: ./.template/Test-Readme.ps1
       # The gate runs the build guards' check (build/Test-BuildGuards.ps1, ADR-1594); then the gate filter check
-      # (build/Test-GateFilter.ps1), that the gate picks the tests' filter right on any machine; then the API map check
+      # (build/Test-GateFilter.ps1), that the gate picks the tests' filter right on any machine; then the offline test
+      # of the native AOT smoke check (build/Test-AotSmokeExit.ps1, ADR-1654); then the API map check
       # (build/check-api-map.mjs), that the site's API map has an entry for every public type, and the readme samples
       # check (build/check-readme-samples.mjs), that each readme's copy of a sample is the region as the site shows it,
       # with its test (build/check-readme-samples.test.mjs); then the Definition of Done, which builds, tests and, for a
@@ -71,6 +72,12 @@ jobs:
         env:
           NCODE_SECRETS_REQUIRED_ALGORITHMS: ML-DSA,ML-KEM,SLH-DSA,Composite-ML-DSA
         run: ./build/gate.ps1
+      # The native AOT smoke application publishes NCode.Secrets and the AWS KMS and Azure Key Vault providers with
+      # PublishAot, every trim and AOT warning an error, and generates, protects and uses a key; the runner has clang,
+      # the native toolchain it needs (ADR-1654).
+      - name: Native AOT smoke test
+        if: hashFiles('**/*.csproj', '**/*.sln', '**/*.slnx') != ''
+        run: ./build/Test-AotSmoke.ps1
       # A TRX file per test project, kept after a failure too, to see which test failed.
       - name: Upload test results
         if: always()

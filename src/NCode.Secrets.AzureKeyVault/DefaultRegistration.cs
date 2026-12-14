@@ -52,9 +52,7 @@ public static class DefaultRegistration
             serviceCollection
                 .AddOptions<AzureKeyVaultRemoteKeyProviderOptions>()
                 .Configure(options =>
-                    configuration
-                        .GetSection(AzureKeyVaultRemoteKeyProviderOptions.DefaultSectionName)
-                        .BindStrictly(options)
+                    AzureKeyVaultRemoteKeyProviderOptionsBinder.Bind(configuration, options)
                 )
                 .ValidateOnStart();
 

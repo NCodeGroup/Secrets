@@ -26,9 +26,15 @@ public static class ExampleKmsRegistration
 
             var services = builder.ServiceCollection;
             var section = configuration.GetSection(ExampleKmsOptions.DefaultSectionName);
+            // The project sets EnableConfigurationBindingGenerator, so the configuration binding source generator
+            // intercepts the call to Bind and binds the options without reflection.
             services
                 .AddOptions<ExampleKmsOptions>()
-                .Configure(options => section.BindStrictly(options))
+                .Configure(options =>
+                    section.Bind(options, binderOptions =>
+                        binderOptions.ErrorOnUnknownConfiguration = true
+                    )
+                )
                 .ValidateOnStart();
             var validatorDescriptor = ServiceDescriptor.Singleton<
                 IValidateOptions<ExampleKmsOptions>,

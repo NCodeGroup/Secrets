@@ -52,9 +52,7 @@ public static class DefaultRegistration
             serviceCollection
                 .AddOptions<AwsKmsRemoteKeyProviderOptions>()
                 .Configure(options =>
-                    configuration
-                        .GetSection(AwsKmsRemoteKeyProviderOptions.DefaultSectionName)
-                        .BindStrictly(options)
+                    AwsKmsRemoteKeyProviderOptionsBinder.Bind(configuration, options)
                 )
                 .ValidateOnStart();
 

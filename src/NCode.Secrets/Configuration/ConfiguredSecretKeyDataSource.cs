@@ -7,7 +7,6 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Primitives;
 using NCode.LiveCollections;
-using NCode.Registration;
 using NCode.Secrets.Keys;
 using NCode.Secrets.Logging;
 
@@ -36,8 +35,29 @@ internal sealed class ConfiguredSecretKeyDataSource(
     /// </summary>
     /// <param name="section">The configuration section that holds the key entries.</param>
     /// <param name="options">The options to bind onto.</param>
-    public static void Bind(IConfigurationSection section, ConfiguredSecretKeysOptions options) =>
-        section.BindStrictly(options.Keys);
+    /// <exception cref="InvalidOperationException">The section holds a key that maps to no property, or a value that
+    /// can't be converted to its property's type; the message names the section.</exception>
+    public static void Bind(IConfigurationSection section, ConfiguredSecretKeysOptions options)
+    {
+        // The configuration binding source generator intercepts this call, so the binding needs no reflection
+        // (ADR-1654 decision 2). The same bind and rethrow is copied in AwsKmsRemoteKeyProviderOptionsBinder.Bind,
+        // AzureKeyVaultRemoteKeyProviderOptionsBinder.Bind and GoogleCloudKmsRemoteKeyProviderOptionsBinder.Bind: the
+        // generator binds only in the project that calls the binder, so the four copies can't share one helper
+        // (ADR-1654 option (c)).
+        try
+        {
+            section.Bind(options.Keys, binderOptions =>
+                binderOptions.ErrorOnUnknownConfiguration = true
+            );
+        }
+        catch (InvalidOperationException exception)
+        {
+            throw new InvalidOperationException(
+                $"The configuration section '{section.Path}' does not match {nameof(ConfiguredSecretKeysOptions)}: {exception.Message}",
+                exception
+            );
+        }
+    }
 
     /// <summary>
     /// Gets the configuration section that holds the key entries.

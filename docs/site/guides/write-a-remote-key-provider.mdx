@@ -82,10 +82,22 @@ names it:
 ```cs snippet=SiteRemoteKeyProviderOptionsValidator
 ```
 
-The method registers the validator, the client, the provider and the source with `TryAdd`, so a second call adds none
-of them again, and a test that registers its own client first keeps it:
+The method binds the options with `ConfigurationBinder.Bind` and `ErrorOnUnknownConfiguration`, so a setting that maps
+to no property throws an `InvalidOperationException` that names the setting. It registers the validator, the client,
+the provider and the source with `TryAdd`, so a second call adds none of them again, and a test that registers its own
+client first keeps it:
 
 ```cs snippet=SiteRemoteKeyProviderRegistration
+```
+
+The provider's project turns on the configuration binding source generator, as the built-in providers' projects do. The
+generator intercepts the call to `Bind` and binds the options without reflection, so an application that publishes with
+`PublishTrimmed` or `PublishAot` gets no trim or AOT warning from the binding:
+
+```xml
+<PropertyGroup>
+  <EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>
+</PropertyGroup>
 ```
 
 The rules a provider and its registration follow:
@@ -135,6 +147,14 @@ through it is a span, a count and a duration, tagged with the provider's name, a
   - *You write* `throw new InvalidOperationException()` in `DecryptAsync` of a service that never decrypts.
   - *What happens:* a caller can't tell a service that lacks the operation from a provider that is set up wrong.
   - *Write instead:* throw a `NotSupportedException`, and describe no decryption row.
+- **Binding the options by reflection.**
+  - *You write* `section.BindStrictly(options)` with NCode.Registration, or call `Bind` in a project without
+    `EnableConfigurationBindingGenerator`.
+  - *What happens:* the binder reads the options type by reflection, so an application that publishes with
+    `PublishTrimmed` or `PublishAot` gets trim and AOT warnings, and a trimmed application can lose a property the
+    binder sets.
+  - *Write instead:* turn on the generator in the provider's project and call `Bind` with
+    `ErrorOnUnknownConfiguration`, as the registration above does.
 
 </Pitfalls>
 
@@ -145,3 +165,4 @@ through it is a span, a count and a duration, tagged with the provider's name, a
 - [Extend the key model](/guides/extend-the-model/)
 - [ADR-1568](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1568-a-remote-key-provider-is-described-by-data-and-reads-signs-and-decrypts-by-key-identifier.md)
 - [ADR-1578](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1578-one-resolver-reads-every-remote-key-one-prover-proves-it-and-one-exception-refuses-it.md)
+- [ADR-1654](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1654-every-package-but-the-google-cloud-kms-provider-is-trim-and-aot-compatible-and-configuration-binds-through-the-source-generator.md)

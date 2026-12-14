@@ -53,9 +53,7 @@ public static class DefaultRegistration
             serviceCollection
                 .AddOptions<GoogleCloudKmsRemoteKeyProviderOptions>()
                 .Configure(options =>
-                    configuration
-                        .GetSection(GoogleCloudKmsRemoteKeyProviderOptions.DefaultSectionName)
-                        .BindStrictly(options)
+                    GoogleCloudKmsRemoteKeyProviderOptionsBinder.Bind(configuration, options)
                 )
                 .ValidateOnStart();
 
