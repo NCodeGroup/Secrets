@@ -85,6 +85,30 @@ public class WriteARemoteKeyProviderSamples
         );
     }
 
+    [Fact]
+    public async Task AddExampleKmsRemoteKeyProvider_WithAnUnknownSetting_FailsTheBinding()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(
+                new Dictionary<string, string?>
+                {
+                    ["SecretProtection:RemoteKeyProviders:ExampleKms:Endpoint"] =
+                        "https://kms.example.com",
+                    ["SecretProtection:RemoteKeyProviders:ExampleKms:Region"] = "eu-west-1",
+                }
+            )
+            .Build();
+        var services = new ServiceCollection();
+        services.AddSecretsLibrary().AddExampleKmsRemoteKeyProvider(configuration);
+        await using var provider = services.BuildServiceProvider();
+
+        var options = provider.GetRequiredService<IOptions<ExampleKmsOptions>>();
+
+        var exception = Assert.Throws<InvalidOperationException>(() => options.Value);
+        Assert.Contains("Region", exception.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("eu-west-1", exception.Message, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData(" https://kms.example.com")]
     [InlineData("https://kms.example.com\n")]
