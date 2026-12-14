@@ -19,7 +19,7 @@ decision 8). These forces shape where they are recorded:
 
 - **No code of this repository calls them.** A host does, such as its job that destroys the keys a listing returns
   ([ADR-1577](1577-a-remote-key-provider-lists-only-its-configured-locations-keys-retags-a-key-by-its-identifier-and-destroys-keys-recoverably.md)),
-  through the provider that `IRemoteKeyProviderCatalog.TryGetProvider` or `IRemoteKeyResolver.Resolve` returns.
+  through the provider that `IRemoteKeyProviderCatalog.TryGetProvider` returns or a `RemoteKeyResolution` holds.
 - **A provider package references only `NCode.Secrets.Abstractions`.** The meter and the activity source are static
   members of `NCode.Secrets` (ADR-1599 decision 5), an implementation package references no other
   ([project-template ADR-0132](project-template/0132-implementation-packages-depend-only-on-abstractions.md)), and no
@@ -39,10 +39,10 @@ ADR-1599's names, tagged with the provider's name, the operation, the outcome, `
 `success` and, for a created key alone, the algorithm of its row.**
 
 1. **The seam.** `DefaultRemoteKeyProviderCatalog` holds each registered provider behind a
-   `RecordingRemoteKeyProvider`, so the provider that `TryGetProvider` returns, and the one that
-   `IRemoteKeyResolver.Resolve` returns and a remote key's binding holds, is that recording provider. It records these
-   three calls alone and forwards every other member as it is, so each call ADR-1599 decision 2 lists stays recorded
-   once, by `RemoteKeyOperation`. This amends ADR-1599 decision 2.
+   `RecordingRemoteKeyProvider`, so the provider that `TryGetProvider` returns, and the one that a
+   `RemoteKeyResolution` and a remote key's binding hold, is that recording provider. It records these three calls
+   alone and forwards every other member as it is, so each call ADR-1599 decision 2 lists stays recorded once, by
+   `RemoteKeyOperation`. This amends ADR-1599 decision 2.
 2. **The operations.** `create_key`, `destroy_key` and `retag_key`, named after the provider's methods as ADR-1599's
    operations are. One recorded call is one call of the provider's method, from after the recording provider's checks
    of its arguments to its return, whatever requests it makes to the service.

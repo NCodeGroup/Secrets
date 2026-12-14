@@ -7,8 +7,9 @@ using System.Diagnostics.Metrics;
 namespace NCode.Secrets.RemoteKeys;
 
 /// <summary>
-/// Provides the activity source, the counter and the duration histogram that record each call the key model makes to a
-/// key management service, and the names of their tags and tag values.
+/// Provides the activity source, the counter and the duration histogram that record each call to a key management
+/// service that the key model makes, or that a host makes through a provider the catalog returns, and the names of
+/// their tags and tag values.
 /// </summary>
 // See ADR-1599: a remote key is data that no container creates, so its source and meter are static.
 internal static class RemoteKeyTelemetry
@@ -33,7 +34,7 @@ internal static class RemoteKeyTelemetry
     // The names of the tags that each span, count and duration carries.
 
     /// <summary>
-    /// The name of the tag that holds the name of the provider that the key's binding names.
+    /// The name of the tag that holds the name of the registered provider that the call goes through.
     /// </summary>
     public const string ProviderTag = "ncode.secrets.remote_key.provider";
 

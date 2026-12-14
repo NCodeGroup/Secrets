@@ -6,8 +6,9 @@ using System.Diagnostics;
 namespace NCode.Secrets.RemoteKeys;
 
 /// <summary>
-/// Represents one call the key model makes to a key management service, from its start to its outcome, and records it
-/// as a span, a count and a duration tagged with the provider's name, the operation, the algorithm and the outcome.
+/// Represents one call to a key management service that the key model makes, or that a host makes through a provider
+/// the catalog returns, from its start to its outcome, and records it as a span, a count and a duration tagged with
+/// the provider's name, the operation, the outcome and, when the call has one, the algorithm.
 /// </summary>
 /// <param name="activity">The call's span, or <see langword="null"/> when no listener samples it.</param>
 /// <param name="tags">The provider's name, the operation and, when the call has one, the algorithm.</param>
@@ -21,7 +22,8 @@ internal readonly struct RemoteKeyOperation(Activity? activity, TagList tags, lo
     private Activity? Activity { get; } = activity;
 
     /// <summary>
-    /// Gets the provider's name, the operation and the algorithm that tag the call's span, count and duration.
+    /// Gets the provider's name, the operation and, when the call has one, the algorithm that tag the call's span,
+    /// count and duration.
     /// </summary>
     private TagList Tags { get; } = tags;
 
