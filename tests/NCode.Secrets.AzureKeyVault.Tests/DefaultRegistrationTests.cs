@@ -90,7 +90,7 @@ public class DefaultRegistrationTests : BaseTests
         Assert.True(
             catalog.TryGetProvider(RemoteKeyProviderNames.AzureKeyVault, out var remoteProvider)
         );
-        Assert.IsType<AzureKeyVaultRemoteKeyProvider>(remoteProvider);
+        Assert.Equal(RemoteKeyProviderNames.AzureKeyVault, remoteProvider.Name);
         Assert.True(
             descriptorCatalog.TryGetAlgorithm(
                 new RemoteKeyAlgorithmSelector

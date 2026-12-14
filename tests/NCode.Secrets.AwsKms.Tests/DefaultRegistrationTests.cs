@@ -84,7 +84,7 @@ public class DefaultRegistrationTests : BaseTests
         var descriptorCatalog = provider.GetRequiredService<IRemoteKeyDescriptorCatalog>();
 
         Assert.True(catalog.TryGetProvider(RemoteKeyProviderNames.AwsKms, out var remoteProvider));
-        Assert.IsType<AwsKmsRemoteKeyProvider>(remoteProvider);
+        Assert.Equal(RemoteKeyProviderNames.AwsKms, remoteProvider.Name);
         Assert.True(
             descriptorCatalog.TryGetAlgorithm(
                 new RemoteKeyAlgorithmSelector
