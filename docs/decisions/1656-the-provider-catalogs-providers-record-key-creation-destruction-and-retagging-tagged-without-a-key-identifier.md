@@ -41,8 +41,8 @@ ADR-1599's names, tagged with the provider's name, the operation, the outcome, `
 1. **The seam.** `DefaultRemoteKeyProviderCatalog` holds each registered provider behind a
    `RecordingRemoteKeyProvider`, so the provider that `TryGetProvider` returns, and the one that a
    `RemoteKeyResolution` and a remote key's binding hold, is that recording provider. It records these three calls
-   alone and forwards every other member as it is, so each call ADR-1599 decision 2 lists stays recorded once, by
-   `RemoteKeyOperation`. This amends ADR-1599 decision 2.
+   alone and forwards every other member as it is, so each call ADR-1599 decision 2 lists stays recorded once, where
+   the key model calls `RemoteKeyOperation`. This amends ADR-1599 decision 2.
 2. **The operations.** `create_key`, `destroy_key` and `retag_key`, named after the provider's methods as ADR-1599's
    operations are. One recorded call is one call of the provider's method, from after the recording provider's checks
    of its arguments to its return, whatever requests it makes to the service.
@@ -82,7 +82,7 @@ ADR-1599's names, tagged with the provider's name, the operation, the outcome, `
 - A change to an operation or a tag changes [metrics.md](../metrics.md) and this record's tests in the same pull
   request.
 - Smell: a provider package that references `NCode.Secrets`, a tag that carries a key identifier or a deployment, or a
-  call that both the recording provider and `RemoteKeyOperation` record.
+  call that the recording provider records and a call site of the key model records again.
 
 ## References
 
