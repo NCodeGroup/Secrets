@@ -105,7 +105,7 @@ internal static class RemoteKeyTelemetry
     // The values of the outcome tag.
 
     /// <summary>
-    /// The outcome of a call that returned a result the key model accepts.
+    /// The outcome of a call that returned, with a result the key model accepts where it checks one.
     /// </summary>
     public const string SuccessOutcome = "success";
 
@@ -167,7 +167,7 @@ internal static class RemoteKeyTelemetry
         Meter.CreateCounter<long>(
             CallsName,
             "{call}",
-            "The number of calls the key model makes to a key management service."
+            "The number of calls to a key management service that the key model makes, or that a host makes through a provider the catalog returns."
         );
 
     /// <summary>
@@ -177,7 +177,7 @@ internal static class RemoteKeyTelemetry
         Meter.CreateHistogram(
             DurationName,
             "s",
-            "The duration of the calls the key model makes to a key management service.",
+            "The duration of the calls to a key management service that the key model makes, or that a host makes through a provider the catalog returns.",
             tags: null,
             DurationAdvice
         );
