@@ -1849,6 +1849,133 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
         Assert.All(response.SharedSecret.ToByteArray(), x => Assert.Equal(0, x));
     }
 
+    private async ValueTask<TException> AssertDecapsulateThrowsAsync<TException>(
+        DecapsulateResponse response,
+        int bufferLength,
+        CancellationToken cancellationToken
+    )
+        where TException : Exception
+    {
+        SetupClient<DecapsulateResponse>();
+        SetupDecapsulate(response);
+        var provider = CreateProvider(hardwareProtected: false);
+
+        return await Assert.ThrowsAsync<TException>(() =>
+            provider
+                .DecapsulateAsync(
+                    CreateDecapsulationRequest(new byte[1088]),
+                    new byte[bufferLength],
+                    cancellationToken
+                )
+                .AsTask()
+        );
+    }
+
+    [Fact]
+    public async Task DecapsulateAsync_CiphertextChecksumNotVerified_ThrowsIOException()
+    {
+        var response = CreateDecapsulateResponse(new byte[32], verifiedCiphertext: false);
+
+        await AssertDecapsulateThrowsAsync<IOException>(response, 32, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task DecapsulateAsync_SharedSecretChecksumMismatch_ThrowsIOException()
+    {
+        var response = CreateDecapsulateResponse(new byte[32], secretCrc32C: 1);
+
+        await AssertDecapsulateThrowsAsync<IOException>(response, 32, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task DecapsulateAsync_SharedSecretChecksumMissing_ThrowsIOException()
+    {
+        var response = CreateDecapsulateResponse(new byte[32], hasSecretCrc32C: false);
+
+        await AssertDecapsulateThrowsAsync<IOException>(response, 32, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task DecapsulateAsync_ResponseNamesAnotherVersion_ThrowsIOException()
+    {
+        var response = CreateDecapsulateResponse(new byte[32], name: OtherCryptoKeyVersionName);
+
+        var exception = await AssertDecapsulateThrowsAsync<IOException>(
+            response,
+            32,
+            CancellationToken.None
+        );
+
+        Assert.Contains(OtherCryptoKeyVersionName, exception.Message);
+    }
+
+    [Fact]
+    public async Task DecapsulateAsync_SharedSecretLongerThanTheBuffer_ThrowsCryptographicException()
+    {
+        var response = CreateDecapsulateResponse(RandomNumberGenerator.GetBytes(32));
+
+        await AssertDecapsulateThrowsAsync<CryptographicException>(
+            response,
+            31,
+            CancellationToken.None
+        );
+
+        Assert.All(response.SharedSecret.ToByteArray(), x => Assert.Equal(0, x));
+    }
+
+    [Fact]
+    public async Task DecapsulateAsync_InvalidArgument_ThrowsCryptographicException()
+    {
+        SetupClient<DecapsulateResponse>();
+        Client
+            .Setup(x =>
+                x.DecapsulateAsync(It.IsAny<DecapsulateRequest>(), It.IsAny<CallSettings>())
+            )
+            .Returns(
+                Task.FromException<DecapsulateResponse>(
+                    CreateRpcException(StatusCode.InvalidArgument)
+                )
+            )
+            .Verifiable();
+        var provider = CreateProvider(hardwareProtected: false);
+
+        var exception = await Assert.ThrowsAsync<CryptographicException>(() =>
+            provider
+                .DecapsulateAsync(
+                    CreateDecapsulationRequest(new byte[1088]),
+                    new byte[32],
+                    CancellationToken.None
+                )
+                .AsTask()
+        );
+
+        Assert.Contains(SignKeyName, exception.Message);
+        Assert.IsType<RpcException>(exception.InnerException);
+    }
+
+    [Fact]
+    public async Task DecapsulateAsync_KeyIdIsNotAVersionName_Throws()
+    {
+        var provider = CreateProvider(hardwareProtected: false);
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(() =>
+            provider
+                .DecapsulateAsync(
+                    new RemoteDecapsulationRequest
+                    {
+                        KeyId = KeyRing + "/cryptoKeys/signing",
+                        Algorithm = MlKem768,
+                        Ciphertext = new byte[1088],
+                    },
+                    new byte[32],
+                    CancellationToken.None
+                )
+                .AsTask()
+        );
+
+        Assert.Equal("request", exception.ParamName);
+    }
+
     #endregion
 
     #region DestroyKeyAsync Tests
