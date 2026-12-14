@@ -45,7 +45,8 @@ published with `PublishAot` proves it in CI.**
 1. **The property.** The four packages set `IsAotCompatible` to `true` in their project files. A finding is fixed in
    code, never suppressed: no package holds an `UnconditionalSuppressMessage`, a `#pragma warning disable` of an `IL`
    warning or an `IL` code in `NoWarn`. A finding no fix removes is annotated with `RequiresUnreferencedCode` or
-   `RequiresDynamicCode` and its reason.
+   `RequiresDynamicCode` and its reason. The analyzers every project carries report each finding
+   ([ADR-1594](1594-the-product-carries-ncode-joses-analyzer-rules-banned-api-lists-and-build-guards-as-copies-of-its-own.md)).
 2. **Strict binding without reflection.** Every package that binds configuration sets
    `EnableConfigurationBindingGenerator` and calls `ConfigurationBinder.Bind` itself, on its own options type, with
    `ErrorOnUnknownConfiguration`, and rethrows a failure as an `InvalidOperationException` whose message starts with
