@@ -43,7 +43,8 @@ internal static class RemoteKeyTelemetry
     public const string OperationTag = "ncode.secrets.remote_key.operation";
 
     /// <summary>
-    /// The name of the tag that holds the algorithm of the binding's row.
+    /// The name of the tag that holds the algorithm of the binding's row, or of the row a key is created for. A call
+    /// that names its key by its identifier alone carries no such tag.
     /// </summary>
     public const string AlgorithmTag = "ncode.secrets.remote_key.algorithm";
 
@@ -84,6 +85,21 @@ internal static class RemoteKeyTelemetry
     /// The operation of a call that reads the public half of a key through the provider.
     /// </summary>
     public const string GetPublicKeyOperation = "get_public_key";
+
+    /// <summary>
+    /// The operation of a call that creates a key through the provider.
+    /// </summary>
+    public const string CreateKeyOperation = "create_key";
+
+    /// <summary>
+    /// The operation of a call that destroys a key through the provider.
+    /// </summary>
+    public const string DestroyKeyOperation = "destroy_key";
+
+    /// <summary>
+    /// The operation of a call that sets the deployment of a key through the provider.
+    /// </summary>
+    public const string RetagKeyOperation = "retag_key";
 
     // The values of the outcome tag.
 

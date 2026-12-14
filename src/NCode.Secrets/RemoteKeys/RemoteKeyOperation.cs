@@ -10,7 +10,7 @@ namespace NCode.Secrets.RemoteKeys;
 /// as a span, a count and a duration tagged with the provider's name, the operation, the algorithm and the outcome.
 /// </summary>
 /// <param name="activity">The call's span, or <see langword="null"/> when no listener samples it.</param>
-/// <param name="tags">The provider's name, the operation and the algorithm.</param>
+/// <param name="tags">The provider's name, the operation and, when the call has one, the algorithm.</param>
 /// <param name="startTimestamp">The <see cref="Stopwatch"/> timestamp at which the call started.</param>
 // See ADR-1599: no tag carries key material, a signature, a plaintext, a ciphertext or an exception's message.
 internal readonly struct RemoteKeyOperation(Activity? activity, TagList tags, long startTimestamp)
@@ -68,14 +68,27 @@ internal readonly struct RemoteKeyOperation(Activity? activity, TagList tags, lo
     /// <param name="operation">The operation, one of the operation names of <see cref="RemoteKeyTelemetry"/>.</param>
     /// <param name="binding">The remote key, whose provider's name and algorithm tag the call.</param>
     /// <returns>The call, which <see cref="Complete"/> or <see cref="Fail"/> ends.</returns>
-    public static RemoteKeyOperation Start(string operation, RemoteKeyBinding binding)
+    public static RemoteKeyOperation Start(string operation, RemoteKeyBinding binding) =>
+        Start(operation, binding.Reference.Provider, binding.Algorithm.Algorithm);
+
+    /// <summary>
+    /// Starts recording a call of a provider.
+    /// </summary>
+    /// <param name="operation">The operation, one of the operation names of <see cref="RemoteKeyTelemetry"/>.</param>
+    /// <param name="provider">The name of the provider that makes the call.</param>
+    /// <param name="algorithm">The algorithm of the row the call acts for, or <see langword="null"/> when the call
+    /// names its key by its identifier alone.</param>
+    /// <returns>The call, which <see cref="Complete"/> or <see cref="Fail"/> ends.</returns>
+    public static RemoteKeyOperation Start(string operation, string provider, string? algorithm)
     {
         var tags = new TagList
         {
-            { RemoteKeyTelemetry.ProviderTag, binding.Reference.Provider },
+            { RemoteKeyTelemetry.ProviderTag, provider },
             { RemoteKeyTelemetry.OperationTag, operation },
-            { RemoteKeyTelemetry.AlgorithmTag, binding.Algorithm.Algorithm },
         };
+        if (algorithm is not null)
+            tags.Add(RemoteKeyTelemetry.AlgorithmTag, algorithm);
+
         var activity = RemoteKeyTelemetry.ActivitySource.StartActivity(
             RemoteKeyTelemetry.SpanName,
             ActivityKind.Client,

@@ -31,6 +31,35 @@ public class RemoteKeyOperationTests : BaseTests
             Algorithm = SigningRow,
         };
 
+    #region Start Tests
+
+    [Fact]
+    public void Start_WithAProviderAndAnAlgorithm_RecordsThemOnTheCall()
+    {
+        using var recorder = new RemoteKeyTelemetryRecorder(ProviderName);
+
+        var operation = RemoteKeyOperation.Start("create_key", ProviderName, "PS256");
+        operation.Complete();
+
+        var tags = recorder.CreateTags("create_key", "PS256", "success");
+        recorder.AssertSingleCall(tags, ActivityStatusCode.Unset);
+    }
+
+    [Fact]
+    public void Start_WithoutAnAlgorithm_RecordsNoAlgorithmTag()
+    {
+        using var recorder = new RemoteKeyTelemetryRecorder(ProviderName);
+
+        var operation = RemoteKeyOperation.Start("destroy_key", ProviderName, algorithm: null);
+        operation.Complete();
+
+        var tags = recorder.CreateTags("destroy_key", "PS256", "success");
+        tags.Remove("ncode.secrets.remote_key.algorithm");
+        recorder.AssertSingleCall(tags, ActivityStatusCode.Unset);
+    }
+
+    #endregion
+
     #region Complete Tests
 
     [Fact]
