@@ -20,10 +20,18 @@ internal static class FuzzTargets
         new Dictionary<string, ReadOnlySpanAction>(StringComparer.Ordinal)
         {
             ["certificate"] = FormatTargets.Certificate,
+            ["composite-ml-dsa"] = KeyKindTargets.CompositeMlDsa,
+            ["configuration"] = ConfigurationTarget.Run,
+            ["ecc"] = KeyKindTargets.Ecc,
+            ["ml-dsa"] = KeyKindTargets.MlDsa,
+            ["ml-kem"] = KeyKindTargets.MlKem,
             ["pem"] = FormatTargets.Pem,
             ["pkcs12"] = FormatTargets.Pkcs12,
             ["pkcs8"] = FormatTargets.Pkcs8,
+            ["rsa"] = KeyKindTargets.Rsa,
+            ["slh-dsa"] = KeyKindTargets.SlhDsa,
             ["spki"] = FormatTargets.Spki,
+            ["symmetric"] = KeyKindTargets.Symmetric,
         }.ToFrozenDictionary(StringComparer.Ordinal);
 
     /// <summary>
