@@ -68,6 +68,8 @@ public class RemoteKeyListingTelemetryTests : BaseTests
         return provider;
     }
 
+    #region ListKeysAsync Tests
+
     [Fact]
     public async Task ListKeysAsync_WhenTheListingEnds_RecordsTheSuccess()
     {
@@ -121,4 +123,6 @@ public class RemoteKeyListingTelemetryTests : BaseTests
 
         recorder.AssertSingleListing("canceled", "System.OperationCanceledException");
     }
+
+    #endregion
 }
