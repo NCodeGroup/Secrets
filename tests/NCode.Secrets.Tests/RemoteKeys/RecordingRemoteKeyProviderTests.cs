@@ -75,6 +75,8 @@ public class RecordingRemoteKeyProviderTests : BaseTests
             KeyEncapsulationAlgorithm = "ML_KEM",
         };
 
+    private static RemoteKeyListRequest ListRequest { get; } = new() { Deployment = Deployment };
+
     // A registered provider whose name the recorded calls carry.
     private Mock<IRemoteKeyProvider> CreateInner()
     {
@@ -465,8 +467,6 @@ public class RecordingRemoteKeyProviderTests : BaseTests
     #endregion
 
     #region ListKeysAsync Tests
-
-    private static RemoteKeyListRequest ListRequest { get; } = new() { Deployment = Deployment };
 
     private static RemoteKeyListing CreateListing(string keyId) =>
         new()
