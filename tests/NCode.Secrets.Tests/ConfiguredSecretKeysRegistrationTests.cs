@@ -126,6 +126,29 @@ public class ConfiguredSecretKeysRegistrationTests
     }
 
     [Fact]
+    public async Task AddConfiguredSecretKeys_WithAnUnknownEntrySetting_FailsTheStart()
+    {
+        var configuration = CreateConfiguration([
+            .. K1,
+            ("SecretProtection:Keys:0:Passwrd", "hunter2"),
+        ]);
+        using var host = BuildHost(configuration);
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await host.StartAsync(CancellationToken.None)
+        );
+
+        Assert.StartsWith(
+            "The configuration section 'SecretProtection:Keys' does not match ConfiguredSecretKeysOptions: ",
+            exception.Message,
+            StringComparison.Ordinal
+        );
+        Assert.Contains("Passwrd", exception.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("hunter2", exception.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("AQID", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void AddConfiguredSecretKeys_CalledTwice_AddsEachServiceOnce()
     {
         var configuration = CreateConfiguration(K1);
