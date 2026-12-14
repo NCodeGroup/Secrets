@@ -308,7 +308,7 @@ public class RemoteKeyOperationTests : BaseTests
                 "retag_key",
                 ProviderName,
                 algorithm: null,
-                _ => throw exception,
+                _ => ValueTask.FromException(exception),
                 CancellationToken.None
             )
         );
