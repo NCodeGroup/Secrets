@@ -47,8 +47,9 @@ its documented failure, takes more than 10 seconds or allocates more than 1 GiB.
 5. **The runs.** `build/Invoke-Fuzz.ps1` builds libfuzzer-dotnet from its source at a pinned commit whose SHA-256 it
    checks, publishes the harness, instruments `NCode.Secrets.dll` and `NCode.Secrets.Abstractions.dll`, and fuzzes one
    target for a number of seconds. `.github/workflows/fuzz.yml` runs every target for 300 seconds each day and for 60
-   seconds on a pull request that changes the harness, the script, the tool's pin, the workflow or the `install-dotnet`
-   action it runs, on `ubuntu-latest`, and keeps a failing input as an artifact for 14 days.
+   seconds on a pull request that changes the harness, the script, the tool's pin, the workflow, the `install-dotnet`
+   action it runs or the script that action runs, on `ubuntu-latest`, and keeps a failing input as an artifact for 14
+   days.
 6. **A finding's path.** A finding is reduced with libFuzzer's `-minimize_crash`, reported as an issue, or privately as
    a security advisory when it is a vulnerability, whose run artifact is then deleted, and fixed with a regression test
    that imports the reduced input.

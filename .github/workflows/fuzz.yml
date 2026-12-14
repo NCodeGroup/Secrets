@@ -2,9 +2,10 @@ name: Fuzz
 
 # Runs each fuzz target of tests/NCode.Secrets.Fuzz under libFuzzer for a fixed time through build/Invoke-Fuzz.ps1:
 # five minutes each day, and one minute on a pull request that changes the harness, the script, the pinned sharpfuzz
-# tool or this workflow (ADR-1667). A target that fails keeps the input that failed it as an artifact for 14 days, to
-# reduce to a regression test; a failure that is a vulnerability goes to a private security advisory, as SECURITY.md
-# says. This workflow has no push trigger: a scheduled run tests the default branch's newest commit.
+# tool, this workflow, the install-dotnet action or the script that action runs (ADR-1667). A target that fails keeps
+# the input that failed it as an artifact for 14 days, to reduce to a regression test; a failure that is a
+# vulnerability goes to a private security advisory, as SECURITY.md says. This workflow has no push trigger: a
+# scheduled run tests the default branch's newest commit.
 on:
   schedule:
     - cron: '17 4 * * *'
