@@ -9,8 +9,8 @@ namespace NCode.Secrets.RemoteKeys;
 /// <summary>
 /// Provides the default implementation of <see cref="IRemoteKeyProviderCatalog"/>. It holds the registered
 /// <see cref="IRemoteKeyProvider"/> instances by name, each behind a <see cref="RecordingRemoteKeyProvider"/> that
-/// records the keys it creates, destroys and retags, and the registered providers are exactly the providers that
-/// <see cref="IRemoteKeyDescriptorCatalog"/> describes.
+/// records each call that creates, destroys or retags a key, and the registered providers are exactly the providers
+/// that <see cref="IRemoteKeyDescriptorCatalog"/> describes.
 /// </summary>
 /// <param name="providers">The registered remote key providers.</param>
 /// <param name="descriptorCatalog">The catalog of described remote key providers.</param>

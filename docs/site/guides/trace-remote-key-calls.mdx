@@ -1,6 +1,6 @@
 ---
 title: Trace and measure remote key calls
-description: Subscribe to the spans, counts and durations that a key in a key management service records for each call, and read what each attribute holds.
+description: Subscribe to the spans, counts and durations that each call to a key management service records, and read what each attribute holds.
 sidebar:
   order: 11
 ---
@@ -9,9 +9,10 @@ import { Pitfalls } from '@ncodegroup/docs/components';
 
 You have keys in a key management service and want to see how its calls behave: how many there are, how long they take
 and which ones fail. Each call a remote key or `IRemoteKeyResolver` makes to the service is one span, one count and one
-duration, and so is each key that the provider `IRemoteKeyProviderCatalog` or `IRemoteKeyResolver` returns creates,
-destroys or retags. They are recorded through one static `ActivitySource` and one static `Meter`, both named
-`NCode.Secrets`. You need to subscribe to them in the host. A local key makes no call and records nothing.
+duration, and so is each call that creates, destroys or retags a key through a provider that
+`IRemoteKeyProviderCatalog.TryGetProvider` returns or a `RemoteKeyResolution` holds. They are recorded through one
+static `ActivitySource` and one static `Meter`, both named `NCode.Secrets`. You need to subscribe to them in the host.
+A local key makes no call and records nothing.
 
 ## What it records
 
@@ -29,7 +30,7 @@ All three carry these attributes, and no other:
   creates, destroys or retags the key, such as `aws-kms`, `azure-key-vault` or `google-cloud-kms`.
 - `ncode.secrets.remote_key.operation`: `sign`, `decrypt`, `derive_shared_secret`, `decapsulate`, `get_public_key`,
   `create_key`, `destroy_key` or `retag_key`.
-- `ncode.secrets.remote_key.algorithm`: the algorithm of the binding's row, or for `create_key` of the row of the key it
+- `ncode.secrets.remote_key.algorithm`: the algorithm of the binding's row or, for `create_key`, of the row of the key it
   creates, such as `RS256`, `ES256`, `RSA-OAEP-256` or `ECDH-ES`. A `destroy_key` or `retag_key` call carries none,
   since it names the key by its identifier alone.
 - `ncode.secrets.remote_key.outcome`: `success`; `refused` for a `RemoteKeyRefusedException`; `canceled` for an
@@ -66,10 +67,10 @@ subscribe to the same names. The full catalog, with every attribute value, is in
   - *You write* a dashboard of signing counts for a key that is imported from a file.
   - *What happens:* it stays empty, because a local key makes no call to a service.
   - *Write instead:* read these instruments for remote keys only.
-- **Destroying keys through a provider from the service container.**
+- **Using a provider from the service container to create, destroy or retag keys.**
   - *You write* a job that takes `IEnumerable<IRemoteKeyProvider>` and destroys keys through one of them.
-  - *What happens:* no `destroy_key` call is recorded, because only the provider that `IRemoteKeyProviderCatalog` or
-    `IRemoteKeyResolver` returns records the keys it creates, destroys and retags.
+  - *What happens:* no `destroy_key` call is recorded, because only a provider that `TryGetProvider` returns or a
+    `RemoteKeyResolution` holds records the calls that create, destroy and retag keys.
   - *Write instead:* take `IRemoteKeyProviderCatalog` and call `TryGetProvider` with the provider's name.
 
 </Pitfalls>
