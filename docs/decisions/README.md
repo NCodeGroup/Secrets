@@ -25,6 +25,11 @@ builds it. Work bigger than one plan starts as a design document in `docs/design
   rebasing or merging the default branch, and when the number was taken meanwhile, renumber the file, its title, its
   index row and every link to it. Two records never share a number; `.template/Test-AdrIndex.ps1` fails when two
   records here do.
+- ADR-1654 and ADR-1655 are the one exception: each names a record here and another in NCodeGroup/Jose. Each
+  repository keeps its own, so a bare `ADR-1654` or `ADR-1655` here, and every link here to either, names this
+  repository's record, and a mention of Jose's cites it as `NCodeGroup/Jose ADR-1654` or `NCodeGroup/Jose ADR-1655`,
+  as `AGENTS.md` asks of every record of NCodeGroup/Jose. Neither is renumbered: an accepted record's text changes
+  only in its status line, and a new number would break every link to its file.
 - Add the record to the index below, in the same change.
 
 ## Statuses
