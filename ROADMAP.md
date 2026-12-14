@@ -11,8 +11,7 @@ maintainers say whether it fits.
 ## Next Twelve Months
 
 - **Key management services.** Hold more of the post-quantum algorithms in the three supported services as each
-  service makes them generally available, such as ML-KEM in Google Cloud KMS
-  ([#57](https://github.com/NCodeGroup/Secrets/issues/57)).
+  service makes them generally available.
 - **A stable API.** Grow each package's public API by additions within 1.x, as
   [docs/api-compatibility.md](docs/api-compatibility.md) says, and drop the `SYSLIB5006` suppressions once .NET
   makes its SLH-DSA and composite ML-DSA types stable
