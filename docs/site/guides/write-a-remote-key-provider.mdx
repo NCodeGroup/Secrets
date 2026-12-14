@@ -126,8 +126,9 @@ The registration test beside it gives an `http` endpoint and checks that reading
 ## Traces and metrics
 
 A provider gets the library's traces and metrics with no code of its own: each call a remote key or the resolver makes
-through it is a span, a count and a duration, tagged with the provider's name, as
-[Trace and measure remote key calls](/guides/trace-remote-key-calls/) describes.
+through it is a span, a count and a duration, tagged with the provider's name, and so is each call a host makes to
+create, destroy or retag a key through a provider that `IRemoteKeyProviderCatalog.TryGetProvider` returns or a
+`RemoteKeyResolution` holds, as [Trace and measure remote key calls](/guides/trace-remote-key-calls/) describes.
 
 ## Pitfalls
 
@@ -155,6 +156,11 @@ through it is a span, a count and a duration, tagged with the provider's name, a
     binder sets.
   - *Write instead:* turn on the generator in the provider's project and call `Bind` with
     `ErrorOnUnknownConfiguration`, as the registration above does.
+- **Testing the type of the provider the catalog returns.**
+  - *You write* `provider is ExampleKmsProvider` on the provider that `TryGetProvider` returns.
+  - *What happens:* it is `false`: the catalog holds your provider behind one that records each call that creates,
+    destroys or retags a key, and forwards every call to yours.
+  - *Write instead:* call the members of `IRemoteKeyProvider` on the provider the catalog returns, which reach yours.
 
 </Pitfalls>
 

@@ -6,8 +6,8 @@ using JetBrains.Annotations;
 namespace NCode.Secrets;
 
 /// <summary>
-/// Provides the names of the activity source and the meter through which the key model traces and measures each call
-/// it makes to a key management service.
+/// Provides the names of the activity source and the meter through which each call to a key management service that
+/// the key model makes, or that a host makes through a provider the catalog returns, is traced and measured.
 /// </summary>
 /// <remarks>
 /// A host subscribes to both, such as with OpenTelemetry's <c>AddSource</c> and <c>AddMeter</c>, or with an

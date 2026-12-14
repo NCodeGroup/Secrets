@@ -91,7 +91,7 @@ public class DefaultRegistrationTests : BaseTests
         Assert.True(
             catalog.TryGetProvider(RemoteKeyProviderNames.GoogleCloudKms, out var remoteProvider)
         );
-        Assert.IsType<GoogleCloudKmsRemoteKeyProvider>(remoteProvider);
+        Assert.Equal(RemoteKeyProviderNames.GoogleCloudKms, remoteProvider.Name);
         Assert.True(
             descriptorCatalog.TryGetAlgorithm(
                 new RemoteKeyAlgorithmSelector

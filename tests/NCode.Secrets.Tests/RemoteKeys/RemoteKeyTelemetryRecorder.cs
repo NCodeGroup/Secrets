@@ -75,20 +75,26 @@ internal sealed class RemoteKeyTelemetryRecorder : IDisposable
         }
     }
 
-    // Creates the tags of a call of the recorder's provider with the given operation, algorithm and outcome, to which a
-    // test adds error.type for an outcome other than success.
+    // Creates the tags of a call of the recorder's provider with the given operation, algorithm and outcome, which a call
+    // that names its key by its identifier alone has no algorithm for (null), and to which a test adds error.type for an
+    // outcome other than success.
     public Dictionary<string, object?> CreateTags(
         string operation,
-        string algorithm,
+        string? algorithm,
         string outcome
-    ) =>
-        new()
+    )
+    {
+        var tags = new Dictionary<string, object?>
         {
             ["ncode.secrets.remote_key.provider"] = Provider,
             ["ncode.secrets.remote_key.operation"] = operation,
-            ["ncode.secrets.remote_key.algorithm"] = algorithm,
             ["ncode.secrets.remote_key.outcome"] = outcome,
         };
+        if (algorithm is not null)
+            tags["ncode.secrets.remote_key.algorithm"] = algorithm;
+
+        return tags;
+    }
 
     // Asserts that the recorder holds one span, one count and one duration, each tagged with exactly the given tags.
     public void AssertSingleCall(Dictionary<string, object?> tags, ActivityStatusCode status)

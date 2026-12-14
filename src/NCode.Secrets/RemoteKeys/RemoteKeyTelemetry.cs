@@ -7,8 +7,9 @@ using System.Diagnostics.Metrics;
 namespace NCode.Secrets.RemoteKeys;
 
 /// <summary>
-/// Provides the activity source, the counter and the duration histogram that record each call the key model makes to a
-/// key management service, and the names of their tags and tag values.
+/// Provides the activity source, the counter and the duration histogram that record each call to a key management
+/// service that the key model makes, or that a host makes through a provider the catalog returns, and the names of
+/// their tags and tag values.
 /// </summary>
 // See ADR-1599: a remote key is data that no container creates, so its source and meter are static.
 internal static class RemoteKeyTelemetry
@@ -33,7 +34,7 @@ internal static class RemoteKeyTelemetry
     // The names of the tags that each span, count and duration carries.
 
     /// <summary>
-    /// The name of the tag that holds the name of the provider that the key's binding names.
+    /// The name of the tag that holds the name of the registered provider that the call goes through.
     /// </summary>
     public const string ProviderTag = "ncode.secrets.remote_key.provider";
 
@@ -43,7 +44,8 @@ internal static class RemoteKeyTelemetry
     public const string OperationTag = "ncode.secrets.remote_key.operation";
 
     /// <summary>
-    /// The name of the tag that holds the algorithm of the binding's row.
+    /// The name of the tag that holds the algorithm of the binding's row, or of the row a key is created for. A call
+    /// that names its key by its identifier alone carries no such tag.
     /// </summary>
     public const string AlgorithmTag = "ncode.secrets.remote_key.algorithm";
 
@@ -85,10 +87,25 @@ internal static class RemoteKeyTelemetry
     /// </summary>
     public const string GetPublicKeyOperation = "get_public_key";
 
+    /// <summary>
+    /// The operation of a call that creates a key through the provider.
+    /// </summary>
+    public const string CreateKeyOperation = "create_key";
+
+    /// <summary>
+    /// The operation of a call that destroys a key through the provider.
+    /// </summary>
+    public const string DestroyKeyOperation = "destroy_key";
+
+    /// <summary>
+    /// The operation of a call that sets the deployment of a key through the provider.
+    /// </summary>
+    public const string RetagKeyOperation = "retag_key";
+
     // The values of the outcome tag.
 
     /// <summary>
-    /// The outcome of a call that returned a result the key model accepts.
+    /// The outcome of a call that returned, with a result the key model accepts where it checks one.
     /// </summary>
     public const string SuccessOutcome = "success";
 
@@ -150,7 +167,7 @@ internal static class RemoteKeyTelemetry
         Meter.CreateCounter<long>(
             CallsName,
             "{call}",
-            "The number of calls the key model makes to a key management service."
+            "The number of calls to a key management service that the key model makes, or that a host makes through a provider the catalog returns."
         );
 
     /// <summary>
@@ -160,7 +177,7 @@ internal static class RemoteKeyTelemetry
         Meter.CreateHistogram(
             DurationName,
             "s",
-            "The duration of the calls the key model makes to a key management service.",
+            "The duration of the calls to a key management service that the key model makes, or that a host makes through a provider the catalog returns.",
             tags: null,
             DurationAdvice
         );

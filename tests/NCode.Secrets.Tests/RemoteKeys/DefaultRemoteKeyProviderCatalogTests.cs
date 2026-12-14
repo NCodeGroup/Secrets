@@ -1,11 +1,13 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics;
 using NCode.Secrets.RemoteKeys;
 
 namespace NCode.Secrets.Tests.RemoteKeys;
 
 // See ADR-1568.
+// See ADR-1656.
 public class DefaultRemoteKeyProviderCatalogTests : BaseTests
 {
     private IRemoteKeyProvider CreateProvider(string name)
@@ -87,7 +89,7 @@ public class DefaultRemoteKeyProviderCatalogTests : BaseTests
     #region TryGetProvider Tests
 
     [Fact]
-    public void TryGetProvider_WhenRegistered_ReturnsTheProvider()
+    public void TryGetProvider_WhenRegistered_ReturnsTheProviderBehindItsRecordingProvider()
     {
         var aws = CreateProvider(RemoteKeyProviderNames.AwsKms);
         var azure = CreateProvider(RemoteKeyProviderNames.AzureKeyVault);
@@ -98,7 +100,29 @@ public class DefaultRemoteKeyProviderCatalogTests : BaseTests
         var catalog = new DefaultRemoteKeyProviderCatalog([aws, azure], descriptorCatalog);
 
         Assert.True(catalog.TryGetProvider(RemoteKeyProviderNames.AzureKeyVault, out var provider));
-        Assert.Same(azure, provider);
+        var recording = Assert.IsType<RecordingRemoteKeyProvider>(provider);
+        Assert.Same(azure, recording.Inner);
+    }
+
+    [Fact]
+    public async Task TryGetProvider_WhenTheProviderDestroysAKey_RecordsTheCall()
+    {
+        const string name = "catalog-telemetry-kms";
+        var inner = CreateStrictMock<IRemoteKeyProvider>();
+        inner.Setup(x => x.Name).Returns(name).Verifiable();
+        inner
+            .Setup(x => x.DestroyKeyAsync("key-1", CancellationToken.None))
+            .Returns(ValueTask.CompletedTask)
+            .Verifiable();
+        var descriptorCatalog = CreateDescriptorCatalog(name);
+        var catalog = new DefaultRemoteKeyProviderCatalog([inner.Object], descriptorCatalog);
+        Assert.True(catalog.TryGetProvider(name, out var provider));
+        using var recorder = new RemoteKeyTelemetryRecorder(name);
+
+        await provider.DestroyKeyAsync("key-1", CancellationToken.None);
+
+        var tags = recorder.CreateTags("destroy_key", algorithm: null, "success");
+        recorder.AssertSingleCall(tags, ActivityStatusCode.Unset);
     }
 
     [Fact]
