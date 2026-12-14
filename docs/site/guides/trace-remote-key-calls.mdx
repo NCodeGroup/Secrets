@@ -9,8 +9,9 @@ import { Pitfalls } from '@ncodegroup/docs/components';
 
 You have keys in a key management service and want to see how its calls behave: how many there are, how long they take
 and which ones fail. Each call a remote key or `IRemoteKeyResolver` makes to the service is one span, one count and one
-duration, recorded through one static `ActivitySource` and one static `Meter`, both named `NCode.Secrets`. You need to
-subscribe to them in the host. A local key makes no call and records nothing.
+duration, and so is each key that the provider `IRemoteKeyProviderCatalog` or `IRemoteKeyResolver` returns creates,
+destroys or retags. They are recorded through one static `ActivitySource` and one static `Meter`, both named
+`NCode.Secrets`. You need to subscribe to them in the host. A local key makes no call and records nothing.
 
 ## What it records
 
@@ -24,18 +25,20 @@ The instruments and the span:
 
 All three carry these attributes, and no other:
 
-- `ncode.secrets.remote_key.provider`: the name of the registered provider that the key's binding names, such as
-  `aws-kms`, `azure-key-vault` or `google-cloud-kms`.
-- `ncode.secrets.remote_key.operation`: `sign`, `decrypt`, `derive_shared_secret`, `decapsulate` or `get_public_key`.
-- `ncode.secrets.remote_key.algorithm`: the algorithm of the binding's row, such as `RS256`, `ES256`, `RSA-OAEP-256` or
-  `ECDH-ES`.
+- `ncode.secrets.remote_key.provider`: the name of the registered provider that the key's binding names, or that
+  creates, destroys or retags the key, such as `aws-kms`, `azure-key-vault` or `google-cloud-kms`.
+- `ncode.secrets.remote_key.operation`: `sign`, `decrypt`, `derive_shared_secret`, `decapsulate`, `get_public_key`,
+  `create_key`, `destroy_key` or `retag_key`.
+- `ncode.secrets.remote_key.algorithm`: the algorithm of the binding's row, or for `create_key` of the row of the key it
+  creates, such as `RS256`, `ES256`, `RSA-OAEP-256` or `ECDH-ES`. A `destroy_key` or `retag_key` call carries none,
+  since it names the key by its identifier alone.
 - `ncode.secrets.remote_key.outcome`: `success`; `refused` for a `RemoteKeyRefusedException`; `canceled` for an
   `OperationCanceledException` once the caller's cancellation token is canceled; `failure` for any other exception, a
   provider's own timeout included.
 - `error.type`: the exception's full type name, such as `System.IO.IOException`, when the outcome is not `success`.
 
-No attribute, span name or event carries key material, a key identifier, a signing input, a signature, a plaintext, a
-ciphertext, a shared secret or an exception's message, and the span records no exception event.
+No attribute, span name or event carries key material, a key identifier, a deployment, a signing input, a signature, a
+plaintext, a ciphertext, a shared secret or an exception's message, and the span records no exception event.
 
 ## Subscribe
 
@@ -63,6 +66,11 @@ subscribe to the same names. The full catalog, with every attribute value, is in
   - *You write* a dashboard of signing counts for a key that is imported from a file.
   - *What happens:* it stays empty, because a local key makes no call to a service.
   - *Write instead:* read these instruments for remote keys only.
+- **Destroying keys through a provider from the service container.**
+  - *You write* a job that takes `IEnumerable<IRemoteKeyProvider>` and destroys keys through one of them.
+  - *What happens:* no `destroy_key` call is recorded, because only the provider that `IRemoteKeyProviderCatalog` or
+    `IRemoteKeyResolver` returns records the keys it creates, destroys and retags.
+  - *Write instead:* take `IRemoteKeyProviderCatalog` and call `TryGetProvider` with the provider's name.
 
 </Pitfalls>
 
@@ -71,3 +79,4 @@ subscribe to the same names. The full catalog, with every attribute value, is in
 - [Remote keys](/concepts/remote-keys/)
 - [What it protects, and what it does not](/security/what-it-protects/)
 - [ADR-1599](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1599-remote-key-calls-are-traced-and-measured-through-one-static-activity-source-and-meter-and-no-secret-reaches-telemetry.md)
+- [ADR-1656](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1656-the-provider-catalogs-providers-record-key-creation-destruction-and-retagging-tagged-without-a-key-identifier.md)
