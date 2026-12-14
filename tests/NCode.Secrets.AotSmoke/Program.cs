@@ -1,7 +1,10 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
+using NCode.Secrets.AwsKms;
+using NCode.Secrets.AzureKeyVault;
 
 namespace NCode.Secrets.AotSmoke;
 
@@ -18,7 +21,12 @@ internal static class Program
     private static async Task<int> Main()
     {
         var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
-        builder.Services.AddSecretsLibrary();
+        builder.Configuration.AddInMemoryCollection(ConfiguredKeyCheck.Settings);
+        builder
+            .Services.AddSecretsLibrary()
+            .AddConfiguredSecretKeys(builder.Configuration)
+            .AddAwsKmsRemoteKeyProvider(builder.Configuration)
+            .AddAzureKeyVaultRemoteKeyProvider(builder.Configuration);
 
         using var host = builder.Build();
         await host.StartAsync();
@@ -28,6 +36,8 @@ internal static class Program
         {
             ("generate", () => GeneratedKeyCheck.Run(services)),
             ("protect", () => ProtectorCheck.Run(services)),
+            ("configuration", () => ConfiguredKeyCheck.Run(services)),
+            ("remote providers", () => RemoteProviderCheck.Run(services)),
         };
 
         var passed = true;
