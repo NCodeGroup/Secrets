@@ -229,6 +229,41 @@ public class GoogleCloudKmsRemoteKeyDescriptorsTests
         Assert.False(row.IsExternalMu);
     }
 
+    [Theory]
+    [InlineData("ML-KEM-768", 9472, "ML_KEM_768")]
+    [InlineData("ML-KEM-1024", 12544, "ML_KEM_1024")]
+    public void Algorithms_MlKemRows_DecapsulateWithTheirAlgorithm(
+        string algorithm,
+        int keySizeBits,
+        string keySpec
+    )
+    {
+        var source = CreateSource();
+
+        var row = Assert.Single(source.Algorithms.OfType<RemoteKeyEncapsulationAlgorithm>(), x =>
+            x.Algorithm == algorithm
+        );
+
+        Assert.Equal(RemoteKeyProviderNames.GoogleCloudKms, row.Provider);
+        Assert.Equal("enc", row.Use);
+        Assert.Equal(SecretKeyTypes.MlKem, row.SecretType);
+        Assert.Equal(keySizeBits, row.KeySizeBits);
+        Assert.Equal(algorithm, row.Curve);
+        Assert.Equal(keySpec, row.KeySpec);
+        Assert.Equal(keySpec, row.KeyEncapsulationAlgorithm);
+    }
+
+    [Fact]
+    public void Algorithms_KeyEncapsulationRows_AreTheMlKemRowsAlone()
+    {
+        var source = CreateSource();
+
+        var rows = source.Algorithms.OfType<RemoteKeyEncapsulationAlgorithm>().ToList();
+
+        Assert.Equal(2, rows.Count);
+        Assert.All(rows, row => Assert.Equal(SecretKeyTypes.MlKem, row.SecretType));
+    }
+
     [Fact]
     public void Algorithms_EveryRow_KeySpecMapsToAnEnumMember()
     {
