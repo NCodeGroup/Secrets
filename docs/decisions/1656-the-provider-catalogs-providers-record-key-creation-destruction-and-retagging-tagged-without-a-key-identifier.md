@@ -77,6 +77,8 @@ ADR-1599's names, tagged with the provider's name, the operation, the outcome, `
 - The provider that the catalog, the resolver and a binding hold is the recording provider, not the registered
   instance: code that compares it with the registered instance, or tests its type, sees another object.
 - A provider that a host resolves from the service container or builds itself records none of these calls.
+- A catalog that a host registers in place of `DefaultRemoteKeyProviderCatalog` records these calls only if it records
+  them itself, since the recording provider is internal to `NCode.Secrets`.
 - `ListKeysAsync` records nothing under this record;
   [#106](https://github.com/NCodeGroup/Secrets/issues/106) records a listing.
 - A change to an operation or a tag changes [metrics.md](../metrics.md) and this record's tests in the same pull
