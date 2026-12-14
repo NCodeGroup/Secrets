@@ -48,16 +48,18 @@ One row per span; an empty table means NCode.Secrets starts none.
 ## Remote Key Call Attributes
 
 Each call that a remote key or `IRemoteKeyResolver` makes to a key management service, and each call that creates,
-destroys or retags a key through a provider that `IRemoteKeyProviderCatalog.TryGetProvider` returns or a
-`RemoteKeyResolution` holds, carries these attributes on its count, its duration and its span, and no other
+destroys or retags a key, and each listing of keys, through a provider that `IRemoteKeyProviderCatalog.TryGetProvider`
+returns or a `RemoteKeyResolution` holds, carries these attributes on its count, its duration and its span, and no
+other. A listing is one call, from the request for its first listing to its end, whatever pages it reads
 ([ADR-1599](decisions/1599-remote-key-calls-are-traced-and-measured-through-one-static-activity-source-and-meter-and-no-secret-reaches-telemetry.md),
-[ADR-1656](decisions/1656-the-provider-catalogs-providers-record-key-creation-destruction-and-retagging-tagged-without-a-key-identifier.md)):
+[ADR-1656](decisions/1656-the-provider-catalogs-providers-record-key-creation-destruction-and-retagging-tagged-without-a-key-identifier.md),
+[ADR-1669](decisions/1669-the-provider-catalogs-providers-record-each-key-listing-as-one-call-without-an-algorithm.md)):
 
 | Attribute | Values |
 | --- | --- |
-| `ncode.secrets.remote_key.provider` | The name of the registered provider that the key's binding names, or that creates, destroys or retags the key, such as `aws-kms`, `azure-key-vault` or `google-cloud-kms` |
-| `ncode.secrets.remote_key.operation` | `sign`, `decrypt`, `derive_shared_secret`, `decapsulate`, `get_public_key`, `create_key`, `destroy_key` or `retag_key` |
-| `ncode.secrets.remote_key.algorithm` | The algorithm of the binding's row or, for `create_key`, of the row of the key it creates, such as `RS256`, `ES256`, `RSA-OAEP-256` or `ECDH-ES`; absent for `destroy_key` and `retag_key`, which name the key by its identifier alone |
+| `ncode.secrets.remote_key.provider` | The name of the registered provider that the key's binding names, or that creates, destroys, retags or lists the keys, such as `aws-kms`, `azure-key-vault` or `google-cloud-kms` |
+| `ncode.secrets.remote_key.operation` | `sign`, `decrypt`, `derive_shared_secret`, `decapsulate`, `get_public_key`, `create_key`, `destroy_key`, `retag_key` or `list_keys` |
+| `ncode.secrets.remote_key.algorithm` | The algorithm of the binding's row or, for `create_key`, of the row of the key it creates, such as `RS256`, `ES256`, `RSA-OAEP-256` or `ECDH-ES`; absent for `destroy_key` and `retag_key`, which name the key by its identifier alone, and for `list_keys`, whose keys have rows of their own |
 | `ncode.secrets.remote_key.outcome` | `success`; `refused` for a `RemoteKeyRefusedException`; `canceled` for an `OperationCanceledException` once the caller's cancellation token is canceled; `failure` for any other exception, a provider's own timeout included |
 | `error.type` | The exception's full type name, such as `System.IO.IOException`, when the outcome is not `success` |
 
