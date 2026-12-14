@@ -16,7 +16,8 @@ using Xunit;
 
 namespace NCode.Secrets.GoogleCloudKms.Tests;
 
-// The ML-DSA and SLH-DSA keys of Google Cloud KMS, created and read through the resolver; see ADR-1604.
+// The ML-DSA, SLH-DSA and ML-KEM keys of Google Cloud KMS, created and read through the resolver; see ADR-1604 and
+// ADR-1655.
 // The BCL's ML-DSA SPKI members and its SLH-DSA types are [Experimental] (SYSLIB5006); see NCodeGroup/Jose ADR-1118.
 #pragma warning disable SYSLIB5006
 public class GoogleCloudKmsPostQuantumKeyTests : BaseTests
@@ -35,6 +36,9 @@ public class GoogleCloudKmsPostQuantumKeyTests : BaseTests
 
     private const string SlhDsaMissing =
         "Needs SLH-DSA, which the platform's cryptography lacks: OpenSSL 3.5 or later has it, and Windows has none.";
+
+    private const string MLKemMissing =
+        "Needs ML-KEM, which the platform's cryptography lacks: OpenSSL 3.5 or later has it, and so do Windows 11 24H2 or later and Windows Server 2025 with the November 2025 update.";
 
     private Mock<IGoogleCloudKmsClientFactory> ClientFactory { get; }
 
@@ -395,6 +399,72 @@ public class GoogleCloudKmsPostQuantumKeyTests : BaseTests
 
         Assert.Equal(mockSignature.Length, written);
         Assert.Equal(mockSignature, signature);
+    }
+
+    #endregion
+
+    #region MlKemKey Tests
+
+    [Theory]
+    [InlineData("ML-KEM-768")]
+    [InlineData("ML-KEM-1024")]
+    public async Task MlKemKey_CreatedAndReadThroughTheResolver_DecapsulatesWhatItsPublicHalfEncapsulated(
+        string name
+    )
+    {
+        Assert.SkipUnless(MLKem.IsSupported, MLKemMissing);
+
+        var algorithm = name == "ML-KEM-768" ? MLKemAlgorithm.MLKem768 : MLKemAlgorithm.MLKem1024;
+        using var generated = MLKem.GenerateKey(algorithm);
+        var rawPublicKey = generated.ExportEncapsulationKey();
+        await using var serviceProvider = CreateServiceProvider();
+        var resolver = serviceProvider.GetRequiredService<IRemoteKeyResolver>();
+
+        var key = await CreateAndReadKeyAsync(
+            resolver,
+            name,
+            SecretKeyTypes.MlKem,
+            rawPublicKey,
+            CancellationToken.None
+        );
+
+        var mlKemKey = Assert.IsAssignableFrom<MlKemSecretKey>(key);
+        using var publicKey = mlKemKey.ExportMLKem();
+        publicKey.Encapsulate(out var ciphertext, out var expectedSecret);
+        var secret = generated.Decapsulate(ciphertext);
+        SetupClient<DecapsulateResponse>();
+        Client
+            .Setup(x =>
+                x.DecapsulateAsync(
+                    It.Is<DecapsulateRequest>(r =>
+                        r.Name == VersionName
+                        && r.Ciphertext.ToByteArray().SequenceEqual(ciphertext)
+                    ),
+                    It.IsAny<CallSettings>()
+                )
+            )
+            .ReturnsAsync(
+                new DecapsulateResponse
+                {
+                    Name = VersionName,
+                    SharedSecret = ByteString.CopyFrom(secret),
+                    SharedSecretCrc32C = GoogleCloudKmsChecksum.Compute(secret),
+                    VerifiedCiphertextCrc32C = true,
+                }
+            )
+            .Verifiable();
+
+        var remoteKey = Assert.IsAssignableFrom<IRemoteSecretKey>(key);
+        var sharedSecret = new byte[32];
+        var written = await remoteKey.DecapsulateAsync(
+            name,
+            ciphertext,
+            sharedSecret,
+            CancellationToken.None
+        );
+
+        Assert.Equal(32, written);
+        Assert.Equal(expectedSecret, sharedSecret);
     }
 
     #endregion
