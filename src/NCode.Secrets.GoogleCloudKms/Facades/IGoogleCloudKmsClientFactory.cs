@@ -7,8 +7,8 @@ using JetBrains.Annotations;
 namespace NCode.Secrets.GoogleCloudKms.Facades;
 
 /// <summary>
-/// Runs calls with the Google Cloud Key Management Service client, so the code that holds, signs with and decrypts with
-/// keys can be tested without calling Google Cloud.
+/// Runs calls with the Google Cloud Key Management Service client, so the code that holds, signs with, decrypts with
+/// and decapsulates with keys can be tested without calling Google Cloud.
 /// </summary>
 // See ADR-1569.
 [PublicAPI]
