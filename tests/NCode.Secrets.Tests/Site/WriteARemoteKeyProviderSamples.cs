@@ -98,9 +98,9 @@ public class WriteARemoteKeyProviderSamples
                 }
             )
             .Build();
-        var services = new ServiceCollection();
-        services.AddSecretsLibrary().AddExampleKmsRemoteKeyProvider(configuration);
-        await using var provider = services.BuildServiceProvider();
+        var serviceCollection = new ServiceCollection();
+        serviceCollection.AddSecretsLibrary().AddExampleKmsRemoteKeyProvider(configuration);
+        await using var provider = serviceCollection.BuildServiceProvider();
 
         var options = provider.GetRequiredService<IOptions<ExampleKmsOptions>>();
 
