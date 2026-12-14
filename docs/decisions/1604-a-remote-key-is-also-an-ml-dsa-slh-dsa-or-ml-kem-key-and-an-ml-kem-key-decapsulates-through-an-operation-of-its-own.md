@@ -1,6 +1,6 @@
 # 1604. A remote key is also an ML-DSA, SLH-DSA or ML-KEM key, and an ML-KEM key decapsulates through an operation of its own
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1655)
 - **Date:** 2026-12-11
 - **Deciders:** NCode Group
 - **Amends:** 1568, 1575, 1576, 1578, 1590, 1597, 1599
