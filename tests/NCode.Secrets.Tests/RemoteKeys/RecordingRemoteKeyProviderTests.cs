@@ -572,6 +572,26 @@ public class RecordingRemoteKeyProviderTests : BaseTests
     }
 
     [Fact]
+    public async Task ListKeysAsync_WhenTheRegisteredProviderRefuses_RethrowsItAndRecordsTheRefusal()
+    {
+        var exception = new RemoteKeyRefusedException();
+        var inner = CreateListingInner([CreateListing("key-1")], exception);
+        var provider = new RecordingRemoteKeyProvider(inner.Object);
+        using var recorder = new RemoteKeyTelemetryRecorder(ProviderName);
+
+        var thrown = await Assert.ThrowsAsync<RemoteKeyRefusedException>(async () =>
+            await provider
+                .ListKeysAsync(ListRequest, CancellationToken.None)
+                .ToListAsync(TestContext.Current.CancellationToken)
+        );
+
+        Assert.Same(exception, thrown);
+        var tags = recorder.CreateTags("list_keys", algorithm: null, "refused");
+        tags["error.type"] = "NCode.Secrets.RemoteKeys.RemoteKeyRefusedException";
+        recorder.AssertSingleCall(tags, ActivityStatusCode.Error);
+    }
+
+    [Fact]
     public async Task ListKeysAsync_WhenTheCallerCancels_RecordsTheCancellation()
     {
         var inner = CreateListingInner([CreateListing("key-1"), CreateListing("key-2")]);
