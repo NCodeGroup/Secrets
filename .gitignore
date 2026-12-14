@@ -43,3 +43,6 @@ TestResults/
 *.pfx
 *.publishsettings
 coverage/
+
+# BenchmarkDotNet's output of a run in the folder it starts in
+BenchmarkDotNet.Artifacts/

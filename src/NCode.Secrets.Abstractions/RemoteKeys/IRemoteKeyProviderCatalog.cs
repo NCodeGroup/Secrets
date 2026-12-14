@@ -9,9 +9,9 @@ namespace NCode.Secrets.RemoteKeys;
 /// <summary>
 /// Provides lookup over the registered <see cref="IRemoteKeyProvider"/> instances. The catalog that the library
 /// registers returns each instance behind a provider that forwards every member to it and records each call that
-/// creates, destroys or retags a key as a span, a count and a duration; a catalog that a host registers in its place
-/// records them only if it does so itself. Code that only needs to know which providers and rows exist reads
-/// <see cref="IRemoteKeyDescriptorCatalog"/> instead.
+/// creates, destroys or retags a key, and each listing of keys, as a span, a count and a duration; a catalog that a
+/// host registers in its place records them only if it does so itself. Code that only needs to know which providers
+/// and rows exist reads <see cref="IRemoteKeyDescriptorCatalog"/> instead.
 /// </summary>
 // See ADR-1568.
 [PublicAPI]

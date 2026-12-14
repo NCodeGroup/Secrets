@@ -114,11 +114,12 @@ caller as they are, and an `IOException` says the call can be retried.
 ## Traces and metrics
 
 Each call that a remote key or the resolver makes to the service is a span, a count and a duration, under the
-activity source and meter named `NCode.Secrets`, and so is each call that creates, destroys or retags a key through a
-provider that `IRemoteKeyProviderCatalog.TryGetProvider` returns or a `RemoteKeyResolution` holds. No secret, key
-identifier or deployment reaches them
+activity source and meter named `NCode.Secrets`, and so is each call that creates, destroys or retags a key, and each
+listing of keys, through a provider that `IRemoteKeyProviderCatalog.TryGetProvider` returns or a `RemoteKeyResolution`
+holds. No secret, key identifier or deployment reaches them
 ([ADR-1599](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1599-remote-key-calls-are-traced-and-measured-through-one-static-activity-source-and-meter-and-no-secret-reaches-telemetry.md),
-[ADR-1656](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1656-the-provider-catalogs-providers-record-key-creation-destruction-and-retagging-tagged-without-a-key-identifier.md)).
+[ADR-1656](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1656-the-provider-catalogs-providers-record-key-creation-destruction-and-retagging-tagged-without-a-key-identifier.md),
+[ADR-1669](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1669-the-provider-catalogs-providers-record-each-key-listing-as-one-call-without-an-algorithm.md)).
 [Trace and measure remote key calls](/guides/trace-remote-key-calls/) lists them.
 
 ## Related

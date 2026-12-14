@@ -3,12 +3,14 @@
 
 using System.Buffers;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using NCode.Secrets.RemoteKeys;
 
 namespace NCode.Secrets.Tests.RemoteKeys;
 
 // See ADR-1656.
+// See ADR-1669.
 public class RecordingRemoteKeyProviderTests : BaseTests
 {
     private const string ProviderName = "recording-telemetry-kms";
@@ -72,6 +74,8 @@ public class RecordingRemoteKeyProviderTests : BaseTests
             KeySpec = "ML_KEM_768",
             KeyEncapsulationAlgorithm = "ML_KEM",
         };
+
+    private static RemoteKeyListRequest ListRequest { get; } = new() { Deployment = Deployment };
 
     // A registered provider whose name the recorded calls carry.
     private Mock<IRemoteKeyProvider> CreateInner()
@@ -464,22 +468,211 @@ public class RecordingRemoteKeyProviderTests : BaseTests
 
     #region ListKeysAsync Tests
 
-    [Fact]
-    public void ListKeysAsync_Always_ForwardsTheCallAndRecordsNothing()
+    private static RemoteKeyListing CreateListing(string keyId) =>
+        new()
+        {
+            KeyId = keyId,
+            GroupName = "group-1",
+            CreatedWhen = new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero),
+        };
+
+    // Yields each listing after a yield of the thread, as a provider that pages through its service does, and throws the
+    // exception, when there is one, once they are all read.
+    private static async IAsyncEnumerable<RemoteKeyListing> ListAsync(
+        IEnumerable<RemoteKeyListing> listings,
+        Exception? exception,
+        [EnumeratorCancellation] CancellationToken cancellationToken
+    )
     {
-        var request = new RemoteKeyListRequest { Deployment = Deployment };
-        var listings = AsyncEnumerable.Empty<RemoteKeyListing>();
-        var inner = CreateStrictMock<IRemoteKeyProvider>();
+        foreach (var listing in listings)
+        {
+            await Task.Yield();
+            cancellationToken.ThrowIfCancellationRequested();
+            yield return listing;
+        }
+
+        if (exception is not null)
+            throw exception;
+    }
+
+    // Yields each listing, and runs onDisposed once the listing is disposed, however far it was read.
+    private static async IAsyncEnumerable<RemoteKeyListing> ListUntilDisposedAsync(
+        IEnumerable<RemoteKeyListing> listings,
+        Action onDisposed,
+        [EnumeratorCancellation] CancellationToken cancellationToken
+    )
+    {
+        try
+        {
+            foreach (var listing in listings)
+            {
+                await Task.Yield();
+                cancellationToken.ThrowIfCancellationRequested();
+                yield return listing;
+            }
+        }
+        finally
+        {
+            onDisposed();
+        }
+    }
+
+    private Mock<IRemoteKeyProvider> CreateListingInner(
+        IEnumerable<RemoteKeyListing> listings,
+        Exception? exception = null
+    )
+    {
+        var inner = CreateInner();
         inner
-            .Setup(x => x.ListKeysAsync(request, CancellationToken.None))
-            .Returns(listings)
+            .Setup(x => x.ListKeysAsync(ListRequest, It.IsAny<CancellationToken>()))
+            .Returns(
+                (RemoteKeyListRequest _, CancellationToken token) =>
+                    ListAsync(listings, exception, token)
+            )
             .Verifiable();
+        return inner;
+    }
+
+    [Fact]
+    public async Task ListKeysAsync_WhenTheListingEnds_ReturnsItsListingsAndRecordsOneCallWithoutAnAlgorithm()
+    {
+        var first = CreateListing("key-1");
+        var second = CreateListing("key-2");
+        var inner = CreateListingInner([first, second]);
         var provider = new RecordingRemoteKeyProvider(inner.Object);
         using var recorder = new RemoteKeyTelemetryRecorder(ProviderName);
 
-        var result = provider.ListKeysAsync(request, CancellationToken.None);
+        var listings = await provider
+            .ListKeysAsync(ListRequest, CancellationToken.None)
+            .ToListAsync(TestContext.Current.CancellationToken);
 
-        Assert.Same(listings, result);
+        Assert.Equal([first, second], listings);
+        var tags = recorder.CreateTags("list_keys", algorithm: null, "success");
+        recorder.AssertSingleCall(tags, ActivityStatusCode.Unset);
+    }
+
+    [Fact]
+    public async Task ListKeysAsync_WhenTheListingThrows_RethrowsItAndRecordsTheFailureWithoutItsMessage()
+    {
+        var exception = new IOException("The service quoted key-1.");
+        var inner = CreateListingInner([CreateListing("key-1")], exception);
+        var provider = new RecordingRemoteKeyProvider(inner.Object);
+        using var recorder = new RemoteKeyTelemetryRecorder(ProviderName);
+
+        var thrown = await Assert.ThrowsAsync<IOException>(async () =>
+            await provider
+                .ListKeysAsync(ListRequest, CancellationToken.None)
+                .ToListAsync(TestContext.Current.CancellationToken)
+        );
+
+        Assert.Same(exception, thrown);
+        var tags = recorder.CreateTags("list_keys", algorithm: null, "failure");
+        tags["error.type"] = "System.IO.IOException";
+        recorder.AssertSingleCall(tags, ActivityStatusCode.Error);
+    }
+
+    [Fact]
+    public async Task ListKeysAsync_WhenTheRegisteredProviderRefuses_RethrowsItAndRecordsTheRefusal()
+    {
+        var exception = new RemoteKeyRefusedException();
+        var inner = CreateListingInner([CreateListing("key-1")], exception);
+        var provider = new RecordingRemoteKeyProvider(inner.Object);
+        using var recorder = new RemoteKeyTelemetryRecorder(ProviderName);
+
+        var thrown = await Assert.ThrowsAsync<RemoteKeyRefusedException>(async () =>
+            await provider
+                .ListKeysAsync(ListRequest, CancellationToken.None)
+                .ToListAsync(TestContext.Current.CancellationToken)
+        );
+
+        Assert.Same(exception, thrown);
+        var tags = recorder.CreateTags("list_keys", algorithm: null, "refused");
+        tags["error.type"] = "NCode.Secrets.RemoteKeys.RemoteKeyRefusedException";
+        recorder.AssertSingleCall(tags, ActivityStatusCode.Error);
+    }
+
+    [Fact]
+    public async Task ListKeysAsync_WhenTheCallerCancels_RecordsTheCancellation()
+    {
+        var inner = CreateListingInner([CreateListing("key-1"), CreateListing("key-2")]);
+        var provider = new RecordingRemoteKeyProvider(inner.Object);
+        using var recorder = new RemoteKeyTelemetryRecorder(ProviderName);
+        using var cancellation = new CancellationTokenSource();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+        {
+            await foreach (var _ in provider.ListKeysAsync(ListRequest, cancellation.Token))
+                await cancellation.CancelAsync();
+        });
+
+        var tags = recorder.CreateTags("list_keys", algorithm: null, "canceled");
+        tags["error.type"] = "System.OperationCanceledException";
+        recorder.AssertSingleCall(tags, ActivityStatusCode.Error);
+    }
+
+    [Fact]
+    public async Task ListKeysAsync_WhenTheCallerStopsReading_RecordsTheSuccess()
+    {
+        var inner = CreateListingInner([CreateListing("key-1"), CreateListing("key-2")]);
+        var provider = new RecordingRemoteKeyProvider(inner.Object);
+        using var recorder = new RemoteKeyTelemetryRecorder(ProviderName);
+
+        await foreach (var _ in provider.ListKeysAsync(ListRequest, CancellationToken.None))
+            break;
+
+        var tags = recorder.CreateTags("list_keys", algorithm: null, "success");
+        recorder.AssertSingleCall(tags, ActivityStatusCode.Unset);
+    }
+
+    [Fact]
+    public async Task ListKeysAsync_WhenTheCallerStopsReading_DisposesTheRegisteredProvidersListing()
+    {
+        var disposed = false;
+        var inner = CreateInner();
+        inner
+            .Setup(x => x.ListKeysAsync(ListRequest, It.IsAny<CancellationToken>()))
+            .Returns(
+                (RemoteKeyListRequest _, CancellationToken token) =>
+                    ListUntilDisposedAsync(
+                        [CreateListing("key-1"), CreateListing("key-2")],
+                        () => disposed = true,
+                        token
+                    )
+            )
+            .Verifiable();
+        var provider = new RecordingRemoteKeyProvider(inner.Object);
+
+        await foreach (var _ in provider.ListKeysAsync(ListRequest, CancellationToken.None))
+            break;
+
+        Assert.True(disposed);
+    }
+
+    [Fact]
+    public void ListKeysAsync_WhenTheListingIsNotRead_RecordsNothing()
+    {
+        var inner = CreateStrictMock<IRemoteKeyProvider>();
+        var provider = new RecordingRemoteKeyProvider(inner.Object);
+        using var recorder = new RemoteKeyTelemetryRecorder(ProviderName);
+
+        _ = provider.ListKeysAsync(ListRequest, CancellationToken.None);
+
+        Assert.Empty(recorder.Activities);
+        Assert.Empty(recorder.Measurements);
+    }
+
+    [Fact]
+    public void ListKeysAsync_WhenTheRequestIsNull_ThrowsAndRecordsNothing()
+    {
+        var inner = CreateStrictMock<IRemoteKeyProvider>();
+        var provider = new RecordingRemoteKeyProvider(inner.Object);
+        using var recorder = new RemoteKeyTelemetryRecorder(ProviderName);
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            provider.ListKeysAsync(null!, CancellationToken.None)
+        );
+
+        Assert.Equal("request", exception.ParamName);
         Assert.Empty(recorder.Activities);
         Assert.Empty(recorder.Measurements);
     }
