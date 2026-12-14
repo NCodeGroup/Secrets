@@ -5,9 +5,9 @@
 <#
 .SYNOPSIS
     The project's gate: the build guards check (build/Test-BuildGuards.ps1), the gate filter check
-    (build/Test-GateFilter.ps1), the API map check (build/check-api-map.mjs), the readme samples check
-    (build/check-readme-samples.mjs) with its test (build/check-readme-samples.test.mjs), then the Definition of Done,
-    build/dod.ps1.
+    (build/Test-GateFilter.ps1), the offline test of the native AOT smoke check (build/Test-AotSmokeExit.ps1), the API
+    map check (build/check-api-map.mjs), the readme samples check (build/check-readme-samples.mjs) with its test
+    (build/check-readme-samples.test.mjs), then the Definition of Done, build/dod.ps1.
 .DESCRIPTION
     build/dod.ps1 is template-owned and has no stage for the project's own checks, so this script runs them before it.
     The API map and readme samples checks run on Node.js: a shell without it skips them, but in GitHub Actions, where
@@ -35,6 +35,11 @@ try {
     # build/Resolve-GateFilter.ps1, which chooses the filter that skips the Coverage stage below, passes each case
     # with stand-ins for the platform's ML-DSA, so a fault in it fails here on every machine, not only without ML-DSA.
     ./build/Test-GateFilter.ps1
+    # CI runs the native AOT smoke check, build/Test-AotSmoke.ps1, after the gate, on a runner with the native
+    # toolchain (ADR-1654). Its exits are tested offline here, against a fake publish and application, so a check an
+    # edit breaks fails here instead of passing or blocking every pull request.
+    ./build/Test-AotSmokeExit.ps1
+    if ($LASTEXITCODE) { exit $LASTEXITCODE }
     # The site's API map has an entry for every public type of every package, and for nothing else
     # (docs/site/reference/api-map.mdx). The check runs on Node.js, which CI's runner has; a shell without it skips it.
     if (Get-Command node -ErrorAction Ignore) {
