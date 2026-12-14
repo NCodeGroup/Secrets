@@ -160,7 +160,7 @@ create, destroy or retag a key through a provider that `IRemoteKeyProviderCatalo
 - **Testing the type of the provider the catalog returns.**
   - *You write* `provider is ExampleKmsProvider` on the provider that `TryGetProvider` returns.
   - *What happens:* it is `false`: the catalog holds your provider behind one that records each call that creates,
-    destroys or retags a key, and forwards every call to yours.
+    destroys or retags a key, and each listing of keys, and forwards every call to yours.
   - *Write instead:* call the members of `IRemoteKeyProvider` on the provider the catalog returns, which reach yours.
 
 </Pitfalls>
