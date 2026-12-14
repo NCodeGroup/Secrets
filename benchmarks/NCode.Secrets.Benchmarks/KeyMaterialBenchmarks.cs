@@ -8,9 +8,6 @@ using NCode.Secrets.Keys;
 
 namespace NCode.Secrets.Benchmarks;
 
-// .NET 10's SLH-DSA and composite ML-DSA types are [Experimental] (SYSLIB5006); the benchmark exports keys through them.
-#pragma warning disable SYSLIB5006
-
 /// <summary>
 /// Measures renting a key's unprotected material and returning it, for each key kind: a symmetric key's material
 /// exported into a sensitive buffer, and an asymmetric key's .NET algorithm, each disposed at once.
@@ -58,6 +55,8 @@ public class KeyMaterialBenchmarks
         using var algorithm = ExportAlgorithm(Key);
     }
 
+    // .NET 10's SLH-DSA and composite ML-DSA types are [Experimental] (SYSLIB5006); this exports keys through them.
+#pragma warning disable SYSLIB5006
     /// <summary>
     /// Exports an asymmetric key's private material as its .NET algorithm.
     /// </summary>
@@ -74,5 +73,5 @@ public class KeyMaterialBenchmarks
             CompositeMlDsaSecretKey composite => composite.ExportCompositeMLDsa(),
             _ => throw new InvalidOperationException($"No export of a '{key.KeyType}' key."),
         };
-}
 #pragma warning restore SYSLIB5006
+}

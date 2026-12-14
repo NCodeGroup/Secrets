@@ -10,10 +10,6 @@ using NCode.Secrets.KeyTypes;
 
 namespace NCode.Secrets.Benchmarks;
 
-// .NET 10's SLH-DSA and composite ML-DSA types are [Experimental] (SYSLIB5006); the benchmarks only ask whether the
-// platform supports them.
-#pragma warning disable SYSLIB5006
-
 /// <summary>
 /// Provides the services of <c>AddSecretsLibrary()</c> and the key kinds the benchmarks measure: the kinds this platform
 /// supports, each with the parameters its key is generated with.
@@ -86,6 +82,9 @@ internal static class BenchmarkKeys
         return services.BuildServiceProvider();
     }
 
+    // .NET 10's SLH-DSA and composite ML-DSA types are [Experimental] (SYSLIB5006); this only asks whether the platform
+    // supports them.
+#pragma warning disable SYSLIB5006
     /// <summary>
     /// Lists the key types of the key kinds this platform supports.
     /// </summary>
@@ -103,5 +102,5 @@ internal static class BenchmarkKeys
             kinds.Add(SecretKeyTypes.CompositeMlDsa);
         return kinds;
     }
-}
 #pragma warning restore SYSLIB5006
+}

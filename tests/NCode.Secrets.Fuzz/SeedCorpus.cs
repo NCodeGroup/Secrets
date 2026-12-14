@@ -7,10 +7,6 @@ using NCode.Buffers;
 
 namespace NCode.Secrets.Fuzz;
 
-// .NET 10's ML-DSA, SLH-DSA and composite ML-DSA members are [Experimental] (SYSLIB5006); the seed corpus only exports
-// keys through them, as the tests do.
-#pragma warning disable SYSLIB5006
-
 /// <summary>
 /// Writes the seed corpus: a folder per target, of keys this run generates in the formats the target reads. A key kind
 /// the platform lacks gets no seeds, and its target starts from an empty input.
@@ -73,6 +69,9 @@ internal static class SeedCorpus
         WriteConfiguration(folder, kinds[1]);
     }
 
+    // .NET 10's SLH-DSA and composite ML-DSA members are [Experimental] (SYSLIB5006); this only exports keys through
+    // them, as the tests do.
+#pragma warning disable SYSLIB5006
     /// <summary>
     /// Adds a generated key of each post-quantum kind the platform supports.
     /// </summary>
@@ -144,6 +143,7 @@ internal static class SeedCorpus
             );
         }
     }
+#pragma warning restore SYSLIB5006
 
     /// <summary>
     /// Writes one key kind's seeds to its own target's folder and to the pkcs8, pem and spki targets' folders.
@@ -262,4 +262,3 @@ internal static class SeedCorpus
         File.WriteAllBytes(Path.Join(targetFolder.FullName, name), bytes);
     }
 }
-#pragma warning restore SYSLIB5006

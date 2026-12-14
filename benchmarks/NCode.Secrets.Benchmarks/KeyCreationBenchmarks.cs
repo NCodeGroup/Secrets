@@ -10,9 +10,6 @@ using NCode.Secrets.Keys;
 
 namespace NCode.Secrets.Benchmarks;
 
-// .NET 10's SLH-DSA and composite ML-DSA types are [Experimental] (SYSLIB5006); the setup exports keys through them.
-#pragma warning disable SYSLIB5006
-
 /// <summary>
 /// Measures generating a key of each kind, and importing one: an asymmetric key from its PKCS#8 private key, and a
 /// symmetric key from its material.
@@ -75,6 +72,8 @@ public class KeyCreationBenchmarks
             ? Factory.CreateSymmetric(Metadata, Material)
             : Factory.CreatePkcs8(Metadata, Material);
 
+    // .NET 10's SLH-DSA and composite ML-DSA types are [Experimental] (SYSLIB5006); this exports keys through them.
+#pragma warning disable SYSLIB5006
     /// <summary>
     /// Exports a generated key's material: a symmetric key's bytes, or an asymmetric key's PKCS#8 private key.
     /// </summary>
@@ -113,5 +112,5 @@ public class KeyCreationBenchmarks
                 throw new InvalidOperationException($"No export of a '{key.KeyType}' key.");
         }
     }
-}
 #pragma warning restore SYSLIB5006
+}
