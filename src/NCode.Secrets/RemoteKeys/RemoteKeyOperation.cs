@@ -41,14 +41,40 @@ internal readonly struct RemoteKeyOperation(Activity? activity, TagList tags, lo
     /// <paramref name="cancellationToken"/>.</param>
     /// <param name="cancellationToken">The caller's token to monitor for cancellation requests.</param>
     /// <returns>The call's result.</returns>
-    public static async ValueTask<T> RunAsync<T>(
+    public static ValueTask<T> RunAsync<T>(
         string operation,
         RemoteKeyBinding binding,
         Func<CancellationToken, ValueTask<T>> call,
         CancellationToken cancellationToken
     )
     {
-        var remoteKeyOperation = Start(operation, binding);
+        var provider = binding.Reference.Provider;
+        var algorithm = binding.Algorithm.Algorithm;
+        return RunAsync(operation, provider, algorithm, call, cancellationToken);
+    }
+
+    /// <summary>
+    /// Makes a call of a provider and records it: with the <c>success</c> outcome when the call returns, and
+    /// otherwise with the outcome of the exception that ends it, which it then rethrows.
+    /// </summary>
+    /// <typeparam name="T">The type of the call's result.</typeparam>
+    /// <param name="operation">The operation, one of the operation names of <see cref="RemoteKeyTelemetry"/>.</param>
+    /// <param name="provider">The name of the provider that makes the call.</param>
+    /// <param name="algorithm">The algorithm of the row the call acts for, or <see langword="null"/> when the call
+    /// names its key by its identifier alone.</param>
+    /// <param name="call">The call to the key management service, which receives
+    /// <paramref name="cancellationToken"/>.</param>
+    /// <param name="cancellationToken">The caller's token to monitor for cancellation requests.</param>
+    /// <returns>The call's result.</returns>
+    public static async ValueTask<T> RunAsync<T>(
+        string operation,
+        string provider,
+        string? algorithm,
+        Func<CancellationToken, ValueTask<T>> call,
+        CancellationToken cancellationToken
+    )
+    {
+        var remoteKeyOperation = Start(operation, provider, algorithm);
         try
         {
             var result = await call(cancellationToken).ConfigureAwait(false);
@@ -63,13 +89,37 @@ internal readonly struct RemoteKeyOperation(Activity? activity, TagList tags, lo
     }
 
     /// <summary>
-    /// Starts recording a call of the bound remote key.
+    /// Makes a call of a provider that returns no result and records it: with the <c>success</c> outcome when the call
+    /// returns, and otherwise with the outcome of the exception that ends it, which it then rethrows.
     /// </summary>
     /// <param name="operation">The operation, one of the operation names of <see cref="RemoteKeyTelemetry"/>.</param>
-    /// <param name="binding">The remote key, whose provider's name and algorithm tag the call.</param>
-    /// <returns>The call, which <see cref="Complete"/> or <see cref="Fail"/> ends.</returns>
-    public static RemoteKeyOperation Start(string operation, RemoteKeyBinding binding) =>
-        Start(operation, binding.Reference.Provider, binding.Algorithm.Algorithm);
+    /// <param name="provider">The name of the provider that makes the call.</param>
+    /// <param name="algorithm">The algorithm of the row the call acts for, or <see langword="null"/> when the call
+    /// names its key by its identifier alone.</param>
+    /// <param name="call">The call to the key management service, which receives
+    /// <paramref name="cancellationToken"/>.</param>
+    /// <param name="cancellationToken">The caller's token to monitor for cancellation requests.</param>
+    /// <returns>A task that completes when the call completes.</returns>
+    public static async ValueTask RunAsync(
+        string operation,
+        string provider,
+        string? algorithm,
+        Func<CancellationToken, ValueTask> call,
+        CancellationToken cancellationToken
+    )
+    {
+        var remoteKeyOperation = Start(operation, provider, algorithm);
+        try
+        {
+            await call(cancellationToken).ConfigureAwait(false);
+            remoteKeyOperation.Complete();
+        }
+        catch (Exception exception)
+        {
+            remoteKeyOperation.Fail(exception, cancellationToken);
+            throw;
+        }
+    }
 
     /// <summary>
     /// Starts recording a call of a provider.

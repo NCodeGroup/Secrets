@@ -22,32 +22,20 @@ internal sealed class RecordingRemoteKeyProvider(IRemoteKeyProvider inner) : IRe
     public string Name => Inner.Name;
 
     /// <inheritdoc />
-    public async ValueTask<RemoteKeyCreationResult> CreateKeyAsync(
+    public ValueTask<RemoteKeyCreationResult> CreateKeyAsync(
         RemoteKeyCreationRequest request,
         CancellationToken cancellationToken
     )
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var algorithm = request.Algorithm.Algorithm;
-        var operation = RemoteKeyOperation.Start(
+        return RemoteKeyOperation.RunAsync(
             RemoteKeyTelemetry.CreateKeyOperation,
             Inner.Name,
-            algorithm
+            request.Algorithm.Algorithm,
+            token => Inner.CreateKeyAsync(request, token),
+            cancellationToken
         );
-        try
-        {
-            var result = await Inner
-                .CreateKeyAsync(request, cancellationToken)
-                .ConfigureAwait(false);
-            operation.Complete();
-            return result;
-        }
-        catch (Exception exception)
-        {
-            operation.Fail(exception, cancellationToken);
-            throw;
-        }
     }
 
     /// <inheritdoc />
@@ -90,8 +78,10 @@ internal sealed class RecordingRemoteKeyProvider(IRemoteKeyProvider inner) : IRe
     {
         ArgumentNullException.ThrowIfNull(keyId);
 
-        return RecordAsync(
+        return RemoteKeyOperation.RunAsync(
             RemoteKeyTelemetry.DestroyKeyOperation,
+            Inner.Name,
+            algorithm: null,
             token => Inner.DestroyKeyAsync(keyId, token),
             cancellationToken
         );
@@ -107,8 +97,10 @@ internal sealed class RecordingRemoteKeyProvider(IRemoteKeyProvider inner) : IRe
         ArgumentNullException.ThrowIfNull(keyId);
         ArgumentNullException.ThrowIfNull(deployment);
 
-        return RecordAsync(
+        return RemoteKeyOperation.RunAsync(
             RemoteKeyTelemetry.RetagKeyOperation,
+            Inner.Name,
+            algorithm: null,
             token => Inner.RetagKeyAsync(keyId, deployment, token),
             cancellationToken
         );
@@ -122,31 +114,4 @@ internal sealed class RecordingRemoteKeyProvider(IRemoteKeyProvider inner) : IRe
         RemoteKeyListRequest request,
         CancellationToken cancellationToken
     ) => Inner.ListKeysAsync(request, cancellationToken);
-
-    /// <summary>
-    /// Makes a call that names its key by its identifier alone and records it: with the <c>success</c> outcome when the
-    /// call returns, and otherwise with the outcome of the exception that ends it, which it then rethrows.
-    /// </summary>
-    /// <param name="operation">The operation, one of the operation names of <see cref="RemoteKeyTelemetry"/>.</param>
-    /// <param name="call">The call to the registered provider, which receives <paramref name="cancellationToken"/>.</param>
-    /// <param name="cancellationToken">The caller's token to monitor for cancellation requests.</param>
-    /// <returns>A task that completes when the call completes.</returns>
-    private async ValueTask RecordAsync(
-        string operation,
-        Func<CancellationToken, ValueTask> call,
-        CancellationToken cancellationToken
-    )
-    {
-        var remoteKeyOperation = RemoteKeyOperation.Start(operation, Inner.Name, algorithm: null);
-        try
-        {
-            await call(cancellationToken).ConfigureAwait(false);
-            remoteKeyOperation.Complete();
-        }
-        catch (Exception exception)
-        {
-            remoteKeyOperation.Fail(exception, cancellationToken);
-            throw;
-        }
-    }
 }

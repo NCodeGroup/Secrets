@@ -53,8 +53,7 @@ public class RemoteKeyOperationTests : BaseTests
         var operation = RemoteKeyOperation.Start("destroy_key", ProviderName, algorithm: null);
         operation.Complete();
 
-        var tags = recorder.CreateTags("destroy_key", "PS256", "success");
-        tags.Remove("ncode.secrets.remote_key.algorithm");
+        var tags = recorder.CreateTags("destroy_key", algorithm: null, "success");
         recorder.AssertSingleCall(tags, ActivityStatusCode.Unset);
     }
 
@@ -67,7 +66,7 @@ public class RemoteKeyOperationTests : BaseTests
     {
         using var recorder = new RemoteKeyTelemetryRecorder(ProviderName);
 
-        var operation = RemoteKeyOperation.Start("sign", CreateBinding(ProviderName));
+        var operation = RemoteKeyOperation.Start("sign", ProviderName, SigningRow.Algorithm);
         operation.Complete();
 
         var tags = recorder.CreateTags("sign", "PS256", "success");
@@ -78,7 +77,7 @@ public class RemoteKeyOperationTests : BaseTests
     public void Complete_AfterStart_LeavesNoCurrentActivity()
     {
         using var recorder = new RemoteKeyTelemetryRecorder(ProviderName);
-        var operation = RemoteKeyOperation.Start("sign", CreateBinding(ProviderName));
+        var operation = RemoteKeyOperation.Start("sign", ProviderName, SigningRow.Algorithm);
         Assert.NotNull(Activity.Current);
 
         operation.Complete();
@@ -91,7 +90,11 @@ public class RemoteKeyOperationTests : BaseTests
     {
         using var recorder = new RemoteKeyTelemetryRecorder(ProviderName);
 
-        var operation = RemoteKeyOperation.Start("sign", CreateBinding("other-telemetry-kms"));
+        var operation = RemoteKeyOperation.Start(
+            "sign",
+            "other-telemetry-kms",
+            SigningRow.Algorithm
+        );
         operation.Complete();
 
         Assert.Empty(recorder.Activities);
@@ -116,7 +119,7 @@ public class RemoteKeyOperationTests : BaseTests
         var exception = Assert.IsAssignableFrom<Exception>(Activator.CreateInstance(exceptionType));
         using var recorder = new RemoteKeyTelemetryRecorder(ProviderName);
 
-        var operation = RemoteKeyOperation.Start("sign", CreateBinding(ProviderName));
+        var operation = RemoteKeyOperation.Start("sign", ProviderName, SigningRow.Algorithm);
         operation.Fail(exception, CancellationToken.None);
 
         var tags = recorder.CreateTags("sign", "PS256", outcome);
@@ -138,7 +141,7 @@ public class RemoteKeyOperationTests : BaseTests
         var canceled = new CancellationToken(canceled: true);
         using var recorder = new RemoteKeyTelemetryRecorder(ProviderName);
 
-        var operation = RemoteKeyOperation.Start("sign", CreateBinding(ProviderName));
+        var operation = RemoteKeyOperation.Start("sign", ProviderName, SigningRow.Algorithm);
         operation.Fail(exception, canceled);
 
         var tags = recorder.CreateTags("sign", "PS256", outcome);
@@ -150,7 +153,7 @@ public class RemoteKeyOperationTests : BaseTests
     public void Fail_AfterStart_LeavesNoCurrentActivity()
     {
         using var recorder = new RemoteKeyTelemetryRecorder(ProviderName);
-        var operation = RemoteKeyOperation.Start("sign", CreateBinding(ProviderName));
+        var operation = RemoteKeyOperation.Start("sign", ProviderName, SigningRow.Algorithm);
         Assert.NotNull(Activity.Current);
 
         operation.Fail(new IOException(), CancellationToken.None);
@@ -256,6 +259,63 @@ public class RemoteKeyOperationTests : BaseTests
 
         var tags = recorder.CreateTags("sign", "PS256", "failure");
         tags["error.type"] = "System.Threading.Tasks.TaskCanceledException";
+        recorder.AssertSingleCall(tags, ActivityStatusCode.Error);
+    }
+
+    [Fact]
+    public async Task RunAsync_WithAProviderAndAnAlgorithm_ReturnsTheResultAndRecordsThem()
+    {
+        using var recorder = new RemoteKeyTelemetryRecorder(ProviderName);
+
+        var result = await RemoteKeyOperation.RunAsync(
+            "create_key",
+            ProviderName,
+            SigningRow.Algorithm,
+            _ => ValueTask.FromResult(42),
+            CancellationToken.None
+        );
+
+        Assert.Equal(42, result);
+        var tags = recorder.CreateTags("create_key", "PS256", "success");
+        recorder.AssertSingleCall(tags, ActivityStatusCode.Unset);
+    }
+
+    [Fact]
+    public async Task RunAsync_WithAProviderAndNoResult_RecordsTheSuccessWithoutAnAlgorithm()
+    {
+        using var recorder = new RemoteKeyTelemetryRecorder(ProviderName);
+
+        await RemoteKeyOperation.RunAsync(
+            "destroy_key",
+            ProviderName,
+            algorithm: null,
+            _ => ValueTask.CompletedTask,
+            CancellationToken.None
+        );
+
+        var tags = recorder.CreateTags("destroy_key", algorithm: null, "success");
+        recorder.AssertSingleCall(tags, ActivityStatusCode.Unset);
+    }
+
+    [Fact]
+    public async Task RunAsync_WhenACallWithNoResultThrows_RethrowsItAndRecordsTheFailure()
+    {
+        var exception = new IOException();
+        using var recorder = new RemoteKeyTelemetryRecorder(ProviderName);
+
+        var thrown = await Assert.ThrowsAsync<IOException>(async () =>
+            await RemoteKeyOperation.RunAsync(
+                "retag_key",
+                ProviderName,
+                algorithm: null,
+                _ => throw exception,
+                CancellationToken.None
+            )
+        );
+
+        Assert.Same(exception, thrown);
+        var tags = recorder.CreateTags("retag_key", algorithm: null, "failure");
+        tags["error.type"] = "System.IO.IOException";
         recorder.AssertSingleCall(tags, ActivityStatusCode.Error);
     }
 

@@ -142,8 +142,7 @@ public class RecordingRemoteKeyProviderTests : BaseTests
 
         await provider.DestroyKeyAsync(KeyId, CancellationToken.None);
 
-        var tags = recorder.CreateTags("destroy_key", "PS256", "success");
-        tags.Remove("ncode.secrets.remote_key.algorithm");
+        var tags = recorder.CreateTags("destroy_key", algorithm: null, "success");
         recorder.AssertSingleCall(tags, ActivityStatusCode.Unset);
     }
 
@@ -164,8 +163,7 @@ public class RecordingRemoteKeyProviderTests : BaseTests
         );
 
         Assert.Same(exception, thrown);
-        var tags = recorder.CreateTags("destroy_key", "PS256", "failure");
-        tags.Remove("ncode.secrets.remote_key.algorithm");
+        var tags = recorder.CreateTags("destroy_key", algorithm: null, "failure");
         tags["error.type"] = "System.IO.IOException";
         recorder.AssertSingleCall(tags, ActivityStatusCode.Error);
     }
@@ -203,8 +201,7 @@ public class RecordingRemoteKeyProviderTests : BaseTests
 
         await provider.RetagKeyAsync(KeyId, Deployment, CancellationToken.None);
 
-        var tags = recorder.CreateTags("retag_key", "PS256", "success");
-        tags.Remove("ncode.secrets.remote_key.algorithm");
+        var tags = recorder.CreateTags("retag_key", algorithm: null, "success");
         recorder.AssertSingleCall(tags, ActivityStatusCode.Unset);
     }
 
@@ -224,8 +221,7 @@ public class RecordingRemoteKeyProviderTests : BaseTests
             await provider.RetagKeyAsync(KeyId, Deployment, canceled)
         );
 
-        var tags = recorder.CreateTags("retag_key", "PS256", "canceled");
-        tags.Remove("ncode.secrets.remote_key.algorithm");
+        var tags = recorder.CreateTags("retag_key", algorithm: null, "canceled");
         tags["error.type"] = "System.Threading.Tasks.TaskCanceledException";
         recorder.AssertSingleCall(tags, ActivityStatusCode.Error);
     }

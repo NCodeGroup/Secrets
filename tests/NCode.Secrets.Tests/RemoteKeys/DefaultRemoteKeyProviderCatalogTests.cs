@@ -123,8 +123,7 @@ public class DefaultRemoteKeyProviderCatalogTests : BaseTests
 
         await provider.DestroyKeyAsync("key-1", CancellationToken.None);
 
-        var tags = recorder.CreateTags("destroy_key", "PS256", "success");
-        tags.Remove("ncode.secrets.remote_key.algorithm");
+        var tags = recorder.CreateTags("destroy_key", algorithm: null, "success");
         recorder.AssertSingleCall(tags, ActivityStatusCode.Unset);
     }
 
