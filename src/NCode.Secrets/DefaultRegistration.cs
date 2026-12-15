@@ -132,45 +132,38 @@ public static class DefaultRegistration
             // that creates, binds, reads or loads one (ADR-1578 decision 1).
             serviceCollection.TryAddSingleton<IRemoteKeyResolver, DefaultRemoteKeyResolver>();
 
-            var symmetricDescriptor = ServiceDescriptor.Singleton<
+            serviceCollection.TryAddEnumerableSingleton<
                 ISecretKeyTypeDescriptor,
                 SymmetricSecretKeyTypeDescriptor
             >();
-            serviceCollection.TryAddEnumerable(symmetricDescriptor);
-            var rsaDescriptor = ServiceDescriptor.Singleton<
+            serviceCollection.TryAddEnumerableSingleton<
                 ISecretKeyTypeDescriptor,
                 RsaSecretKeyTypeDescriptor
             >();
-            serviceCollection.TryAddEnumerable(rsaDescriptor);
             // The AKP (Algorithm Key Pair) descriptor backs post-quantum ML-DSA (FIPS 204 / RFC 9964) keys.
-            var akpDescriptor = ServiceDescriptor.Singleton<
+            serviceCollection.TryAddEnumerableSingleton<
                 ISecretKeyTypeDescriptor,
                 AkpSecretKeyTypeDescriptor
             >();
-            serviceCollection.TryAddEnumerable(akpDescriptor);
-            var eccDescriptor = ServiceDescriptor.Singleton<
+            serviceCollection.TryAddEnumerableSingleton<
                 ISecretKeyTypeDescriptor,
                 EccSecretKeyTypeDescriptor
             >();
-            serviceCollection.TryAddEnumerable(eccDescriptor);
             // The ML-KEM (FIPS 203) descriptor backs post-quantum key encapsulation keys (ADR-1597).
-            var mlKemDescriptor = ServiceDescriptor.Singleton<
+            serviceCollection.TryAddEnumerableSingleton<
                 ISecretKeyTypeDescriptor,
                 MlKemSecretKeyTypeDescriptor
             >();
-            serviceCollection.TryAddEnumerable(mlKemDescriptor);
             // The SLH-DSA (FIPS 205) descriptor backs post-quantum stateless hash-based signature keys (ADR-1597).
-            var slhDsaDescriptor = ServiceDescriptor.Singleton<
+            serviceCollection.TryAddEnumerableSingleton<
                 ISecretKeyTypeDescriptor,
                 SlhDsaSecretKeyTypeDescriptor
             >();
-            serviceCollection.TryAddEnumerable(slhDsaDescriptor);
             // The composite ML-DSA (RFC 10073) descriptor backs post-quantum composite signature keys (ADR-1605).
-            var compositeMlDsaDescriptor = ServiceDescriptor.Singleton<
+            serviceCollection.TryAddEnumerableSingleton<
                 ISecretKeyTypeDescriptor,
                 CompositeMlDsaSecretKeyTypeDescriptor
             >();
-            serviceCollection.TryAddEnumerable(compositeMlDsaDescriptor);
 
             return builder;
         }

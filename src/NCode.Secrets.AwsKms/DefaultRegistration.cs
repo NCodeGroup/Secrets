@@ -5,7 +5,6 @@ using JetBrains.Annotations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Options;
 using NCode.Registration;
 using NCode.Secrets.AwsKms.Facades;
 using NCode.Secrets.AwsKms.Options;
@@ -56,25 +55,22 @@ public static class DefaultRegistration
                 )
                 .ValidateOnStart();
 
-            var validatorDescriptor = ServiceDescriptor.Singleton<
-                IValidateOptions<AwsKmsRemoteKeyProviderOptions>,
+            serviceCollection.AddOptionsValidator<
+                AwsKmsRemoteKeyProviderOptions,
                 AwsKmsRemoteKeyProviderOptionsValidator
             >();
-            serviceCollection.TryAddEnumerable(validatorDescriptor);
 
             serviceCollection.TryAddSingleton<IAwsKmsClientFactory, DefaultAwsKmsClientFactory>();
 
-            var providerDescriptor = ServiceDescriptor.Singleton<
+            serviceCollection.TryAddEnumerableSingleton<
                 IRemoteKeyProvider,
                 AwsKmsRemoteKeyProvider
             >();
-            serviceCollection.TryAddEnumerable(providerDescriptor);
 
-            var descriptorSourceDescriptor = ServiceDescriptor.Singleton<
+            serviceCollection.TryAddEnumerableSingleton<
                 IRemoteKeyDescriptorSource,
                 AwsKmsRemoteKeyDescriptors
             >();
-            serviceCollection.TryAddEnumerable(descriptorSourceDescriptor);
 
             return builder;
         }
