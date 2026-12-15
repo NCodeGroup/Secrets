@@ -84,9 +84,10 @@ names it:
 ```
 
 The method binds the options with `ConfigurationBinder.Bind` and `ErrorOnUnknownConfiguration`, so a setting that maps
-to no property throws an `InvalidOperationException` that names the setting. It registers the validator, the client,
-the provider and the source with `TryAdd`, so a second call adds none of them again, and a test that registers its own
-client first keeps it:
+to no property throws an `InvalidOperationException` that names the setting. It registers the validator with
+NCode.Registration's `AddOptionsValidator`, the client with `TryAddSingleton`, and the provider and the source with
+`TryAddEnumerableSingleton`, so a second call adds none of them again, and a test that registers its own client first
+keeps it:
 
 ```cs snippet=SiteRemoteKeyProviderRegistration
 ```

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
+using NCode.Registration;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 using NCode.Secrets.KeyTypes;
@@ -18,11 +18,7 @@ public class ExtendTheModelSamples
         // begin-snippet: SiteRegisterKeyType
         var services = new ServiceCollection();
         services.AddSecretsLibrary();
-        var otpSeedDescriptor = ServiceDescriptor.Singleton<
-            ISecretKeyTypeDescriptor,
-            OtpSeedKeyTypeDescriptor
-        >();
-        services.TryAddEnumerable(otpSeedDescriptor);
+        services.TryAddEnumerableSingleton<ISecretKeyTypeDescriptor, OtpSeedKeyTypeDescriptor>();
         await using var provider = services.BuildServiceProvider();
 
         var catalog = provider.GetRequiredService<ISecretKeyTypeCatalog>();

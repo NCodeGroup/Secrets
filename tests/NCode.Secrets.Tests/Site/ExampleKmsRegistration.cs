@@ -4,7 +4,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Options;
 using NCode.Registration;
 using NCode.Secrets.RemoteKeys;
 
@@ -36,24 +35,12 @@ public static class ExampleKmsRegistration
                     )
                 )
                 .ValidateOnStart();
-            var validatorDescriptor = ServiceDescriptor.Singleton<
-                IValidateOptions<ExampleKmsOptions>,
-                ExampleKmsOptionsValidator
-            >();
-            services.TryAddEnumerable(validatorDescriptor);
+            services.AddOptionsValidator<ExampleKmsOptions, ExampleKmsOptionsValidator>();
 
             // The client the provider calls through, which a test replaces by registering its own first.
             services.TryAddSingleton<ExampleKmsService>();
-            var providerDescriptor = ServiceDescriptor.Singleton<
-                IRemoteKeyProvider,
-                ExampleKmsProvider
-            >();
-            services.TryAddEnumerable(providerDescriptor);
-            var sourceDescriptor = ServiceDescriptor.Singleton<
-                IRemoteKeyDescriptorSource,
-                ExampleKmsDescriptors
-            >();
-            services.TryAddEnumerable(sourceDescriptor);
+            services.TryAddEnumerableSingleton<IRemoteKeyProvider, ExampleKmsProvider>();
+            services.TryAddEnumerableSingleton<IRemoteKeyDescriptorSource, ExampleKmsDescriptors>();
             return builder;
         }
     }
