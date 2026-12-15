@@ -5,7 +5,6 @@ using JetBrains.Annotations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Options;
 using NCode.Registration;
 using NCode.Secrets.AzureKeyVault.Facades;
 using NCode.Secrets.AzureKeyVault.Options;
@@ -56,28 +55,25 @@ public static class DefaultRegistration
                 )
                 .ValidateOnStart();
 
-            var optionsValidatorDescriptor = ServiceDescriptor.Singleton<
-                IValidateOptions<AzureKeyVaultRemoteKeyProviderOptions>,
+            serviceCollection.AddOptionsValidator<
+                AzureKeyVaultRemoteKeyProviderOptions,
                 AzureKeyVaultRemoteKeyProviderOptionsValidator
             >();
-            serviceCollection.TryAddEnumerable(optionsValidatorDescriptor);
 
             serviceCollection.TryAddSingleton<
                 IAzureKeyVaultClientFactory,
                 DefaultAzureKeyVaultClientFactory
             >();
 
-            var remoteKeyProviderDescriptor = ServiceDescriptor.Singleton<
+            serviceCollection.TryAddEnumerableSingleton<
                 IRemoteKeyProvider,
                 AzureKeyVaultRemoteKeyProvider
             >();
-            serviceCollection.TryAddEnumerable(remoteKeyProviderDescriptor);
 
-            var descriptorSourceDescriptor = ServiceDescriptor.Singleton<
+            serviceCollection.TryAddEnumerableSingleton<
                 IRemoteKeyDescriptorSource,
                 AzureKeyVaultRemoteKeyDescriptors
             >();
-            serviceCollection.TryAddEnumerable(descriptorSourceDescriptor);
 
             return builder;
         }
