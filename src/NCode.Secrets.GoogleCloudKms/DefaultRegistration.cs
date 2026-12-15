@@ -5,7 +5,6 @@ using JetBrains.Annotations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Options;
 using NCode.Registration;
 using NCode.Secrets.GoogleCloudKms.Facades;
 using NCode.Secrets.GoogleCloudKms.Options;
@@ -57,11 +56,10 @@ public static class DefaultRegistration
                 )
                 .ValidateOnStart();
 
-            var validatorDescriptor = ServiceDescriptor.Singleton<
-                IValidateOptions<GoogleCloudKmsRemoteKeyProviderOptions>,
+            serviceCollection.AddOptionsValidator<
+                GoogleCloudKmsRemoteKeyProviderOptions,
                 GoogleCloudKmsRemoteKeyProviderOptionsValidator
             >();
-            serviceCollection.TryAddEnumerable(validatorDescriptor);
 
             serviceCollection.TryAddSingleton(TimeProvider.System);
             serviceCollection.TryAddSingleton<
@@ -69,17 +67,15 @@ public static class DefaultRegistration
                 DefaultGoogleCloudKmsClientFactory
             >();
 
-            var providerDescriptor = ServiceDescriptor.Singleton<
+            serviceCollection.TryAddEnumerableSingleton<
                 IRemoteKeyProvider,
                 GoogleCloudKmsRemoteKeyProvider
             >();
-            serviceCollection.TryAddEnumerable(providerDescriptor);
 
-            var descriptorSourceDescriptor = ServiceDescriptor.Singleton<
+            serviceCollection.TryAddEnumerableSingleton<
                 IRemoteKeyDescriptorSource,
                 GoogleCloudKmsRemoteKeyDescriptors
             >();
-            serviceCollection.TryAddEnumerable(descriptorSourceDescriptor);
 
             return builder;
         }
