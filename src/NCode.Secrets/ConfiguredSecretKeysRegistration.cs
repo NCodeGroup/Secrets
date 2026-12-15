@@ -71,6 +71,8 @@ public static class ConfiguredSecretKeysRegistration
             );
 
             // The default ISecretKeyCollectionProvider takes every registered data source of secret keys.
+            // It keeps its ServiceDescriptor because NCode.Registration 1.0.0 has no factory overload of
+            // TryAddEnumerableSingleton.
             var dataSourceDescriptor = ServiceDescriptor.Singleton<
                 ICollectionDataSource<SecretKey>,
                 ConfiguredSecretKeyDataSource
