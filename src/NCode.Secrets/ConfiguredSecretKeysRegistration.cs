@@ -6,7 +6,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Options;
 using NCode.LiveCollections;
 using NCode.Registration;
 using NCode.Secrets.Collections;
@@ -57,11 +56,10 @@ public static class ConfiguredSecretKeysRegistration
                 .Configure(options => ConfiguredSecretKeyDataSource.Bind(section, options))
                 .ValidateOnStart();
 
-            var validatorDescriptor = ServiceDescriptor.Singleton<
-                IValidateOptions<ConfiguredSecretKeysOptions>,
+            serviceCollection.AddOptionsValidator<
+                ConfiguredSecretKeysOptions,
                 ConfiguredSecretKeysOptionsValidator
             >();
-            serviceCollection.TryAddEnumerable(validatorDescriptor);
 
             serviceCollection.TryAddSingleton<ConfiguredSecretKeyLoader>();
 
@@ -81,11 +79,10 @@ public static class ConfiguredSecretKeysRegistration
             );
             serviceCollection.TryAddEnumerable(dataSourceDescriptor);
 
-            var startupDescriptor = ServiceDescriptor.Singleton<
+            serviceCollection.TryAddEnumerableSingleton<
                 IHostedService,
                 ConfiguredSecretKeysStartup
             >();
-            serviceCollection.TryAddEnumerable(startupDescriptor);
 
             return builder;
         }
