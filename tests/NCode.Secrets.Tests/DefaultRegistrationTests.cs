@@ -12,7 +12,7 @@ public sealed class DefaultRegistrationTests : BaseTests
 {
     #region AddSecretsLibrary Tests
 
-    // The key-type descriptors log, so the library registers logging and composes on a container that has none.
+    // The library registers logging itself, so it composes on a container that has none.
     [Fact]
     public async Task AddSecretsLibrary_WhenTheHostRegistersNoLogging_ResolvesTheKeyTypeCatalog()
     {

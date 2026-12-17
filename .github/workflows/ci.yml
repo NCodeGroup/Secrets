@@ -52,18 +52,15 @@ jobs:
         run: ./build/Test-DotnetSupport.ps1
       - name: Check the decision index
         run: ./.template/Test-AdrIndex.ps1
-      # A library's README opens with the header the template renders and follows its section layout (ADR-0055), and
-      # its package readmes and ## Project list open with the template's blocks (ADR-0061): a gap in any fails.
-      - name: Check the README layout
-        run: ./.template/Test-Readme.ps1
       # The gate runs the build guards' check (build/Test-BuildGuards.ps1, ADR-1594); then the gate filter check
       # (build/Test-GateFilter.ps1), that the gate skips the Coverage stage only where it must, on any machine; then
       # the offline test of the native AOT smoke check (build/Test-AotSmokeExit.ps1, ADR-1654); then the API map check
       # (build/check-api-map.mjs), that the site's API map has an entry for every public type, and the readme samples
       # check (build/check-readme-samples.mjs), that each readme's copy of a sample is the region as the site shows it,
-      # with its test (build/check-readme-samples.test.mjs); then the Definition of Done, which builds, tests and, for a
-      # library, packs, as build/dod.ps1 says. The API map and readme samples checks run on Node.js, which this runner
-      # has: in GitHub Actions the gate fails without it, where a local shell skips them.
+      # with its test (build/check-readme-samples.test.mjs); then the Definition of Done, which checks the decision
+      # index and, for a library, the README layout (ADR-0055, ADR-0061), then builds, tests and, for a library, packs,
+      # as build/dod.ps1 says. The API map and readme samples checks run on Node.js, which this runner has: in GitHub
+      # Actions the gate fails without it, where a local shell skips them.
       # The runner's OpenSSL has ML-DSA, ML-KEM and SLH-DSA, and .NET builds composite ML-DSA on its ML-DSA:
       # RequiredAlgorithmsTests fails the tests where it lacks one of them, whose own tests would report as skipped
       # (ADR-1606, ADR-1607).
