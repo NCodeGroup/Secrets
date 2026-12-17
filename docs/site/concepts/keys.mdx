@@ -71,9 +71,11 @@ A key made from a public half alone has `HasPrivateKey` false. It verifies, and 
 `EccSecretKey.VerifyData`, `RsaSecretKey.VerifyData`, `AkpSecretKey.VerifyData`, `SlhDsaSecretKey.VerifyData` and
 `CompositeMlDsaSecretKey.VerifyData` verify a signature with the key itself. A key made from a public half alone keeps
 the .NET objects it verifies with and hands each to one verification at a time, so a verification doesn't import the key
-again. Those objects hold only public material: the key never disposes them, and the runtime releases them once the key
-is collected. A key that holds its private half verifies with a new object on each call: an elliptic-curve or RSA key
-exports its `ECDsa` or `RSA`, and an ML-DSA, SLH-DSA or composite ML-DSA key imports its public half alone.
+again. A remote RSA, elliptic-curve, ML-DSA or SLH-DSA key does the same with the public half it holds, and never calls
+the service to verify. Those objects hold only public material: the key never disposes them, and the runtime releases
+them once the key is collected. A key that holds its private half verifies with a new object on each call: an
+elliptic-curve or RSA key exports its `ECDsa` or `RSA`, and an ML-DSA, SLH-DSA or composite ML-DSA key imports its
+public half alone.
 
 ## Remote keys
 

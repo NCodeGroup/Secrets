@@ -31,9 +31,9 @@ implements `IRemoteSecretKey`
   shared secret is 32 bytes. NCode.Jose does, as ADR-1575 decision 6 says: its `SignatureAlgorithm.SignAsync` checks a
   remote signature's length, verifies it with the key's public half and throws a `JoseException` for one that fails, and
   its `IRemoteKeyProver.ProveAsync` proves that a key holds the private half of its public half. Code that calls the
-  key's own `SignAsync` gets the signature unverified and has to verify it itself. That includes the signature of a
-  remote ML-DSA or SLH-DSA key: verify it with the key's public half, which `ExportMLDsa()` or `ExportSlhDsa()` returns,
-  before you use it, since no NCode.Jose `SignatureAlgorithm` verifies an SLH-DSA signature
+  key's own `SignAsync` gets the signature unverified and has to verify it itself, such as with its `VerifyData`, which
+  verifies with the key's public half without a call to the service. That includes the signature of a remote ML-DSA
+  or SLH-DSA key: verify it before you use it, since no NCode.Jose `SignatureAlgorithm` verifies an SLH-DSA signature
   ([ADR-1604](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1604-a-remote-key-is-also-an-ml-dsa-slh-dsa-or-ml-kem-key-and-an-ml-kem-key-decapsulates-through-an-operation-of-its-own.md)
   decision 7). A decapsulated shared secret of another length than 32 bytes throws an `IOException`, and a ciphertext
   made for another key decapsulates to a pseudo-random secret rather than an error, so the caller authenticates the

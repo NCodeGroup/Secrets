@@ -45,7 +45,10 @@ pool of its own, each object used by one caller at a time and released with the 
    `PublicCompositeMlDsaSecretKey` override `VerifyData` to rent an object from a `PublicKeyPool<T>`, verify with it and
    return it. The pool hands out a kept object when one is free and imports a new one when none is, so two
    verifications at once never share an object, and it keeps at most as many objects as the machine has processors,
-   disposing each one returned beyond that.
+   disposing each one returned beyond that. A remote key, whose private half a key management service holds, keeps
+   its public half locally, and `RemoteEccSecretKey`, `RemoteRsaSecretKey`, `RemoteAkpSecretKey` and
+   `RemoteSlhDsaSecretKey` override `VerifyData` the same way, with a pool of objects imported from that public half:
+   a verification makes no call to the service, so the telemetry of remote key calls records none.
 3. **Release.** The key never disposes the objects its pool keeps: they hold only public material, and each holds its
    native key in a safe handle, whose finalizer releases it once the key, and with it the pool, is collected.
 4. **Exports.** `ExportECDsa()`, `ExportRSA()`, `ExportMLDsa()`, `ExportSlhDsa()` and `ExportCompositeMLDsa()` return a
@@ -70,10 +73,10 @@ pool of its own, each object used by one caller at a time and released with the 
 ## Consequences
 
 - A verification with a public key pays the import once for each object its pool creates, not once per call.
-- A host keeps up to one .NET object per processor for each public key it verifies with, until it drops the key and the
-  collector finalizes their handles.
-- Signing, and verifying with a key that holds its private half, export a new object per call. A remote key keeps the
-  default body of `VerifyData`, so it verifies with a new object per call too.
+- A host keeps up to one .NET object per processor for each public or remote key it verifies with, until it drops the
+  key and the collector finalizes their handles.
+- Signing, and verifying with a key that holds its private half, export a new object per call. A remote key verifies
+  with its pool, as a public key does, and its service signs.
 - Smell: a pool that hands one object to two callers at once, or a kept object made from private material.
 
 ## References
@@ -83,4 +86,6 @@ pool of its own, each object used by one caller at a time and released with the 
   the contracts package holds a virtual member's default body.
 - [ADR-1668](1668-key-material-access-protection-and-lookup-are-benchmarked-in-a-project-nothing-runs-against-a-committed-baseline.md):
   the benchmarks and their baseline.
+- [ADR-1599](1599-remote-key-calls-are-traced-and-measured-through-one-static-activity-source-and-meter-and-no-secret-reaches-telemetry.md):
+  the telemetry of remote key calls, which a verification makes none of.
 - [#138](https://github.com/NCodeGroup/Secrets/issues/138) (this decision)
