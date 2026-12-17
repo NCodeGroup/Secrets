@@ -54,11 +54,11 @@ composite key.
 An export of an asymmetric key returns a new native key object, which you own and dispose. Each export imports the
 key's material again. A key that holds its private half keeps no native key object between exports; a key made from a
 public half alone, and a remote key, keep native key objects that hold only public material, to verify with, and no
-export returns one of them. The object holds a copy of the private material in plaintext for as long as it is alive, so
-dispose it as soon as the operation is done: an object you keep across operations saves the import's cost and keeps
-that copy, outside the in-memory protection, until you dispose it. A symmetric key writes its private bytes, in
-plaintext, into the buffer writer you pass to `ExportPrivateKey`, so clear that writer's buffer when the operation is
-done. [What it protects](/security/what-it-protects/) says what that leaves open.
+export returns one of them. The object an export returns holds a copy of the private material in plaintext for as long
+as it is alive, so dispose it as soon as the operation is done: an object you keep across operations saves the import's
+cost and keeps that copy, outside the in-memory protection, until you dispose it. A symmetric key writes its private
+bytes, in plaintext, into the buffer writer you pass to `ExportPrivateKey`, so clear that writer's buffer when the
+operation is done. [What it protects](/security/what-it-protects/) says what that leaves open.
 
 ## Asymmetric keys
 
@@ -110,3 +110,4 @@ Two seams make a key:
 - [ADR-1597](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1597-ml-kem-and-slh-dsa-keys-are-key-types-of-their-own-created-through-the-key-factory-as-an-akp-key-is.md)
 - [ADR-1605](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1605-composite-ml-dsa-keys-are-a-key-type-of-their-own-created-through-the-key-factory-and-refused-where-the-platform-lacks-their-combination.md)
 - [ADR-1701](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1701-a-key-holds-no-platform-object-between-operations-and-the-caller-that-exports-one-owns-and-disposes-it.md)
+- [ADR-1702](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1702-a-public-key-verifies-with-net-objects-it-keeps-in-a-pool-each-used-by-one-caller-at-a-time-and-released-with-the-key.md)
