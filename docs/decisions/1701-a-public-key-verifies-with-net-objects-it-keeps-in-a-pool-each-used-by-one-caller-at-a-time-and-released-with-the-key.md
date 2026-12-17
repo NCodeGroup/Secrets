@@ -1,0 +1,81 @@
+# 1701. A public key verifies with .NET objects it keeps in a pool, each used by one caller at a time and released with the key
+
+- **Status:** Accepted
+- **Date:** 2026-12-17
+- **Deciders:** NCode Group
+
+## Context
+
+A key that holds only its public half, such as a partner's elliptic-curve or ML-DSA key, exists to verify signatures,
+and a host verifies with one such key many times, often for many requests at once. Its `ExportECDsa()` or
+`ExportMLDsa()` imports the public half into a new .NET object on every call, and the caller disposes that object after
+one verification. These forces shape how a key verifies without that import:
+
+- **The import costs more than the verification.** NCodeGroup/Jose's `AsymmetricKeyBenchmarks` measured, on Windows,
+  about 460 µs to import a P-256 `SubjectPublicKeyInfo` into a new `ECDsa` and about 100 µs for the verification
+  itself ([NCodeGroup/Jose#389](https://github.com/NCodeGroup/Jose/issues/389), read 2026-12-17).
+  `PublicKeyVerificationBenchmarks` in `benchmarks/NCode.Secrets.Benchmarks` measures both paths here.
+- **A .NET asymmetric algorithm object is not thread safe.** `RSA`, `ECDsa` and the others don't document their
+  instance members as safe to call at once, and the .NET maintainers answer that using them concurrently leads to
+  incorrect behavior ([dotnet/runtime#138651](https://github.com/dotnet/runtime/issues/138651), read 2026-12-17).
+- **A key is not disposable.** `SecretKey` doesn't implement `IDisposable`, and adding it to a shipped base class has
+  every caller's analyzers ask it to dispose the keys it holds, a break that waits for a new major version
+  ([ADR-1608](1608-the-public-api-is-stable-from-1-0-0-its-members-that-name-an-experimental-dotnet-type-included.md)).
+- **An export's caller owns what it returns.** `ExportECDsa()` and `ExportMLDsa()` return a new object that the
+  caller disposes, so they can't hand out an object the key keeps.
+- **Public material holds no secret.** An object made from a public half holds nothing beyond the public key, so it
+  needs no zeroing when it is released.
+
+## Decision
+
+**`EccSecretKey` and `AkpSecretKey` verify a signature themselves, through `VerifyData`, and a key that holds only its
+public half keeps the .NET objects it verifies with in a pool of its own, each object used by one caller at a time and
+released with the key.**
+
+1. **The member.** `EccSecretKey.VerifyData(data, signature, hashAlgorithm)` verifies an IEEE P1363 signature, as
+   `ECDsa.VerifyData` does, and `AkpSecretKey.VerifyData(data, signature, context)` verifies an ML-DSA signature, as
+   `MLDsa.VerifyData` does. Each is virtual, and its default body verifies with a new object that it disposes: an
+   elliptic-curve key exports its `ECDsa`, and an AKP key imports its public half alone, so verifying never unprotects
+   an AKP key's private half. A key that holds its private half keeps that default, so no plaintext copy of its private
+   material outlives one call.
+2. **The pool.** `PublicEccSecretKey` and `PublicAkpSecretKey` override `VerifyData` to rent an object from a
+   `PublicKeyPool<T>`, verify with it and return it. The pool hands out a kept object when one is free and imports a
+   new one when none is, so two verifications at once never share an object, and it keeps at most as many objects as
+   the machine has processors, disposing each one returned beyond that.
+3. **Release.** The key never disposes the objects its pool keeps: they hold only public material, and each releases
+   its native key handle through its own finalizer once the key, and with it the pool, is collected.
+4. **Exports.** `ExportECDsa()` and `ExportMLDsa()` return a new object that the caller disposes, on a public key as
+   on any other, so a caller that needs the .NET object itself keeps that contract.
+
+## Options considered
+
+- **One kept object behind a lock.** Rejected: each verification with a key waits for the one before it, so a host
+  that verifies many tokens with its one current key verifies them one at a time.
+- **One kept object shared without a lock.** Rejected: the .NET objects are not thread safe
+  ([dotnet/runtime#138651](https://github.com/dotnet/runtime/issues/138651)).
+- **A thread-local object per key.** Rejected: a `ThreadLocal<T>` keeps an object for every thread that ever verified
+  with the key and must itself be disposed, which a key can't do.
+- **Make `SecretKey` disposable.** Rejected: a break of the shipped API (ADR-1608), and a public key's objects hold
+  nothing that a dispose must zero.
+- **Return the kept object from `ExportECDsa()`.** Rejected: its callers dispose what it returns.
+- **Microsoft.Extensions.ObjectPool.** Rejected: a dependency of every consumer for a pool of a few lines, whose
+  policy object adds nothing here.
+- **A pool per public key, released with the key (chosen).**
+
+## Consequences
+
+- A verification with a public key pays the import once for each object its pool creates, not once per call.
+- A host keeps up to one .NET object per processor for each public key it verifies with, until it drops the key and the
+  collector finalizes them.
+- Signing, and verifying with a key that holds its private half, export a new object per call. RSA, SLH-DSA and
+  composite ML-DSA keys and remote keys have no `VerifyData` of their own: their callers verify through an export.
+- Smell: a pool that hands one object to two callers at once, or a kept object made from private material.
+
+## References
+
+- [src/NCode.Secrets/Keys/PublicKeyPool.cs](../../src/NCode.Secrets/Keys/PublicKeyPool.cs)
+- [ADR-1603](1603-the-key-models-helpers-live-in-ncode-secrets-and-every-await-in-its-packages-takes-configureawait-false.md):
+  the contracts package holds a virtual member's default body.
+- [ADR-1668](1668-key-material-access-protection-and-lookup-are-benchmarked-in-a-project-nothing-runs-against-a-committed-baseline.md):
+  the benchmarks and their baseline.
+- [#138](https://github.com/NCodeGroup/Secrets/issues/138) (this decision)
