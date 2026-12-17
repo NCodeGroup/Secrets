@@ -4,16 +4,17 @@
 #requires -version 7
 <#
 .SYNOPSIS
-    Chooses the test filter build/gate.ps1 passes to build/dod.ps1, and the line the gate prints when that filter
-    skips the Coverage stage, as build/gate.ps1's help says.
+    Chooses whether build/gate.ps1 passes -SkipCoverage to build/dod.ps1, and the line the gate prints when it does,
+    as build/gate.ps1's help says.
 .DESCRIPTION
-    Returns the caller's filter as it is, unless the caller gives none, GitHubActions isn't true and MlDsa is a type
-    whose IsSupported is false: then it returns FullyQualifiedName~., which every test matches, since each test's fully
-    qualified name holds a dot, and a line that says the Coverage stage is skipped. A null MlDsa, the type that
-    doesn't resolve on a PowerShell older than 7.6, returns the caller's filter too. build/Test-GateFilter.ps1 passes
+    Returns SkipCoverage true, with a line that says the Coverage stage is skipped, when the caller gives no filter,
+    GitHubActions isn't true and MlDsa is a type whose IsSupported is false; otherwise SkipCoverage is false and the
+    line is empty. A null MlDsa, the type that doesn't resolve on a PowerShell older than 7.6, gives false too, and a
+    caller's filter skips the Coverage stage on its own, as build/dod.ps1 says. build/Test-GateFilter.ps1 passes
     stand-ins for the type, so it checks each case on any machine.
 .OUTPUTS
-    An object whose Filter is the filter to pass on, empty for none, and whose Message is the line to print, or empty.
+    An object whose SkipCoverage says whether to pass -SkipCoverage on, and whose Message is the line to print, or
+    empty.
 #>
 [CmdletBinding()]
 param(
@@ -27,9 +28,9 @@ $ErrorActionPreference = 'Stop'
 
 if (-not $Filter -and $GitHubActions -ne 'true' -and $MlDsa -and -not $MlDsa::IsSupported) {
     return [pscustomobject]@{
-        Filter = 'FullyQualifiedName~.'
+        SkipCoverage = $true
         Message = 'Coverage: skipped, because the platform''s cryptography lacks ML-DSA, whose tests skip here; ' +
             'CI checks it.'
     }
 }
-[pscustomobject]@{ Filter = $Filter; Message = '' }
+[pscustomobject]@{ SkipCoverage = $false; Message = '' }
