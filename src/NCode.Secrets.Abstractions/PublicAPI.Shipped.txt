@@ -560,9 +560,11 @@ static NCode.Secrets.SecretEncodings.IsPublic(string! secretEncoding) -> bool
 static NCode.Secrets.SecretEncodings.IsRemote(string! secretEncoding) -> bool
 static NCode.Secrets.SecretEncodings.IsUnprotected(string! secretEncoding) -> bool
 static NCode.Secrets.SecretEncodings.IsVerifier(string! secretEncoding) -> bool
+virtual NCode.Secrets.Keys.AkpSecretKey.VerifyData(System.ReadOnlySpan<byte> data, System.ReadOnlySpan<byte> signature, System.ReadOnlySpan<byte> context = default(System.ReadOnlySpan<byte>)) -> bool
 virtual NCode.Secrets.Keys.AsymmetricSecretKey.CurveName.get -> string?
 virtual NCode.Secrets.Keys.AsymmetricSecretKey.ExportSubjectPublicKeyInfoPem() -> string!
 virtual NCode.Secrets.Keys.EccSecretKey.GetECCurve() -> System.Security.Cryptography.ECCurve
+virtual NCode.Secrets.Keys.EccSecretKey.VerifyData(System.ReadOnlySpan<byte> data, System.ReadOnlySpan<byte> signature, System.Security.Cryptography.HashAlgorithmName hashAlgorithm) -> bool
 virtual NCode.Secrets.Keys.SecretKey.AppendMembers(System.Text.StringBuilder! builder) -> void
 virtual NCode.Secrets.Keys.SecretKey.KeyId.get -> string?
 virtual NCode.Secrets.Keys.SecretKey.KeySizeBytes.get -> int

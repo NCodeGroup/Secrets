@@ -1,3 +1,1 @@
 #nullable enable
-virtual NCode.Secrets.Keys.AkpSecretKey.VerifyData(System.ReadOnlySpan<byte> data, System.ReadOnlySpan<byte> signature, System.ReadOnlySpan<byte> context = default(System.ReadOnlySpan<byte>)) -> bool
-virtual NCode.Secrets.Keys.EccSecretKey.VerifyData(System.ReadOnlySpan<byte> data, System.ReadOnlySpan<byte> signature, System.Security.Cryptography.HashAlgorithmName hashAlgorithm) -> bool
