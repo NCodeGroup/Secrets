@@ -28,24 +28,29 @@ one verification. These forces shape how a key verifies without that import:
 
 ## Decision
 
-**`EccSecretKey` and `AkpSecretKey` verify a signature themselves, through `VerifyData`, and a key that holds only its
-public half keeps the .NET objects it verifies with in a pool of its own, each object used by one caller at a time and
-released with the key.**
+**`EccSecretKey`, `RsaSecretKey`, `AkpSecretKey`, `SlhDsaSecretKey` and `CompositeMlDsaSecretKey` verify a signature
+themselves, through `VerifyData`, and a key that holds only its public half keeps the .NET objects it verifies with in a
+pool of its own, each object used by one caller at a time and released with the key.**
 
 1. **The member.** `EccSecretKey.VerifyData(data, signature, hashAlgorithm)` verifies an IEEE P1363 signature, as
-   `ECDsa.VerifyData` does, and `AkpSecretKey.VerifyData(data, signature, context)` verifies an ML-DSA signature, as
-   `MLDsa.VerifyData` does. Each is virtual, and its default body verifies with a new object that it disposes: an
-   elliptic-curve key exports its `ECDsa`, and an AKP key imports its public half alone, so verifying never unprotects
-   an AKP key's private half. A key that holds its private half keeps that default, so no plaintext copy of its private
-   material outlives one call.
-2. **The pool.** `PublicEccSecretKey` and `PublicAkpSecretKey` override `VerifyData` to rent an object from a
-   `PublicKeyPool<T>`, verify with it and return it. The pool hands out a kept object when one is free and imports a
-   new one when none is, so two verifications at once never share an object, and it keeps at most as many objects as
-   the machine has processors, disposing each one returned beyond that.
+   `ECDsa.VerifyData` does; `RsaSecretKey.VerifyData(data, signature, hashAlgorithm, padding)` verifies an RSA
+   signature, as `RSA.VerifyData` does; and the `VerifyData(data, signature, context)` of `AkpSecretKey`,
+   `SlhDsaSecretKey` and `CompositeMlDsaSecretKey` verifies an ML-DSA, SLH-DSA or composite ML-DSA signature, as
+   `MLDsa.VerifyData`, `SlhDsa.VerifyData` and `CompositeMLDsa.VerifyData` do. Each is virtual, and its default body
+   verifies with a new object that it disposes: an elliptic-curve or RSA key exports its `ECDsa` or `RSA`, and an AKP,
+   SLH-DSA or composite ML-DSA key imports its public half alone, so verifying never unprotects such a key's private
+   half. A key that holds its private half keeps that default, so no plaintext copy of its private material outlives
+   one call.
+2. **The pool.** `PublicEccSecretKey`, `PublicRsaSecretKey`, `PublicAkpSecretKey`, `PublicSlhDsaSecretKey` and
+   `PublicCompositeMlDsaSecretKey` override `VerifyData` to rent an object from a `PublicKeyPool<T>`, verify with it and
+   return it. The pool hands out a kept object when one is free and imports a new one when none is, so two
+   verifications at once never share an object, and it keeps at most as many objects as the machine has processors,
+   disposing each one returned beyond that.
 3. **Release.** The key never disposes the objects its pool keeps: they hold only public material, and each holds its
    native key in a safe handle, whose finalizer releases it once the key, and with it the pool, is collected.
-4. **Exports.** `ExportECDsa()` and `ExportMLDsa()` return a new object that the caller disposes, on a public key as
-   on any other, so a caller that needs the .NET object itself keeps that contract.
+4. **Exports.** `ExportECDsa()`, `ExportRSA()`, `ExportMLDsa()`, `ExportSlhDsa()` and `ExportCompositeMLDsa()` return a
+   new object that the caller disposes, on a public key as on any other, so a caller that needs the .NET object itself
+   keeps that contract.
 
 ## Options considered
 
@@ -67,8 +72,8 @@ released with the key.**
 - A verification with a public key pays the import once for each object its pool creates, not once per call.
 - A host keeps up to one .NET object per processor for each public key it verifies with, until it drops the key and the
   collector finalizes their handles.
-- Signing, and verifying with a key that holds its private half, export a new object per call. RSA, SLH-DSA and
-  composite ML-DSA keys and remote keys have no `VerifyData` of their own: their callers verify through an export.
+- Signing, and verifying with a key that holds its private half, export a new object per call. A remote key keeps the
+  default body of `VerifyData`, so it verifies with a new object per call too.
 - Smell: a pool that hands one object to two callers at once, or a kept object made from private material.
 
 ## References
