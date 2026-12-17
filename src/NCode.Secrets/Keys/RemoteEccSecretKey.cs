@@ -14,22 +14,45 @@ namespace NCode.Secrets.Keys;
 /// service.
 /// </summary>
 // See ADR-1575.
-internal sealed class RemoteEccSecretKey(
-    KeyMetadata metadata,
-    string? curveName,
-    int curveSizeBits,
-    ReadOnlyMemory<byte> subjectPublicKeyInfo,
-    RemoteKeyBinding binding
-) : EccSecretKey(metadata, curveName, curveSizeBits, certificateRawData: null), IRemoteSecretKey
+internal sealed class RemoteEccSecretKey : EccSecretKey, IRemoteSecretKey
 {
+    /// <summary>
+    /// Initializes a new instance of the <see cref="RemoteEccSecretKey"/> class.
+    /// </summary>
+    /// <param name="metadata">The metadata of the key.</param>
+    /// <param name="curveName">The <c>JWK</c> <c>crv</c> name of the key's curve, or <see langword="null"/> when the
+    /// catalog does not know the curve.</param>
+    /// <param name="curveSizeBits">The size of the key's curve, in bits.</param>
+    /// <param name="subjectPublicKeyInfo">The <c>SubjectPublicKeyInfo</c> DER of the service's public key.</param>
+    /// <param name="binding">The binding of the key to its provider, reference and mapping row.</param>
+    public RemoteEccSecretKey(
+        KeyMetadata metadata,
+        string? curveName,
+        int curveSizeBits,
+        ReadOnlyMemory<byte> subjectPublicKeyInfo,
+        RemoteKeyBinding binding
+    )
+        : base(metadata, curveName, curveSizeBits, certificateRawData: null)
+    {
+        SubjectPublicKeyInfo = subjectPublicKeyInfo;
+        Binding = binding;
+        Verifiers = new PublicKeyPool<ECDsa>(ExportECDsa, Environment.ProcessorCount);
+    }
+
     /// <summary>
     /// Gets the service's public key as a <c>SubjectPublicKeyInfo</c>, which <see cref="ExportECDsa"/> and
     /// <see cref="ExportECDiffieHellman"/> import.
     /// </summary>
-    private ReadOnlyMemory<byte> SubjectPublicKeyInfo { get; } = subjectPublicKeyInfo;
+    private ReadOnlyMemory<byte> SubjectPublicKeyInfo { get; }
 
     /// <inheritdoc />
-    public RemoteKeyBinding Binding { get; } = binding;
+    public RemoteKeyBinding Binding { get; }
+
+    /// <summary>
+    /// Gets the pool of the <see cref="ECDsa"/> objects that <see cref="VerifyData"/> verifies with.
+    /// </summary>
+    // See ADR-1701 decision 2.
+    internal PublicKeyPool<ECDsa> Verifiers { get; }
 
     /// <inheritdoc />
     public override bool HasPrivateKey => false;
@@ -63,6 +86,28 @@ internal sealed class RemoteEccSecretKey(
         {
             ecDiffieHellman.Dispose();
             throw;
+        }
+    }
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// The key verifies with an <see cref="ECDsa"/> it keeps for later verifications, imported from the public half it
+    /// holds, and imports a new one only when every one it keeps is in use. It never calls the service to verify.
+    /// </remarks>
+    public override bool VerifyData(
+        ReadOnlySpan<byte> data,
+        ReadOnlySpan<byte> signature,
+        HashAlgorithmName hashAlgorithm
+    )
+    {
+        var verifier = Verifiers.Rent();
+        try
+        {
+            return verifier.VerifyData(data, signature, hashAlgorithm);
+        }
+        finally
+        {
+            Verifiers.Return(verifier);
         }
     }
 
