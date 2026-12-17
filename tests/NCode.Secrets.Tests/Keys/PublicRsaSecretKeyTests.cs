@@ -10,6 +10,8 @@ namespace NCode.Secrets.Tests.Keys;
 
 public class PublicRsaSecretKeyTests : BaseTests
 {
+    private static byte[] SignedData { get; } = "signed data"u8.ToArray();
+
     private DefaultSecretKeyFactory CreateFactory() =>
         new(SecretKeyMaterialProtector, new DefaultEccCurveCatalog([]));
 
@@ -25,6 +27,122 @@ public class PublicRsaSecretKeyTests : BaseTests
         var key = factory.CreateRsaPublicKey(new KeyMetadata(), rsa);
 
         Assert.False(key.HasPrivateKey);
+    }
+
+    #endregion
+
+    #region VerifyData Tests
+
+    // See ADR-1701 decision 2.
+    [Fact]
+    public void VerifyData_WhenTheSignatureIsValid_ReturnsTrue()
+    {
+        using var rsa = RSA.Create(2048);
+        var key = CreatePublicKey(rsa);
+        var signature = Sign(rsa);
+
+        var valid = Verify(key, signature);
+
+        Assert.True(valid);
+    }
+
+    [Fact]
+    public void VerifyData_WhenThePaddingDiffers_ReturnsFalse()
+    {
+        using var rsa = RSA.Create(2048);
+        var key = CreatePublicKey(rsa);
+        var signature = Sign(rsa);
+
+        var valid = key.VerifyData(
+            SignedData,
+            signature,
+            HashAlgorithmName.SHA256,
+            RSASignaturePadding.Pss
+        );
+
+        Assert.False(valid);
+    }
+
+    [Fact]
+    public void VerifyData_WhenCalledTwice_KeepsOneVerifier()
+    {
+        using var rsa = RSA.Create(2048);
+        var key = CreatePublicKey(rsa);
+        var signature = Sign(rsa);
+
+        var first = Verify(key, signature);
+        var second = Verify(key, signature);
+
+        Assert.True(first);
+        Assert.True(second);
+        Assert.Equal(1, key.Verifiers.RetainedCount);
+    }
+
+    [Fact]
+    public void VerifyData_WhenTheVerificationThrows_ReturnsTheVerifierToThePool()
+    {
+        using var rsa = RSA.Create(2048);
+        var key = CreatePublicKey(rsa);
+        var signature = Sign(rsa);
+        Assert.Equal(0, key.Verifiers.RetainedCount);
+
+        Assert.ThrowsAny<ArgumentException>(() =>
+            key.VerifyData(SignedData, signature, default, RSASignaturePadding.Pkcs1)
+        );
+
+        Assert.Equal(1, key.Verifiers.RetainedCount);
+    }
+
+    // See ADR-1701 decision 1.
+    [Fact]
+    public void VerifyData_WhenNotOverridden_ExportsTheKeyForEachCall()
+    {
+        using var rsa = RSA.Create(2048);
+        var key = new CountingRsaSecretKey(rsa);
+        var signature = Sign(rsa);
+
+        var first = Verify(key, signature);
+        var second = Verify(key, signature);
+
+        Assert.True(first);
+        Assert.True(second);
+        Assert.Equal(2, key.ExportCount);
+    }
+
+    #endregion
+
+    #region Scaffolding
+
+    private static PublicRsaSecretKey CreatePublicKey(RSA rsa)
+    {
+        var subjectPublicKeyInfo = rsa.ExportSubjectPublicKeyInfo();
+        return new PublicRsaSecretKey(
+            new KeyMetadata { KeyId = "kid" },
+            2048,
+            subjectPublicKeyInfo,
+            certificateRawData: null
+        );
+    }
+
+    // Signs the data as RS256 does: SHA-256 with PKCS #1 v1.5 padding.
+    private static byte[] Sign(RSA rsa) =>
+        rsa.SignData(SignedData, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+
+    private static bool Verify(RsaSecretKey key, byte[] signature) =>
+        key.VerifyData(SignedData, signature, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+
+    private sealed class CountingRsaSecretKey(RSA rsa)
+        : RsaSecretKey(new KeyMetadata { KeyId = "kid" }, 2048, certificateRawData: null)
+    {
+        public int ExportCount { get; private set; }
+
+        public override bool HasPrivateKey => true;
+
+        public override RSA ExportRSA()
+        {
+            ExportCount++;
+            return RSA.Create(rsa.ExportParameters(includePrivateParameters: true));
+        }
     }
 
     #endregion

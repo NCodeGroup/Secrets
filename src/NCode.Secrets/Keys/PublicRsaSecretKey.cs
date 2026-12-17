@@ -11,17 +11,37 @@ namespace NCode.Secrets.Keys;
 /// verifies signatures with, such as a partner's public key. The public key is not secret, so it is stored
 /// unprotected.
 /// </summary>
-internal sealed class PublicRsaSecretKey(
-    KeyMetadata metadata,
-    int modulusSizeBits,
-    ReadOnlyMemory<byte> subjectPublicKeyInfo,
-    ReadOnlyMemory<byte>? certificateRawData
-) : RsaSecretKey(metadata, modulusSizeBits, certificateRawData)
+internal sealed class PublicRsaSecretKey : RsaSecretKey
 {
+    /// <summary>
+    /// Initializes a new instance of the <see cref="PublicRsaSecretKey"/> class.
+    /// </summary>
+    /// <param name="metadata">The metadata of the key.</param>
+    /// <param name="modulusSizeBits">The size of the key's modulus, in bits.</param>
+    /// <param name="subjectPublicKeyInfo">The <c>SubjectPublicKeyInfo</c> DER of the public key.</param>
+    /// <param name="certificateRawData">The optional DER-encoded certificate of the key, or <see langword="null"/>.</param>
+    public PublicRsaSecretKey(
+        KeyMetadata metadata,
+        int modulusSizeBits,
+        ReadOnlyMemory<byte> subjectPublicKeyInfo,
+        ReadOnlyMemory<byte>? certificateRawData
+    )
+        : base(metadata, modulusSizeBits, certificateRawData)
+    {
+        SubjectPublicKeyInfo = subjectPublicKeyInfo;
+        Verifiers = new PublicKeyPool<RSA>(ExportRSA, Environment.ProcessorCount);
+    }
+
     /// <summary>
     /// Gets the <c>SubjectPublicKeyInfo</c> DER of the public key, which is not secret and is stored unprotected.
     /// </summary>
-    private ReadOnlyMemory<byte> SubjectPublicKeyInfo { get; } = subjectPublicKeyInfo;
+    private ReadOnlyMemory<byte> SubjectPublicKeyInfo { get; }
+
+    /// <summary>
+    /// Gets the pool of the <see cref="RSA"/> objects that <see cref="VerifyData"/> verifies with.
+    /// </summary>
+    // See ADR-1701 decision 2.
+    internal PublicKeyPool<RSA> Verifiers { get; }
 
     /// <inheritdoc />
     public override bool HasPrivateKey => false;
@@ -39,6 +59,29 @@ internal sealed class PublicRsaSecretKey(
         {
             rsa.Dispose();
             throw;
+        }
+    }
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// The key verifies with an <see cref="RSA"/> it keeps for later verifications, and imports a new one only when
+    /// every one it keeps is in use.
+    /// </remarks>
+    public override bool VerifyData(
+        ReadOnlySpan<byte> data,
+        ReadOnlySpan<byte> signature,
+        HashAlgorithmName hashAlgorithm,
+        RSASignaturePadding padding
+    )
+    {
+        var verifier = Verifiers.Rent();
+        try
+        {
+            return verifier.VerifyData(data, signature, hashAlgorithm, padding);
+        }
+        finally
+        {
+            Verifiers.Return(verifier);
         }
     }
 }
