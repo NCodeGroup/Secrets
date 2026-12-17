@@ -26,9 +26,11 @@ public abstract class RsaSecretKey(
     public override string KeyType => SecretKeyTypes.Rsa;
 
     /// <summary>
-    /// Factory method to create an <see cref="RSA"/> instance from the current <c>RSA</c> key material.
+    /// Creates an <see cref="RSA"/> instance from this key's material. A private key yields an instance with its
+    /// private half; a public-only key yields one with only its public half. The caller owns the returned instance
+    /// and must dispose it.
     /// </summary>
-    /// <returns>The newly created <see cref="RSA"/> instance</returns>
+    /// <returns>The newly created <see cref="RSA"/> instance.</returns>
     public abstract RSA ExportRSA();
 
     /// <inheritdoc />
