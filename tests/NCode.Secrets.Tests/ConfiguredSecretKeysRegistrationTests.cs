@@ -218,5 +218,18 @@ public class ConfiguredSecretKeysRegistrationTests
         Assert.Equal("key-1", entry.KeyId);
     }
 
+    // The configured key data source takes an ILogger<T>, to log a refused reload, and resolves on a container that
+    // has no logging because the library registers logging itself.
+    [Fact]
+    public async Task AddConfiguredSecretKeys_WhenTheHostRegistersNoLogging_ResolvesTheDataSource()
+    {
+        var configuration = CreateConfiguration(K1);
+        await using var serviceProvider = BuildServiceProvider(configuration);
+
+        var dataSource = serviceProvider.GetRequiredService<ICollectionDataSource<SecretKey>>();
+
+        Assert.IsType<ConfiguredSecretKeyDataSource>(dataSource);
+    }
+
     #endregion
 }
