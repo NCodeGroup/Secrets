@@ -42,8 +42,8 @@ released with the key.**
    `PublicKeyPool<T>`, verify with it and return it. The pool hands out a kept object when one is free and imports a
    new one when none is, so two verifications at once never share an object, and it keeps at most as many objects as
    the machine has processors, disposing each one returned beyond that.
-3. **Release.** The key never disposes the objects its pool keeps: they hold only public material, and each releases
-   its native key handle through its own finalizer once the key, and with it the pool, is collected.
+3. **Release.** The key never disposes the objects its pool keeps: they hold only public material, and each holds its
+   native key in a safe handle, whose finalizer releases it once the key, and with it the pool, is collected.
 4. **Exports.** `ExportECDsa()` and `ExportMLDsa()` return a new object that the caller disposes, on a public key as
    on any other, so a caller that needs the .NET object itself keeps that contract.
 
@@ -66,7 +66,7 @@ released with the key.**
 
 - A verification with a public key pays the import once for each object its pool creates, not once per call.
 - A host keeps up to one .NET object per processor for each public key it verifies with, until it drops the key and the
-  collector finalizes them.
+  collector finalizes their handles.
 - Signing, and verifying with a key that holds its private half, export a new object per call. RSA, SLH-DSA and
   composite ML-DSA keys and remote keys have no `VerifyData` of their own: their callers verify through an export.
 - Smell: a pool that hands one object to two callers at once, or a kept object made from private material.

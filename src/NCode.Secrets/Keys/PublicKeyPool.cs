@@ -15,7 +15,8 @@ namespace NCode.Secrets.Keys;
 /// <param name="create">The function that imports the public key into a new object.</param>
 /// <param name="maxRetained">The most objects the pool keeps between verifications.</param>
 // See ADR-1701 decisions 2 and 3. The .NET objects aren't thread safe, so no two callers share one, and the pool never
-// disposes the objects it keeps: they hold only public material, and their finalizers release them with the key.
+// disposes the objects it keeps: they hold only public material, and the finalizers of their safe handles release them
+// with the key.
 internal sealed class PublicKeyPool<T>(Func<T> create, int maxRetained)
     where T : class, IDisposable
 {
@@ -39,6 +40,11 @@ internal sealed class PublicKeyPool<T>(Func<T> create, int maxRetained)
     /// <summary>
     /// Gets the number of objects the pool keeps, which no caller holds.
     /// </summary>
+    /// <remarks>
+    /// While callers rent and return at once, the count can exceed the objects the pool holds by the number of calls in
+    /// flight, since <see cref="Return"/> counts an object before it keeps it and <see cref="Rent"/> counts it out after
+    /// it takes it. The count is exact when no call is in flight.
+    /// </remarks>
     public int RetainedCount => Volatile.Read(ref _retainedCount);
 
     /// <summary>
