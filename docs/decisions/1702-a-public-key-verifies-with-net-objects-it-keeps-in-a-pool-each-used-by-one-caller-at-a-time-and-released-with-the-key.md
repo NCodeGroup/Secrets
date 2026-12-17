@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-17
 - **Deciders:** NCode Group
+- **Amends:** 1701
 
 ## Context
 
@@ -25,12 +26,25 @@ one verification. These forces shape how a key verifies without that import:
   caller disposes, so they can't hand out an object the key keeps.
 - **Public material holds no secret.** An object made from a public half holds nothing beyond the public key, so it
   needs no zeroing when it is released.
+- **ADR-1701 says a key keeps no platform object between operations.** Its decision 1 has every export of a private, a
+  public and a remote key import a fresh object, and its Smell line names a key type that keeps a platform object in a
+  field, which it wrote for the plaintext copy of private material that such an object holds
+  ([ADR-1701](1701-a-key-holds-no-platform-object-between-operations-and-the-caller-that-exports-one-owns-and-disposes-it.md)).
+  An object made from a public half alone holds no private material to leave outside the in-memory protection.
 
 ## Decision
 
 **`EccSecretKey`, `RsaSecretKey`, `AkpSecretKey`, `SlhDsaSecretKey` and `CompositeMlDsaSecretKey` verify a signature
 themselves, through `VerifyData`, and a key that holds only its public half keeps the .NET objects it verifies with in a
 pool of its own, each object used by one caller at a time and released with the key.**
+
+This record amends
+[ADR-1701](1701-a-key-holds-no-platform-object-between-operations-and-the-caller-that-exports-one-owns-and-disposes-it.md):
+a key that holds its private half still keeps no platform object between operations, and every export, on every key,
+still returns a new object its caller owns and disposes. A key made from a public half alone, and a remote key, keep
+objects that hold only public material, to verify with, and no export returns one of them, so ADR-1701 decision 1's rule
+that a key keeps no object and its Smell line apply to an object made from private material, which this record never
+allows.
 
 1. **The member.** `EccSecretKey.VerifyData(data, signature, hashAlgorithm)` verifies an IEEE P1363 signature, as
    `ECDsa.VerifyData` does; `RsaSecretKey.VerifyData(data, signature, hashAlgorithm, padding)` verifies an RSA
@@ -75,12 +89,16 @@ pool of its own, each object used by one caller at a time and released with the 
 - A verification with a public key pays the import once for each object its pool creates, not once per call.
 - A host keeps up to one .NET object per processor for each public or remote key it verifies with, until it drops the
   key and the collector finalizes their handles.
+- ADR-1701's smell, a key type that keeps a platform object in a field, doesn't apply to a pool of objects made from a
+  public half alone; it applies to an object made from private material and to a pool that hands out an object an
+  export returned.
 - Signing, and verifying with a key that holds its private half, export a new object per call. A remote key verifies
   with its pool, as a public key does, and its service signs.
 - Smell: a pool that hands one object to two callers at once, or a kept object made from private material.
 
 ## References
 
+- [ADR-1701](1701-a-key-holds-no-platform-object-between-operations-and-the-caller-that-exports-one-owns-and-disposes-it.md): the record this one amends.
 - [src/NCode.Secrets/Keys/PublicKeyPool.cs](../../src/NCode.Secrets/Keys/PublicKeyPool.cs)
 - [ADR-1603](1603-the-key-models-helpers-live-in-ncode-secrets-and-every-await-in-its-packages-takes-configureawait-false.md):
   the contracts package holds a virtual member's default body.
