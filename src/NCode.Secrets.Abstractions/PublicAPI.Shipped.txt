@@ -563,6 +563,7 @@ static NCode.Secrets.SecretEncodings.IsVerifier(string! secretEncoding) -> bool
 virtual NCode.Secrets.Keys.AkpSecretKey.VerifyData(System.ReadOnlySpan<byte> data, System.ReadOnlySpan<byte> signature, System.ReadOnlySpan<byte> context = default(System.ReadOnlySpan<byte>)) -> bool
 virtual NCode.Secrets.Keys.AsymmetricSecretKey.CurveName.get -> string?
 virtual NCode.Secrets.Keys.AsymmetricSecretKey.ExportSubjectPublicKeyInfoPem() -> string!
+virtual NCode.Secrets.Keys.CompositeMlDsaSecretKey.VerifyData(System.ReadOnlySpan<byte> data, System.ReadOnlySpan<byte> signature, System.ReadOnlySpan<byte> context = default(System.ReadOnlySpan<byte>)) -> bool
 virtual NCode.Secrets.Keys.EccSecretKey.GetECCurve() -> System.Security.Cryptography.ECCurve
 virtual NCode.Secrets.Keys.EccSecretKey.VerifyData(System.ReadOnlySpan<byte> data, System.ReadOnlySpan<byte> signature, System.Security.Cryptography.HashAlgorithmName hashAlgorithm) -> bool
 virtual NCode.Secrets.Keys.RsaSecretKey.VerifyData(System.ReadOnlySpan<byte> data, System.ReadOnlySpan<byte> signature, System.Security.Cryptography.HashAlgorithmName hashAlgorithm, System.Security.Cryptography.RSASignaturePadding! padding) -> bool
