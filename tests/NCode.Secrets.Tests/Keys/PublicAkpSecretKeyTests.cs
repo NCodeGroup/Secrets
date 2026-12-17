@@ -69,6 +69,23 @@ public class PublicAkpSecretKeyTests
         Assert.Equal(1, key.Verifiers.RetainedCount);
     }
 
+    [Fact]
+    public void VerifyData_WhenTheVerificationThrows_ReturnsTheVerifierToThePool()
+    {
+        Assert.SkipUnless(MLDsa.IsSupported, PostQuantumSkipReasons.MLDsaMissing);
+        using var mlDsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa44);
+        var key = CreatePublicKey(mlDsa);
+        var signature = mlDsa.SignData(SignedData);
+        var tooLongContext = new byte[256];
+        Assert.Equal(0, key.Verifiers.RetainedCount);
+
+        Assert.ThrowsAny<ArgumentException>(() =>
+            key.VerifyData(SignedData, signature, tooLongContext)
+        );
+
+        Assert.Equal(1, key.Verifiers.RetainedCount);
+    }
+
     // See ADR-1701 decision 1.
     [Fact]
     public void VerifyData_WhenNotOverridden_VerifiesWithoutExportingTheKey()

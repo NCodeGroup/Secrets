@@ -49,6 +49,25 @@ public class PublicKeyPoolTests
         Assert.Equal(2, created.Count);
     }
 
+    [Fact]
+    public void Rent_WhenCreateThrows_KeepsNothingAndStaysUsable()
+    {
+        List<TrackedObject> created = [];
+        var fails = true;
+        var pool = new PublicKeyPool<TrackedObject>(
+            () =>
+                fails ? throw new InvalidOperationException("The import failed.") : Track(created),
+            maxRetained: 2
+        );
+
+        Assert.Throws<InvalidOperationException>(() => pool.Rent());
+        fails = false;
+        var item = pool.Rent();
+
+        Assert.Equal(0, pool.RetainedCount);
+        Assert.Same(Assert.Single(created), item);
+    }
+
     #endregion
 
     #region Return Tests
