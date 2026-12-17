@@ -11,7 +11,8 @@ namespace NCode.Secrets.Benchmarks;
 
 /// <summary>
 /// Measures verifying a signature with a key that holds only its public half, for the elliptic-curve and ML-DSA kinds
-/// the platform supports: through a .NET object the key exports for the one verification and disposes.
+/// the platform supports: through a .NET object the key exports for the one verification and disposes, and through the
+/// key's own <c>VerifyData</c>, which reuses the object it verifies with.
 /// </summary>
 // See ADR-1668 and ADR-1701.
 [MemoryDiagnoser]
@@ -81,6 +82,20 @@ public class PublicKeyVerificationBenchmarks
         var eccKey = (EccSecretKey)Key;
         using var ecdsa = eccKey.ExportECDsa();
         return ecdsa.VerifyData(Data, Signature, HashAlgorithmName.SHA256);
+    }
+
+    /// <summary>
+    /// Verifies the signature through the key itself, which reuses the .NET object it verifies with.
+    /// </summary>
+    /// <returns>Whether the signature is valid.</returns>
+    [Benchmark]
+    public bool Verify()
+    {
+        if (Key is AkpSecretKey akpKey)
+            return akpKey.VerifyData(Data, Signature);
+
+        var eccKey = (EccSecretKey)Key;
+        return eccKey.VerifyData(Data, Signature, HashAlgorithmName.SHA256);
     }
 
     /// <summary>
