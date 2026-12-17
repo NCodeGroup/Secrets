@@ -1,4 +1,4 @@
-# 1701. A public key verifies with .NET objects it keeps in a pool, each used by one caller at a time and released with the key
+# 1702. A public key verifies with .NET objects it keeps in a pool, each used by one caller at a time and released with the key
 
 - **Status:** Accepted
 - **Date:** 2026-12-17

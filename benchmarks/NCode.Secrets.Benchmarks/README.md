@@ -6,7 +6,7 @@ kind, resolving a key by its key id and by date from a key collection of 10, 100
 ([ADR-1668](../../docs/decisions/1668-key-material-access-protection-and-lookup-are-benchmarked-in-a-project-nothing-runs-against-a-committed-baseline.md)),
 and verifying a signature with an elliptic-curve or ML-DSA key that holds only its public half, through an exported
 .NET object and through the key's own `VerifyData`
-([ADR-1701](../../docs/decisions/1701-a-public-key-verifies-with-net-objects-it-keeps-in-a-pool-each-used-by-one-caller-at-a-time-and-released-with-the-key.md)).
+([ADR-1702](../../docs/decisions/1702-a-public-key-verifies-with-net-objects-it-keeps-in-a-pool-each-used-by-one-caller-at-a-time-and-released-with-the-key.md)).
 Each one reports its allocations. The build compiles them, and nothing runs them: a benchmark of a key kind covers the
 kinds the platform supports, so on Windows, whose .NET cryptography lacks SLH-DSA, it has no SLH-DSA row.
 

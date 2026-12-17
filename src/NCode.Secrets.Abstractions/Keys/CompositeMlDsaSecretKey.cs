@@ -91,7 +91,7 @@ public abstract class CompositeMlDsaSecretKey(
     /// disposes it, so a key that holds its private half verifies without exporting it. A key that holds only its public
     /// half reuses the objects it verifies with, so a verification doesn't import the key again.
     /// </remarks>
-    // See ADR-1701 decision 1.
+    // See ADR-1702 decision 1.
     public virtual bool VerifyData(
         ReadOnlySpan<byte> data,
         ReadOnlySpan<byte> signature,

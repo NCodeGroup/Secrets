@@ -5,7 +5,7 @@ using NCode.Secrets.Keys;
 
 namespace NCode.Secrets.Tests.Keys;
 
-// See ADR-1701 decisions 2 and 3.
+// See ADR-1702 decisions 2 and 3.
 public class PublicKeyPoolTests
 {
     #region Rent Tests

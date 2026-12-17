@@ -33,7 +33,7 @@ internal sealed class PublicAkpSecretKey : AkpSecretKey
     /// <summary>
     /// Gets the pool of the <see cref="MLDsa"/> objects that <see cref="VerifyData"/> verifies with.
     /// </summary>
-    // See ADR-1701 decision 2.
+    // See ADR-1702 decision 2.
     internal PublicKeyPool<MLDsa> Verifiers { get; }
 
     /// <inheritdoc />

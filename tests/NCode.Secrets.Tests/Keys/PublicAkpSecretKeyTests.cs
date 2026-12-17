@@ -26,7 +26,7 @@ public class PublicAkpSecretKeyTests
 
     #region VerifyData Tests
 
-    // See ADR-1701 decision 2.
+    // See ADR-1702 decision 2.
     [Fact]
     public void VerifyData_WhenTheSignatureIsValid_ReturnsTrue()
     {
@@ -86,7 +86,7 @@ public class PublicAkpSecretKeyTests
         Assert.Equal(1, key.Verifiers.RetainedCount);
     }
 
-    // See ADR-1701 decision 1.
+    // See ADR-1702 decision 1.
     [Fact]
     public void VerifyData_WhenNotOverridden_VerifiesWithoutExportingTheKey()
     {

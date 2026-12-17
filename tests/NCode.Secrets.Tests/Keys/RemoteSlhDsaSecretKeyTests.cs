@@ -94,7 +94,7 @@ public class RemoteSlhDsaSecretKeyTests : BaseTests
 
     #region VerifyData Tests
 
-    // See ADR-1701 decision 2. The provider is a strict mock, which throws on any call, so these tests also prove that
+    // See ADR-1702 decision 2. The provider is a strict mock, which throws on any call, so these tests also prove that
     // a verification never calls the service.
     [Fact]
     public void VerifyData_WhenTheSignatureIsValid_ReturnsTrueWithoutCallingTheProvider()

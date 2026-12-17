@@ -14,7 +14,7 @@ namespace NCode.Secrets.Benchmarks;
 /// the platform supports: through a .NET object the key exports for the one verification and disposes, and through the
 /// key's own <c>VerifyData</c>, which reuses the object it verifies with.
 /// </summary>
-// See ADR-1668 and ADR-1701.
+// See ADR-1668 and ADR-1702.
 [MemoryDiagnoser]
 public class PublicKeyVerificationBenchmarks
 {

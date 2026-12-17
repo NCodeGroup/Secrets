@@ -37,7 +37,7 @@ internal sealed class PublicSlhDsaSecretKey : SlhDsaSecretKey
     /// <summary>
     /// Gets the pool of the <see cref="SlhDsa"/> objects that <see cref="VerifyData"/> verifies with.
     /// </summary>
-    // See ADR-1701 decision 2.
+    // See ADR-1702 decision 2.
     internal PublicKeyPool<SlhDsa> Verifiers { get; }
 
     /// <inheritdoc />

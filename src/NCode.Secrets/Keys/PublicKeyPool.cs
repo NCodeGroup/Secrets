@@ -14,7 +14,7 @@ namespace NCode.Secrets.Keys;
 /// <typeparam name="T">The type of the .NET object, such as <see cref="System.Security.Cryptography.ECDsa"/>.</typeparam>
 /// <param name="create">The function that imports the public key into a new object.</param>
 /// <param name="maxRetained">The most objects the pool keeps between verifications.</param>
-// See ADR-1701 decisions 2 and 3. The .NET objects aren't thread safe, so no two callers share one, and the pool never
+// See ADR-1702 decisions 2 and 3. The .NET objects aren't thread safe, so no two callers share one, and the pool never
 // disposes the objects it keeps: they hold only public material, and the finalizers of their safe handles release them
 // with the key.
 internal sealed class PublicKeyPool<T>(Func<T> create, int maxRetained)
