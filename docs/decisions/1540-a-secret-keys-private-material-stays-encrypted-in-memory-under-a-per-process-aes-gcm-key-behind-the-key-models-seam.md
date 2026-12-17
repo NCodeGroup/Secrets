@@ -1,6 +1,6 @@
 # 1540. A secret key's private material stays encrypted in memory under a per-process AES-GCM key behind the key model's seam
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1701)
 - **Date:** 2026-12-03
 - **Deciders:** NCode Group
 

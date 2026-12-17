@@ -63,16 +63,19 @@ public abstract class EccSecretKey(
     }
 
     /// <summary>
-    /// Factory method to create an <see cref="ECDsa"/> instance from the current <c>Elliptic-Curve</c> key material.
+    /// Creates an <see cref="ECDsa"/> instance from this key's material. A private key yields an instance with its
+    /// private half; a public-only key yields one with only its public half. The caller owns the returned instance
+    /// and must dispose it.
     /// </summary>
-    /// <returns>The newly created <see cref="ECDsa"/> instance</returns>
+    /// <returns>The newly created <see cref="ECDsa"/> instance.</returns>
     public abstract ECDsa ExportECDsa();
 
     /// <summary>
-    /// Factory method to create an <see cref="ECDiffieHellman"/> instance from the current <c>Elliptic-Curve</c> key
-    /// material.
+    /// Creates an <see cref="ECDiffieHellman"/> instance from this key's material. A private key yields an instance
+    /// with its private half; a public-only key yields one with only its public half. The caller owns the returned
+    /// instance and must dispose it.
     /// </summary>
-    /// <returns>The newly created <see cref="ECDiffieHellman"/> instance</returns>
+    /// <returns>The newly created <see cref="ECDiffieHellman"/> instance.</returns>
     public abstract ECDiffieHellman ExportECDiffieHellman();
 
     /// <summary>

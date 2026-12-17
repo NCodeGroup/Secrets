@@ -83,7 +83,7 @@ records are indexed in [project-template/](project-template/README.md).
 
 | ADR | Decision | Status |
 | --- | --- | --- |
-| [ADR-1540](1540-a-secret-keys-private-material-stays-encrypted-in-memory-under-a-per-process-aes-gcm-key-behind-the-key-models-seam.md) | A secret key's private material stays encrypted in memory under a per-process AES-GCM key behind the key model's seam | Accepted |
+| [ADR-1540](1540-a-secret-keys-private-material-stays-encrypted-in-memory-under-a-per-process-aes-gcm-key-behind-the-key-models-seam.md) | A secret key's private material stays encrypted in memory under a per-process AES-GCM key behind the key model's seam | Accepted (amended by 1701) |
 | [ADR-1560](1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md) | A key type is one registered descriptor in one catalog, and stored key material is decoded by its encoding | Accepted (amended by NCodeGroup/Jose ADR-1592) |
 | [ADR-1561](1561-a-key-is-generated-on-one-named-curve-and-only-a-symmetric-key-is-checked-by-its-type-and-size.md) | A key is generated on one named curve, and only a symmetric key is checked by its type and size | Accepted (amended by NCodeGroup/Jose ADR-1592) |
 | [ADR-1568](1568-a-remote-key-provider-is-described-by-data-and-reads-signs-and-decrypts-by-key-identifier.md) | A remote key provider is described by data and reads, signs and decrypts by key identifier | Accepted (amended by 1574, 1604) |
@@ -123,4 +123,5 @@ records are indexed in [project-template/](project-template/README.md).
 | [ADR-1667](1667-key-material-imports-are-fuzzed-with-sharpfuzz-and-libfuzzer-and-only-a-documented-failure-refuses-an-input.md) | Key material imports are fuzzed with SharpFuzz and libFuzzer, and only a documented failure refuses an input | Accepted |
 | [ADR-1668](1668-key-material-access-protection-and-lookup-are-benchmarked-in-a-project-nothing-runs-against-a-committed-baseline.md) | Key material access, protection and lookup are benchmarked in a project nothing runs, against a committed baseline | Accepted |
 | [ADR-1669](1669-the-provider-catalogs-providers-record-each-key-listing-as-one-call-without-an-algorithm.md) | The provider catalog's providers record each key listing as one call, without an algorithm (amends 1599, 1656) | Accepted |
+| [ADR-1701](1701-a-key-holds-no-platform-object-between-operations-and-the-caller-that-exports-one-owns-and-disposes-it.md) | A key holds no platform object between operations, and the caller that exports one owns and disposes it (amends 1540) | Accepted |
 | [ADR-1702](1702-a-public-key-verifies-with-net-objects-it-keeps-in-a-pool-each-used-by-one-caller-at-a-time-and-released-with-the-key.md) | A public key verifies with .NET objects it keeps in a pool, each used by one caller at a time and released with the key | Accepted |
