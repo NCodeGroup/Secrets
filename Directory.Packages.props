@@ -22,9 +22,9 @@
        did (ADR-1593); Dependabot moves their versions with the other packages. NCode.Registration is the registration
        builder AddSecretsLibrary() returns. -->
   <ItemGroup>
-    <PackageVersion Include="NCode.Buffers" Version="5.7.1" />
-    <PackageVersion Include="NCode.LiveCollections" Version="5.1.0" />
-    <PackageVersion Include="NCode.LiveCollections.Abstractions" Version="5.1.0" />
+    <PackageVersion Include="NCode.Buffers" Version="5.8.0" />
+    <PackageVersion Include="NCode.LiveCollections" Version="5.2.0" />
+    <PackageVersion Include="NCode.LiveCollections.Abstractions" Version="5.2.0" />
     <PackageVersion Include="NCode.Registration" Version="1.0.0" />
   </ItemGroup>
 
@@ -50,10 +50,10 @@
   <!-- The provider packages' service SDKs, each on build/NCode.Secrets.Boundary.targets' allowed list for its own
        package (ADR-1594), and the annotations no package carries. -->
   <ItemGroup>
-    <PackageVersion Include="AWSSDK.KeyManagementService" Version="4.1.1.2" />
-    <PackageVersion Include="AWSSDK.SecurityToken" Version="4.1.2" />
+    <PackageVersion Include="AWSSDK.KeyManagementService" Version="4.1.1.5" />
+    <PackageVersion Include="AWSSDK.SecurityToken" Version="4.1.3.3" />
     <PackageVersion Include="Azure.Identity" Version="1.21.0" />
-    <PackageVersion Include="Azure.Security.KeyVault.Keys" Version="4.10.2" />
+    <PackageVersion Include="Azure.Security.KeyVault.Keys" Version="4.11.0" />
     <PackageVersion Include="Google.Cloud.Kms.V1" Version="3.28.0" />
     <PackageVersion Include="JetBrains.Annotations" Version="2026.2.0" />
   </ItemGroup>
@@ -81,7 +81,7 @@
   <ItemGroup>
     <PackageVersion Include="coverlet.collector" Version="10.1.1" />
     <PackageVersion Include="FsCheck.Xunit.v3" Version="3.6.0" />
-    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="Moq" Version="4.21.0" />
     <PackageVersion Include="xunit.v3.mtp-off" Version="4.0.4" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
