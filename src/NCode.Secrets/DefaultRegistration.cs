@@ -74,8 +74,8 @@ public static class DefaultRegistration
 
             serviceCollection.AddLiveCollections();
 
-            // The key-type descriptors log through ILogger<T>, so the library registers logging itself and composes
-            // without the host having registered it first; AddLogging is idempotent.
+            // The configured key data source logs a refused reload through ILogger<T>, so the library registers logging
+            // itself and composes without the host having registered it first; AddLogging is idempotent.
             serviceCollection.AddLogging();
 
             // Key material and nonces are generated through one seam, so a test can control them.
