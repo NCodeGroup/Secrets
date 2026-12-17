@@ -18,13 +18,14 @@ builds it. Work bigger than one plan starts as a design document in `docs/design
   are the project template's, in [project-template/](project-template/README.md), so an ADR number names one record
   across both folders. `.template/Test-AdrIndex.ps1` fails a new record numbered below 1000; records the project
   already had keep their numbers.
-- Take a number no one else holds. Fetch first, then take the next number above the highest record numbered 1000
-  or more on `origin/<default branch>` here and in NCodeGroup/Jose, which
-  `gh api repos/NCodeGroup/Jose/contents/docs/decisions` lists, and above any record an open branch, pull request or
-  worktree of either repository is writing, so that no number names two records across the two. Check again after
-  rebasing or merging the default branch, and when the number was taken meanwhile, renumber the file, its title, its
-  index row and every link to it. Two records never share a number; `.template/Test-AdrIndex.ps1` fails when two
-  records here do.
+- Take a number no one else holds. Fetch first, then take the next number above the highest record numbered 1000 or more
+  on `origin/<default branch>` here and in NCodeGroup/Jose, which `gh api repos/NCodeGroup/Jose/contents/docs/decisions`
+  lists, and above any record an open branch, pull request or worktree of either repository is writing, so that no
+  number names two records across the two. In a session that reaches only the repositories attached to it, such as a
+  Claude Code cloud session, attach NCodeGroup/Jose for reading first, or take the same listing from a read-only shallow
+  clone of it. Check again after rebasing or merging the default branch, and when the number was taken meanwhile,
+  renumber the file, its title, its index row and every link to it. Two records never share a number;
+  `.template/Test-AdrIndex.ps1` fails when two records here do.
 - ADR-1654 and ADR-1655 are the one exception: each names a record here and another in NCodeGroup/Jose. Each
   repository keeps its own, so a bare `ADR-1654` or `ADR-1655` here, and every link here to either, names this
   repository's record, and a mention of Jose's cites it as `NCodeGroup/Jose ADR-1654` or `NCodeGroup/Jose ADR-1655`,
