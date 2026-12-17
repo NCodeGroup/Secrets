@@ -569,6 +569,7 @@ virtual NCode.Secrets.Keys.RsaSecretKey.VerifyData(System.ReadOnlySpan<byte> dat
 virtual NCode.Secrets.Keys.SecretKey.AppendMembers(System.Text.StringBuilder! builder) -> void
 virtual NCode.Secrets.Keys.SecretKey.KeyId.get -> string?
 virtual NCode.Secrets.Keys.SecretKey.KeySizeBytes.get -> int
+virtual NCode.Secrets.Keys.SlhDsaSecretKey.VerifyData(System.ReadOnlySpan<byte> data, System.ReadOnlySpan<byte> signature, System.ReadOnlySpan<byte> context = default(System.ReadOnlySpan<byte>)) -> bool
 virtual NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm.EqualityContract.get -> System.Type!
 virtual NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm.Equals(NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm? other) -> bool
 virtual NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm.PrintMembers(System.Text.StringBuilder! builder) -> bool
