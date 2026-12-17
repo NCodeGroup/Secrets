@@ -92,6 +92,61 @@ public class RemoteSlhDsaSecretKeyTests : BaseTests
 
     #endregion
 
+    #region VerifyData Tests
+
+    // See ADR-1701 decision 2. The provider is a strict mock, which throws on any call, so these tests also prove that
+    // a verification never calls the service.
+    [Fact]
+    public void VerifyData_WhenTheSignatureIsValid_ReturnsTrueWithoutCallingTheProvider()
+    {
+        Assert.SkipUnless(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaMissing);
+        using var localKey = SlhDsa.GenerateKey(SlhDsaAlgorithm.SlhDsaSha2_128s);
+        var key = CreateKey(localKey.ExportSlhDsaPublicKey());
+        byte[] message = [1, 2, 3, 4];
+        var signature = localKey.SignData(message);
+
+        var valid = key.VerifyData(message, signature);
+
+        Assert.True(valid);
+    }
+
+    [Fact]
+    public void VerifyData_WhenCalledTwice_KeepsOneVerifier()
+    {
+        Assert.SkipUnless(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaMissing);
+        using var localKey = SlhDsa.GenerateKey(SlhDsaAlgorithm.SlhDsaSha2_128s);
+        var key = CreateKey(localKey.ExportSlhDsaPublicKey());
+        byte[] message = [1, 2, 3, 4];
+        var signature = localKey.SignData(message);
+
+        var first = key.VerifyData(message, signature);
+        var second = key.VerifyData(message, signature);
+
+        Assert.True(first);
+        Assert.True(second);
+        Assert.Equal(1, key.Verifiers.RetainedCount);
+    }
+
+    [Fact]
+    public void VerifyData_WhenTheVerificationThrows_ReturnsTheVerifierToThePool()
+    {
+        Assert.SkipUnless(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaMissing);
+        using var localKey = SlhDsa.GenerateKey(SlhDsaAlgorithm.SlhDsaSha2_128s);
+        var key = CreateKey(localKey.ExportSlhDsaPublicKey());
+        byte[] message = [1, 2, 3, 4];
+        var signature = localKey.SignData(message);
+        var tooLongContext = new byte[256];
+        Assert.Equal(0, key.Verifiers.RetainedCount);
+
+        Assert.ThrowsAny<ArgumentException>(() =>
+            key.VerifyData(message, signature, tooLongContext)
+        );
+
+        Assert.Equal(1, key.Verifiers.RetainedCount);
+    }
+
+    #endregion
+
     #region SignAsync Tests
 
     [Fact]
