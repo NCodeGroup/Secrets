@@ -13,15 +13,18 @@ whose private half a key management service holds. Its `ExportRSA()` imports tha
 call, and the caller disposes that object after one encryption. These forces shape how such a key encrypts without
 that import:
 
-- **The import is a large part of the encryption.** NCodeGroup/Jose's committed benchmark baseline, from one run on an
-  AMD Ryzen 7 9800X3D under Windows 11, measures about 8.6 µs to import an RSA-2048 public key into a new `RSA` and
-  about 21.7 µs for a whole `RSA-OAEP-256` JSON Web Encryption, which pays for that import once
+- **The import is a large part of the encryption.** Planning NCode.Jose's use of the objects a key keeps
+  ([NCodeGroup/Jose#422](https://github.com/NCodeGroup/Jose/issues/422)) found the import left in each `RSA-OAEP-256`
+  encryption. NCodeGroup/Jose's committed benchmark baseline, from one run on an AMD Ryzen 7 9800X3D under Windows 11,
+  measures about 8.6 µs to import an RSA-2048 public key into a new `RSA` and about 21.7 µs for a whole `RSA-OAEP-256`
+  JSON Web Encryption, which pays for that import once
   ([BASELINE.md](https://github.com/NCodeGroup/Jose/blob/0bd465a2558d3df85926c7be2c8ad9a71bb41056/benchmarks/NCode.Jose.Benchmarks/BASELINE.md),
   its `AsymmetricKeyBenchmarks` and `JweBenchmarks` tables, read 2026-12-18). `PublicKeyEncryptionBenchmarks` in
   `benchmarks/NCode.Secrets.Benchmarks` measures both paths here, and its report, from a run of that class alone in
   the Linux image `AGENTS.md` names, is committed in that project's `Baseline` folder, as decision 4 says.
 - **Such a key keeps `RSA` objects already.** A key made from a public half alone, and a remote RSA key, keep a pool of
-  `RSA` objects made from their public half, each used by one caller at a time, to verify with
+  `RSA` objects ([src/NCode.Secrets/Keys/PublicKeyPool.cs](../../src/NCode.Secrets/Keys/PublicKeyPool.cs)) made from
+  their public half, each used by one caller at a time, to verify with
   ([ADR-1702](1702-a-public-key-verifies-with-net-objects-it-keeps-in-a-pool-each-used-by-one-caller-at-a-time-and-released-with-the-key.md)
   decision 2).
 - **Encryption needs the public half alone.** An `RSA` made from a public half encrypts as it verifies and holds
