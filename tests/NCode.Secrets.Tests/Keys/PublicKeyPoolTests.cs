@@ -9,6 +9,8 @@ namespace NCode.Secrets.Tests.Keys;
 // See ADR-1702 decisions 2 and 3.
 public class PublicKeyPoolTests
 {
+    private static TimeSpan GateTimeout { get; } = TimeSpan.FromSeconds(10);
+
     #region Rent Tests
 
     [Fact]
@@ -199,8 +201,6 @@ public class PublicKeyPoolTests
         Assert.False(lease.Value.IsDisposed);
         throw new InvalidOperationException("The verification failed.");
     }
-
-    private static TimeSpan GateTimeout { get; } = TimeSpan.FromSeconds(10);
 
     private static void Fill(PublicKeyPool<TrackedObject> pool, int count)
     {
