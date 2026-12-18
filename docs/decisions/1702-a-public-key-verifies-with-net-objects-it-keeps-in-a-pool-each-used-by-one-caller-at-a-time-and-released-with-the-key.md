@@ -65,10 +65,10 @@ allows.
    it; disposing the lease returns the object, also when the verification throws. The pool hands out a kept object
    when one is free and imports a new one when none is, so two verifications at once never share an object, and it
    keeps at most as many objects as the machine has processors, disposing each one returned beyond that. A remote key,
-   whose private half a key management service holds, keeps
-   its public half locally, and `RemoteEccSecretKey`, `RemoteRsaSecretKey`, `RemoteAkpSecretKey` and
-   `RemoteSlhDsaSecretKey` override `VerifyData` the same way, with a pool of objects imported from that public half:
-   a verification makes no call to the service, so the telemetry of remote key calls
+   whose private half a key management service holds, keeps its public half locally, and `RemoteEccSecretKey`,
+   `RemoteRsaSecretKey`, `RemoteAkpSecretKey` and `RemoteSlhDsaSecretKey` override `VerifyData` the same way, with a
+   pool of objects imported from that public half: a verification makes no call to the service, so the telemetry of
+   remote key calls
    ([ADR-1599](1599-remote-key-calls-are-traced-and-measured-through-one-static-activity-source-and-meter-and-no-secret-reaches-telemetry.md))
    records none.
 3. **Release.** The key never disposes the objects its pool keeps: they hold only public material, and each holds its
