@@ -88,11 +88,22 @@ try {
     $patch = New-GlobalJson 'patch' '{ "sdk": { "version": "10.0.405" } }'
     $disable = New-GlobalJson 'disable' '{ "sdk": { "version": "10.0.405", "rollForward": "disable" } }'
     $noVersion = New-GlobalJson 'no-version' '{ "msbuild-sdks": {} }'
+    $fourParts = New-GlobalJson 'four-parts' '{ "sdk": { "version": "10.0.405.1", "rollForward": "latestFeature" } }'
+    $twoParts = New-GlobalJson 'two-parts' '{ "sdk": { "version": "10.0", "rollForward": "latestFeature" } }'
+    $malformed = New-GlobalJson 'malformed' '{ "sdk": { "version": "10.0.4xx", "rollForward": "latestFeature" } }'
+    $missingJson = Join-Path $scratch 'missing.json'
+    # A global.json pinning 10.0.405 under each other rollForward value, and under 'latest', which env.ps1 doesn't know.
+    $roll = @{}
+    foreach ($value in 'patch', 'latestPatch', 'feature', 'minor', 'latestMinor', 'major', 'latestMajor', 'latest') {
+        $json = '{ "sdk": { "version": "10.0.405", "rollForward": "' + $value + '" } }'
+        $roll[$value] = New-GlobalJson "roll-$value" $json
+    }
     $pinned = New-Installation 'pinned' '10.0.405'
     $laterBand = New-Installation 'later-band' '10.0.500'
     $laterPatch = New-Installation 'later-patch' '10.0.406'
     $older = New-Installation 'older' '10.0.404'
     $laterMinor = New-Installation 'later-minor' '10.1.100'
+    $laterMajor = New-Installation 'later-major' '11.0.100'
     $prerelease = New-Installation 'prerelease' '10.0.500-preview.1'
     $noExecutable = New-Installation 'no-executable' '10.0.405' -NoExecutable
     $missing = Join-Path $scratch 'missing'
@@ -108,6 +119,20 @@ try {
     Assert-Unchanged 'an installation without the dotnet executable changes nothing' $noExecutable $latestFeature
     Assert-Unchanged 'a missing installation changes nothing' $missing $latestFeature
     Assert-Unchanged 'a global.json without sdk.version changes nothing' $pinned $noVersion
+    Assert-Applies 'under patch, a later patch goes first on PATH' $laterPatch $roll.patch
+    Assert-Applies 'under latestPatch, a later patch goes first on PATH' $laterPatch $roll.latestPatch
+    Assert-Applies 'under feature, a later feature band goes first on PATH' $laterBand $roll.feature
+    Assert-Applies 'under minor, a later minor version goes first on PATH' $laterMinor $roll.minor
+    Assert-Applies 'under latestMinor, a later minor version goes first on PATH' $laterMinor $roll.latestMinor
+    Assert-Unchanged 'under latestMinor, a later major version changes nothing' $laterMajor $roll.latestMinor
+    Assert-Applies 'under major, a later major version goes first on PATH' $laterMajor $roll.major
+    Assert-Applies 'under latestMajor, a later major version goes first on PATH' $laterMajor $roll.latestMajor
+    Assert-Applies 'under disable, the pinned SDK goes first on PATH' $pinned $disable
+    Assert-Unchanged 'an unknown rollForward changes nothing' $pinned $roll.latest
+    Assert-Unchanged 'a missing global.json changes nothing' $pinned $missingJson
+    Assert-Unchanged 'a four-part sdk.version changes nothing' $laterBand $fourParts
+    Assert-Unchanged 'a two-part sdk.version changes nothing' $laterBand $twoParts
+    Assert-Unchanged 'a malformed sdk.version changes nothing' $laterBand $malformed
 
     $folder = (Resolve-Path -LiteralPath $pinned).ProviderPath
     $repeated = @('first', $folder, 'second', "$folder$([IO.Path]::DirectorySeparatorChar)") -join $separator
