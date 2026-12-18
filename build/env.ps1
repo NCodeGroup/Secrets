@@ -38,7 +38,10 @@ param(
     if ($json -is [Collections.IDictionary] -and $json['sdk'] -is [Collections.IDictionary]) { $sdk = $json['sdk'] }
     $pinned = "$($sdk['version'])" -as [version]
     if (-not $pinned -or $pinned.Build -lt 0 -or $pinned.Revision -ge 0) { return }
-    # How many parts of the version rollForward holds: major, minor, feature band (the 4 of 10.0.405) and patch.
+    # How many parts of the version rollForward holds: major, minor, feature band (the hundreds digit of the patch
+    # part) and patch. build/Install-Dotnet.ps1 reads the same policy, but it is the template's, takes the newest
+    # release from Microsoft's release metadata and needs the network; this script reads only the folder it is given,
+    # offline, so the two share no code. build/Test-Env.ps1 covers each value here.
     $held = switch ("$($sdk['rollForward'])") {
         { $_ -in '', 'patch', 'latestPatch' } { 3 }
         { $_ -in 'feature', 'latestFeature' } { 2 }
