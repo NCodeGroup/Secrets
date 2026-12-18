@@ -15,7 +15,10 @@ one verification. These forces shape how a key verifies without that import:
 - **The import costs more than the verification.** NCodeGroup/Jose's `AsymmetricKeyBenchmarks` measured, on Windows,
   about 460 µs to import a P-256 `SubjectPublicKeyInfo` into a new `ECDsa` and about 100 µs for the verification
   itself ([NCodeGroup/Jose#389](https://github.com/NCodeGroup/Jose/issues/389), read 2026-12-17).
-  `PublicKeyVerificationBenchmarks` in `benchmarks/NCode.Secrets.Benchmarks` measures both paths here.
+  `PublicKeyVerificationBenchmarks` in `benchmarks/NCode.Secrets.Benchmarks` measures both paths here, and its baseline,
+  from one run in the Linux image `AGENTS.md` names, is committed in that project's `Baseline` folder, as
+  [ADR-1668](1668-key-material-access-protection-and-lookup-are-benchmarked-in-a-project-nothing-runs-against-a-committed-baseline.md)
+  decision 4 asks.
 - **A .NET asymmetric algorithm object is not thread safe.** `RSA`, `ECDsa` and the others don't document their
   instance members as safe to call at once, and the .NET maintainers answer that using them concurrently leads to
   incorrect behavior ([dotnet/runtime#138651](https://github.com/dotnet/runtime/issues/138651), read 2026-12-17).
@@ -50,11 +53,13 @@ allows.
    `ECDsa.VerifyData` does; `RsaSecretKey.VerifyData(data, signature, hashAlgorithm, padding)` verifies an RSA
    signature, as `RSA.VerifyData` does; and the `VerifyData(data, signature, context)` of `AkpSecretKey`,
    `SlhDsaSecretKey` and `CompositeMlDsaSecretKey` verifies an ML-DSA, SLH-DSA or composite ML-DSA signature, as
-   `MLDsa.VerifyData`, `SlhDsa.VerifyData` and `CompositeMLDsa.VerifyData` do. Each is virtual, and its default body
-   verifies with a new object that it disposes: an elliptic-curve or RSA key exports its `ECDsa` or `RSA`, and an AKP,
-   SLH-DSA or composite ML-DSA key imports its public half alone, so verifying never unprotects such a key's private
-   half. A key that holds its private half keeps that default, so no plaintext copy of its private material outlives
-   one call.
+   `MLDsa.VerifyData`, `SlhDsa.VerifyData` and `CompositeMLDsa.VerifyData` do. Each is virtual, and its default body,
+   in `NCode.Secrets.Abstractions`, where
+   [ADR-1603](1603-the-key-models-helpers-live-in-ncode-secrets-and-every-await-in-its-packages-takes-configureawait-false.md)
+   decision 1 puts a virtual member's default body, verifies with a new object that it disposes: an elliptic-curve or
+   RSA key exports its `ECDsa` or `RSA`, and an AKP, SLH-DSA or composite ML-DSA key imports its public half alone, so
+   verifying never unprotects such a key's private half. A key that holds its private half keeps that default, so no
+   plaintext copy of its private material outlives one call.
 2. **The pool.** `PublicEccSecretKey`, `PublicRsaSecretKey`, `PublicAkpSecretKey`, `PublicSlhDsaSecretKey` and
    `PublicCompositeMlDsaSecretKey` override `VerifyData` to rent an object from a `PublicKeyPool<T>`, verify with it and
    return it. The pool hands out a kept object when one is free and imports a new one when none is, so two
@@ -62,7 +67,9 @@ allows.
    disposing each one returned beyond that. A remote key, whose private half a key management service holds, keeps
    its public half locally, and `RemoteEccSecretKey`, `RemoteRsaSecretKey`, `RemoteAkpSecretKey` and
    `RemoteSlhDsaSecretKey` override `VerifyData` the same way, with a pool of objects imported from that public half:
-   a verification makes no call to the service, so the telemetry of remote key calls records none.
+   a verification makes no call to the service, so the telemetry of remote key calls
+   ([ADR-1599](1599-remote-key-calls-are-traced-and-measured-through-one-static-activity-source-and-meter-and-no-secret-reaches-telemetry.md))
+   records none.
 3. **Release.** The key never disposes the objects its pool keeps: they hold only public material, and each holds its
    native key in a safe handle, whose finalizer releases it once the key, and with it the pool, is collected.
 4. **Exports.** `ExportECDsa()`, `ExportRSA()`, `ExportMLDsa()`, `ExportSlhDsa()` and `ExportCompositeMLDsa()` return a
