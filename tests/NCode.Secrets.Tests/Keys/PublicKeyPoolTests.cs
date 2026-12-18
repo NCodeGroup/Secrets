@@ -145,7 +145,60 @@ public class PublicKeyPoolTests
 
     #endregion
 
+    #region Lease Tests
+
+    [Fact]
+    public void Lease_WhenDisposed_ReturnsTheObjectToThePool()
+    {
+        List<TrackedObject> created = [];
+        var pool = new PublicKeyPool<TrackedObject>(() => Track(created), maxRetained: 1);
+
+        TrackedObject leased;
+        using (var lease = pool.Lease())
+        {
+            leased = lease.Value;
+            Assert.Equal(0, pool.RetainedCount);
+        }
+
+        Assert.Equal(1, pool.RetainedCount);
+        var next = pool.Rent();
+        Assert.Same(leased, next);
+        Assert.Single(created);
+    }
+
+    [Fact]
+    public void Lease_WhenTheCallerThrows_ReturnsTheObjectToThePool()
+    {
+        List<TrackedObject> created = [];
+        var pool = new PublicKeyPool<TrackedObject>(() => Track(created), maxRetained: 1);
+
+        Assert.Throws<InvalidOperationException>(() => UseLeaseAndThrow(pool));
+
+        Assert.Equal(1, pool.RetainedCount);
+        var item = Assert.Single(created);
+        Assert.False(item.IsDisposed);
+    }
+
+    [Fact]
+    public void Lease_WhenDefault_ReturnsNothing()
+    {
+        var lease = default(PublicKeyPoolLease<TrackedObject>);
+
+        lease.Dispose();
+
+        Assert.Null(lease.Value);
+    }
+
+    #endregion
+
     #region Scaffolding
+
+    private static void UseLeaseAndThrow(PublicKeyPool<TrackedObject> pool)
+    {
+        using var lease = pool.Lease();
+        Assert.False(lease.Value.IsDisposed);
+        throw new InvalidOperationException("The verification failed.");
+    }
 
     private static TimeSpan GateTimeout { get; } = TimeSpan.FromSeconds(10);
 

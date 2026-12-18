@@ -9,7 +9,7 @@ namespace NCode.Secrets.Keys;
 /// Keeps the .NET objects that a key holding only its public half verifies with, so a verification reuses one instead
 /// of importing the key again. Each object serves one caller at a time: <see cref="Rent"/> hands out a kept object, or
 /// a new one when none is free, and <see cref="Return"/> keeps it for the next caller, up to a limit, and disposes it
-/// beyond that limit.
+/// beyond that limit. A verification takes its object through <see cref="Lease"/>, whose disposal returns it.
 /// </summary>
 /// <typeparam name="T">The type of the .NET object, such as <see cref="System.Security.Cryptography.ECDsa"/>.</typeparam>
 /// <param name="create">The function that imports the public key into a new object.</param>
@@ -46,6 +46,17 @@ internal sealed class PublicKeyPool<T>(Func<T> create, int maxRetained)
     /// it takes it. The count is exact when no call is in flight.
     /// </remarks>
     public int RetainedCount => Volatile.Read(ref _retainedCount);
+
+    /// <summary>
+    /// Hands out an object as <see cref="Rent"/> does, in a lease whose disposal hands it back through
+    /// <see cref="Return"/>.
+    /// </summary>
+    /// <returns>The lease, which the caller disposes once, with a <see langword="using"/> declaration.</returns>
+    public PublicKeyPoolLease<T> Lease()
+    {
+        var item = Rent();
+        return new PublicKeyPoolLease<T>(this, item);
+    }
 
     /// <summary>
     /// Hands out an object the pool keeps, or imports a new one when the pool keeps none.
