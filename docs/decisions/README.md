@@ -49,7 +49,11 @@ several lists their numbers in ascending order too: in its `Amends:` line, in it
 in the same note on `docs/site/reference/decisions.mdx`, such as "(amends 1596, 1600)". A record that one record
 replaces while another changes the rules it held, in the same change, names both on its status line and index row,
 "Superseded by NNNN and MMMM", and drops its "(amended by NNNN)" note: an earlier amendment stays recorded in the
-amending record's `Amends:` line and its index row. The old record's text is not edited beyond its status line.
+amending record's `Amends:` line and its index row. A record that supersedes one record and amends another has a
+`Supersedes:` line and an `Amends:` line, and its index row and its line on `docs/site/reference/decisions.mdx` give one
+note that names both, the supersedes first and a semicolon between them, such as "(supersedes 1657; amends 1668)". The
+superseded record's line on that page stays as it was, with its title and any note of its own, since the page gives no
+status. The old record's text is not edited beyond its status line.
 
 ## What a Record Is
 
