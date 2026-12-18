@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Concurrent;
 using NCode.Secrets.Keys;
 
 namespace NCode.Secrets.Tests.Keys;
@@ -68,6 +69,26 @@ public class PublicKeyPoolTests
         Assert.Same(Assert.Single(created), item);
     }
 
+    [Fact]
+    public async Task Rent_WhenCallersRentTogether_HandsEachCallerADifferentObject()
+    {
+        const int callers = 8;
+        const int maxRetained = 4;
+        ConcurrentBag<TrackedObject> created = [];
+        var pool = new PublicKeyPool<TrackedObject>(() => Track(created), maxRetained);
+        Fill(pool, maxRetained);
+        Assert.Equal(maxRetained, pool.RetainedCount);
+
+        var rented = await RentAndReturnTogetherAsync(
+            pool,
+            callers,
+            TestContext.Current.CancellationToken
+        );
+
+        Assert.Equal(callers, rented.Distinct(ReferenceEqualityComparer.Instance).Count());
+        Assert.Equal(callers, created.Count);
+    }
+
     #endregion
 
     #region Return Tests
@@ -101,9 +122,82 @@ public class PublicKeyPoolTests
         Assert.True(second.IsDisposed);
     }
 
+    [Fact]
+    public async Task Return_WhenCallersReturnTogether_KeepsTheLimitAndDisposesTheRest()
+    {
+        const int callers = 8;
+        const int maxRetained = 3;
+        ConcurrentBag<TrackedObject> created = [];
+        var pool = new PublicKeyPool<TrackedObject>(() => Track(created), maxRetained);
+
+        var returned = await RentAndReturnTogetherAsync(
+            pool,
+            callers,
+            TestContext.Current.CancellationToken
+        );
+
+        Assert.Equal(maxRetained, pool.RetainedCount);
+        Assert.Equal(callers - maxRetained, returned.Count(item => item.IsDisposed));
+        TrackedObject[] kept = [.. Enumerable.Range(0, maxRetained).Select(_ => pool.Rent())];
+        Assert.All(kept, item => Assert.False(item.IsDisposed));
+        Assert.Equal(callers, created.Count);
+    }
+
     #endregion
 
     #region Scaffolding
+
+    private static TimeSpan GateTimeout { get; } = TimeSpan.FromSeconds(10);
+
+    private static void Fill(PublicKeyPool<TrackedObject> pool, int count)
+    {
+        TrackedObject[] items = [.. Enumerable.Range(0, count).Select(_ => pool.Rent())];
+        foreach (var item in items)
+            pool.Return(item);
+    }
+
+    // Each caller runs on a thread of its own and waits at a gate before it rents and again before it returns, so every
+    // caller holds its object at once and the rents, then the returns, run together. Every wait has a timeout.
+    private static async ValueTask<TrackedObject[]> RentAndReturnTogetherAsync(
+        PublicKeyPool<TrackedObject> pool,
+        int callers,
+        CancellationToken cancellationToken
+    )
+    {
+        using var gate = new Barrier(callers);
+        var calls = new Task<TrackedObject>[callers];
+        for (var i = 0; i < callers; i++)
+        {
+            calls[i] = Task.Factory.StartNew(
+                () =>
+                {
+                    Wait(gate, cancellationToken);
+                    var item = pool.Rent();
+                    Wait(gate, cancellationToken);
+                    pool.Return(item);
+                    return item;
+                },
+                cancellationToken,
+                TaskCreationOptions.LongRunning,
+                TaskScheduler.Default
+            );
+        }
+
+        return await Task.WhenAll(calls).WaitAsync(GateTimeout * 3, cancellationToken);
+    }
+
+    private static void Wait(Barrier gate, CancellationToken cancellationToken)
+    {
+        if (!gate.SignalAndWait(GateTimeout, cancellationToken))
+            throw new TimeoutException("The other callers didn't reach the gate.");
+    }
+
+    private static TrackedObject Track(ConcurrentBag<TrackedObject> created)
+    {
+        var item = new TrackedObject();
+        created.Add(item);
+        return item;
+    }
 
     private static TrackedObject Track(List<TrackedObject> created)
     {
