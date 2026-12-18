@@ -79,7 +79,7 @@ public class PublicAkpSecretKeyTests
         var tooLongContext = new byte[256];
         Assert.Equal(0, key.Verifiers.RetainedCount);
 
-        Assert.ThrowsAny<ArgumentException>(() =>
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
             key.VerifyData(SignedData, signature, tooLongContext)
         );
 

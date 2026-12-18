@@ -124,7 +124,7 @@ public class RemoteRsaSecretKeyTests : BaseTests
         var signature = Sign();
         Assert.Equal(0, key.Verifiers.RetainedCount);
 
-        Assert.ThrowsAny<ArgumentException>(() =>
+        Assert.Throws<ArgumentNullException>(() =>
             key.VerifyData(SigningInput, signature, default, RSASignaturePadding.Pss)
         );
 

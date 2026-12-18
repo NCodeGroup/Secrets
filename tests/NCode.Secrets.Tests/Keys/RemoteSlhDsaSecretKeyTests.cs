@@ -138,7 +138,7 @@ public class RemoteSlhDsaSecretKeyTests : BaseTests
         var tooLongContext = new byte[256];
         Assert.Equal(0, key.Verifiers.RetainedCount);
 
-        Assert.ThrowsAny<ArgumentException>(() =>
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
             key.VerifyData(message, signature, tooLongContext)
         );
 

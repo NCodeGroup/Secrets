@@ -121,7 +121,7 @@ public class PublicEccSecretKeyTests
         var signature = ecdsa.SignData(SignedData, HashAlgorithmName.SHA256);
         Assert.Equal(0, key.Verifiers.RetainedCount);
 
-        Assert.ThrowsAny<ArgumentException>(() => key.VerifyData(SignedData, signature, default));
+        Assert.Throws<ArgumentNullException>(() => key.VerifyData(SignedData, signature, default));
 
         Assert.Equal(1, key.Verifiers.RetainedCount);
     }

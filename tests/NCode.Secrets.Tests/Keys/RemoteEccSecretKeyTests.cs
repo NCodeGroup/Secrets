@@ -144,7 +144,9 @@ public class RemoteEccSecretKeyTests : BaseTests
         var signature = LocalKey.SignData(SigningInput, HashAlgorithmName.SHA256);
         Assert.Equal(0, key.Verifiers.RetainedCount);
 
-        Assert.ThrowsAny<ArgumentException>(() => key.VerifyData(SigningInput, signature, default));
+        Assert.Throws<ArgumentNullException>(() =>
+            key.VerifyData(SigningInput, signature, default)
+        );
 
         Assert.Equal(1, key.Verifiers.RetainedCount);
     }

@@ -86,7 +86,7 @@ public class PublicRsaSecretKeyTests : BaseTests
         var signature = Sign(rsa);
         Assert.Equal(0, key.Verifiers.RetainedCount);
 
-        Assert.ThrowsAny<ArgumentException>(() =>
+        Assert.Throws<ArgumentNullException>(() =>
             key.VerifyData(SignedData, signature, default, RSASignaturePadding.Pkcs1)
         );
 
