@@ -14,6 +14,8 @@ public class RemoteRsaSecretKeyTests : BaseTests
 
     private static byte[] SigningInput { get; } = "signing input"u8.ToArray();
 
+    private static byte[] ContentKey { get; } = "a 32-byte content encryption key"u8.ToArray();
+
     private static RemoteSigningAlgorithm Row { get; } =
         new()
         {
@@ -114,7 +116,7 @@ public class RemoteRsaSecretKeyTests : BaseTests
 
         Assert.True(first);
         Assert.True(second);
-        Assert.Equal(1, key.Verifiers.RetainedCount);
+        Assert.Equal(1, key.Pool.RetainedCount);
     }
 
     [Fact]
@@ -122,13 +124,13 @@ public class RemoteRsaSecretKeyTests : BaseTests
     {
         var key = CreateKey();
         var signature = Sign();
-        Assert.Equal(0, key.Verifiers.RetainedCount);
+        Assert.Equal(0, key.Pool.RetainedCount);
 
         Assert.Throws<ArgumentNullException>(() =>
             key.VerifyData(SigningInput, signature, default, RSASignaturePadding.Pss)
         );
 
-        Assert.Equal(1, key.Verifiers.RetainedCount);
+        Assert.Equal(1, key.Pool.RetainedCount);
     }
 
     // Signs the signing input as the PS256 row does: SHA-256 with PSS padding.
@@ -137,6 +139,52 @@ public class RemoteRsaSecretKeyTests : BaseTests
 
     private static bool Verify(RemoteRsaSecretKey key, byte[] signature) =>
         key.VerifyData(SigningInput, signature, HashAlgorithmName.SHA256, RSASignaturePadding.Pss);
+
+    #endregion
+
+    #region Encrypt Tests
+
+    // See ADR-1706 decision 2. The provider is a strict mock, which throws on any call, so these tests also prove that
+    // an encryption never calls the service.
+    [Fact]
+    public void Encrypt_Always_EncryptsForThePrivateHalfWithoutCallingTheProvider()
+    {
+        var key = CreateKey(DecryptionRow);
+        var ciphertext = new byte[256];
+
+        var written = key.Encrypt(ContentKey, ciphertext, RSAEncryptionPadding.OaepSHA256);
+
+        Assert.Equal(256, written);
+        Assert.Equal(ContentKey, LocalKey.Decrypt(ciphertext, RSAEncryptionPadding.OaepSHA256));
+    }
+
+    [Fact]
+    public void Encrypt_WhenCalledTwice_KeepsOneObject()
+    {
+        var key = CreateKey(DecryptionRow);
+        var first = new byte[256];
+        var second = new byte[256];
+
+        var firstWritten = key.Encrypt(ContentKey, first, RSAEncryptionPadding.OaepSHA256);
+        var secondWritten = key.Encrypt(ContentKey, second, RSAEncryptionPadding.OaepSHA256);
+
+        Assert.Equal(256, firstWritten);
+        Assert.Equal(256, secondWritten);
+        Assert.Equal(1, key.Pool.RetainedCount);
+    }
+
+    [Fact]
+    public void Encrypt_WhenTheEncryptionThrows_ReturnsTheObjectToThePool()
+    {
+        var key = CreateKey(DecryptionRow);
+        Assert.Equal(0, key.Pool.RetainedCount);
+
+        Assert.Throws<ArgumentException>(() =>
+            key.Encrypt(ContentKey, new byte[16], RSAEncryptionPadding.OaepSHA256)
+        );
+
+        Assert.Equal(1, key.Pool.RetainedCount);
+    }
 
     #endregion
 
