@@ -566,6 +566,7 @@ virtual NCode.Secrets.Keys.AsymmetricSecretKey.ExportSubjectPublicKeyInfoPem() -
 virtual NCode.Secrets.Keys.CompositeMlDsaSecretKey.VerifyData(System.ReadOnlySpan<byte> data, System.ReadOnlySpan<byte> signature, System.ReadOnlySpan<byte> context = default(System.ReadOnlySpan<byte>)) -> bool
 virtual NCode.Secrets.Keys.EccSecretKey.GetECCurve() -> System.Security.Cryptography.ECCurve
 virtual NCode.Secrets.Keys.EccSecretKey.VerifyData(System.ReadOnlySpan<byte> data, System.ReadOnlySpan<byte> signature, System.Security.Cryptography.HashAlgorithmName hashAlgorithm) -> bool
+virtual NCode.Secrets.Keys.RsaSecretKey.Encrypt(System.ReadOnlySpan<byte> data, System.Span<byte> destination, System.Security.Cryptography.RSAEncryptionPadding! padding) -> int
 virtual NCode.Secrets.Keys.RsaSecretKey.VerifyData(System.ReadOnlySpan<byte> data, System.ReadOnlySpan<byte> signature, System.Security.Cryptography.HashAlgorithmName hashAlgorithm, System.Security.Cryptography.RSASignaturePadding! padding) -> bool
 virtual NCode.Secrets.Keys.SecretKey.AppendMembers(System.Text.StringBuilder! builder) -> void
 virtual NCode.Secrets.Keys.SecretKey.KeyId.get -> string?

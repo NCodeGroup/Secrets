@@ -1,2 +1,1 @@
 #nullable enable
-virtual NCode.Secrets.Keys.RsaSecretKey.Encrypt(System.ReadOnlySpan<byte> data, System.Span<byte> destination, System.Security.Cryptography.RSAEncryptionPadding! padding) -> int
