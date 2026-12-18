@@ -9,8 +9,8 @@ namespace NCode.Secrets.Keys;
 
 /// <summary>
 /// Provides an <see cref="RsaSecretKey"/> whose private half a key management service holds. The key keeps the
-/// service's public half (as a <c>SubjectPublicKeyInfo</c>), so it exports and verifies like any public <c>RSA</c> key,
-/// and it signs or decrypts by asking the service through its <see cref="RemoteKeyBinding"/>.
+/// service's public half (as a <c>SubjectPublicKeyInfo</c>), so it exports, verifies and encrypts like any public
+/// <c>RSA</c> key, and it signs or decrypts by asking the service through its <see cref="RemoteKeyBinding"/>.
 /// </summary>
 // See ADR-1575.
 internal sealed class RemoteRsaSecretKey : RsaSecretKey, IRemoteSecretKey
@@ -32,7 +32,7 @@ internal sealed class RemoteRsaSecretKey : RsaSecretKey, IRemoteSecretKey
     {
         SubjectPublicKeyInfo = subjectPublicKeyInfo;
         Binding = binding;
-        Verifiers = new PublicKeyPool<RSA>(ExportRSA, Environment.ProcessorCount);
+        Pool = new PublicKeyPool<RSA>(ExportRSA, Environment.ProcessorCount);
     }
 
     /// <summary>
@@ -45,10 +45,12 @@ internal sealed class RemoteRsaSecretKey : RsaSecretKey, IRemoteSecretKey
     public RemoteKeyBinding Binding { get; }
 
     /// <summary>
-    /// Gets the pool of the <see cref="RSA"/> objects that <see cref="VerifyData"/> verifies with.
+    /// Gets the pool of the <see cref="RSA"/> objects that <see cref="VerifyData"/> verifies with and
+    /// <see cref="Encrypt"/> encrypts with.
     /// </summary>
-    // See ADR-1702 decision 2.
-    internal PublicKeyPool<RSA> Verifiers { get; }
+    // See ADR-1702 decision 2 and ADR-1706 decision 2. The pool serves verification and encryption, which is why this
+    // key names it Pool, while the other key kinds only verify and keep theirs in Verifiers.
+    internal PublicKeyPool<RSA> Pool { get; }
 
     /// <inheritdoc />
     public override bool HasPrivateKey => false;
@@ -81,8 +83,24 @@ internal sealed class RemoteRsaSecretKey : RsaSecretKey, IRemoteSecretKey
         RSASignaturePadding padding
     )
     {
-        using var lease = Verifiers.Lease();
+        using var lease = Pool.Lease();
         return lease.Value.VerifyData(data, signature, hashAlgorithm, padding);
+    }
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// The key encrypts with an <see cref="RSA"/> it keeps for later encryptions and verifications, imported from the
+    /// public half it holds, and imports a new one only when every one it keeps is in use. It never calls the service
+    /// to encrypt.
+    /// </remarks>
+    public override int Encrypt(
+        ReadOnlySpan<byte> data,
+        Span<byte> destination,
+        RSAEncryptionPadding padding
+    )
+    {
+        using var lease = Pool.Lease();
+        return lease.Value.Encrypt(data, destination, padding);
     }
 
     /// <inheritdoc />

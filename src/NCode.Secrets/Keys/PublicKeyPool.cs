@@ -6,14 +6,15 @@ using System.Collections.Concurrent;
 namespace NCode.Secrets.Keys;
 
 /// <summary>
-/// Keeps the .NET objects that a key holding only its public half verifies with, so a verification reuses one instead
-/// of importing the key again. Each object serves one caller at a time: <see cref="Rent"/> hands out a kept object, or
-/// a new one when none is free, and <see cref="Return"/> keeps it for the next caller, up to a limit, and disposes it
-/// beyond that limit. A verification takes its object through <see cref="Lease"/>, whose disposal returns it.
+/// Keeps the .NET objects that a key holding only its public half verifies with, and an RSA key encrypts with, so an
+/// operation reuses one instead of importing the key again. Each object serves one caller at a time:
+/// <see cref="Rent"/> hands out a kept object, or a new one when none is free, and <see cref="Return"/> keeps it for
+/// the next caller, up to a limit, and disposes it beyond that limit. An operation takes its object through
+/// <see cref="Lease"/>, whose disposal returns it.
 /// </summary>
 /// <typeparam name="T">The type of the .NET object, such as <see cref="System.Security.Cryptography.ECDsa"/>.</typeparam>
 /// <param name="create">The function that imports the public key into a new object.</param>
-/// <param name="maxRetained">The most objects the pool keeps between verifications.</param>
+/// <param name="maxRetained">The most objects the pool keeps between operations.</param>
 // See ADR-1702 decisions 2 and 3. The .NET objects aren't thread safe, so no two callers share one, and the pool never
 // disposes the objects it keeps: they hold only public material, and the finalizers of their safe handles release them
 // with the key.
@@ -28,7 +29,7 @@ internal sealed class PublicKeyPool<T>(Func<T> create, int maxRetained)
     private Func<T> Create { get; } = create;
 
     /// <summary>
-    /// Gets the most objects the pool keeps between verifications.
+    /// Gets the most objects the pool keeps between operations.
     /// </summary>
     private int MaxRetained { get; } = maxRetained;
 

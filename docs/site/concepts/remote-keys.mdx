@@ -18,15 +18,17 @@ implements `IRemoteSecretKey`
 ([ADR-1575](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1575-a-remote-key-is-an-rsa-or-ecc-key-that-holds-its-public-half-acts-only-as-its-rows-kind-and-has-every-result-checked-locally.md),
 [ADR-1604](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1604-a-remote-key-is-also-an-ml-dsa-slh-dsa-or-ml-kem-key-and-an-ml-kem-key-decapsulates-through-an-operation-of-its-own.md)):
 
-- It holds the service's public half locally, exports it as any asymmetric key does, and verifies or encapsulates
-  locally, without a call to the service. `HasPrivateKey` is `false`. An ML-DSA, SLH-DSA or ML-KEM key reads its public
-  half without the platform's support for its algorithm, which only the work that runs the algorithm on the host needs.
+- It holds the service's public half locally, exports it as any asymmetric key does, and verifies, encapsulates or, as
+  an RSA key, encrypts locally, without a call to the service. `HasPrivateKey` is `false`. An ML-DSA, SLH-DSA or ML-KEM
+  key reads its public half without the platform's support for its algorithm, which only the work that runs the
+  algorithm on the host needs.
 - `SignAsync`, `DecryptAsync`, `DeriveSharedSecretAsync` and `DecapsulateAsync` send the operation to the service.
   An RSA key signs or decrypts, an elliptic-curve key signs or agrees keys, an ML-DSA or SLH-DSA key signs and an ML-KEM
   key decapsulates. An ML-DSA key sends the service the message representative μ of FIPS 204 that it computes from the
   signing input, never the input itself, and an SLH-DSA key sends the whole signing input.
-- It acts only as its row says: a call with another algorithm, or an operation the row's kind doesn't do, throws an
-  `InvalidOperationException`.
+- It acts only as its row says: a call to the service with another algorithm, or an operation the row's kind doesn't
+  do, throws an `InvalidOperationException`. It verifies, and an RSA key encrypts, with its public half whatever its
+  row.
 - It doesn't verify what the service returns: it checks only that the result fits its buffer, and that a decapsulated
   shared secret is 32 bytes. NCode.Jose does, as ADR-1575 decision 6 says: its `SignatureAlgorithm.SignAsync` checks a
   remote signature's length, verifies it with the key's public half and throws a `JoseException` for one that fails, and
@@ -129,3 +131,4 @@ holds. No secret, key identifier or deployment reaches them
 - [The key model](/concepts/keys/)
 - [ADR-1569](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1569-each-key-management-service-has-a-remote-key-provider-package-whose-client-is-its-public-seam.md)
 - [ADR-1576](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1576-each-remote-key-provider-creates-its-rows-keys-with-the-matching-usage-and-needs-only-the-permissions-of-its-calls.md)
+- [ADR-1706](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1706-a-public-rsa-key-encrypts-with-the-net-objects-its-pool-keeps-as-it-verifies-with-them.md)

@@ -12,6 +12,8 @@ public class PublicRsaSecretKeyTests : BaseTests
 {
     private static byte[] SignedData { get; } = "signed data"u8.ToArray();
 
+    private static byte[] ContentKey { get; } = "a 32-byte content encryption key"u8.ToArray();
+
     private DefaultSecretKeyFactory CreateFactory() =>
         new(SecretKeyMaterialProtector, new DefaultEccCurveCatalog([]));
 
@@ -75,7 +77,7 @@ public class PublicRsaSecretKeyTests : BaseTests
 
         Assert.True(first);
         Assert.True(second);
-        Assert.Equal(1, key.Verifiers.RetainedCount);
+        Assert.Equal(1, key.Pool.RetainedCount);
     }
 
     [Fact]
@@ -84,13 +86,13 @@ public class PublicRsaSecretKeyTests : BaseTests
         using var rsa = RSA.Create(2048);
         var key = CreatePublicKey(rsa);
         var signature = Sign(rsa);
-        Assert.Equal(0, key.Verifiers.RetainedCount);
+        Assert.Equal(0, key.Pool.RetainedCount);
 
         Assert.Throws<ArgumentNullException>(() =>
             key.VerifyData(SignedData, signature, default, RSASignaturePadding.Pkcs1)
         );
 
-        Assert.Equal(1, key.Verifiers.RetainedCount);
+        Assert.Equal(1, key.Pool.RetainedCount);
     }
 
     // See ADR-1702 decision 1.
@@ -106,6 +108,68 @@ public class PublicRsaSecretKeyTests : BaseTests
 
         Assert.True(first);
         Assert.True(second);
+        Assert.Equal(2, key.ExportCount);
+    }
+
+    #endregion
+
+    #region Encrypt Tests
+
+    // See ADR-1706 decision 2.
+    [Fact]
+    public void Encrypt_Always_EncryptsForThePrivateHalf()
+    {
+        using var rsa = RSA.Create(2048);
+        var key = CreatePublicKey(rsa);
+        var ciphertext = new byte[256];
+
+        var written = key.Encrypt(ContentKey, ciphertext, RSAEncryptionPadding.OaepSHA256);
+
+        Assert.Equal(256, written);
+        Assert.Equal(ContentKey, rsa.Decrypt(ciphertext, RSAEncryptionPadding.OaepSHA256));
+    }
+
+    [Fact]
+    public void Encrypt_WhenCalledTwice_KeepsOneObject()
+    {
+        using var rsa = RSA.Create(2048);
+        var key = CreatePublicKey(rsa);
+
+        var first = Encrypt(key);
+        var second = Encrypt(key);
+
+        Assert.Equal(ContentKey, rsa.Decrypt(first, RSAEncryptionPadding.OaepSHA256));
+        Assert.Equal(ContentKey, rsa.Decrypt(second, RSAEncryptionPadding.OaepSHA256));
+        Assert.Equal(1, key.Pool.RetainedCount);
+    }
+
+    [Fact]
+    public void Encrypt_WhenTheEncryptionThrows_ReturnsTheObjectToThePool()
+    {
+        using var rsa = RSA.Create(2048);
+        var key = CreatePublicKey(rsa);
+        Assert.Equal(0, key.Pool.RetainedCount);
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            key.Encrypt(ContentKey, new byte[16], RSAEncryptionPadding.OaepSHA256)
+        );
+
+        Assert.Equal("destination", exception.ParamName);
+        Assert.Equal(1, key.Pool.RetainedCount);
+    }
+
+    // See ADR-1706 decision 1.
+    [Fact]
+    public void Encrypt_WhenNotOverridden_ExportsTheKeyForEachCall()
+    {
+        using var rsa = RSA.Create(2048);
+        var key = new CountingRsaSecretKey(rsa);
+
+        var first = Encrypt(key);
+        var second = Encrypt(key);
+
+        Assert.Equal(ContentKey, rsa.Decrypt(first, RSAEncryptionPadding.OaepSHA256));
+        Assert.Equal(ContentKey, rsa.Decrypt(second, RSAEncryptionPadding.OaepSHA256));
         Assert.Equal(2, key.ExportCount);
     }
 
@@ -130,6 +194,14 @@ public class PublicRsaSecretKeyTests : BaseTests
 
     private static bool Verify(RsaSecretKey key, byte[] signature) =>
         key.VerifyData(SignedData, signature, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+
+    // Encrypts the content key as RSA-OAEP-256 does: OAEP with SHA-256.
+    private static byte[] Encrypt(RsaSecretKey key)
+    {
+        var ciphertext = new byte[256];
+        var written = key.Encrypt(ContentKey, ciphertext, RSAEncryptionPadding.OaepSHA256);
+        return ciphertext[..written];
+    }
 
     private sealed class CountingRsaSecretKey(RSA rsa)
         : RsaSecretKey(new KeyMetadata { KeyId = "kid" }, 2048, certificateRawData: null)

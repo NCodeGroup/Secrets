@@ -43,8 +43,8 @@ page names each side, so you know what to add around it.
   cryptographic library holds and zeroes on its own terms. A key that holds its private half keeps no such object
   between operations: each export makes one that its caller owns. Dispose it as soon as the operation is done, since one
   kept across operations keeps its copy until it is disposed. A key made from a public half alone, and a remote key,
-  keep native key objects that hold only public material, to verify with, and no export returns one of them; they hold
-  no private copy.
+  keep native key objects that hold only public material, to verify with and, for an RSA key, to encrypt with, and no
+  export returns one of them; they hold no private copy.
 - **The bytes a symmetric key exports.** `ExportPrivateKey` writes the key's plaintext bytes into the buffer writer the
   caller passes, so that buffer holds them until the caller clears it.
 - **A password or key the host keeps in a `string`.** A `string` prints in full and can't be cleared, so a password
@@ -74,3 +74,4 @@ has what a report includes, the supported versions and how to verify a package.
 - [ADR-1604](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1604-a-remote-key-is-also-an-ml-dsa-slh-dsa-or-ml-kem-key-and-an-ml-kem-key-decapsulates-through-an-operation-of-its-own.md)
 - [ADR-1701](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1701-a-key-holds-no-platform-object-between-operations-and-the-caller-that-exports-one-owns-and-disposes-it.md)
 - [ADR-1702](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1702-a-public-key-verifies-with-net-objects-it-keeps-in-a-pool-each-used-by-one-caller-at-a-time-and-released-with-the-key.md)
+- [ADR-1706](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1706-a-public-rsa-key-encrypts-with-the-net-objects-its-pool-keeps-as-it-verifies-with-them.md)

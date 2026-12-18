@@ -1,6 +1,6 @@
 # 1702. A public key verifies with .NET objects it keeps in a pool, each used by one caller at a time and released with the key
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1706)
 - **Date:** 2026-12-17
 - **Deciders:** NCode Group
 - **Amends:** 1701
