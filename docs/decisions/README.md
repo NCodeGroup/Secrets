@@ -46,8 +46,10 @@ one stays `Accepted` with a note, "Accepted (amended by NNNN)", and the new one'
 record amended again keeps each number in its note, in ascending order, such as "Accepted (amended by 0012 and 0015)",
 and an index row whose record both amends one and is amended holds both notes, the amends first. A record that amends
 several lists their numbers in ascending order too: in its `Amends:` line, in its index row's "(amends NNNN)" note and
-in the same note on `docs/site/reference/decisions.mdx`, such as "(amends 1596, 1600)". The old record's text is not
-edited beyond its status line.
+in the same note on `docs/site/reference/decisions.mdx`, such as "(amends 1596, 1600)". A record that one record
+replaces while another changes the rules it held, in the same change, names both on its status line and index row,
+"Superseded by NNNN and MMMM", and drops its "(amended by NNNN)" note: an earlier amendment stays recorded in the
+amending record's `Amends:` line and its index row. The old record's text is not edited beyond its status line.
 
 ## What a Record Is
 
