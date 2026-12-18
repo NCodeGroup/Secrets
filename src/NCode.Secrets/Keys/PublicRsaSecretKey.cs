@@ -41,7 +41,8 @@ internal sealed class PublicRsaSecretKey : RsaSecretKey
     /// Gets the pool of the <see cref="RSA"/> objects that <see cref="VerifyData"/> verifies with and
     /// <see cref="Encrypt"/> encrypts with.
     /// </summary>
-    // See ADR-1702 decision 2 and ADR-1706 decision 2.
+    // See ADR-1702 decision 2 and ADR-1706 decision 2. The pool serves verification and encryption, which is why this
+    // key names it Pool, while the other key kinds only verify and keep theirs in Verifiers.
     internal PublicKeyPool<RSA> Pool { get; }
 
     /// <inheritdoc />
