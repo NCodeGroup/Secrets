@@ -11,7 +11,7 @@ import { Pitfalls } from '@ncodegroup/docs/components';
 Your signing or encryption key lives in a key management service, and you want the application to use it without ever
 holding its private half. Each provider package registers a remote key provider on the builder that
 `AddSecretsLibrary()` returns, and the key the resolver reads is an `IRemoteSecretKey` that signs, decrypts, agrees keys
-or decapsulates through the service while its public half verifies or encapsulates locally.
+or decapsulates through the service while its public half verifies, encrypts or encapsulates locally.
 [Remote keys](/concepts/remote-keys/) explains the parts.
 
 ## The providers
