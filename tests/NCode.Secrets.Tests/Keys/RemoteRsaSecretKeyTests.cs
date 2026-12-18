@@ -179,10 +179,11 @@ public class RemoteRsaSecretKeyTests : BaseTests
         var key = CreateKey(DecryptionRow);
         Assert.Equal(0, key.Pool.RetainedCount);
 
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             key.Encrypt(ContentKey, new byte[16], RSAEncryptionPadding.OaepSHA256)
         );
 
+        Assert.Equal("destination", exception.ParamName);
         Assert.Equal(1, key.Pool.RetainedCount);
     }
 
