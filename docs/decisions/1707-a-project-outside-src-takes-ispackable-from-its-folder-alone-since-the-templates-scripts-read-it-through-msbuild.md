@@ -38,7 +38,7 @@ nuget.org lists none of the projects outside `src/`.
 ## Decision
 
 **A project outside `src/` takes `IsPackable` from its top-level folder's `Directory.Build.props` alone, and
-`RequirePackingFollowsFolder` checks only the value MSBuild evaluates, as ADR-1594 decision 3 says.**
+`RequirePackingFollowsFolder` judges a project outside `src/` only by the `IsPackable` MSBuild evaluates.**
 
 1. **No declaration.** `analyzers/NCode.Secrets.Analyzers`, `benchmarks/NCode.Secrets.Benchmarks`,
    `tests/NCode.Secrets.AotSmoke` and `tests/NCode.Secrets.Fuzz` don't set `IsPackable` in their own project files.
