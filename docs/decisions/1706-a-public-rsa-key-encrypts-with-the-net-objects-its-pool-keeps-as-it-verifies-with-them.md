@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-18
 - **Deciders:** NCode Group
-- **Amends:** 1702
+- **Amends:** 1668, 1702
 
 ## Context
 
@@ -18,10 +18,8 @@ that import:
   about 21.7 µs for a whole `RSA-OAEP-256` JSON Web Encryption, which pays for that import once
   ([BASELINE.md](https://github.com/NCodeGroup/Jose/blob/0bd465a2558d3df85926c7be2c8ad9a71bb41056/benchmarks/NCode.Jose.Benchmarks/BASELINE.md),
   its `AsymmetricKeyBenchmarks` and `JweBenchmarks` tables, read 2026-12-18). `PublicKeyEncryptionBenchmarks` in
-  `benchmarks/NCode.Secrets.Benchmarks` measures both paths here, and its baseline, from one run in the Linux image
-  `AGENTS.md` names, is committed in that project's `Baseline` folder, as
-  [ADR-1668](1668-key-material-access-protection-and-lookup-are-benchmarked-in-a-project-nothing-runs-against-a-committed-baseline.md)
-  decision 4 asks.
+  `benchmarks/NCode.Secrets.Benchmarks` measures both paths here, and its report, from a run of that class alone in
+  the Linux image `AGENTS.md` names, is committed in that project's `Baseline` folder, as decision 4 says.
 - **Such a key keeps `RSA` objects already.** A key made from a public half alone, and a remote RSA key, keep a pool of
   `RSA` objects made from their public half, each used by one caller at a time, to verify with
   ([ADR-1702](1702-a-public-key-verifies-with-net-objects-it-keeps-in-a-pool-each-used-by-one-caller-at-a-time-and-released-with-the-key.md)
@@ -36,6 +34,13 @@ that import:
   `RSA` and calls its `Encrypt(ReadOnlySpan<byte>, Span<byte>, RSAEncryptionPadding)`, which writes the encrypted
   content key into the caller's buffer.
 
+The encryption benchmark's report meets one more force.
+[ADR-1668](1668-key-material-access-protection-and-lookup-are-benchmarked-in-a-project-nothing-runs-against-a-committed-baseline.md)
+decision 4 has the `Baseline` folder hold each benchmark class's report from one full run, and its five other reports
+name an Intel Core i7-10700K, while the encryption benchmark's report names an AMD Ryzen 7 9800X3D. A full run on one
+machine would replace those five reports, and with them the figures that the 1.7.0 release notes quote from
+`PublicKeyVerificationBenchmarks`' report, which came from a run of that class alone.
+
 ## Decision
 
 **`RsaSecretKey` encrypts with its public half itself, through `Encrypt`, and a key that holds only its public half,
@@ -45,7 +50,8 @@ This record amends
 [ADR-1702](1702-a-public-key-verifies-with-net-objects-it-keeps-in-a-pool-each-used-by-one-caller-at-a-time-and-released-with-the-key.md):
 an RSA key made from a public half alone, and a remote RSA key, also encrypt with the objects they keep to verify
 with. Those objects still hold only public material, one caller uses each at a time, and no export returns one of
-them.
+them. It also amends ADR-1668 decision 4, as decision 4 below says, so that a benchmark class's report may come from
+a run of its own.
 
 1. **The member.** `RsaSecretKey.Encrypt(data, destination, padding)` encrypts the data with the key's public half and
    returns the number of bytes it writes, as `RSA.Encrypt(ReadOnlySpan<byte>, Span<byte>, RSAEncryptionPadding)` does.
@@ -64,6 +70,11 @@ them.
    says which keys a consumer encrypts to.
 3. **Exports.** `ExportRSA()` returns a new object that its caller disposes, on every key, as ADR-1701 and ADR-1702
    decision 4 say.
+4. **The baseline.** The `Baseline` folder of `benchmarks/NCode.Secrets.Benchmarks` holds each benchmark class's
+   report from a run in the Linux image `AGENTS.md` names, and a class's report may come from a run of that class
+   alone, so two reports may name different machines in their headers. A change that adds or moves a benchmark
+   records the reports of the classes it adds or moves and leaves the others as they are, and a comparison still
+   runs both sides on one machine, the one the report's header names.
 
 ## Options considered
 
@@ -106,7 +117,7 @@ them.
 - [ADR-1599](1599-remote-key-calls-are-traced-and-measured-through-one-static-activity-source-and-meter-and-no-secret-reaches-telemetry.md):
   the telemetry of remote key calls, which an encryption makes none of.
 - [ADR-1668](1668-key-material-access-protection-and-lookup-are-benchmarked-in-a-project-nothing-runs-against-a-committed-baseline.md):
-  the benchmarks and their baseline.
+  the benchmarks and their baseline, whose decision 4 this record amends.
 - [src/NCode.Secrets/Keys/PublicKeyPool.cs](../../src/NCode.Secrets/Keys/PublicKeyPool.cs)
 - [NCodeGroup/Jose's benchmark baseline](https://github.com/NCodeGroup/Jose/blob/0bd465a2558d3df85926c7be2c8ad9a71bb41056/benchmarks/NCode.Jose.Benchmarks/BASELINE.md)
   — the `AsymmetricKeyBenchmarks` and `JweBenchmarks` tables, read 2026-12-18

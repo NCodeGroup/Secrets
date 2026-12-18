@@ -27,12 +27,16 @@ dotnet run -c Release --project benchmarks/NCode.Secrets.Benchmarks -- --filter 
 ## The baseline
 
 [Baseline](Baseline) holds the report of each benchmark class from a run in the Linux image `AGENTS.md` names, which
-has every key kind. Each report opens with BenchmarkDotNet's header of the machine, the operating system and the
-runtime, and two reports can come from different machines. Compare a change with numbers from the machine a report's
-header names, and record a new baseline in the change that moves one: on a fresh clone of the branch, run
+has every key kind. A class's report can come from a run of that class alone, so two reports can come from different
+machines
+([ADR-1706](../../docs/decisions/1706-a-public-rsa-key-encrypts-with-the-net-objects-its-pool-keeps-as-it-verifies-with-them.md)
+decision 4): each opens with BenchmarkDotNet's header of the machine, the operating system and the runtime. Compare a
+change with numbers from the machine a report's header names, and record a new baseline for each class the change adds
+or moves, leaving the other reports as they are: on a fresh clone of the branch, run, for each such class,
 
 ```shell
-docker run --rm -v "<clone>:/src" -w /src mcr.microsoft.com/dotnet/sdk:10.0-resolute bash -c "git config --global --add safe.directory /src && dotnet run -c Release --project benchmarks/NCode.Secrets.Benchmarks -- --filter '*' --exporters github --artifacts artifacts/benchmarks"
+docker run --rm -v "<clone>:/src" -w /src mcr.microsoft.com/dotnet/sdk:10.0-resolute bash -c "git config --global --add safe.directory /src && dotnet run -c Release --project benchmarks/NCode.Secrets.Benchmarks -- --filter '*<class>*' --exporters github --artifacts artifacts/benchmarks"
 ```
 
-and copy each `artifacts/benchmarks/results/*-report-github.md` of the clone into `Baseline`.
+where `<class>` is the class's name, such as `PublicKeyEncryptionBenchmarks`, and copy the clone's
+`artifacts/benchmarks/results/NCode.Secrets.Benchmarks.<class>-report-github.md` into `Baseline`.
