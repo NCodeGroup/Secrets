@@ -139,11 +139,10 @@ try {
     Assert-Passes 'a tests project that does not pack passes' $target 'tests' @($notPackable)
     Assert-Passes 'a benchmarks project that does not pack passes' $target 'benchmarks' @($notPackable)
     Assert-Passes 'an analyzers project that does not pack passes' $target 'analyzers' @($notPackable)
-    # IsPackable false that a project takes from a property, as from its folder's Directory.Build.props, is false to
-    # MSBuild but not to build/Update-Baseline.ps1 and .template/Test-Readme.ps1, which read only the project file
-    # (ADR-1657).
+    # A project outside src/ may take IsPackable false from a property, as from its folder's Directory.Build.props:
+    # MSBuild and the template's scripts read the evaluated value (ADR-1707).
     $inheritedNotPackable = '<PropertyGroup><FolderIsPackable>false</FolderIsPackable><IsPackable>$(FolderIsPackable)</IsPackable></PropertyGroup>'
-    Assert-Refuses 'an analyzers project that does not set IsPackable to false in its own file is refused' $target 'analyzers' @($inheritedNotPackable) 'each counts a project that does not as a package (ADR-1657)'
+    Assert-Passes 'an analyzers project that takes IsPackable false from its folder passes' $target 'analyzers' @($inheritedNotPackable)
     Assert-Passes 'a test project whose name ends in .Tests may take IsPackable false from its folder' $target 'tests' @($inheritedNotPackable) 'NCode.Secrets.Sample.Tests'
 
     $aspNetCore = '<ItemGroup><PackageReference Include="Microsoft.AspNetCore.Http.Abstractions" /></ItemGroup>'
