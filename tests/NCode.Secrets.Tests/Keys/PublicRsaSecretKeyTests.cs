@@ -12,6 +12,8 @@ public class PublicRsaSecretKeyTests : BaseTests
 {
     private static byte[] SignedData { get; } = "signed data"u8.ToArray();
 
+    private static byte[] ContentKey { get; } = "a 32-byte content encryption key"u8.ToArray();
+
     private DefaultSecretKeyFactory CreateFactory() =>
         new(SecretKeyMaterialProtector, new DefaultEccCurveCatalog([]));
 
@@ -111,6 +113,25 @@ public class PublicRsaSecretKeyTests : BaseTests
 
     #endregion
 
+    #region Encrypt Tests
+
+    // See ADR-1706 decision 1.
+    [Fact]
+    public void Encrypt_WhenNotOverridden_ExportsTheKeyForEachCall()
+    {
+        using var rsa = RSA.Create(2048);
+        var key = new CountingRsaSecretKey(rsa);
+
+        var first = Encrypt(key);
+        var second = Encrypt(key);
+
+        Assert.Equal(ContentKey, rsa.Decrypt(first, RSAEncryptionPadding.OaepSHA256));
+        Assert.Equal(ContentKey, rsa.Decrypt(second, RSAEncryptionPadding.OaepSHA256));
+        Assert.Equal(2, key.ExportCount);
+    }
+
+    #endregion
+
     #region Scaffolding
 
     private static PublicRsaSecretKey CreatePublicKey(RSA rsa)
@@ -130,6 +151,14 @@ public class PublicRsaSecretKeyTests : BaseTests
 
     private static bool Verify(RsaSecretKey key, byte[] signature) =>
         key.VerifyData(SignedData, signature, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+
+    // Encrypts the content key as RSA-OAEP-256 does: OAEP with SHA-256.
+    private static byte[] Encrypt(RsaSecretKey key)
+    {
+        var ciphertext = new byte[256];
+        var written = key.Encrypt(ContentKey, ciphertext, RSAEncryptionPadding.OaepSHA256);
+        return ciphertext[..written];
+    }
 
     private sealed class CountingRsaSecretKey(RSA rsa)
         : RsaSecretKey(new KeyMetadata { KeyId = "kid" }, 2048, certificateRawData: null)

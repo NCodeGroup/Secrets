@@ -61,6 +61,31 @@ public abstract class RsaSecretKey(
         return key.VerifyData(data, signature, hashAlgorithm, padding);
     }
 
+    /// <summary>
+    /// Encrypts the data with the key's public half, as
+    /// <see cref="RSA.Encrypt(ReadOnlySpan{byte}, Span{byte}, RSAEncryptionPadding)"/> does.
+    /// </summary>
+    /// <param name="data">The data to encrypt, such as a content encryption key.</param>
+    /// <param name="destination">The buffer that receives the encrypted data, at least as long as the key's
+    /// modulus.</param>
+    /// <param name="padding">The padding of the encryption, <c>PKCS #1 v1.5</c> or <c>OAEP</c>.</param>
+    /// <returns>The number of bytes written to <paramref name="destination"/>.</returns>
+    /// <remarks>
+    /// This implementation exports an <see cref="RSA"/> through <see cref="ExportRSA"/> for each call and disposes it.
+    /// A key that holds only its public half encrypts with the objects it verifies with, so an encryption doesn't
+    /// import the key again.
+    /// </remarks>
+    // See ADR-1706 decision 1.
+    public virtual int Encrypt(
+        ReadOnlySpan<byte> data,
+        Span<byte> destination,
+        RSAEncryptionPadding padding
+    )
+    {
+        using var key = ExportRSA();
+        return key.Encrypt(data, destination, padding);
+    }
+
     /// <inheritdoc />
     public override void ExportSubjectPublicKeyInfo<TWriter>(ref TWriter destination)
     {
