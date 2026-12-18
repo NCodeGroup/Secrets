@@ -6,6 +6,54 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-18
+
+### Added
+
+- `RsaSecretKey.Encrypt` encrypts with the key's public half, as `RSA.Encrypt` does, such as the content encryption
+  key that `RSA-OAEP-256` wraps. A key made from a public half alone, and a remote RSA key, encrypt with the .NET
+  objects they keep to verify with, each used by one caller at a time, so an encryption doesn't import the key again,
+  and a remote key encrypts without a call to its key management service. `PublicKeyEncryptionBenchmarks` in
+  `benchmarks/NCode.Secrets.Benchmarks` measures both paths.
+  ([#157](https://github.com/NCodeGroup/Secrets/issues/157),
+  [ADR-1706](docs/decisions/1706-a-public-rsa-key-encrypts-with-the-net-objects-its-pool-keeps-as-it-verifies-with-them.md))
+
+### Changed
+
+- Package validation compares each package with the published 1.7.0 package.
+
+## [1.7.0] - 2026-12-18
+
+### Added
+
+- `EccSecretKey.VerifyData`, `RsaSecretKey.VerifyData`, `AkpSecretKey.VerifyData`, `SlhDsaSecretKey.VerifyData` and
+  `CompositeMlDsaSecretKey.VerifyData` verify a signature with the key itself. A key made from a public half alone
+  keeps the .NET objects it verifies with, each used by one verification at a time, so a verification doesn't import
+  the key again, and a remote RSA, elliptic-curve, ML-DSA or SLH-DSA key does the same with the public half it holds,
+  without a call to its key management service. `PublicKeyVerificationBenchmarks` in
+  `benchmarks/NCode.Secrets.Benchmarks` measures both paths for elliptic-curve and ML-DSA keys. In its committed
+  baseline, from one run in a Linux container on an Intel Core i7-10700K, an `ES256` verification with a P-256 key
+  through `VerifyData` takes 63.41 µs against 100.54 µs for exporting an `ECDsa` and verifying with it, and an ML-DSA-65
+  verification through `VerifyData` takes 202.12 µs against 213.14 µs.
+  ([#138](https://github.com/NCodeGroup/Secrets/issues/138),
+  [ADR-1702](docs/decisions/1702-a-public-key-verifies-with-net-objects-it-keeps-in-a-pool-each-used-by-one-caller-at-a-time-and-released-with-the-key.md))
+
+### Changed
+
+- Package validation compares each package with the published 1.6.1 package.
+
+## [1.6.1] - 2026-12-17
+
+### Changed
+
+- Package validation compares each package with the published 1.6.0 package.
+- `RsaSecretKey.ExportRSA()`, `EccSecretKey.ExportECDsa()` and `EccSecretKey.ExportECDiffieHellman()` say in their
+  documentation that the caller owns the instance they return and disposes it, as the other key kinds' exports say.
+  A key keeps no native key object between operations, so each export imports the key's material again, and the
+  key model and security pages say what a caller that keeps an exported object across operations takes on.
+  ([#139](https://github.com/NCodeGroup/Secrets/issues/139),
+  [ADR-1701](docs/decisions/1701-a-key-holds-no-platform-object-between-operations-and-the-caller-that-exports-one-owns-and-disposes-it.md))
+
 ## [1.6.0] - 2026-12-15
 
 ### Changed
@@ -518,7 +566,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   public half. ([#5](https://github.com/NCodeGroup/Secrets/issues/5),
   [ADR-1575](docs/decisions/1575-a-remote-key-is-an-rsa-or-ecc-key-that-holds-its-public-half-acts-only-as-its-rows-kind-and-has-every-result-checked-locally.md))
 
-[unreleased]: https://github.com/NCodeGroup/Secrets/compare/v1.6.0...HEAD
+[unreleased]: https://github.com/NCodeGroup/Secrets/compare/v1.8.0...HEAD
+[1.8.0]: https://github.com/NCodeGroup/Secrets/compare/v1.7.0...v1.8.0
+[1.7.0]: https://github.com/NCodeGroup/Secrets/compare/v1.6.1...v1.7.0
+[1.6.1]: https://github.com/NCodeGroup/Secrets/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/NCodeGroup/Secrets/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/NCodeGroup/Secrets/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/NCodeGroup/Secrets/compare/v1.3.0...v1.4.0
