@@ -53,12 +53,13 @@ composite key.
 
 An export of an asymmetric key returns a new native key object, which you own and dispose. Each export imports the
 key's material again. A key that holds its private half keeps no native key object between exports; a key made from a
-public half alone, and a remote key, keep native key objects that hold only public material, to verify with, and no
-export returns one of them. The object an export returns holds a copy of the private material in plaintext for as long
-as it is alive, so dispose it as soon as the operation is done: an object you keep across operations saves the import's
-cost and keeps that copy, outside the in-memory protection, until you dispose it. A symmetric key writes its private
-bytes, in plaintext, into the buffer writer you pass to `ExportPrivateKey`, so clear that writer's buffer when the
-operation is done. [What it protects](/security/what-it-protects/) says what that leaves open.
+public half alone, and a remote key, keep native key objects that hold only public material, to verify with and, for an
+RSA key, to encrypt with, and no export returns one of them. The object an export returns holds a copy of the private
+material in plaintext for as long as it is alive, so dispose it as soon as the operation is done: an object you keep
+across operations saves the import's cost and keeps that copy, outside the in-memory protection, until you dispose it.
+A symmetric key writes its private bytes, in plaintext, into the buffer writer you pass to `ExportPrivateKey`, so clear
+that writer's buffer when the operation is done. [What it protects](/security/what-it-protects/) says what that leaves
+open.
 
 ## Asymmetric keys
 
@@ -70,7 +71,8 @@ from `AsymmetricSecretKey`, which adds:
 - `HasCertificate` and `ExportCertificate()`: whether an X.509 certificate came with the key, and that certificate.
 - `ExportIssuerCertificates()`: the certificates of the issuers that came with the key, from a chain.
 
-A key made from a public half alone has `HasPrivateKey` false. It verifies, and it never signs.
+A key made from a public half alone has `HasPrivateKey` false. It verifies, and an RSA one also encrypts; it never
+signs or decrypts.
 
 `EccSecretKey.VerifyData`, `RsaSecretKey.VerifyData`, `AkpSecretKey.VerifyData`, `SlhDsaSecretKey.VerifyData` and
 `CompositeMlDsaSecretKey.VerifyData` verify a signature with the key itself. A key made from a public half alone keeps
@@ -81,12 +83,18 @@ them once the key is collected. A key that holds its private half verifies with 
 elliptic-curve or RSA key exports its `ECDsa` or `RSA`, and an ML-DSA, SLH-DSA or composite ML-DSA key imports its
 public half alone.
 
+`RsaSecretKey.Encrypt` encrypts with the key's public half, as `RSA.Encrypt` does, such as the content encryption key
+that `RSA-OAEP-256` wraps. A key made from a public half alone, and a remote RSA key, encrypt with the same .NET objects
+they verify with, so an encryption doesn't import the key again, and a remote key never calls the service to encrypt.
+A key that holds its private half exports its `RSA` for each encryption.
+
 ## Remote keys
 
 A key whose private half a key management service holds implements `IRemoteSecretKey`. It is an RSA, elliptic-curve,
-ML-DSA, SLH-DSA or ML-KEM key that holds its public half locally, verifies or encapsulates locally, and sends each sign,
-decrypt, shared-secret or decapsulation request to the service. [Remote keys](/concepts/remote-keys/) explains them,
-and [Trace and measure remote key calls](/guides/trace-remote-key-calls/) shows how to watch those calls.
+ML-DSA, SLH-DSA or ML-KEM key that holds its public half locally, verifies, encrypts or encapsulates locally, and sends
+each sign, decrypt, shared-secret or decapsulation request to the service. [Remote keys](/concepts/remote-keys/)
+explains them, and [Trace and measure remote key calls](/guides/trace-remote-key-calls/) shows how to watch those
+calls.
 
 ## Creating keys
 
@@ -111,3 +119,4 @@ Two seams make a key:
 - [ADR-1605](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1605-composite-ml-dsa-keys-are-a-key-type-of-their-own-created-through-the-key-factory-and-refused-where-the-platform-lacks-their-combination.md)
 - [ADR-1701](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1701-a-key-holds-no-platform-object-between-operations-and-the-caller-that-exports-one-owns-and-disposes-it.md)
 - [ADR-1702](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1702-a-public-key-verifies-with-net-objects-it-keeps-in-a-pool-each-used-by-one-caller-at-a-time-and-released-with-the-key.md)
+- [ADR-1706](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1706-a-public-rsa-key-encrypts-with-the-net-objects-its-pool-keeps-as-it-verifies-with-them.md)
