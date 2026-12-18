@@ -92,14 +92,7 @@ internal sealed class PublicEccSecretKey : EccSecretKey
         HashAlgorithmName hashAlgorithm
     )
     {
-        var verifier = Verifiers.Rent();
-        try
-        {
-            return verifier.VerifyData(data, signature, hashAlgorithm);
-        }
-        finally
-        {
-            Verifiers.Return(verifier);
-        }
+        using var lease = Verifiers.Lease();
+        return lease.Value.VerifyData(data, signature, hashAlgorithm);
     }
 }

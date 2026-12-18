@@ -58,15 +58,8 @@ internal sealed class PublicSlhDsaSecretKey : SlhDsaSecretKey
         ReadOnlySpan<byte> context = default
     )
     {
-        var verifier = Verifiers.Rent();
-        try
-        {
-            return verifier.VerifyData(data, signature, context);
-        }
-        finally
-        {
-            Verifiers.Return(verifier);
-        }
+        using var lease = Verifiers.Lease();
+        return lease.Value.VerifyData(data, signature, context);
     }
 }
 #pragma warning restore SYSLIB5006

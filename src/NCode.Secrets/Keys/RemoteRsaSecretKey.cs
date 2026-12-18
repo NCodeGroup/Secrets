@@ -81,15 +81,8 @@ internal sealed class RemoteRsaSecretKey : RsaSecretKey, IRemoteSecretKey
         RSASignaturePadding padding
     )
     {
-        var verifier = Verifiers.Rent();
-        try
-        {
-            return verifier.VerifyData(data, signature, hashAlgorithm, padding);
-        }
-        finally
-        {
-            Verifiers.Return(verifier);
-        }
+        using var lease = Verifiers.Lease();
+        return lease.Value.VerifyData(data, signature, hashAlgorithm, padding);
     }
 
     /// <inheritdoc />

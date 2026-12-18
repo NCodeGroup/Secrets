@@ -61,8 +61,9 @@ allows.
    verifying never unprotects such a key's private half. A key that holds its private half keeps that default, so no
    plaintext copy of its private material outlives one call.
 2. **The pool.** `PublicEccSecretKey`, `PublicRsaSecretKey`, `PublicAkpSecretKey`, `PublicSlhDsaSecretKey` and
-   `PublicCompositeMlDsaSecretKey` override `VerifyData` to rent an object from a `PublicKeyPool<T>`, verify with it and
-   return it. The pool hands out a kept object when one is free and imports a new one when none is, so two
+   `PublicCompositeMlDsaSecretKey` override `VerifyData` to lease an object from a `PublicKeyPool<T>` and verify with
+   it; disposing the lease returns the object, also when the verification throws. The pool hands out a kept object
+   when one is free and imports a new one when none is, so two
    verifications at once never share an object, and it keeps at most as many objects as the machine has processors,
    disposing each one returned beyond that. A remote key, whose private half a key management service holds, keeps
    its public half locally, and `RemoteEccSecretKey`, `RemoteRsaSecretKey`, `RemoteAkpSecretKey` and
