@@ -24,12 +24,12 @@ For an agent working for someone without write access to this repository. First 
 
 ## Commands
 
-Run from the repository root in PowerShell 7.6 or later.
+Run from the repository root in PowerShell 7.6 or later. Where the .NET SDK `global.json` pins is installed per user, in `~/.dotnet`, and not machine-wide, the `dotnet` on `PATH` stops with `A compatible .NET SDK was not found`: dot-source `./build/env.ps1` first, as `. ./build/env.ps1`, which the workflow's commands do through the Landing section's `prelude`. It puts `~/.dotnet` first on `PATH` and sets `DOTNET_ROOT` to it when that folder holds the `dotnet` executable and an SDK that `global.json`'s `version` and `rollForward` accept, and changes nothing where it holds none, such as where the SDK is installed machine-wide; CI doesn't run it, and `./build/Test-Env.ps1`, which the gate runs, checks it.
 
 - Build: `dotnet build`
 - Test: `dotnet test`
 - Models: planning and re-planning run on Opus and every other stage on Sonnet, so start a coordinating command, such as `/run-issues`, on Sonnet (ADR-0097 in `docs/decisions/project-template/`).
-- Gate: `./build/gate.ps1` (the full gate CI runs: the build guards' check, then the gate filter check in `build/Test-GateFilter.ps1`, then the offline test of the native AOT smoke check in `build/Test-AotSmokeExit.ps1`, then, when Node.js is on `PATH`, the API map check and the readme samples check with its test, then the Definition of Done) or `./build/gate.ps1 -Fast` (Debug, no pack); outside GitHub Actions, where the platform's cryptography lacks ML-DSA, the gate runs every test but skips the Definition of Done's Coverage stage, with its `-SkipCoverage`, and says so, as `build/gate.ps1`'s help explains; `./build/dod.ps1` alone is the Definition of Done, and `dotnet csharpier format .` fixes its Format stage; it ends with `Definition of Done: PASSED`. The gate doesn't run `./build/Test-DotnetSupport.ps1`, which CI's `build-and-test` job runs before it (`./.template/Test-AdrIndex.ps1`, which that job runs too, runs inside the Definition of Done, as `./.template/Test-Readme.ps1` does), so run it by hand before a push that adds a project or changes a target framework. Record a public API change with `./build/Update-PublicApi.ps1`
+- Gate: `./build/gate.ps1` (the full gate CI runs: the build guards' check, then the gate filter check in `build/Test-GateFilter.ps1`, then the prelude's check in `build/Test-Env.ps1`, then the offline test of the native AOT smoke check in `build/Test-AotSmokeExit.ps1`, then, when Node.js is on `PATH`, the API map check and the readme samples check with its test, then the Definition of Done) or `./build/gate.ps1 -Fast` (Debug, no pack); outside GitHub Actions, where the platform's cryptography lacks ML-DSA, the gate runs every test but skips the Definition of Done's Coverage stage, with its `-SkipCoverage`, and says so, as `build/gate.ps1`'s help explains; `./build/dod.ps1` alone is the Definition of Done, and `dotnet csharpier format .` fixes its Format stage; it ends with `Definition of Done: PASSED`. The gate doesn't run `./build/Test-DotnetSupport.ps1`, which CI's `build-and-test` job runs before it (`./.template/Test-AdrIndex.ps1`, which that job runs too, runs inside the Definition of Done, as `./.template/Test-Readme.ps1` does), so run it by hand before a push that adds a project or changes a target framework. Record a public API change with `./build/Update-PublicApi.ps1`
 
 ## Landing
 
@@ -50,7 +50,7 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
 - max-review-rounds: 3
 - board: none
 - planning: NCodeGroup/planning
-- prelude: none
+- prelude: ./build/env.ps1
 - template-feedback: NCodeGroup/project-template
 
 ## Conventions

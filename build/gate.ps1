@@ -5,9 +5,10 @@
 <#
 .SYNOPSIS
     The project's gate: the build guards check (build/Test-BuildGuards.ps1), the gate filter check
-    (build/Test-GateFilter.ps1), the offline test of the native AOT smoke check (build/Test-AotSmokeExit.ps1), the API
-    map check (build/check-api-map.mjs), the readme samples check (build/check-readme-samples.mjs) with its test
-    (build/check-readme-samples.test.mjs), then the Definition of Done, build/dod.ps1.
+    (build/Test-GateFilter.ps1), the prelude's check (build/Test-Env.ps1), the offline test of the native AOT smoke
+    check (build/Test-AotSmokeExit.ps1), the API map check (build/check-api-map.mjs), the readme samples check
+    (build/check-readme-samples.mjs) with its test (build/check-readme-samples.test.mjs), then the Definition of Done,
+    build/dod.ps1.
 .DESCRIPTION
     build/dod.ps1 is template-owned and has no stage for the project's own checks, so this script runs them before it.
     The API map and readme samples checks run on Node.js: a shell without it skips them, but in GitHub Actions, where
@@ -36,6 +37,10 @@ try {
     # build/Resolve-GateFilter.ps1, which chooses whether the Coverage stage below is skipped, passes each case with
     # stand-ins for the platform's ML-DSA, so a fault in it fails here on every machine, not only without ML-DSA.
     ./build/Test-GateFilter.ps1
+    # build/env.ps1, the workflow's prelude, puts a per-user .NET installation first on PATH only where global.json
+    # accepts one of its SDKs. Its check runs it against stand-in installations, so a fault in it fails here on every
+    # machine, not only on one with such an installation.
+    ./build/Test-Env.ps1
     # CI runs the native AOT smoke check, build/Test-AotSmoke.ps1, after the gate, on a runner with the native
     # toolchain (ADR-1654). Its exits are tested offline here, against a fake publish and application, so a check an
     # edit breaks fails here instead of passing or blocking every pull request.

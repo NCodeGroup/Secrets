@@ -54,6 +54,7 @@ jobs:
         run: ./.template/Test-AdrIndex.ps1
       # The gate runs the build guards' check (build/Test-BuildGuards.ps1, ADR-1594); then the gate filter check
       # (build/Test-GateFilter.ps1), that the gate skips the Coverage stage only where it must, on any machine; then
+      # the prelude's check (build/Test-Env.ps1), that build/env.ps1 changes PATH only where it must; then
       # the offline test of the native AOT smoke check (build/Test-AotSmokeExit.ps1, ADR-1654); then the API map check
       # (build/check-api-map.mjs), that the site's API map has an entry for every public type, and the readme samples
       # check (build/check-readme-samples.mjs), that each readme's copy of a sample is the region as the site shows it,
