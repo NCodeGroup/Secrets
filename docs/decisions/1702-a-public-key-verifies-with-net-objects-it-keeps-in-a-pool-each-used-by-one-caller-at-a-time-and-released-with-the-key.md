@@ -63,9 +63,9 @@ allows.
 2. **The pool.** `PublicEccSecretKey`, `PublicRsaSecretKey`, `PublicAkpSecretKey`, `PublicSlhDsaSecretKey` and
    `PublicCompositeMlDsaSecretKey` override `VerifyData` to lease an object from a `PublicKeyPool<T>` and verify with
    it; disposing the lease returns the object, also when the verification throws. The pool hands out a kept object
-   when one is free and imports a new one when none is, so two
-   verifications at once never share an object, and it keeps at most as many objects as the machine has processors,
-   disposing each one returned beyond that. A remote key, whose private half a key management service holds, keeps
+   when one is free and imports a new one when none is, so two verifications at once never share an object, and it
+   keeps at most as many objects as the machine has processors, disposing each one returned beyond that. A remote key,
+   whose private half a key management service holds, keeps
    its public half locally, and `RemoteEccSecretKey`, `RemoteRsaSecretKey`, `RemoteAkpSecretKey` and
    `RemoteSlhDsaSecretKey` override `VerifyData` the same way, with a pool of objects imported from that public half:
    a verification makes no call to the service, so the telemetry of remote key calls
