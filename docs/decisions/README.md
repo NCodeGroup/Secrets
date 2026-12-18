@@ -44,8 +44,10 @@ Never rewrite the decision of an accepted record; fixing a typo or a broken link
 record, and the old record's status and index row say so. When the new record changes only part of the old one, the old
 one stays `Accepted` with a note, "Accepted (amended by NNNN)", and the new one's index row says "(amends NNNN)". A
 record amended again keeps each number in its note, in ascending order, such as "Accepted (amended by 0012 and 0015)",
-and an index row whose record both amends one and is amended holds both notes, the amends first. The old record's text
-is not edited beyond its status line.
+and an index row whose record both amends one and is amended holds both notes, the amends first. A record that amends
+several lists their numbers in ascending order too: in its `Amends:` line, in its index row's "(amends NNNN)" note and
+in the same note on `docs/site/reference/decisions.mdx`, such as "(amends 1596, 1600)". The old record's text is not
+edited beyond its status line.
 
 ## What a Record Is
 
