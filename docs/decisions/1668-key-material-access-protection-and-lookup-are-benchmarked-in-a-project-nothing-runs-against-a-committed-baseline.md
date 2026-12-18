@@ -1,6 +1,6 @@
 # 1668. Key material access, protection and lookup are benchmarked in a project nothing runs, against a committed baseline
 
-- **Status:** Accepted (amended by 1706)
+- **Status:** Accepted (amended by 1706, 1707)
 - **Date:** 2026-12-14
 - **Deciders:** NCode Group
 

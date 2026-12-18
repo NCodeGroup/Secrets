@@ -1,6 +1,6 @@
 # 1657. A project outside src/ sets IsPackable to false in its own project file, the file the template's scripts read
 
-- **Status:** Accepted
+- **Status:** Superseded by 1707
 - **Date:** 2026-12-14
 - **Deciders:** NCode Group
 - **Amends:** 1594
