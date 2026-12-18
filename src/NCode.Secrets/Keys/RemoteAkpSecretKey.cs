@@ -15,22 +15,44 @@ namespace NCode.Secrets.Keys;
 /// <see cref="RemoteKeyBinding"/>.
 /// </summary>
 // See ADR-1604 decisions 1, 4 and 8.
-internal sealed class RemoteAkpSecretKey(
-    KeyMetadata metadata,
-    MLDsaAlgorithm algorithm,
-    ReadOnlyMemory<byte> publicKey,
-    ReadOnlyMemory<byte> subjectPublicKeyInfo,
-    RemoteKeyBinding binding
-) : AkpSecretKey(metadata, algorithm, publicKey, certificateRawData: null), IRemoteSecretKey
+internal sealed class RemoteAkpSecretKey : AkpSecretKey, IRemoteSecretKey
 {
+    /// <summary>
+    /// Initializes a new instance of the <see cref="RemoteAkpSecretKey"/> class.
+    /// </summary>
+    /// <param name="metadata">The metadata of the key.</param>
+    /// <param name="algorithm">The ML-DSA parameter set of the key.</param>
+    /// <param name="publicKey">The raw ML-DSA public key bytes of the service's public half.</param>
+    /// <param name="subjectPublicKeyInfo">The <c>SubjectPublicKeyInfo</c> DER of the service's public half.</param>
+    /// <param name="binding">The binding of the key to its provider, reference and mapping row.</param>
+    public RemoteAkpSecretKey(
+        KeyMetadata metadata,
+        MLDsaAlgorithm algorithm,
+        ReadOnlyMemory<byte> publicKey,
+        ReadOnlyMemory<byte> subjectPublicKeyInfo,
+        RemoteKeyBinding binding
+    )
+        : base(metadata, algorithm, publicKey, certificateRawData: null)
+    {
+        SubjectPublicKeyInfo = subjectPublicKeyInfo;
+        Binding = binding;
+        Verifiers = new PublicKeyPool<MLDsa>(ExportMLDsa, Environment.ProcessorCount);
+    }
+
     /// <summary>
     /// Gets the <c>SubjectPublicKeyInfo</c> of the service's public half, which
     /// <see cref="ExportSubjectPublicKeyInfo{TWriter}"/> writes as it is.
     /// </summary>
-    private ReadOnlyMemory<byte> SubjectPublicKeyInfo { get; } = subjectPublicKeyInfo;
+    private ReadOnlyMemory<byte> SubjectPublicKeyInfo { get; }
 
     /// <inheritdoc />
-    public RemoteKeyBinding Binding { get; } = binding;
+    public RemoteKeyBinding Binding { get; }
+
+    /// <summary>
+    /// Gets the pool of the <see cref="MLDsa"/> objects that <see cref="VerifyData"/> verifies with.
+    /// </summary>
+    // See ADR-1702 decision 2.
+    internal PublicKeyPool<MLDsa> Verifiers { get; }
 
     /// <inheritdoc />
     public override bool HasPrivateKey => false;
@@ -46,6 +68,21 @@ internal sealed class RemoteAkpSecretKey(
 
     /// <inheritdoc />
     public override MLDsa ExportMLDsa() => MLDsa.ImportMLDsaPublicKey(Algorithm, RawPublicKey.Span);
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// The key verifies with an <see cref="MLDsa"/> it keeps for later verifications, imported from the public half it
+    /// holds, and imports a new one only when every one it keeps is in use. It never calls the service to verify.
+    /// </remarks>
+    public override bool VerifyData(
+        ReadOnlySpan<byte> data,
+        ReadOnlySpan<byte> signature,
+        ReadOnlySpan<byte> context = default
+    )
+    {
+        using var lease = Verifiers.Lease();
+        return lease.Value.VerifyData(data, signature, context);
+    }
 
     /// <inheritdoc />
     public async ValueTask<int> SignAsync(

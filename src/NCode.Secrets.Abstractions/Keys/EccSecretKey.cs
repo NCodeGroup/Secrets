@@ -78,6 +78,31 @@ public abstract class EccSecretKey(
     /// <returns>The newly created <see cref="ECDiffieHellman"/> instance.</returns>
     public abstract ECDiffieHellman ExportECDiffieHellman();
 
+    /// <summary>
+    /// Verifies that a signature in the IEEE P1363 format, the concatenated <c>r</c> and <c>s</c>, is valid for the
+    /// data, as <see cref="ECDsa.VerifyData(ReadOnlySpan{byte}, ReadOnlySpan{byte}, HashAlgorithmName)"/> does.
+    /// </summary>
+    /// <param name="data">The data that was signed.</param>
+    /// <param name="signature">The signature to verify.</param>
+    /// <param name="hashAlgorithm">The hash algorithm that hashed the data.</param>
+    /// <returns><see langword="true"/> when the signature is valid for the data; otherwise,
+    /// <see langword="false"/>.</returns>
+    /// <remarks>
+    /// This implementation exports an <see cref="ECDsa"/> through <see cref="ExportECDsa"/> for each call and disposes
+    /// it. A key that holds only its public half reuses the objects it verifies with, so a verification doesn't import
+    /// the key again.
+    /// </remarks>
+    // See ADR-1702 decision 1.
+    public virtual bool VerifyData(
+        ReadOnlySpan<byte> data,
+        ReadOnlySpan<byte> signature,
+        HashAlgorithmName hashAlgorithm
+    )
+    {
+        using var key = ExportECDsa();
+        return key.VerifyData(data, signature, hashAlgorithm);
+    }
+
     /// <inheritdoc />
     public override void ExportSubjectPublicKeyInfo<TWriter>(ref TWriter destination)
     {

@@ -73,6 +73,31 @@ public abstract class SlhDsaSecretKey(
     /// <returns>The newly created <see cref="SlhDsa"/> instance.</returns>
     public abstract SlhDsa ExportSlhDsa();
 
+    /// <summary>
+    /// Verifies that an SLH-DSA signature is valid for the data and the context, as
+    /// <see cref="SlhDsa.VerifyData(ReadOnlySpan{byte}, ReadOnlySpan{byte}, ReadOnlySpan{byte})"/> does.
+    /// </summary>
+    /// <param name="data">The data that was signed.</param>
+    /// <param name="signature">The signature to verify.</param>
+    /// <param name="context">The context the data was signed with, empty when none was given.</param>
+    /// <returns><see langword="true"/> when the signature is valid for the data and the context; otherwise,
+    /// <see langword="false"/>.</returns>
+    /// <remarks>
+    /// This implementation imports the key's public half into a new <see cref="SlhDsa"/> for each call and disposes it,
+    /// so a key that holds its private half verifies without exporting it. A key that holds only its public half reuses
+    /// the objects it verifies with, so a verification doesn't import the key again.
+    /// </remarks>
+    // See ADR-1702 decision 1.
+    public virtual bool VerifyData(
+        ReadOnlySpan<byte> data,
+        ReadOnlySpan<byte> signature,
+        ReadOnlySpan<byte> context = default
+    )
+    {
+        using var key = SlhDsa.ImportSlhDsaPublicKey(Algorithm, RawPublicKey.Span);
+        return key.VerifyData(data, signature, context);
+    }
+
     /// <inheritdoc />
     public override void ExportSubjectPublicKeyInfo<TWriter>(ref TWriter destination)
     {

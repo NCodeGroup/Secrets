@@ -88,6 +88,58 @@ public class RemoteRsaSecretKeyTests : BaseTests
 
     #endregion
 
+    #region VerifyData Tests
+
+    // See ADR-1702 decision 2. The provider is a strict mock, which throws on any call, so these tests also prove that
+    // a verification never calls the service.
+    [Fact]
+    public void VerifyData_WhenTheSignatureIsValid_ReturnsTrueWithoutCallingTheProvider()
+    {
+        var key = CreateKey();
+        var signature = Sign();
+
+        var valid = Verify(key, signature);
+
+        Assert.True(valid);
+    }
+
+    [Fact]
+    public void VerifyData_WhenCalledTwice_KeepsOneVerifier()
+    {
+        var key = CreateKey();
+        var signature = Sign();
+
+        var first = Verify(key, signature);
+        var second = Verify(key, signature);
+
+        Assert.True(first);
+        Assert.True(second);
+        Assert.Equal(1, key.Verifiers.RetainedCount);
+    }
+
+    [Fact]
+    public void VerifyData_WhenTheVerificationThrows_ReturnsTheVerifierToThePool()
+    {
+        var key = CreateKey();
+        var signature = Sign();
+        Assert.Equal(0, key.Verifiers.RetainedCount);
+
+        Assert.Throws<ArgumentNullException>(() =>
+            key.VerifyData(SigningInput, signature, default, RSASignaturePadding.Pss)
+        );
+
+        Assert.Equal(1, key.Verifiers.RetainedCount);
+    }
+
+    // Signs the signing input as the PS256 row does: SHA-256 with PSS padding.
+    private byte[] Sign() =>
+        LocalKey.SignData(SigningInput, HashAlgorithmName.SHA256, RSASignaturePadding.Pss);
+
+    private static bool Verify(RemoteRsaSecretKey key, byte[] signature) =>
+        key.VerifyData(SigningInput, signature, HashAlgorithmName.SHA256, RSASignaturePadding.Pss);
+
+    #endregion
+
     #region SignAsync Tests
 
     [Fact]

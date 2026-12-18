@@ -1,6 +1,6 @@
 # 1701. A key holds no platform object between operations, and the caller that exports one owns and disposes it
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1702)
 - **Date:** 2026-12-17
 - **Deciders:** NCode Group
 - **Amends:** 1540

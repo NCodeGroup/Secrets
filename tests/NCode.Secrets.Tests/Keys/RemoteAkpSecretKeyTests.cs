@@ -100,6 +100,61 @@ public class RemoteAkpSecretKeyTests : BaseTests
 
     #endregion
 
+    #region VerifyData Tests
+
+    // See ADR-1702 decision 2. The provider is a strict mock, which throws on any call, so these tests also prove that
+    // a verification never calls the service.
+    [Fact]
+    public void VerifyData_WhenTheSignatureIsValid_ReturnsTrueWithoutCallingTheProvider()
+    {
+        Assert.SkipUnless(MLDsa.IsSupported, PostQuantumSkipReasons.MLDsaMissing);
+        using var localKey = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa44);
+        var key = CreateKey(Row, localKey.ExportMLDsaPublicKey());
+        byte[] message = [1, 2, 3, 4];
+        var signature = localKey.SignData(message);
+
+        var valid = key.VerifyData(message, signature);
+
+        Assert.True(valid);
+    }
+
+    [Fact]
+    public void VerifyData_WhenCalledTwice_KeepsOneVerifier()
+    {
+        Assert.SkipUnless(MLDsa.IsSupported, PostQuantumSkipReasons.MLDsaMissing);
+        using var localKey = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa44);
+        var key = CreateKey(Row, localKey.ExportMLDsaPublicKey());
+        byte[] message = [1, 2, 3, 4];
+        var signature = localKey.SignData(message);
+
+        var first = key.VerifyData(message, signature);
+        var second = key.VerifyData(message, signature);
+
+        Assert.True(first);
+        Assert.True(second);
+        Assert.Equal(1, key.Verifiers.RetainedCount);
+    }
+
+    [Fact]
+    public void VerifyData_WhenTheVerificationThrows_ReturnsTheVerifierToThePool()
+    {
+        Assert.SkipUnless(MLDsa.IsSupported, PostQuantumSkipReasons.MLDsaMissing);
+        using var localKey = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa44);
+        var key = CreateKey(Row, localKey.ExportMLDsaPublicKey());
+        byte[] message = [1, 2, 3, 4];
+        var signature = localKey.SignData(message);
+        var tooLongContext = new byte[256];
+        Assert.Equal(0, key.Verifiers.RetainedCount);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            key.VerifyData(message, signature, tooLongContext)
+        );
+
+        Assert.Equal(1, key.Verifiers.RetainedCount);
+    }
+
+    #endregion
+
     #region SignAsync Tests
 
     [Fact]

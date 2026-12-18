@@ -9,6 +9,8 @@ namespace NCode.Secrets.Tests.Keys;
 
 public class PublicEccSecretKeyTests
 {
+    private static byte[] SignedData { get; } = "signed data"u8.ToArray();
+
     #region HasPrivateKey Property Tests
 
     // See ADR-1595 decision 1.
@@ -69,7 +71,92 @@ public class PublicEccSecretKeyTests
 
     #endregion
 
+    #region VerifyData Tests
+
+    // See ADR-1702 decision 2.
+    [Fact]
+    public void VerifyData_WhenTheSignatureIsValid_ReturnsTrue()
+    {
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var key = CreatePublicKey(ecdsa);
+        var signature = ecdsa.SignData(SignedData, HashAlgorithmName.SHA256);
+
+        var valid = key.VerifyData(SignedData, signature, HashAlgorithmName.SHA256);
+
+        Assert.True(valid);
+    }
+
+    [Fact]
+    public void VerifyData_WhenTheDataDiffers_ReturnsFalse()
+    {
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var key = CreatePublicKey(ecdsa);
+        var signature = ecdsa.SignData(SignedData, HashAlgorithmName.SHA256);
+
+        var valid = key.VerifyData("other data"u8, signature, HashAlgorithmName.SHA256);
+
+        Assert.False(valid);
+    }
+
+    [Fact]
+    public void VerifyData_WhenCalledTwice_KeepsOneVerifier()
+    {
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var key = CreatePublicKey(ecdsa);
+        var signature = ecdsa.SignData(SignedData, HashAlgorithmName.SHA256);
+
+        var first = key.VerifyData(SignedData, signature, HashAlgorithmName.SHA256);
+        var second = key.VerifyData(SignedData, signature, HashAlgorithmName.SHA256);
+
+        Assert.True(first);
+        Assert.True(second);
+        Assert.Equal(1, key.Verifiers.RetainedCount);
+    }
+
+    [Fact]
+    public void VerifyData_WhenTheVerificationThrows_ReturnsTheVerifierToThePool()
+    {
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var key = CreatePublicKey(ecdsa);
+        var signature = ecdsa.SignData(SignedData, HashAlgorithmName.SHA256);
+        Assert.Equal(0, key.Verifiers.RetainedCount);
+
+        Assert.Throws<ArgumentNullException>(() => key.VerifyData(SignedData, signature, default));
+
+        Assert.Equal(1, key.Verifiers.RetainedCount);
+    }
+
+    // See ADR-1702 decision 1.
+    [Fact]
+    public void VerifyData_WhenNotOverridden_ExportsTheKeyForEachCall()
+    {
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var key = new CountingEccSecretKey(ecdsa);
+        var signature = ecdsa.SignData(SignedData, HashAlgorithmName.SHA256);
+
+        var first = key.VerifyData(SignedData, signature, HashAlgorithmName.SHA256);
+        var second = key.VerifyData(SignedData, signature, HashAlgorithmName.SHA256);
+
+        Assert.True(first);
+        Assert.True(second);
+        Assert.Equal(2, key.ExportCount);
+    }
+
+    #endregion
+
     #region Scaffolding
+
+    private static PublicEccSecretKey CreatePublicKey(ECDsa ecdsa)
+    {
+        var subjectPublicKeyInfo = ecdsa.ExportSubjectPublicKeyInfo();
+        return new PublicEccSecretKey(
+            new KeyMetadata { KeyId = "kid" },
+            EccCurveSpecification.P256.CurveName,
+            256,
+            subjectPublicKeyInfo,
+            certificateRawData: null
+        );
+    }
 
     private sealed class CountingEccSecretKey(ECDsa ecdsa)
         : EccSecretKey(

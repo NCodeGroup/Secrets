@@ -33,6 +33,34 @@ public abstract class RsaSecretKey(
     /// <returns>The newly created <see cref="RSA"/> instance.</returns>
     public abstract RSA ExportRSA();
 
+    /// <summary>
+    /// Verifies that an <c>RSA</c> signature is valid for the data, as
+    /// <see cref="RSA.VerifyData(ReadOnlySpan{byte}, ReadOnlySpan{byte}, HashAlgorithmName, RSASignaturePadding)"/>
+    /// does.
+    /// </summary>
+    /// <param name="data">The data that was signed.</param>
+    /// <param name="signature">The signature to verify.</param>
+    /// <param name="hashAlgorithm">The hash algorithm that hashed the data.</param>
+    /// <param name="padding">The padding of the signature, <c>PKCS #1 v1.5</c> or <c>PSS</c>.</param>
+    /// <returns><see langword="true"/> when the signature is valid for the data; otherwise,
+    /// <see langword="false"/>.</returns>
+    /// <remarks>
+    /// This implementation exports an <see cref="RSA"/> through <see cref="ExportRSA"/> for each call and disposes it.
+    /// A key that holds only its public half reuses the objects it verifies with, so a verification doesn't import the
+    /// key again.
+    /// </remarks>
+    // See ADR-1702 decision 1.
+    public virtual bool VerifyData(
+        ReadOnlySpan<byte> data,
+        ReadOnlySpan<byte> signature,
+        HashAlgorithmName hashAlgorithm,
+        RSASignaturePadding padding
+    )
+    {
+        using var key = ExportRSA();
+        return key.VerifyData(data, signature, hashAlgorithm, padding);
+    }
+
     /// <inheritdoc />
     public override void ExportSubjectPublicKeyInfo<TWriter>(ref TWriter destination)
     {
