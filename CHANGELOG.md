@@ -477,8 +477,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - **Breaking:** `SecretKeyExpiresWhenComparer` is sealed, so a class that derives from it compares through
-  `SecretKeyExpiresWhenComparer.Singleton`, or through an `IComparer<SecretKey>` of its own that calls its `Compare`,
-  instead. ([#176](https://github.com/NCodeGroup/Secrets/issues/176),
+  `SecretKeyExpiresWhenComparer.Singleton`, or through an `IComparer<SecretKey>` of its own whose `Compare` calls
+  `SecretKeyExpiresWhenComparer.Singleton.Compare`, instead. ([#176](https://github.com/NCodeGroup/Secrets/issues/176),
   [ADR-1709](docs/decisions/1709-a-change-before-1-0-0-that-breaks-a-callers-class-that-implements-or-derives-from-a-public-type-is-named-in-that-releases-section.md))
 
 ### Removed
