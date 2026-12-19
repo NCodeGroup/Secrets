@@ -375,6 +375,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   the platform lacks SLH-DSA. ([#46](https://github.com/NCodeGroup/Secrets/issues/46),
   [ADR-1604](docs/decisions/1604-a-remote-key-is-also-an-ml-dsa-slh-dsa-or-ml-kem-key-and-an-ml-kem-key-decapsulates-through-an-operation-of-its-own.md))
 
+### Changed
+
+- **Breaking:** `ISecretKeyFactory` declares `CreateSlhDsaRemote`, with no default body, so a class of the caller's own
+  that implements `ISecretKeyFactory` implements it too.
+  ([#176](https://github.com/NCodeGroup/Secrets/issues/176),
+  [ADR-1604](docs/decisions/1604-a-remote-key-is-also-an-ml-dsa-slh-dsa-or-ml-kem-key-and-an-ml-kem-key-decapsulates-through-an-operation-of-its-own.md),
+  [ADR-1709](docs/decisions/1709-a-change-before-1-0-0-that-breaks-a-callers-class-that-implements-or-derives-from-a-public-type-is-named-in-that-releases-section.md))
+
 ## [0.13.0] - 2026-12-12
 
 ### Added
@@ -389,6 +397,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   ([#58](https://github.com/NCodeGroup/Secrets/issues/58),
   [ADR-1605](docs/decisions/1605-composite-ml-dsa-keys-are-a-key-type-of-their-own-created-through-the-key-factory-and-refused-where-the-platform-lacks-their-combination.md))
 
+### Changed
+
+- **Breaking:** `ISecretKeyFactory` declares `CreateCompositeMlDsa`, `CreateCompositeMlDsaPublicKey`,
+  `CreateCompositeMlDsaPem`, `CreateCompositeMlDsaPkcs8`, `CreateCompositeMlDsaSpki`, `CreateCompositeMlDsaEncryptedPem`
+  and `CreateCompositeMlDsaEncryptedPkcs8`, none with a default body, so a class of the caller's own that implements
+  `ISecretKeyFactory` implements them too.
+  ([#176](https://github.com/NCodeGroup/Secrets/issues/176),
+  [ADR-1605](docs/decisions/1605-composite-ml-dsa-keys-are-a-key-type-of-their-own-created-through-the-key-factory-and-refused-where-the-platform-lacks-their-combination.md),
+  [ADR-1709](docs/decisions/1709-a-change-before-1-0-0-that-breaks-a-callers-class-that-implements-or-derives-from-a-public-type-is-named-in-that-releases-section.md))
+
 ## [0.12.0] - 2026-12-12
 
 ### Added
@@ -402,6 +420,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `CreateMlKemRemote` on `ISecretKeyFactory` read a remote key's public half from its `SubjectPublicKeyInfo` on any
   platform. ([#45](https://github.com/NCodeGroup/Secrets/issues/45),
   [ADR-1604](docs/decisions/1604-a-remote-key-is-also-an-ml-dsa-slh-dsa-or-ml-kem-key-and-an-ml-kem-key-decapsulates-through-an-operation-of-its-own.md))
+
+### Changed
+
+- **Breaking:** `IRemoteKeyProvider` and `IRemoteSecretKey` declare `DecapsulateAsync`, and `ISecretKeyFactory`
+  declares `CreateAkpRemote` and `CreateMlKemRemote`, none with a default body, so a class of the caller's own that
+  implements one of these interfaces implements its added members too. A provider whose key management service holds
+  no key encapsulation key throws `NotSupportedException` from `DecapsulateAsync`, as the Azure Key Vault provider
+  does, and a remote key that isn't an ML-KEM key throws `InvalidOperationException`, as a remote RSA key does.
+  ([#176](https://github.com/NCodeGroup/Secrets/issues/176),
+  [ADR-1604](docs/decisions/1604-a-remote-key-is-also-an-ml-dsa-slh-dsa-or-ml-kem-key-and-an-ml-kem-key-decapsulates-through-an-operation-of-its-own.md),
+  [ADR-1709](docs/decisions/1709-a-change-before-1-0-0-that-breaks-a-callers-class-that-implements-or-derives-from-a-public-type-is-named-in-that-releases-section.md))
 
 ## [0.11.1] - 2026-12-11
 
