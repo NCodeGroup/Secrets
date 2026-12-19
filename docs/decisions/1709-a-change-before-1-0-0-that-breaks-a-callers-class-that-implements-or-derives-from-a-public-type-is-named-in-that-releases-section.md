@@ -63,8 +63,9 @@ names these changes too.
 - A reader whose class implements `ISecretKeyFactory`, `IRemoteKeyProvider` or `IRemoteSecretKey`, or derives
   from `SecretKeyExpiresWhenComparer`, finds each member to add, and the release that asks for it, in the
   sections between the two versions.
-- The sections of 0.3.0, 0.4.0, 0.7.0, 0.10.0, 0.12.0, 0.13.0 and 0.14.0 each hold a `### Changed` group beside
-  the capabilities their `### Added` or `### Removed` group names.
+- The sections of 0.3.0, 0.4.0, 0.7.0, 0.10.0, 0.12.0, 0.13.0 and 0.14.0 each hold a `### Changed` group: after the
+  `### Added` group in 0.3.0, 0.4.0, 0.12.0, 0.13.0 and 0.14.0, before the `### Removed` group in 0.10.0, and alone
+  in 0.7.0, whose section held no entry.
 - Smell: a member that a tag below 1.0.0 adds to a public interface without a default body, an abstract member
   that it adds to a public class, or a public class that it seals, which no section names.
 
