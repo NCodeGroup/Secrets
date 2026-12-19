@@ -431,6 +431,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   ([#10](https://github.com/NCodeGroup/Secrets/issues/10),
   [ADR-1603](docs/decisions/1603-the-key-models-helpers-live-in-ncode-secrets-and-every-await-in-its-packages-takes-configureawait-false.md))
 
+### Changed
+
+- **Breaking:** `SecretKeyMaterialProtectorExtensions`, `SecretKeyTypeDescriptorExtensions`, `SecretKeyExtensions` and
+  `KeySizesUtility` move from `NCode.Secrets.Abstractions` to `NCode.Secrets`, in the same namespaces, so code that
+  calls them, such as `ImportPublicKey` on an `ISecretKeyTypeDescriptor`, references `NCode.Secrets`. A library that
+  references `NCode.Secrets.Abstractions` alone imports a public key as `ImportPublicKey` does: it calls the
+  descriptor's `ImportPublicKeyMaterial` with a buffer writer, then `DeserializeKeyMaterial` with the `SecretEncoding`
+  that call returns and the bytes the writer holds, as the packages of NCodeGroup/Jose do in an internal copy of
+  `SecretKeyTypeDescriptorExtensions`. ([#174](https://github.com/NCodeGroup/Secrets/issues/174),
+  [ADR-1603](docs/decisions/1603-the-key-models-helpers-live-in-ncode-secrets-and-every-await-in-its-packages-takes-configureawait-false.md),
+  [ADR-1708](docs/decisions/1708-a-public-member-a-release-before-1-0-0-removed-or-moved-is-named-in-that-releases-section-and-stays-as-1-0-0-shipped-it.md))
+
 ## [0.10.0] - 2026-12-11
 
 ### Removed
