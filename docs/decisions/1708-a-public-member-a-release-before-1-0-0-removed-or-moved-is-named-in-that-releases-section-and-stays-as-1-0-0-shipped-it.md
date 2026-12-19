@@ -1,6 +1,6 @@
 # 1708. A public member a release before 1.0.0 removed or moved is named in that release's section, and stays as 1.0.0 shipped it
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1709)
 - **Date:** 2026-12-19
 - **Deciders:** NCode Group
 
