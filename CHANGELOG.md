@@ -454,6 +454,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   so that a look-alike host such as `contosovault.azure.net` doesn't match. The removed member accepted any absolute
   URI, an `http` one included. ([#173](https://github.com/NCodeGroup/Secrets/issues/173),
   [ADR-1708](docs/decisions/1708-a-public-member-a-release-before-1-0-0-removed-or-moved-is-named-in-that-releases-section-and-stays-as-1-0-0-shipped-it.md))
+- **Breaking:** `AkpSecretKeyTypeDescriptor`, `MlKemSecretKeyTypeDescriptor` and `SlhDsaSecretKeyTypeDescriptor` are
+  internal, as the RSA, elliptic-curve and symmetric descriptors are. `AddSecretsLibrary()` still registers each as an
+  `ISecretKeyTypeDescriptor`, so code that created or named one reads it from `ISecretKeyTypeCatalog` instead: `TryGet`
+  with `SecretKeyTypes.Akp`, `SecretKeyTypes.MlKem` or `SecretKeyTypes.SlhDsa` returns it, and code that checked a
+  descriptor's class compares its `KeyType` with those names.
+  ([#176](https://github.com/NCodeGroup/Secrets/issues/176),
+  [ADR-1708](docs/decisions/1708-a-public-member-a-release-before-1-0-0-removed-or-moved-is-named-in-that-releases-section-and-stays-as-1-0-0-shipped-it.md))
 
 ### Security
 
