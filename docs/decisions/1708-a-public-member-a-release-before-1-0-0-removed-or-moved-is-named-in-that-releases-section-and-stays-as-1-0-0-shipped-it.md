@@ -6,12 +6,12 @@
 
 ## Context
 
-Until 1.0.0 the project is pre-release, `pre-release: untracked` in `AGENTS.md`'s Landing section, so its changelog
-describes the product as it is and names no removed member
+This project's `AGENTS.md` says `pre-release: untracked` at every tag through v1.1.0 and `pre-release: tracked` from
+v1.2.0. An untracked project's changelog describes the product as it is and names no removed member
 ([project-template ADR-0015](project-template/0015-a-pre-release-project-describes-the-product-as-it-is.md) decision
-2). From 1.0.0 the project tracks every change, and `CHANGELOG.md` holds a section for each release below 1.0.0 too,
-written from that release's entries. Two public API changes of those releases have no entry that says what changes
-(the packages' `PublicAPI` files at each tag, read on 2026-12-19):
+2), so the sections of 0.10.0 and 0.11.0 name neither change. `CHANGELOG.md` holds a section for each release below
+1.0.0 from v1.6.1, written from that release's entries. Two public API changes of those releases have no entry that
+says what changes (the packages' `PublicAPI` files at each tag, read on 2026-12-19):
 
 - **`AzureKeyVaultKeyId.IsOnHostEndingWith`.** `NCode.Secrets.AzureKeyVault` holds it from 0.1.0 to 0.9.1, and 0.10.0
   removes it. No code or test of the packages calls it. In 0.9.1 it returns `true` for any absolute URI, an `http`
