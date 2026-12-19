@@ -558,6 +558,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   ([#13](https://github.com/NCodeGroup/Secrets/issues/13),
   [ADR-1595](docs/decisions/1595-every-asymmetric-key-says-whether-it-holds-its-private-half-and-a-collections-current-key-is-the-active-match-that-activated-last.md))
 
+### Changed
+
+- **Breaking:** `HasPrivateKey` moves from `AkpSecretKey` to `AsymmetricSecretKey`, where it is abstract, so a class
+  that derives from `AsymmetricSecretKey`, `RsaSecretKey` or `EccSecretKey` overrides `HasPrivateKey` to return whether
+  the key holds its private half. A class that derives from `AkpSecretKey` keeps its override, and code that reads the
+  property compiles unchanged. ([#176](https://github.com/NCodeGroup/Secrets/issues/176),
+  [ADR-1595](docs/decisions/1595-every-asymmetric-key-says-whether-it-holds-its-private-half-and-a-collections-current-key-is-the-active-match-that-activated-last.md),
+  [ADR-1708](docs/decisions/1708-a-public-member-a-release-before-1-0-0-removed-or-moved-is-named-in-that-releases-section-and-stays-as-1-0-0-shipped-it.md))
+
 ## [0.1.0] - 2026-12-10
 
 ### Added
