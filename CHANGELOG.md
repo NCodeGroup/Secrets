@@ -497,6 +497,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [0.7.0] - 2026-12-11
 
+### Changed
+
+- **Breaking:** `ISecretKeyFactory` declares `CreateMlKemEncryptedPem`, `CreateMlKemEncryptedPkcs8`,
+  `CreateSlhDsaEncryptedPem` and `CreateSlhDsaEncryptedPkcs8`, none with a default body, so a class of the caller's own
+  that implements `ISecretKeyFactory` implements them too.
+  ([#176](https://github.com/NCodeGroup/Secrets/issues/176),
+  [ADR-1600](docs/decisions/1600-ml-kem-and-slh-dsa-keys-import-encrypted-and-by-their-family-as-the-other-asymmetric-keys-do.md),
+  [ADR-1709](docs/decisions/1709-a-change-before-1-0-0-that-breaks-a-callers-class-that-implements-or-derives-from-a-public-type-is-named-in-that-releases-section.md))
+
 ## [0.6.0] - 2026-12-11
 
 ### Added
@@ -540,6 +549,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   ([#15](https://github.com/NCodeGroup/Secrets/issues/15),
   [ADR-1597](docs/decisions/1597-ml-kem-and-slh-dsa-keys-are-key-types-of-their-own-created-through-the-key-factory-as-an-akp-key-is.md))
 
+### Changed
+
+- **Breaking:** `ISecretKeyFactory` declares `CreateMlKem`, `CreateMlKemPublicKey`, `CreateMlKemPem`,
+  `CreateMlKemPkcs8`, `CreateMlKemSpki`, `CreateSlhDsa`, `CreateSlhDsaPublicKey`, `CreateSlhDsaPem`,
+  `CreateSlhDsaPkcs8` and `CreateSlhDsaSpki`, none with a default body, so a class of the caller's own that implements
+  `ISecretKeyFactory` implements them too.
+  ([#176](https://github.com/NCodeGroup/Secrets/issues/176),
+  [ADR-1597](docs/decisions/1597-ml-kem-and-slh-dsa-keys-are-key-types-of-their-own-created-through-the-key-factory-as-an-akp-key-is.md),
+  [ADR-1709](docs/decisions/1709-a-change-before-1-0-0-that-breaks-a-callers-class-that-implements-or-derives-from-a-public-type-is-named-in-that-releases-section.md))
+
 ## [0.3.0] - 2026-12-11
 
 ### Added
@@ -552,6 +571,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `CryptographicException`.
   ([#14](https://github.com/NCodeGroup/Secrets/issues/14),
   [ADR-1596](docs/decisions/1596-a-protected-key-is-imported-through-the-key-factory-and-its-family-is-read-from-its-pem-label-or-pkcs8-algorithm.md))
+
+### Changed
+
+- **Breaking:** `ISecretKeyFactory` declares `CreatePem`, `CreatePkcs8`, `CreateEncryptedPem`, `CreateEncryptedPkcs8`,
+  `CreatePkcs12`, `CreateRsaEncryptedPem`, `CreateRsaEncryptedPkcs8`, `CreateEccEncryptedPem`,
+  `CreateEccEncryptedPkcs8`, `CreateAkpEncryptedPem` and `CreateAkpEncryptedPkcs8`, none with a default body, so a
+  class of the caller's own that implements `ISecretKeyFactory` implements them too.
+  ([#176](https://github.com/NCodeGroup/Secrets/issues/176),
+  [ADR-1596](docs/decisions/1596-a-protected-key-is-imported-through-the-key-factory-and-its-family-is-read-from-its-pem-label-or-pkcs8-algorithm.md),
+  [ADR-1709](docs/decisions/1709-a-change-before-1-0-0-that-breaks-a-callers-class-that-implements-or-derives-from-a-public-type-is-named-in-that-releases-section.md))
 
 ## [0.2.0] - 2026-12-11
 
