@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-18
+
+### Changed
+
+- Package validation compares each package with the published 1.8.0 package.
+- Each package's release notes link `CHANGELOG.md` and the `changelog.d` folder, whose entries no release section
+  holds yet, each only where it exists, so no link leads nowhere.
+  ([NCodeGroup/project-template#1454](https://github.com/NCodeGroup/project-template/issues/1454))
+
 ## [1.8.0] - 2026-12-18
 
 ### Added
@@ -669,7 +678,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   public half. ([#5](https://github.com/NCodeGroup/Secrets/issues/5),
   [ADR-1575](docs/decisions/1575-a-remote-key-is-an-rsa-or-ecc-key-that-holds-its-public-half-acts-only-as-its-rows-kind-and-has-every-result-checked-locally.md))
 
-[unreleased]: https://github.com/NCodeGroup/Secrets/compare/v1.8.0...HEAD
+[unreleased]: https://github.com/NCodeGroup/Secrets/compare/v1.9.0...HEAD
+[1.9.0]: https://github.com/NCodeGroup/Secrets/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/NCodeGroup/Secrets/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/NCodeGroup/Secrets/compare/v1.6.1...v1.7.0
 [1.6.1]: https://github.com/NCodeGroup/Secrets/compare/v1.6.0...v1.6.1
