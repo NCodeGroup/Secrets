@@ -116,7 +116,7 @@ at 256 bits and X448 at 448, and the polymorphic `EdDSA` onto Ed25519 at 256 bit
   — the key types and curves an algorithm declares
 - [NCodeGroup/Jose ADR-1392](https://github.com/NCodeGroup/Jose/blob/v0.8.1/docs/decisions/1392-ecdsa-and-eddsa-algorithms-are-fully-specified-and-bound-to-their-curve-and-es256k-is-opt-in.md) —
   algorithms bound to their curve
-- [ADR-1560](1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md)
+- [ADR-1560](1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md): A key type is one registered descriptor in one catalog, and stored key material is decoded by its encoding
   — the key-type descriptor
 - `AlgorithmKeyType.GetCurves`, and `TryResolveKeyGeneration` and `ValidateKeySize` in
   `src/NCode.Jose.Abstractions/Algorithms/AlgorithmCollectionExtensions.cs`; `IEccCurveCatalog` in

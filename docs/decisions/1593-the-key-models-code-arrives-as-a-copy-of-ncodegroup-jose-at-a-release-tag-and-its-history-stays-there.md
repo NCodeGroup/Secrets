@@ -70,7 +70,7 @@ names of NCodeGroup/Jose ADR-1592 decision 1, and their history before it stays 
 
 - [NCodeGroup/Jose ADR-1592][jose-1592] — the key model as the product NCode.Secrets
 - [NCodeGroup/Jose ADR-1548][jose-1548] — how NCode.Jose's code arrived
-- [ADR-1594](1594-the-product-carries-ncode-joses-analyzer-rules-banned-api-lists-and-build-guards-as-copies-of-its-own.md)
+- [ADR-1594](1594-the-product-carries-ncode-joses-analyzer-rules-banned-api-lists-and-build-guards-as-copies-of-its-own.md): The product carries NCode.Jose's analyzer rules, banned-API lists and build guards as copies of its own
   — the product's analyzers, banned-API lists and build guards
 - [#5](https://github.com/NCodeGroup/Secrets/issues/5) (this decision)
 

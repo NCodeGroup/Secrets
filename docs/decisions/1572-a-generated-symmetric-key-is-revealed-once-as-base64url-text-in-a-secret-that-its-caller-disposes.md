@@ -76,7 +76,7 @@ too.**
 
 - [NCodeGroup/Jose ADR-1567](https://github.com/NCodeGroup/Jose/blob/v0.8.1/docs/decisions/1567-binary-data-uses-bufferfactory-rentals-with-explicit-sensitivity-and-text-only-strict-encodings.md)
   — decision 9, `Secret<T>` for a secret in a field, amended here
-- [ADR-1540](1540-a-secret-keys-private-material-stays-encrypted-in-memory-under-a-per-process-aes-gcm-key-behind-the-key-models-seam.md)
+- [ADR-1540](1540-a-secret-keys-private-material-stays-encrypted-in-memory-under-a-per-process-aes-gcm-key-behind-the-key-models-seam.md): A secret key's private material stays encrypted in memory under a per-process AES-GCM key behind the key model's seam
   — the per-process key
 - [project-template ADR-0156](project-template/0156-byte-arrays-are-the-exception-and-secrets-live-in-pinned-pooled-buffers.md)
   — secret text never in a `string`, and `Secret.Create` for a field

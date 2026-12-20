@@ -69,7 +69,7 @@ NCodeGroup/Jose ADR-1592 decision 2.**
 - [NCodeGroup/Jose ADR-1559][jose-1559] and [NCodeGroup/Jose ADR-1589][jose-1589] — the logging-generator,
   runtime-band and packing-folder guards, and the package descriptions
 - [NCodeGroup/Jose ADR-1592][jose-1592] — the key model as the product NCode.Secrets, and its direction
-- [ADR-1593](1593-the-key-models-code-arrives-as-a-copy-of-ncodegroup-jose-at-a-release-tag-and-its-history-stays-there.md)
+- [ADR-1593](1593-the-key-models-code-arrives-as-a-copy-of-ncodegroup-jose-at-a-release-tag-and-its-history-stays-there.md): The key model's code arrives as a copy of NCodeGroup/Jose at a release tag, and its history stays there
   — the copy at `v0.8.1`
 - [Directory.Build.targets](../../Directory.Build.targets),
   [build/NCode.Secrets.Boundary.targets](../../build/NCode.Secrets.Boundary.targets),
