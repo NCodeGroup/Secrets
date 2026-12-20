@@ -109,10 +109,8 @@ This amends ADR-1590 decision 6, which leaves a certificate whose key is ML-DSA 
   factory members, and
   [ADR-1581](1581-a-certificate-key-carries-its-issuers-certificates-and-one-factory-method-builds-it-from-a-whole-chain.md),
   the issuers
-- [ADR-1597](1597-ml-kem-and-slh-dsa-keys-are-key-types-of-their-own-created-through-the-key-factory-as-an-akp-key-is.md)
-  and
-  [ADR-1605](1605-composite-ml-dsa-keys-are-a-key-type-of-their-own-created-through-the-key-factory-and-refused-where-the-platform-lacks-their-combination.md),
-  the post-quantum key types this leaves out
+- [ADR-1597](1597-ml-kem-and-slh-dsa-keys-are-key-types-of-their-own-created-through-the-key-factory-as-an-akp-key-is.md): ML-KEM and SLH-DSA keys are key types of their own, created through the key factory as an AKP key is, the post-quantum key types this leaves out
+- [ADR-1605](1605-composite-ml-dsa-keys-are-a-key-type-of-their-own-created-through-the-key-factory-and-refused-where-the-platform-lacks-their-combination.md): Composite ML-DSA keys are a key type of their own, created through the key factory and refused where the platform lacks their combination, the post-quantum key types this leaves out
 - [ADR-1608](1608-the-public-api-is-stable-from-1-0-0-its-members-that-name-an-experimental-dotnet-type-included.md),
   the stable public API
 - [RFC 9881](https://www.rfc-editor.org/info/rfc9881), ML-DSA in X.509 certificates

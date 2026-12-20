@@ -74,8 +74,7 @@ listing to its end, tagged with the provider's name and the outcome and, for an 
 
 ## References
 
-- [ADR-1599](1599-remote-key-calls-are-traced-and-measured-through-one-static-activity-source-and-meter-and-no-secret-reaches-telemetry.md)
-  and [ADR-1656](1656-the-provider-catalogs-providers-record-key-creation-destruction-and-retagging-tagged-without-a-key-identifier.md),
-  which this record amends
+- [ADR-1599](1599-remote-key-calls-are-traced-and-measured-through-one-static-activity-source-and-meter-and-no-secret-reaches-telemetry.md): Remote key calls are traced and measured through one static activity source and meter, and no secret reaches telemetry, which this record amends
+- [ADR-1656](1656-the-provider-catalogs-providers-record-key-creation-destruction-and-retagging-tagged-without-a-key-identifier.md): The provider catalog's providers record key creation, destruction and retagging, tagged without a key identifier, which this record amends
 - `src/NCode.Secrets/RemoteKeys/RecordingRemoteKeyProvider.cs` and `src/NCode.Secrets/RemoteKeys/RemoteKeyTelemetry.cs`
 - [#106](https://github.com/NCodeGroup/Secrets/issues/106) (this decision)

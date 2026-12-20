@@ -67,12 +67,10 @@ nuget.org lists none of the projects outside `src/`.
 
 ## References
 
-- [ADR-1594](1594-the-product-carries-ncode-joses-analyzer-rules-banned-api-lists-and-build-guards-as-copies-of-its-own.md)
-  decision 3
+- [ADR-1594](1594-the-product-carries-ncode-joses-analyzer-rules-banned-api-lists-and-build-guards-as-copies-of-its-own.md): The product carries NCode.Jose's analyzer rules, banned-API lists and build guards as copies of its own, decision 3
 - [ADR-1657](1657-a-project-outside-src-sets-ispackable-to-false-in-its-own-project-file-the-file-the-templates-scripts-read.md),
   which this record supersedes
-- [ADR-1668](1668-key-material-access-protection-and-lookup-are-benchmarked-in-a-project-nothing-runs-against-a-committed-baseline.md)
-  decision 1, which this record amends
+- [ADR-1668](1668-key-material-access-protection-and-lookup-are-benchmarked-in-a-project-nothing-runs-against-a-committed-baseline.md): Key material access, protection and lookup are benchmarked in a project nothing runs, against a committed baseline, decision 1, which this record amends
 - [Directory.Build.targets](../../Directory.Build.targets) and
   [build/Test-BuildGuards.ps1](../../build/Test-BuildGuards.ps1)
 - [NCodeGroup/project-template#1348](https://github.com/NCodeGroup/project-template/issues/1348)
