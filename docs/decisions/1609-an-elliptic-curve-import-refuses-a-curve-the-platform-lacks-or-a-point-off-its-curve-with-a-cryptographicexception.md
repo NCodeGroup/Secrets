@@ -84,7 +84,7 @@ contract documents (decision 4).
   [ADR-1597](1597-ml-kem-and-slh-dsa-keys-are-key-types-of-their-own-created-through-the-key-factory-as-an-akp-key-is.md)
   and
   [ADR-1605](1605-composite-ml-dsa-keys-are-a-key-type-of-their-own-created-through-the-key-factory-and-refused-where-the-platform-lacks-their-combination.md)
-- [ADR-1560](1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md)
+- [ADR-1560](1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md): A key type is one registered descriptor in one catalog, and stored key material is decoded by its encoding
 - Code: `DefaultSecretKeyFactory` in `NCode.Secrets`, and its tests in `DefaultSecretKeyFactoryUnsupportedCurveTests`
   and `DefaultSecretKeyFactoryPropertyTests`; `RsaSecretKeyTypeDescriptor` and `EccSecretKeyTypeDescriptor`, and their
   tests in `AsymmetricSecretKeyImportExportTests`

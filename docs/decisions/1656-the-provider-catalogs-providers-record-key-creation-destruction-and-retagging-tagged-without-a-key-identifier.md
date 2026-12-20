@@ -90,7 +90,7 @@ ADR-1599's names, tagged with the provider's name, the operation, the outcome, `
 
 - [ADR-1599](1599-remote-key-calls-are-traced-and-measured-through-one-static-activity-source-and-meter-and-no-secret-reaches-telemetry.md),
   which this record amends
-- [ADR-1577](1577-a-remote-key-provider-lists-only-its-configured-locations-keys-retags-a-key-by-its-identifier-and-destroys-keys-recoverably.md)
+- [ADR-1577](1577-a-remote-key-provider-lists-only-its-configured-locations-keys-retags-a-key-by-its-identifier-and-destroys-keys-recoverably.md): A remote key provider lists only its configured location's keys, retags a key by its identifier, and destroys keys recoverably
   — creating, retagging and destroying keys
 - [project-template ADR-0132](project-template/0132-implementation-packages-depend-only-on-abstractions.md) and
   [project-template ADR-0104](project-template/0104-no-cross-assembly-internalsvisibleto.md) — the package boundaries

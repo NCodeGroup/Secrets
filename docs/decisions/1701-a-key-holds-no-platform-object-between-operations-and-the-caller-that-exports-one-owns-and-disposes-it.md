@@ -84,11 +84,11 @@ operations keeps its plaintext copy alive for as long as it holds it, outside th
 
 ## References
 
-- [ADR-1540](1540-a-secret-keys-private-material-stays-encrypted-in-memory-under-a-per-process-aes-gcm-key-behind-the-key-models-seam.md)
+- [ADR-1540](1540-a-secret-keys-private-material-stays-encrypted-in-memory-under-a-per-process-aes-gcm-key-behind-the-key-models-seam.md): A secret key's private material stays encrypted in memory under a per-process AES-GCM key behind the key model's seam
   — the in-memory protection this record amends
-- [ADR-1598](1598-keys-listed-in-configuration-load-as-the-host-starts-and-reload-on-change-and-an-entry-the-model-refuses-fails-the-load.md)
+- [ADR-1598](1598-keys-listed-in-configuration-load-as-the-host-starts-and-reload-on-change-and-an-entry-the-model-refuses-fails-the-load.md): Keys listed in configuration load as the host starts and reload on change, and an entry the model refuses fails the load
   — keys reload when their configuration changes
-- [ADR-1668](1668-key-material-access-protection-and-lookup-are-benchmarked-in-a-project-nothing-runs-against-a-committed-baseline.md)
+- [ADR-1668](1668-key-material-access-protection-and-lookup-are-benchmarked-in-a-project-nothing-runs-against-a-committed-baseline.md): Key material access, protection and lookup are benchmarked in a project nothing runs, against a committed baseline
   — the benchmarks and their baseline
 - `src/NCode.Secrets/KeyMaterial/SecretKeyMaterialProtectorExtensions.cs` — `UnprotectPkcs8PrivateKey`, the import an
   RSA or elliptic-curve key's export makes
