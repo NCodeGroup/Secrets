@@ -59,7 +59,10 @@ experimental .NET type included.**
 
 ## References
 
-- [ADR-1597](1597-ml-kem-and-slh-dsa-keys-are-key-types-of-their-own-created-through-the-key-factory-as-an-akp-key-is.md): ML-KEM and SLH-DSA keys are key types of their own, created through the key factory as an AKP key is
-- [ADR-1605](1605-composite-ml-dsa-keys-are-a-key-type-of-their-own-created-through-the-key-factory-and-refused-where-the-platform-lacks-their-combination.md): Composite ML-DSA keys are a key type of their own, created through the key factory and refused where the platform lacks their combination
+- [ADR-1597](1597-ml-kem-and-slh-dsa-keys-are-key-types-of-their-own-created-through-the-key-factory-as-an-akp-key-is.md):
+  ML-KEM and SLH-DSA keys are key types of their own, created through the key factory as an AKP key is
+- [ADR-1605](1605-composite-ml-dsa-keys-are-a-key-type-of-their-own-created-through-the-key-factory-and-refused-where-the-platform-lacks-their-combination.md):
+  Composite ML-DSA keys are a key type of their own, created through the key factory and refused where the platform
+  lacks their combination
 - [api-compatibility.md](../api-compatibility.md) and each package's `PublicAPI.Shipped.txt`
 - [NCode.Jose 0.9.0 on nuget.org](https://www.nuget.org/packages/NCode.Jose/0.9.0)

@@ -69,8 +69,12 @@ every checksum checked.**
 
 ## References
 
-- [ADR-1576](1576-each-remote-key-provider-creates-its-rows-keys-with-the-matching-usage-and-needs-only-the-permissions-of-its-calls.md): Each remote key provider creates its rows' keys with the matching usage and needs only the permissions of its calls, which this record amends
-- [ADR-1604](1604-a-remote-key-is-also-an-ml-dsa-slh-dsa-or-ml-kem-key-and-an-ml-kem-key-decapsulates-through-an-operation-of-its-own.md): A remote key is also an ML-DSA, SLH-DSA or ML-KEM key, and an ML-KEM key decapsulates through an operation of its own, which this record amends
+- [ADR-1576](1576-each-remote-key-provider-creates-its-rows-keys-with-the-matching-usage-and-needs-only-the-permissions-of-its-calls.md):
+  Each remote key provider creates its rows' keys with the matching usage and needs only the permissions of its calls,
+  which this record amends
+- [ADR-1604](1604-a-remote-key-is-also-an-ml-dsa-slh-dsa-or-ml-kem-key-and-an-ml-kem-key-decapsulates-through-an-operation-of-its-own.md):
+  A remote key is also an ML-DSA, SLH-DSA or ML-KEM key, and an ML-KEM key decapsulates through an operation of its own,
+  which this record amends
 - [FIPS 203](https://csrc.nist.gov/pubs/fips/203/final) and [RFC 9935](https://www.rfc-editor.org/info/rfc9935)
 - Google Cloud KMS, read 2026-12-13:
   [key encapsulation mechanisms](https://docs.cloud.google.com/kms/docs/key-encapsulation-mechanisms),
