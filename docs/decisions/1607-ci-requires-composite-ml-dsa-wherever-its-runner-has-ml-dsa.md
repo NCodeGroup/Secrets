@@ -67,9 +67,11 @@ This amends ADR-1606 decisions 4 and 5, whose list names three algorithms.
 
 ## References
 
-- [ADR-1605](1605-composite-ml-dsa-keys-are-a-key-type-of-their-own-created-through-the-key-factory-and-refused-where-the-platform-lacks-their-combination.md)
-  and
-  [ADR-1606](1606-a-test-is-skipped-where-the-platform-lacks-what-it-needs-and-ci-requires-each-post-quantum-algorithm-its-runner-has.md)
+- [ADR-1605](1605-composite-ml-dsa-keys-are-a-key-type-of-their-own-created-through-the-key-factory-and-refused-where-the-platform-lacks-their-combination.md):
+  Composite ML-DSA keys are a key type of their own, created through the key factory and refused where the platform
+  lacks their combination
+- [ADR-1606](1606-a-test-is-skipped-where-the-platform-lacks-what-it-needs-and-ci-requires-each-post-quantum-algorithm-its-runner-has.md):
+  A test is skipped where the platform lacks what it needs, and CI requires each post-quantum algorithm its runner has
 - [RequiredAlgorithmsTests.cs](../../tests/NCode.Secrets.Tests/RequiredAlgorithmsTests.cs) and
   [ci.yml](../../.github/workflows/ci.yml)
 - dotnet/runtime's sources, at the tag read on 2026-12-11:

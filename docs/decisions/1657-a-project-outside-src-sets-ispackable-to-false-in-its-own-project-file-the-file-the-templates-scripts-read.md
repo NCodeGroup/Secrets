@@ -60,7 +60,8 @@ own: NCodeGroup/Jose's copy at `v0.8.1` doesn't carry it.
 
 ## References
 
-- [ADR-1594](1594-the-product-carries-ncode-joses-analyzer-rules-banned-api-lists-and-build-guards-as-copies-of-its-own.md)
+- [ADR-1594](1594-the-product-carries-ncode-joses-analyzer-rules-banned-api-lists-and-build-guards-as-copies-of-its-own.md):
+  The product carries NCode.Jose's analyzer rules, banned-API lists and build guards as copies of its own
 - [Directory.Build.targets](../../Directory.Build.targets) and
   [build/Test-BuildGuards.ps1](../../build/Test-BuildGuards.ps1)
 - [build/Update-Baseline.ps1](../../build/Update-Baseline.ps1) and
