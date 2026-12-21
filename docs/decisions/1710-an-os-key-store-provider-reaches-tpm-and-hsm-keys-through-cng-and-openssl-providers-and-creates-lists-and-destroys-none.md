@@ -146,7 +146,8 @@ post-quantum row.**
      ADR-1577 decision 4's recoverable destruction can't be, and the keys are the operator's, shared with other
      software on the device. This amends ADR-1568 decision 7: destroying a key by its identifier works in a provider that
      destroys keys, and a provider that creates none may refuse it, as `ExampleKmsProvider` in the write-a-provider guide
-     does. No sweep reaches this provider's keys: a listing returns none.
+     does. No sweep reaches this provider's keys: a consumer that lists keys asks the descriptor catalog first and
+     leaves out a provider that creates none (ADR-1568 decision 7).
 6. **Open keys are pooled, gated per store and never disposed before the provider is.** The provider keeps, for each
    store, key and .NET type (`RSA`, `ECDsa` or `ECDiffieHellman`), a pool of up to `MaxConcurrency` opened objects, each
    leased to one call at a time (ADR-1702). A store has a gate of `MaxConcurrency` permits, 1 by default, which suits a
