@@ -1,1 +1,18 @@
 #nullable enable
+const NCode.Secrets.KeyRing.Options.KeyRingRemoteKeyProviderOptions.DefaultSectionName = "SecretProtection:RemoteKeyProviders:KeyRing" -> string!
+NCode.Secrets.KeyRing.Options.KeyRingRemoteKeyProviderOptions
+NCode.Secrets.KeyRing.Options.KeyRingRemoteKeyProviderOptions.KeyRingRemoteKeyProviderOptions() -> void
+NCode.Secrets.KeyRing.Options.KeyRingRemoteKeyProviderOptions.Stores.get -> System.Collections.Generic.Dictionary<string!, NCode.Secrets.KeyRing.Options.KeyRingStoreOptions!>!
+NCode.Secrets.KeyRing.Options.KeyRingRemoteKeyProviderOptions.Stores.set -> void
+NCode.Secrets.KeyRing.Options.KeyRingStoreOptions
+NCode.Secrets.KeyRing.Options.KeyRingStoreOptions.KeyRingStoreOptions() -> void
+NCode.Secrets.KeyRing.Options.KeyRingStoreOptions.KeyUriTemplate.get -> string?
+NCode.Secrets.KeyRing.Options.KeyRingStoreOptions.KeyUriTemplate.set -> void
+NCode.Secrets.KeyRing.Options.KeyRingStoreOptions.MachineKey.get -> bool
+NCode.Secrets.KeyRing.Options.KeyRingStoreOptions.MachineKey.set -> void
+NCode.Secrets.KeyRing.Options.KeyRingStoreOptions.MaxConcurrency.get -> int
+NCode.Secrets.KeyRing.Options.KeyRingStoreOptions.MaxConcurrency.set -> void
+NCode.Secrets.KeyRing.Options.KeyRingStoreOptions.Provider.get -> string?
+NCode.Secrets.KeyRing.Options.KeyRingStoreOptions.Provider.set -> void
+NCode.Secrets.KeyRing.Options.KeyRingStoreOptions.PublicKeyUriTemplate.get -> string?
+NCode.Secrets.KeyRing.Options.KeyRingStoreOptions.PublicKeyUriTemplate.set -> void
