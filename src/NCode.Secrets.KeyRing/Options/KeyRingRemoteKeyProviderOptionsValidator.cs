@@ -21,7 +21,7 @@ internal sealed class KeyRingRemoteKeyProviderOptionsValidator(KeyRingPlatform p
     /// <summary>
     /// The placeholder in a key URI template that the key's name replaces.
     /// </summary>
-    private const string KeyPlaceholder = "{key}";
+    private const string KeyPlaceholder = KeyRingStoreOptions.KeyPlaceholder;
 
     /// <summary>
     /// The URI attribute that carries a PIN in the clear, which configuration never holds.

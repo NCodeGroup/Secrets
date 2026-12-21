@@ -14,6 +14,11 @@ namespace NCode.Secrets.KeyRing.Options;
 public sealed class KeyRingStoreOptions
 {
     /// <summary>
+    /// The placeholder in a key URI template that the key's percent-encoded name replaces.
+    /// </summary>
+    internal const string KeyPlaceholder = "{key}";
+
+    /// <summary>
     /// Gets or sets the name of the provider that holds the keys: the CNG key storage provider on Windows, such as
     /// <c>Microsoft Platform Crypto Provider</c>, or the OpenSSL provider on Linux, such as <c>pkcs11</c>. It is
     /// required.

@@ -106,7 +106,6 @@ public sealed class DefaultKeyRingKeyOpener : IKeyRingKeyOpener
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentException.ThrowIfNullOrEmpty(keyName);
-        ArgumentException.ThrowIfNullOrEmpty(store.Provider, nameof(store));
     }
 
     /// <summary>
@@ -117,6 +116,7 @@ public sealed class DefaultKeyRingKeyOpener : IKeyRingKeyOpener
     /// <param name="keyName">The key's CNG name.</param>
     /// <param name="group">The group of the algorithm that the key must be made for.</param>
     /// <returns>The key, which the caller disposes.</returns>
+    /// <exception cref="ArgumentException">The store names no provider.</exception>
     /// <exception cref="CryptographicException">The key is made for an algorithm of another group.</exception>
     [SupportedOSPlatform("windows")]
     private static CngKey OpenCngKey(
@@ -126,7 +126,8 @@ public sealed class DefaultKeyRingKeyOpener : IKeyRingKeyOpener
     )
     {
         var scope = store.MachineKey ? CngKeyOpenOptions.MachineKey : CngKeyOpenOptions.UserKey;
-        var provider = new CngProvider(store.Provider ?? string.Empty);
+        ArgumentException.ThrowIfNullOrEmpty(store.Provider, nameof(store));
+        var provider = new CngProvider(store.Provider);
         var key = CngKey.Open(keyName, provider, scope | CngKeyOpenOptions.Silent);
         if (key.AlgorithmGroup == group)
         {
@@ -150,6 +151,7 @@ public sealed class DefaultKeyRingKeyOpener : IKeyRingKeyOpener
     /// <see langword="false"/> to use the key template.
     /// </param>
     /// <returns>The handle to the key, which the caller disposes.</returns>
+    /// <exception cref="ArgumentException">The store names no provider, or no URI template for the key.</exception>
     [SupportedOSPlatform("linux")]
     private static SafeEvpPKeyHandle OpenHandle(
         KeyRingStoreOptions store,
@@ -157,6 +159,7 @@ public sealed class DefaultKeyRingKeyOpener : IKeyRingKeyOpener
         bool publicKeyOnly
     )
     {
+        ArgumentException.ThrowIfNullOrEmpty(store.Provider, nameof(store));
         var template =
             publicKeyOnly && !string.IsNullOrEmpty(store.PublicKeyUriTemplate)
                 ? store.PublicKeyUriTemplate
@@ -164,7 +167,11 @@ public sealed class DefaultKeyRingKeyOpener : IKeyRingKeyOpener
         ArgumentException.ThrowIfNullOrEmpty(template, nameof(store));
 
         var encodedName = Uri.EscapeDataString(keyName);
-        var uri = template.Replace("{key}", encodedName, StringComparison.Ordinal);
-        return SafeEvpPKeyHandle.OpenKeyFromProvider(store.Provider ?? string.Empty, uri);
+        var uri = template.Replace(
+            KeyRingStoreOptions.KeyPlaceholder,
+            encodedName,
+            StringComparison.Ordinal
+        );
+        return SafeEvpPKeyHandle.OpenKeyFromProvider(store.Provider, uri);
     }
 }
