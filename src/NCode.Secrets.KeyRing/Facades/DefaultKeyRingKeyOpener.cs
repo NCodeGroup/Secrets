@@ -38,7 +38,34 @@ public sealed class DefaultKeyRingKeyOpener : IKeyRingKeyOpener
         "The key-ring provider reaches the key stores of Windows and Linux only.";
 
     /// <inheritdoc />
-    public RSA OpenRsa(KeyRingStoreOptions store, string keyName, bool publicKeyOnly)
+    public RSA OpenRsa(KeyRingStoreOptions store, string keyName) =>
+        OpenRsa(store, keyName, publicKeyOnly: false);
+
+    /// <inheritdoc />
+    public RSA OpenRsaPublicKey(KeyRingStoreOptions store, string keyName) =>
+        OpenRsa(store, keyName, publicKeyOnly: true);
+
+    /// <inheritdoc />
+    public ECDsa OpenEcdsa(KeyRingStoreOptions store, string keyName) =>
+        OpenEcdsa(store, keyName, publicKeyOnly: false);
+
+    /// <inheritdoc />
+    public ECDsa OpenEcdsaPublicKey(KeyRingStoreOptions store, string keyName) =>
+        OpenEcdsa(store, keyName, publicKeyOnly: true);
+
+    /// <inheritdoc />
+    public ECDiffieHellman OpenEcdh(KeyRingStoreOptions store, string keyName) =>
+        OpenEcdh(store, keyName, publicKeyOnly: false);
+
+    /// <inheritdoc />
+    public ECDiffieHellman OpenEcdhPublicKey(KeyRingStoreOptions store, string keyName) =>
+        OpenEcdh(store, keyName, publicKeyOnly: true);
+
+    /// <summary>
+    /// Opens a key through the key store of the platform, or only its public half when <paramref name="publicKeyOnly"/>
+    /// is <see langword="true"/>.
+    /// </summary>
+    private static RSA OpenRsa(KeyRingStoreOptions store, string keyName, bool publicKeyOnly)
     {
         ValidateArguments(store, keyName);
 
@@ -57,8 +84,11 @@ public sealed class DefaultKeyRingKeyOpener : IKeyRingKeyOpener
         throw new PlatformNotSupportedException(UnsupportedPlatformMessage);
     }
 
-    /// <inheritdoc />
-    public ECDsa OpenEcdsa(KeyRingStoreOptions store, string keyName, bool publicKeyOnly)
+    /// <summary>
+    /// Opens a key through the key store of the platform, or only its public half when <paramref name="publicKeyOnly"/>
+    /// is <see langword="true"/>.
+    /// </summary>
+    private static ECDsa OpenEcdsa(KeyRingStoreOptions store, string keyName, bool publicKeyOnly)
     {
         ValidateArguments(store, keyName);
 
@@ -77,8 +107,15 @@ public sealed class DefaultKeyRingKeyOpener : IKeyRingKeyOpener
         throw new PlatformNotSupportedException(UnsupportedPlatformMessage);
     }
 
-    /// <inheritdoc />
-    public ECDiffieHellman OpenEcdh(KeyRingStoreOptions store, string keyName, bool publicKeyOnly)
+    /// <summary>
+    /// Opens a key through the key store of the platform, or only its public half when <paramref name="publicKeyOnly"/>
+    /// is <see langword="true"/>.
+    /// </summary>
+    private static ECDiffieHellman OpenEcdh(
+        KeyRingStoreOptions store,
+        string keyName,
+        bool publicKeyOnly
+    )
     {
         ValidateArguments(store, keyName);
 

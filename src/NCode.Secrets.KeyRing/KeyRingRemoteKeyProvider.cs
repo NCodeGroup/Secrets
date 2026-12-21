@@ -124,7 +124,7 @@ internal sealed class KeyRingRemoteKeyProvider(
             bytes = await gate.RunAsync<RSA, byte[]>(
                     keyName,
                     PublicKeyOnly,
-                    () => Opener.OpenRsa(store, keyName, PublicKeyOnly),
+                    () => Opener.OpenRsaPublicKey(store, keyName),
                     rsa => ExportPublicKey(rsa, expectedSizeBits),
                     cancellationToken
                 )
@@ -135,7 +135,7 @@ internal sealed class KeyRingRemoteKeyProvider(
             bytes = await gate.RunAsync<ECDiffieHellman, byte[]>(
                     keyName,
                     PublicKeyOnly,
-                    () => Opener.OpenEcdh(store, keyName, PublicKeyOnly),
+                    () => Opener.OpenEcdhPublicKey(store, keyName),
                     ecdh => ExportPublicKey(ecdh, expectedSizeBits),
                     cancellationToken
                 )
@@ -146,7 +146,7 @@ internal sealed class KeyRingRemoteKeyProvider(
             bytes = await gate.RunAsync<ECDsa, byte[]>(
                     keyName,
                     PublicKeyOnly,
-                    () => Opener.OpenEcdsa(store, keyName, PublicKeyOnly),
+                    () => Opener.OpenEcdsaPublicKey(store, keyName),
                     ecdsa => ExportPublicKey(ecdsa, expectedSizeBits),
                     cancellationToken
                 )
@@ -195,7 +195,7 @@ internal sealed class KeyRingRemoteKeyProvider(
             return await gate.RunAsync<RSA, int>(
                     keyName,
                     FullKey,
-                    () => Opener.OpenRsa(store, keyName, FullKey),
+                    () => Opener.OpenRsa(store, keyName),
                     rsa =>
                     {
                         if (
@@ -222,7 +222,7 @@ internal sealed class KeyRingRemoteKeyProvider(
         return await gate.RunAsync<ECDsa, int>(
                 keyName,
                 FullKey,
-                () => Opener.OpenEcdsa(store, keyName, FullKey),
+                () => Opener.OpenEcdsa(store, keyName),
                 ecdsa =>
                 {
                     if (!ecdsa.TrySignHash(digest.Span, signature.Span, out var written))
@@ -267,7 +267,7 @@ internal sealed class KeyRingRemoteKeyProvider(
         return await gate.RunAsync<RSA, int>(
                 keyName,
                 FullKey,
-                () => Opener.OpenRsa(store, keyName, FullKey),
+                () => Opener.OpenRsa(store, keyName),
                 rsa =>
                 {
                     if (!rsa.TryDecrypt(ciphertext.Span, plaintext.Span, padding, out var written))
@@ -307,7 +307,7 @@ internal sealed class KeyRingRemoteKeyProvider(
         return await gate.RunAsync<ECDiffieHellman, int>(
                 keyName,
                 FullKey,
-                () => Opener.OpenEcdh(store, keyName, FullKey),
+                () => Opener.OpenEcdh(store, keyName),
                 ecdh => DeriveSecret(ecdh, peer, sharedSecret),
                 cancellationToken
             )

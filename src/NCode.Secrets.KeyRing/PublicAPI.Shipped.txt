@@ -6,13 +6,19 @@ NCode.Secrets.KeyRing.DefaultRegistration.extension(NCode.Registration.IServiceB
 NCode.Secrets.KeyRing.DefaultRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!).AddKeyRingRemoteKeyProviderIfConfigured(Microsoft.Extensions.Configuration.IConfiguration! configuration) -> NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!
 NCode.Secrets.KeyRing.Facades.DefaultKeyRingKeyOpener
 NCode.Secrets.KeyRing.Facades.DefaultKeyRingKeyOpener.DefaultKeyRingKeyOpener() -> void
-NCode.Secrets.KeyRing.Facades.DefaultKeyRingKeyOpener.OpenEcdh(NCode.Secrets.KeyRing.Options.KeyRingStoreOptions! store, string! keyName, bool publicKeyOnly) -> System.Security.Cryptography.ECDiffieHellman!
-NCode.Secrets.KeyRing.Facades.DefaultKeyRingKeyOpener.OpenEcdsa(NCode.Secrets.KeyRing.Options.KeyRingStoreOptions! store, string! keyName, bool publicKeyOnly) -> System.Security.Cryptography.ECDsa!
-NCode.Secrets.KeyRing.Facades.DefaultKeyRingKeyOpener.OpenRsa(NCode.Secrets.KeyRing.Options.KeyRingStoreOptions! store, string! keyName, bool publicKeyOnly) -> System.Security.Cryptography.RSA!
+NCode.Secrets.KeyRing.Facades.DefaultKeyRingKeyOpener.OpenEcdh(NCode.Secrets.KeyRing.Options.KeyRingStoreOptions! store, string! keyName) -> System.Security.Cryptography.ECDiffieHellman!
+NCode.Secrets.KeyRing.Facades.DefaultKeyRingKeyOpener.OpenEcdhPublicKey(NCode.Secrets.KeyRing.Options.KeyRingStoreOptions! store, string! keyName) -> System.Security.Cryptography.ECDiffieHellman!
+NCode.Secrets.KeyRing.Facades.DefaultKeyRingKeyOpener.OpenEcdsa(NCode.Secrets.KeyRing.Options.KeyRingStoreOptions! store, string! keyName) -> System.Security.Cryptography.ECDsa!
+NCode.Secrets.KeyRing.Facades.DefaultKeyRingKeyOpener.OpenEcdsaPublicKey(NCode.Secrets.KeyRing.Options.KeyRingStoreOptions! store, string! keyName) -> System.Security.Cryptography.ECDsa!
+NCode.Secrets.KeyRing.Facades.DefaultKeyRingKeyOpener.OpenRsa(NCode.Secrets.KeyRing.Options.KeyRingStoreOptions! store, string! keyName) -> System.Security.Cryptography.RSA!
+NCode.Secrets.KeyRing.Facades.DefaultKeyRingKeyOpener.OpenRsaPublicKey(NCode.Secrets.KeyRing.Options.KeyRingStoreOptions! store, string! keyName) -> System.Security.Cryptography.RSA!
 NCode.Secrets.KeyRing.Facades.IKeyRingKeyOpener
-NCode.Secrets.KeyRing.Facades.IKeyRingKeyOpener.OpenEcdh(NCode.Secrets.KeyRing.Options.KeyRingStoreOptions! store, string! keyName, bool publicKeyOnly) -> System.Security.Cryptography.ECDiffieHellman!
-NCode.Secrets.KeyRing.Facades.IKeyRingKeyOpener.OpenEcdsa(NCode.Secrets.KeyRing.Options.KeyRingStoreOptions! store, string! keyName, bool publicKeyOnly) -> System.Security.Cryptography.ECDsa!
-NCode.Secrets.KeyRing.Facades.IKeyRingKeyOpener.OpenRsa(NCode.Secrets.KeyRing.Options.KeyRingStoreOptions! store, string! keyName, bool publicKeyOnly) -> System.Security.Cryptography.RSA!
+NCode.Secrets.KeyRing.Facades.IKeyRingKeyOpener.OpenEcdh(NCode.Secrets.KeyRing.Options.KeyRingStoreOptions! store, string! keyName) -> System.Security.Cryptography.ECDiffieHellman!
+NCode.Secrets.KeyRing.Facades.IKeyRingKeyOpener.OpenEcdhPublicKey(NCode.Secrets.KeyRing.Options.KeyRingStoreOptions! store, string! keyName) -> System.Security.Cryptography.ECDiffieHellman!
+NCode.Secrets.KeyRing.Facades.IKeyRingKeyOpener.OpenEcdsa(NCode.Secrets.KeyRing.Options.KeyRingStoreOptions! store, string! keyName) -> System.Security.Cryptography.ECDsa!
+NCode.Secrets.KeyRing.Facades.IKeyRingKeyOpener.OpenEcdsaPublicKey(NCode.Secrets.KeyRing.Options.KeyRingStoreOptions! store, string! keyName) -> System.Security.Cryptography.ECDsa!
+NCode.Secrets.KeyRing.Facades.IKeyRingKeyOpener.OpenRsa(NCode.Secrets.KeyRing.Options.KeyRingStoreOptions! store, string! keyName) -> System.Security.Cryptography.RSA!
+NCode.Secrets.KeyRing.Facades.IKeyRingKeyOpener.OpenRsaPublicKey(NCode.Secrets.KeyRing.Options.KeyRingStoreOptions! store, string! keyName) -> System.Security.Cryptography.RSA!
 NCode.Secrets.KeyRing.Options.KeyRingRemoteKeyProviderOptions
 NCode.Secrets.KeyRing.Options.KeyRingRemoteKeyProviderOptions.KeyRingRemoteKeyProviderOptions() -> void
 NCode.Secrets.KeyRing.Options.KeyRingRemoteKeyProviderOptions.Stores.get -> System.Collections.Generic.Dictionary<string!, NCode.Secrets.KeyRing.Options.KeyRingStoreOptions!>!

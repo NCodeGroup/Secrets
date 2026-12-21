@@ -29,21 +29,39 @@ internal sealed class InMemoryKeyOpener : IKeyRingKeyOpener, IDisposable
 
     public int PublicKeyOpens => Volatile.Read(ref _publicKeyOpens);
 
-    public RSA OpenRsa(KeyRingStoreOptions store, string keyName, bool publicKeyOnly)
+    public RSA OpenRsa(KeyRingStoreOptions store, string keyName) =>
+        OpenRsa(keyName, publicKeyOnly: false);
+
+    public RSA OpenRsaPublicKey(KeyRingStoreOptions store, string keyName) =>
+        OpenRsa(keyName, publicKeyOnly: true);
+
+    public ECDsa OpenEcdsa(KeyRingStoreOptions store, string keyName) =>
+        OpenEcdsa(keyName, publicKeyOnly: false);
+
+    public ECDsa OpenEcdsaPublicKey(KeyRingStoreOptions store, string keyName) =>
+        OpenEcdsa(keyName, publicKeyOnly: true);
+
+    public ECDiffieHellman OpenEcdh(KeyRingStoreOptions store, string keyName) =>
+        OpenEcdh(keyName, publicKeyOnly: false);
+
+    public ECDiffieHellman OpenEcdhPublicKey(KeyRingStoreOptions store, string keyName) =>
+        OpenEcdh(keyName, publicKeyOnly: true);
+
+    public RSA OpenRsa(string keyName, bool publicKeyOnly)
     {
         CountOpen(keyName, publicKeyOnly);
         var parameters = Rsa.ExportParameters(includePrivateParameters: true);
         return RSA.Create(parameters);
     }
 
-    public ECDsa OpenEcdsa(KeyRingStoreOptions store, string keyName, bool publicKeyOnly)
+    public ECDsa OpenEcdsa(string keyName, bool publicKeyOnly)
     {
         CountOpen(keyName, publicKeyOnly);
         var parameters = Ecdsa.ExportParameters(includePrivateParameters: true);
         return ECDsa.Create(parameters);
     }
 
-    public ECDiffieHellman OpenEcdh(KeyRingStoreOptions store, string keyName, bool publicKeyOnly)
+    public ECDiffieHellman OpenEcdh(string keyName, bool publicKeyOnly)
     {
         CountOpen(keyName, publicKeyOnly);
         var parameters = Ecdh.ExportParameters(includePrivateParameters: true);

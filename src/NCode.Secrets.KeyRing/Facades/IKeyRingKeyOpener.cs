@@ -32,40 +32,64 @@ public interface IKeyRingKeyOpener
     /// </summary>
     /// <param name="store">The options of the key store that holds the key.</param>
     /// <param name="keyName">The key's own name in the store.</param>
-    /// <param name="publicKeyOnly">
-    /// <see langword="true"/> if only the key's public half is asked for; otherwise, <see langword="false"/>.
-    /// </param>
     /// <returns>The RSA key, which the caller disposes.</returns>
     /// <exception cref="CryptographicException">
     /// The store refuses the key, or the key is not an RSA key.
     /// </exception>
-    RSA OpenRsa(KeyRingStoreOptions store, string keyName, bool publicKeyOnly);
+    RSA OpenRsa(KeyRingStoreOptions store, string keyName);
 
     /// <summary>
     /// Opens an elliptic-curve key that signs with ECDSA.
     /// </summary>
     /// <param name="store">The options of the key store that holds the key.</param>
     /// <param name="keyName">The key's own name in the store.</param>
-    /// <param name="publicKeyOnly">
-    /// <see langword="true"/> if only the key's public half is asked for; otherwise, <see langword="false"/>.
-    /// </param>
     /// <returns>The ECDSA key, which the caller disposes.</returns>
     /// <exception cref="CryptographicException">
     /// The store refuses the key, or the key is not an elliptic-curve key for ECDSA.
     /// </exception>
-    ECDsa OpenEcdsa(KeyRingStoreOptions store, string keyName, bool publicKeyOnly);
+    ECDsa OpenEcdsa(KeyRingStoreOptions store, string keyName);
 
     /// <summary>
     /// Opens an elliptic-curve key that agrees keys with ECDH.
     /// </summary>
     /// <param name="store">The options of the key store that holds the key.</param>
     /// <param name="keyName">The key's own name in the store.</param>
-    /// <param name="publicKeyOnly">
-    /// <see langword="true"/> if only the key's public half is asked for; otherwise, <see langword="false"/>.
-    /// </param>
     /// <returns>The ECDH key, which the caller disposes.</returns>
     /// <exception cref="CryptographicException">
     /// The store refuses the key, or the key is not an elliptic-curve key for ECDH.
     /// </exception>
-    ECDiffieHellman OpenEcdh(KeyRingStoreOptions store, string keyName, bool publicKeyOnly);
+    ECDiffieHellman OpenEcdh(KeyRingStoreOptions store, string keyName);
+
+    /// <summary>
+    /// Opens an RSA key to read only its public half.
+    /// </summary>
+    /// <param name="store">The options of the key store that holds the key.</param>
+    /// <param name="keyName">The key's own name in the store.</param>
+    /// <returns>The RSA key, which the caller disposes and which may hold only its public half.</returns>
+    /// <exception cref="CryptographicException">
+    /// The store refuses the key, or the key is not an RSA key.
+    /// </exception>
+    RSA OpenRsaPublicKey(KeyRingStoreOptions store, string keyName);
+
+    /// <summary>
+    /// Opens an elliptic-curve key that signs with ECDSA to read only its public half.
+    /// </summary>
+    /// <param name="store">The options of the key store that holds the key.</param>
+    /// <param name="keyName">The key's own name in the store.</param>
+    /// <returns>The ECDSA key, which the caller disposes and which may hold only its public half.</returns>
+    /// <exception cref="CryptographicException">
+    /// The store refuses the key, or the key is not an elliptic-curve key for ECDSA.
+    /// </exception>
+    ECDsa OpenEcdsaPublicKey(KeyRingStoreOptions store, string keyName);
+
+    /// <summary>
+    /// Opens an elliptic-curve key that agrees keys with ECDH to read only its public half.
+    /// </summary>
+    /// <param name="store">The options of the key store that holds the key.</param>
+    /// <param name="keyName">The key's own name in the store.</param>
+    /// <returns>The ECDH key, which the caller disposes and which may hold only its public half.</returns>
+    /// <exception cref="CryptographicException">
+    /// The store refuses the key, or the key is not an elliptic-curve key for ECDH.
+    /// </exception>
+    ECDiffieHellman OpenEcdhPublicKey(KeyRingStoreOptions store, string keyName);
 }
