@@ -62,14 +62,14 @@ public sealed class DefaultKeyRingKeyOpener : IKeyRingKeyOpener
         OpenEcdh(store, keyName, publicKeyOnly: true);
 
     /// <summary>
-    /// Opens an RSA key through the key store of the platform, or only its public half when
-    /// <paramref name="publicKeyOnly"/> is <see langword="true"/>.
+    /// Opens an RSA key through the key store of the platform.
     /// </summary>
     /// <param name="store">The options of the key store that holds the key.</param>
     /// <param name="keyName">The key's own name in the store.</param>
     /// <param name="publicKeyOnly">
-    /// <see langword="true"/> to open only the key's public half, from the store's public-key template on Linux when
-    /// the store has one; otherwise, <see langword="false"/>.
+    /// <see langword="true"/> to open the key from the store's public-key template on Linux when the store has one,
+    /// which may give only the key's public half; otherwise, <see langword="false"/>. Windows opens the same CNG key
+    /// either way.
     /// </param>
     /// <returns>The RSA key, which the caller disposes.</returns>
     private static RSA OpenRsa(KeyRingStoreOptions store, string keyName, bool publicKeyOnly)
@@ -92,14 +92,14 @@ public sealed class DefaultKeyRingKeyOpener : IKeyRingKeyOpener
     }
 
     /// <summary>
-    /// Opens an elliptic-curve key that signs with ECDSA through the key store of the platform, or only its public half
-    /// when <paramref name="publicKeyOnly"/> is <see langword="true"/>.
+    /// Opens an elliptic-curve key that signs with ECDSA through the key store of the platform.
     /// </summary>
     /// <param name="store">The options of the key store that holds the key.</param>
     /// <param name="keyName">The key's own name in the store.</param>
     /// <param name="publicKeyOnly">
-    /// <see langword="true"/> to open only the key's public half, from the store's public-key template on Linux when
-    /// the store has one; otherwise, <see langword="false"/>.
+    /// <see langword="true"/> to open the key from the store's public-key template on Linux when the store has one,
+    /// which may give only the key's public half; otherwise, <see langword="false"/>. Windows opens the same CNG key
+    /// either way.
     /// </param>
     /// <returns>The ECDSA key, which the caller disposes.</returns>
     private static ECDsa OpenEcdsa(KeyRingStoreOptions store, string keyName, bool publicKeyOnly)
@@ -122,14 +122,14 @@ public sealed class DefaultKeyRingKeyOpener : IKeyRingKeyOpener
     }
 
     /// <summary>
-    /// Opens an elliptic-curve key that agrees keys with ECDH through the key store of the platform, or only its public
-    /// half when <paramref name="publicKeyOnly"/> is <see langword="true"/>.
+    /// Opens an elliptic-curve key that agrees keys with ECDH through the key store of the platform.
     /// </summary>
     /// <param name="store">The options of the key store that holds the key.</param>
     /// <param name="keyName">The key's own name in the store.</param>
     /// <param name="publicKeyOnly">
-    /// <see langword="true"/> to open only the key's public half, from the store's public-key template on Linux when
-    /// the store has one; otherwise, <see langword="false"/>.
+    /// <see langword="true"/> to open the key from the store's public-key template on Linux when the store has one,
+    /// which may give only the key's public half; otherwise, <see langword="false"/>. Windows opens the same CNG key
+    /// either way.
     /// </param>
     /// <returns>The ECDH key, which the caller disposes.</returns>
     private static ECDiffieHellman OpenEcdh(
