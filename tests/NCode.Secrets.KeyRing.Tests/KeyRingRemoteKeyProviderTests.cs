@@ -1,0 +1,464 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using System.Buffers;
+using System.Security.Cryptography;
+using NCode.Secrets.KeyRing.Options;
+using NCode.Secrets.RemoteKeys;
+using Xunit;
+
+namespace NCode.Secrets.KeyRing.Tests;
+
+public class KeyRingRemoteKeyProviderTests : IDisposable
+{
+    private const string KeyId = "tpm/k";
+
+    private static byte[] SigningInput { get; } = "the signing input"u8.ToArray();
+
+    private InMemoryKeyOpener Opener { get; } = new();
+
+    private List<KeyRingRemoteKeyProvider> Providers { get; } = [];
+
+    public void Dispose()
+    {
+        foreach (var provider in Providers)
+        {
+            provider.Dispose();
+        }
+
+        Opener.Dispose();
+    }
+
+    private KeyRingRemoteKeyProvider CreateProvider(int maxConcurrency = 1)
+    {
+        var providerOptions = new KeyRingRemoteKeyProviderOptions
+        {
+            Stores = new Dictionary<string, KeyRingStoreOptions>
+            {
+                ["tpm"] = new()
+                {
+                    Provider = "tpm2",
+                    KeyUriTemplate = "handle:{key}",
+                    MaxConcurrency = maxConcurrency,
+                },
+            },
+        };
+
+        var provider = new KeyRingRemoteKeyProvider(
+            Microsoft.Extensions.Options.Options.Create(providerOptions),
+            Opener
+        );
+        Providers.Add(provider);
+        return provider;
+    }
+
+    private static T Row<T>(string algorithm, int keySizeBits)
+        where T : RemoteKeyAlgorithm
+    {
+        var source = new KeyRingRemoteKeyDescriptors();
+
+        return source
+            .Algorithms.OfType<T>()
+            .Single(x => x.Algorithm == algorithm && x.KeySizeBits == keySizeBits);
+    }
+
+    private static byte[] Digest(HashAlgorithmName hash, byte[] data)
+    {
+        using var incremental = IncrementalHash.CreateHash(hash);
+        incremental.AppendData(data);
+        return incremental.GetHashAndReset();
+    }
+
+    private static RemotePublicKeyRequest CreatePublicKeyRequest(
+        string keyId,
+        RemoteKeyAlgorithm row
+    ) => new() { KeyId = keyId, Algorithm = row };
+
+    private static RemoteSignatureRequest CreateSignatureRequest(
+        string algorithm,
+        int keySizeBits,
+        HashAlgorithmName hash
+    ) =>
+        new()
+        {
+            KeyId = KeyId,
+            Algorithm = Row<RemoteSigningAlgorithm>(algorithm, keySizeBits),
+            Data = Digest(hash, SigningInput),
+        };
+
+    #region GetPublicKeyAsync Tests
+
+    [Fact]
+    public async Task GetPublicKeyAsync_RsaRow_WritesTheKeysSubjectPublicKeyInfo()
+    {
+        var provider = CreateProvider();
+        var row = Row<RemoteSigningAlgorithm>("RS256", 2048);
+        var writer = new ArrayBufferWriter<byte>();
+
+        await provider.GetPublicKeyAsync(
+            CreatePublicKeyRequest(KeyId, row),
+            writer,
+            CancellationToken.None
+        );
+
+        Assert.Equal(Opener.Rsa.ExportSubjectPublicKeyInfo(), writer.WrittenSpan.ToArray());
+        Assert.Equal(1, Opener.PublicKeyOpens);
+    }
+
+    [Fact]
+    public async Task GetPublicKeyAsync_EccSigningRow_WritesTheKeysSubjectPublicKeyInfo()
+    {
+        var provider = CreateProvider();
+        var row = Row<RemoteSigningAlgorithm>("ES256", 256);
+        var writer = new ArrayBufferWriter<byte>();
+
+        await provider.GetPublicKeyAsync(
+            CreatePublicKeyRequest(KeyId, row),
+            writer,
+            CancellationToken.None
+        );
+
+        Assert.Equal(Opener.Ecdsa.ExportSubjectPublicKeyInfo(), writer.WrittenSpan.ToArray());
+    }
+
+    [Fact]
+    public async Task GetPublicKeyAsync_EccAgreementRow_WritesTheKeysSubjectPublicKeyInfo()
+    {
+        var provider = CreateProvider();
+        var row = Row<RemoteKeyAgreementAlgorithm>("ECDH-ES", 256);
+        var writer = new ArrayBufferWriter<byte>();
+
+        await provider.GetPublicKeyAsync(
+            CreatePublicKeyRequest(KeyId, row),
+            writer,
+            CancellationToken.None
+        );
+
+        Assert.Equal(Opener.Ecdh.ExportSubjectPublicKeyInfo(), writer.WrittenSpan.ToArray());
+    }
+
+    [Fact]
+    public async Task GetPublicKeyAsync_RowOfAnotherSize_Throws()
+    {
+        var provider = CreateProvider();
+        var row = Row<RemoteSigningAlgorithm>("RS256", 3072);
+        var writer = new ArrayBufferWriter<byte>();
+
+        await Assert.ThrowsAsync<CryptographicException>(async () =>
+            await provider.GetPublicKeyAsync(
+                CreatePublicKeyRequest(KeyId, row),
+                writer,
+                CancellationToken.None
+            )
+        );
+    }
+
+    [Theory]
+    [InlineData("tpm")]
+    [InlineData("tpm/")]
+    [InlineData("unknown/k")]
+    public async Task GetPublicKeyAsync_KeyIdThatNamesNoStoreKey_ThrowsArgumentException(
+        string keyId
+    )
+    {
+        var provider = CreateProvider();
+        var row = Row<RemoteSigningAlgorithm>("RS256", 2048);
+        var writer = new ArrayBufferWriter<byte>();
+
+        await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await provider.GetPublicKeyAsync(
+                CreatePublicKeyRequest(keyId, row),
+                writer,
+                CancellationToken.None
+            )
+        );
+    }
+
+    [Fact]
+    public async Task GetPublicKeyAsync_MissingKey_Throws()
+    {
+        var provider = CreateProvider();
+        var row = Row<RemoteSigningAlgorithm>("RS256", 2048);
+        var writer = new ArrayBufferWriter<byte>();
+
+        await Assert.ThrowsAsync<CryptographicException>(async () =>
+            await provider.GetPublicKeyAsync(
+                CreatePublicKeyRequest("tpm/missing", row),
+                writer,
+                CancellationToken.None
+            )
+        );
+    }
+
+    #endregion
+
+    #region SignAsync Tests
+
+    [Theory]
+    [InlineData("RS256", "SHA256", false)]
+    [InlineData("RS384", "SHA384", false)]
+    [InlineData("RS512", "SHA512", false)]
+    [InlineData("PS256", "SHA256", true)]
+    [InlineData("PS384", "SHA384", true)]
+    [InlineData("PS512", "SHA512", true)]
+    public async Task SignAsync_RsaRow_WritesASignatureThatVerifies(
+        string algorithm,
+        string hashName,
+        bool isPss
+    )
+    {
+        var provider = CreateProvider();
+        var hash = new HashAlgorithmName(hashName);
+        var request = CreateSignatureRequest(algorithm, 2048, hash);
+        var signature = new byte[256];
+        var padding = isPss ? RSASignaturePadding.Pss : RSASignaturePadding.Pkcs1;
+
+        var written = await provider.SignAsync(request, signature, CancellationToken.None);
+
+        Assert.Equal(256, written);
+        Assert.True(Opener.Rsa.VerifyData(SigningInput, signature, hash, padding));
+    }
+
+    [Fact]
+    public async Task SignAsync_EccRow_WritesAFixedSizeSignatureThatVerifies()
+    {
+        var provider = CreateProvider();
+        var request = CreateSignatureRequest("ES256", 256, HashAlgorithmName.SHA256);
+        var signature = new byte[64];
+
+        var written = await provider.SignAsync(request, signature, CancellationToken.None);
+
+        Assert.Equal(64, written);
+        Assert.True(Opener.Ecdsa.VerifyData(SigningInput, signature, HashAlgorithmName.SHA256));
+    }
+
+    [Theory]
+    [InlineData("RS256", 2048)]
+    [InlineData("ES256", 256)]
+    public async Task SignAsync_BufferTooSmall_Throws(string algorithm, int keySizeBits)
+    {
+        var provider = CreateProvider();
+        var request = CreateSignatureRequest(algorithm, keySizeBits, HashAlgorithmName.SHA256);
+        var signature = new byte[16];
+
+        await Assert.ThrowsAsync<CryptographicException>(async () =>
+            await provider.SignAsync(request, signature, CancellationToken.None)
+        );
+    }
+
+    [Fact]
+    public async Task SignAsync_ConcurrentCalls_OpenNoMoreObjectsThanTheStoresPermits()
+    {
+        var provider = CreateProvider(maxConcurrency: 2);
+        var request = CreateSignatureRequest("ES256", 256, HashAlgorithmName.SHA256);
+        var tasks = new List<Task<int>>();
+        for (var i = 0; i < 16; i++)
+        {
+            var signature = new byte[64];
+            var task = provider.SignAsync(request, signature, CancellationToken.None).AsTask();
+            tasks.Add(task);
+        }
+
+        var results = await Task.WhenAll(tasks);
+
+        Assert.All(results, written => Assert.Equal(64, written));
+        Assert.InRange(Opener.Opens, 1, 2);
+    }
+
+    [Fact]
+    public async Task SignAsync_CanceledToken_ThrowsAndOpensNothing()
+    {
+        var provider = CreateProvider();
+        var request = CreateSignatureRequest("ES256", 256, HashAlgorithmName.SHA256);
+        var signature = new byte[64];
+        using var source = new CancellationTokenSource();
+        await source.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+            await provider.SignAsync(request, signature, source.Token)
+        );
+
+        Assert.Equal(0, Opener.Opens);
+    }
+
+    #endregion
+
+    #region DecryptAsync Tests
+
+    [Theory]
+    [InlineData("RSA-OAEP", false)]
+    [InlineData("RSA-OAEP-256", true)]
+    public async Task DecryptAsync_OaepRow_WritesThePlaintextIntoTheBuffer(
+        string algorithm,
+        bool isSha256
+    )
+    {
+        var provider = CreateProvider();
+        var padding = isSha256 ? RSAEncryptionPadding.OaepSHA256 : RSAEncryptionPadding.OaepSHA1;
+        var plaintext = "a content key"u8.ToArray();
+        var request = new RemoteDecryptionRequest
+        {
+            KeyId = KeyId,
+            Algorithm = Row<RemoteDecryptionAlgorithm>(algorithm, 2048),
+            Ciphertext = Opener.Rsa.Encrypt(plaintext, padding),
+        };
+        var buffer = new byte[190];
+
+        var written = await provider.DecryptAsync(request, buffer, CancellationToken.None);
+
+        Assert.Equal(plaintext, buffer.AsSpan(0, written).ToArray());
+    }
+
+    #endregion
+
+    #region DeriveSharedSecretAsync Tests
+
+    [Fact]
+    public async Task DeriveSharedSecretAsync_WritesTheRawSecretThatThePeerDerives()
+    {
+        var provider = CreateProvider();
+        using var peer = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+        using var publicHalf = Opener.Ecdh.PublicKey;
+        var expected = peer.DeriveRawSecretAgreement(publicHalf);
+        var request = new RemoteKeyAgreementRequest
+        {
+            KeyId = KeyId,
+            Algorithm = Row<RemoteKeyAgreementAlgorithm>("ECDH-ES", 256),
+            PeerSubjectPublicKeyInfo = peer.ExportSubjectPublicKeyInfo(),
+        };
+        var buffer = new byte[64];
+
+        var written = await provider.DeriveSharedSecretAsync(
+            request,
+            buffer,
+            CancellationToken.None
+        );
+
+        Assert.Equal(32, written);
+        Assert.Equal(expected, buffer.AsSpan(0, written).ToArray());
+    }
+
+    [Fact]
+    public async Task DeriveSharedSecretAsync_BufferTooSmall_Throws()
+    {
+        var provider = CreateProvider();
+        using var peer = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+        var request = new RemoteKeyAgreementRequest
+        {
+            KeyId = KeyId,
+            Algorithm = Row<RemoteKeyAgreementAlgorithm>("ECDH-ES", 256),
+            PeerSubjectPublicKeyInfo = peer.ExportSubjectPublicKeyInfo(),
+        };
+        var buffer = new byte[8];
+
+        await Assert.ThrowsAsync<CryptographicException>(async () =>
+            await provider.DeriveSharedSecretAsync(request, buffer, CancellationToken.None)
+        );
+    }
+
+    #endregion
+
+    #region Members That Refuse Tests
+
+    [Fact]
+    public async Task CreateKeyAsync_Throws()
+    {
+        var provider = CreateProvider();
+        var request = new RemoteKeyCreationRequest
+        {
+            OwnerId = "owner",
+            SecretId = "secret",
+            Algorithm = Row<RemoteSigningAlgorithm>("ES256", 256),
+            GroupName = "group",
+            Deployment = "deployment",
+        };
+
+        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await provider.CreateKeyAsync(request, CancellationToken.None)
+        );
+    }
+
+    [Fact]
+    public void ListKeysAsync_Throws()
+    {
+        var provider = CreateProvider();
+        var request = new RemoteKeyListRequest { Deployment = "deployment" };
+
+        Assert.Throws<InvalidOperationException>(() =>
+            provider.ListKeysAsync(request, CancellationToken.None)
+        );
+    }
+
+    [Fact]
+    public async Task RetagKeyAsync_Throws()
+    {
+        var provider = CreateProvider();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await provider.RetagKeyAsync(KeyId, "deployment", CancellationToken.None)
+        );
+    }
+
+    [Fact]
+    public async Task DestroyKeyAsync_Throws()
+    {
+        var provider = CreateProvider();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await provider.DestroyKeyAsync(KeyId, CancellationToken.None)
+        );
+    }
+
+    [Fact]
+    public async Task DecapsulateAsync_Throws()
+    {
+        var provider = CreateProvider();
+        var request = new RemoteDecapsulationRequest
+        {
+            KeyId = KeyId,
+            Algorithm = new RemoteKeyEncapsulationAlgorithm
+            {
+                Provider = RemoteKeyProviderNames.KeyRing,
+                Algorithm = "ML-KEM-768",
+                SecretType = SecretKeyTypes.MlKem,
+                KeySizeBits = 9344,
+                KeySpec = "ML_KEM_768",
+                KeyEncapsulationAlgorithm = "ML_KEM",
+            },
+            Ciphertext = new byte[32],
+        };
+        var buffer = new byte[32];
+
+        await Assert.ThrowsAsync<NotSupportedException>(async () =>
+            await provider.DecapsulateAsync(request, buffer, CancellationToken.None)
+        );
+    }
+
+    #endregion
+
+    #region IsInLocation Tests
+
+    [Fact]
+    public void IsInLocation_AnyKey_ReturnsFalse()
+    {
+        var provider = CreateProvider();
+
+        var result = provider.IsInLocation(KeyId);
+
+        Assert.False(result);
+    }
+
+    #endregion
+
+    #region Name Property Tests
+
+    [Fact]
+    public void Name_ReturnsTheKeyRingName()
+    {
+        var provider = CreateProvider();
+
+        Assert.Equal("key-ring", provider.Name);
+    }
+
+    #endregion
+}

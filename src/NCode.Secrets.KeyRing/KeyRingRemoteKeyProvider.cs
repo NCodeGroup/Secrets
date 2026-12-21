@@ -1,0 +1,476 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using System.Buffers;
+using System.Collections.Concurrent;
+using System.Security.Cryptography;
+using Microsoft.Extensions.Options;
+using NCode.Secrets.KeyRing.Facades;
+using NCode.Secrets.KeyRing.Options;
+using NCode.Secrets.RemoteKeys;
+
+namespace NCode.Secrets.KeyRing;
+
+/// <summary>
+/// Provides an implementation of <see cref="IRemoteKeyProvider"/> that signs, decrypts and agrees keys with RSA and
+/// elliptic-curve keys that a key store of the operating system holds, a Windows CNG key storage provider or an
+/// OpenSSL provider, so the private half of a key never leaves the device. An operator provisions every key: the
+/// provider creates, lists, retags and destroys none.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The identifier of a key is <c>&lt;store&gt;/&lt;key&gt;</c>: the name of a store in the options, then the key's own
+/// name in it. The constructor does no I/O and a key is not opened before the first call that uses it. Each store has
+/// a gate that bounds the calls it serves at once, and the provider keeps the objects that its calls open until it is
+/// disposed.
+/// </para>
+/// <para>
+/// A store that the options don't name, or an identifier that is not <c>&lt;store&gt;/&lt;key&gt;</c>, is an
+/// <see cref="ArgumentException"/>. A key that the store refuses, a key of another size or kind than the request's
+/// row, and a buffer that is too small are each a <see cref="CryptographicException"/>. No message names a key's name,
+/// a URI template or a PIN, and a shared secret that the key returns is zeroed after it is copied into the caller's
+/// buffer.
+/// </para>
+/// </remarks>
+/// <param name="options">The options that name the stores.</param>
+/// <param name="opener">The opener that reaches a key in a store.</param>
+// See ADR-1710 decisions 5, 6 and 10.
+internal sealed class KeyRingRemoteKeyProvider(
+    IOptions<KeyRingRemoteKeyProviderOptions> options,
+    IKeyRingKeyOpener opener
+) : IRemoteKeyProvider, IDisposable
+{
+    /// <summary>
+    /// The JOSE algorithm of the OAEP decryption over SHA-256, whose rows use that digest where the other row uses
+    /// SHA-1.
+    /// </summary>
+    private const string RsaOaep256Algorithm = "RSA-OAEP-256";
+
+    /// <summary>
+    /// The prefix of the JOSE signing algorithms that sign with PSS padding.
+    /// </summary>
+    private const string PssAlgorithmPrefix = "PS";
+
+    /// <summary>
+    /// The value of <c>publicKeyOnly</c> for a call that uses the key's private half.
+    /// </summary>
+    private const bool FullKey = false;
+
+    /// <summary>
+    /// The value of <c>publicKeyOnly</c> for a call that reads the key's public half.
+    /// </summary>
+    private const bool PublicKeyOnly = true;
+
+    /// <summary>
+    /// Gets the options of the provider, which name the stores.
+    /// </summary>
+    private IOptions<KeyRingRemoteKeyProviderOptions> ProviderOptions { get; } = options;
+
+    /// <summary>
+    /// Gets the opener that reaches a key in a store.
+    /// </summary>
+    private IKeyRingKeyOpener Opener { get; } = opener;
+
+    /// <summary>
+    /// Gets the gates of the stores that a call has reached, by the store's name.
+    /// </summary>
+    private ConcurrentDictionary<string, KeyRingGate> Gates { get; } =
+        new ConcurrentDictionary<string, KeyRingGate>(StringComparer.Ordinal);
+
+    /// <inheritdoc />
+    public string Name => RemoteKeyProviderNames.KeyRing;
+
+    /// <inheritdoc />
+    /// <exception cref="InvalidOperationException">
+    /// Always thrown: the provider creates no keys, since the operator provisions them in the device.
+    /// </exception>
+    public ValueTask<RemoteKeyCreationResult> CreateKeyAsync(
+        RemoteKeyCreationRequest request,
+        CancellationToken cancellationToken
+    ) =>
+        throw new InvalidOperationException(
+            "The key-ring provider creates no keys: the operator provisions them in the device."
+        );
+
+    /// <inheritdoc />
+    /// <exception cref="ArgumentException">
+    /// Thrown when the key identifier of <paramref name="request"/> is not <c>&lt;store&gt;/&lt;key&gt;</c> of a store
+    /// in the options, or the request's row is not of a secret type that the provider holds.
+    /// </exception>
+    /// <exception cref="CryptographicException">
+    /// Thrown when the store refuses the key, the key is of another kind than the row's, or its size is not the row's.
+    /// </exception>
+    public async ValueTask GetPublicKeyAsync(
+        RemotePublicKeyRequest request,
+        IBufferWriter<byte> subjectPublicKeyInfo,
+        CancellationToken cancellationToken
+    )
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(subjectPublicKeyInfo);
+
+        var (store, gate, keyName) = Resolve(request.KeyId, nameof(request));
+        var row = request.Algorithm;
+        var expectedSizeBits = row.KeySizeBits;
+
+        byte[] bytes;
+        if (row.SecretType == SecretKeyTypes.Rsa)
+        {
+            bytes = await gate.RunAsync<RSA, byte[]>(
+                    keyName,
+                    PublicKeyOnly,
+                    () => Opener.OpenRsa(store, keyName, PublicKeyOnly),
+                    rsa => ExportPublicKey(rsa, expectedSizeBits),
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
+        }
+        else if (row.SecretType == SecretKeyTypes.Ecc && row is RemoteKeyAgreementAlgorithm)
+        {
+            bytes = await gate.RunAsync<ECDiffieHellman, byte[]>(
+                    keyName,
+                    PublicKeyOnly,
+                    () => Opener.OpenEcdh(store, keyName, PublicKeyOnly),
+                    ecdh => ExportPublicKey(ecdh, expectedSizeBits),
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
+        }
+        else if (row.SecretType == SecretKeyTypes.Ecc)
+        {
+            bytes = await gate.RunAsync<ECDsa, byte[]>(
+                    keyName,
+                    PublicKeyOnly,
+                    () => Opener.OpenEcdsa(store, keyName, PublicKeyOnly),
+                    ecdsa => ExportPublicKey(ecdsa, expectedSizeBits),
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
+        }
+        else
+        {
+            throw new ArgumentException(
+                $"The key-ring provider holds no key of the secret type '{row.SecretType}'.",
+                nameof(request)
+            );
+        }
+
+        subjectPublicKeyInfo.Write(bytes);
+    }
+
+    /// <inheritdoc />
+    /// <exception cref="ArgumentException">
+    /// Thrown when the key identifier of <paramref name="request"/> is not <c>&lt;store&gt;/&lt;key&gt;</c> of a store
+    /// in the options, or the request's row names no digest.
+    /// </exception>
+    /// <exception cref="CryptographicException">
+    /// Thrown when the store refuses the key or the signature does not fit in the buffer.
+    /// </exception>
+    public async ValueTask<int> SignAsync(
+        RemoteSignatureRequest request,
+        Memory<byte> signature,
+        CancellationToken cancellationToken
+    )
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var (store, gate, keyName) = Resolve(request.KeyId, nameof(request));
+        var row = request.Algorithm;
+
+        // The data of the request is the digest that the key signs (ADR-1568 decision 11).
+        var digest = request.Data;
+        var hash = row.DigestAlgorithm
+            ?? throw new ArgumentException("The signing row names no digest.", nameof(request));
+
+        if (row.SecretType == SecretKeyTypes.Rsa)
+        {
+            var isPss = row.Algorithm.StartsWith(PssAlgorithmPrefix, StringComparison.Ordinal);
+            var padding = isPss ? RSASignaturePadding.Pss : RSASignaturePadding.Pkcs1;
+
+            return await gate.RunAsync<RSA, int>(
+                    keyName,
+                    FullKey,
+                    () => Opener.OpenRsa(store, keyName, FullKey),
+                    rsa =>
+                    {
+                        if (
+                            !rsa.TrySignHash(
+                                digest.Span,
+                                signature.Span,
+                                hash,
+                                padding,
+                                out var written
+                            )
+                        )
+                        {
+                            throw new CryptographicException(
+                                "The signature does not fit in the buffer."
+                            );
+                        }
+
+                        return written;
+                    },
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
+        }
+
+        // The key's own type returns an ECDSA signature as the fixed-size r‖s.
+        return await gate.RunAsync<ECDsa, int>(
+                keyName,
+                FullKey,
+                () => Opener.OpenEcdsa(store, keyName, FullKey),
+                ecdsa =>
+                {
+                    if (!ecdsa.TrySignHash(digest.Span, signature.Span, out var written))
+                    {
+                        throw new CryptographicException(
+                            "The signature does not fit in the buffer."
+                        );
+                    }
+
+                    return written;
+                },
+                cancellationToken
+            )
+            .ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    /// <exception cref="ArgumentException">
+    /// Thrown when the key identifier of <paramref name="request"/> is not <c>&lt;store&gt;/&lt;key&gt;</c> of a store
+    /// in the options.
+    /// </exception>
+    /// <exception cref="CryptographicException">
+    /// Thrown when the store refuses the key, the key refuses the ciphertext or the plaintext does not fit in the
+    /// buffer.
+    /// </exception>
+    public async ValueTask<int> DecryptAsync(
+        RemoteDecryptionRequest request,
+        Memory<byte> plaintext,
+        CancellationToken cancellationToken
+    )
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var (store, gate, keyName) = Resolve(request.KeyId, nameof(request));
+        var ciphertext = request.Ciphertext;
+        var isSha256 = string.Equals(
+            request.Algorithm.Algorithm,
+            RsaOaep256Algorithm,
+            StringComparison.Ordinal
+        );
+        var padding = isSha256 ? RSAEncryptionPadding.OaepSHA256 : RSAEncryptionPadding.OaepSHA1;
+
+        // The plaintext goes straight into the caller's buffer, so the provider holds no copy of it to zero.
+        return await gate.RunAsync<RSA, int>(
+                keyName,
+                FullKey,
+                () => Opener.OpenRsa(store, keyName, FullKey),
+                rsa =>
+                {
+                    if (!rsa.TryDecrypt(ciphertext.Span, plaintext.Span, padding, out var written))
+                    {
+                        throw new CryptographicException(
+                            "The plaintext does not fit in the buffer."
+                        );
+                    }
+
+                    return written;
+                },
+                cancellationToken
+            )
+            .ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    /// <exception cref="ArgumentException">
+    /// Thrown when the key identifier of <paramref name="request"/> is not <c>&lt;store&gt;/&lt;key&gt;</c> of a store
+    /// in the options.
+    /// </exception>
+    /// <exception cref="CryptographicException">
+    /// Thrown when the store refuses the key, the key refuses the peer public key or the shared secret does not fit in
+    /// the buffer.
+    /// </exception>
+    public async ValueTask<int> DeriveSharedSecretAsync(
+        RemoteKeyAgreementRequest request,
+        Memory<byte> sharedSecret,
+        CancellationToken cancellationToken
+    )
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var (store, gate, keyName) = Resolve(request.KeyId, nameof(request));
+        var peer = request.PeerSubjectPublicKeyInfo;
+
+        return await gate.RunAsync<ECDiffieHellman, int>(
+                keyName,
+                FullKey,
+                () => Opener.OpenEcdh(store, keyName, FullKey),
+                ecdh => DeriveSecret(ecdh, peer, sharedSecret),
+                cancellationToken
+            )
+            .ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    /// <exception cref="NotSupportedException">
+    /// Always thrown: no row selects decapsulation, since a key of a key store of the operating system never
+    /// decapsulates.
+    /// </exception>
+    // See ADR-1604 decision 6.
+    public ValueTask<int> DecapsulateAsync(
+        RemoteDecapsulationRequest request,
+        Memory<byte> sharedSecret,
+        CancellationToken cancellationToken
+    ) => throw new NotSupportedException("The key-ring provider holds no key that decapsulates.");
+
+    /// <inheritdoc />
+    /// <exception cref="InvalidOperationException">
+    /// Always thrown: the provider destroys no keys, since the operator who provisioned a key removes it.
+    /// </exception>
+    public ValueTask DestroyKeyAsync(string keyId, CancellationToken cancellationToken) =>
+        throw new InvalidOperationException(
+            "The key-ring provider destroys no keys: the operator who provisioned a key removes it."
+        );
+
+    /// <inheritdoc />
+    /// <exception cref="InvalidOperationException">
+    /// Always thrown: the provider tags no keys.
+    /// </exception>
+    public ValueTask RetagKeyAsync(
+        string keyId,
+        string deployment,
+        CancellationToken cancellationToken
+    ) => throw new InvalidOperationException("The key-ring provider tags no keys.");
+
+    /// <inheritdoc />
+    public bool IsInLocation(string keyId)
+    {
+        ArgumentNullException.ThrowIfNull(keyId);
+
+        // The provider lists no keys, so no key lies in a location that a sweep reaches.
+        return false;
+    }
+
+    /// <inheritdoc />
+    /// <exception cref="InvalidOperationException">
+    /// Always thrown: the provider creates no keys to list.
+    /// </exception>
+    public IAsyncEnumerable<RemoteKeyListing> ListKeysAsync(
+        RemoteKeyListRequest request,
+        CancellationToken cancellationToken
+    ) => throw new InvalidOperationException("The key-ring provider creates no keys to list.");
+
+    /// <summary>
+    /// Disposes the gate of every store, and with each the objects that its calls opened.
+    /// </summary>
+    public void Dispose()
+    {
+        foreach (var gate in Gates.Values)
+        {
+            gate.Dispose();
+        }
+
+        Gates.Clear();
+    }
+
+    /// <summary>
+    /// Reads a key identifier and finds the options and the gate of the store that it names.
+    /// </summary>
+    /// <param name="keyId">The identifier of the key, <c>&lt;store&gt;/&lt;key&gt;</c>.</param>
+    /// <param name="parameterName">The name of the parameter that held the identifier, for a failure.</param>
+    /// <returns>The store's options, its gate and the key's own name in the store.</returns>
+    /// <exception cref="ArgumentException">
+    /// Thrown when <paramref name="keyId"/> is not <c>&lt;store&gt;/&lt;key&gt;</c>, or names a store that the options
+    /// don't hold.
+    /// </exception>
+    private (KeyRingStoreOptions Store, KeyRingGate Gate, string KeyName) Resolve(
+        string keyId,
+        string parameterName
+    )
+    {
+        if (!KeyRingKeyId.TryParse(keyId, out var storeName, out var keyName))
+        {
+            throw new ArgumentException(
+                "The key identifier is not a key-ring identifier, <store>/<key>.",
+                parameterName
+            );
+        }
+
+        if (!ProviderOptions.Value.Stores.TryGetValue(storeName, out var store))
+        {
+            throw new ArgumentException(
+                $"The key-ring provider has no store named '{storeName}'.",
+                parameterName
+            );
+        }
+
+        var gate = Gates.GetOrAdd(
+            storeName,
+            static (_, maxConcurrency) => new KeyRingGate(maxConcurrency),
+            store.MaxConcurrency
+        );
+
+        return (store, gate, keyName);
+    }
+
+    /// <summary>
+    /// Exports the public half of a key after checking that its size is the one that the request's row names.
+    /// </summary>
+    /// <param name="key">The key whose public half to export.</param>
+    /// <param name="expectedSizeBits">The size in bits that the request's row names.</param>
+    /// <returns>The DER-encoded <c>SubjectPublicKeyInfo</c> of the key.</returns>
+    /// <exception cref="CryptographicException">
+    /// Thrown when the key is not <paramref name="expectedSizeBits"/> bits.
+    /// </exception>
+    private static byte[] ExportPublicKey(AsymmetricAlgorithm key, int expectedSizeBits)
+    {
+        if (key.KeySize != expectedSizeBits)
+        {
+            throw new CryptographicException(
+                $"The key is {key.KeySize} bits, not the {expectedSizeBits} bits of the requested row."
+            );
+        }
+
+        return key.ExportSubjectPublicKeyInfo();
+    }
+
+    /// <summary>
+    /// Agrees the raw shared secret between a key and a peer's public key and copies it into the caller's buffer, then
+    /// zeroes the array that the agreement returned.
+    /// </summary>
+    /// <param name="ecdh">The key that agrees.</param>
+    /// <param name="peerSubjectPublicKeyInfo">The DER-encoded <c>SubjectPublicKeyInfo</c> of the peer's key.</param>
+    /// <param name="sharedSecret">The buffer that receives the shared secret.</param>
+    /// <returns>The number of bytes written to <paramref name="sharedSecret"/>.</returns>
+    /// <exception cref="CryptographicException">
+    /// Thrown when the peer's key is refused or the shared secret does not fit in <paramref name="sharedSecret"/>.
+    /// </exception>
+    private static int DeriveSecret(
+        ECDiffieHellman ecdh,
+        ReadOnlyMemory<byte> peerSubjectPublicKeyInfo,
+        Memory<byte> sharedSecret
+    )
+    {
+        using var peerKey = ECDiffieHellman.Create();
+        peerKey.ImportSubjectPublicKeyInfo(peerSubjectPublicKeyInfo.Span, out _);
+        using var peerPublicKey = peerKey.PublicKey;
+
+        var secret = ecdh.DeriveRawSecretAgreement(peerPublicKey);
+        try
+        {
+            if (secret.Length > sharedSecret.Length)
+            {
+                throw new CryptographicException("The shared secret does not fit in the buffer.");
+            }
+
+            secret.AsSpan().CopyTo(sharedSecret.Span);
+            return secret.Length;
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(secret);
+        }
+    }
+}
