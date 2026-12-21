@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using NCode.Registration;
 using NCode.Secrets.KeyRing.Facades;
 using NCode.Secrets.KeyRing.Options;
 using NCode.Secrets.Keys;
@@ -148,6 +149,34 @@ public class DefaultRegistrationTests
     }
 
     [Fact]
+    public async Task AddKeyRingRemoteKeyProvider_StoreWithoutProvider_FailsStartupValidation()
+    {
+        var serviceCollection = AddKeyRingRemote(
+            CreateConfiguration((StorePrefix + "MaxConcurrency", "2"))
+        );
+
+        await using var provider = serviceCollection.BuildServiceProvider();
+        var startupValidator = provider.GetRequiredService<IStartupValidator>();
+
+        var exception = Assert.Throws<OptionsValidationException>(startupValidator.Validate);
+        Assert.Contains(exception.Failures, x =>
+            x.Contains("tpm:Provider", StringComparison.Ordinal)
+        );
+    }
+
+    [Fact]
+    public async Task AddKeyRingRemoteKeyProvider_ValidStore_PassesStartupValidation()
+    {
+        var serviceCollection = AddKeyRingRemote(CreateConfiguration(ValidStore()));
+
+        await using var provider = serviceCollection.BuildServiceProvider();
+        var startupValidator = provider.GetRequiredService<IStartupValidator>();
+
+        var exception = Record.Exception(startupValidator.Validate);
+        Assert.Null(exception);
+    }
+
+    [Fact]
     public async Task AddKeyRingRemoteKeyProvider_UnknownSetting_Throws()
     {
         var serviceCollection = AddKeyRingRemote(
@@ -203,6 +232,28 @@ public class DefaultRegistrationTests
         Assert.True(opener.Ecdsa.VerifyData(signingInput, signature, HashAlgorithmName.SHA256));
     }
 
+    [Fact]
+    public void AddKeyRingRemoteKeyProvider_NullBuilder_Throws()
+    {
+        IServiceBuilder<SecretsLibrary> builder = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            builder.AddKeyRingRemoteKeyProvider(CreateConfiguration())
+        );
+        Assert.Equal("builder", exception.ParamName);
+    }
+
+    [Fact]
+    public void AddKeyRingRemoteKeyProvider_NullConfiguration_Throws()
+    {
+        var builder = new ServiceCollection().AddSecretsLibrary();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            builder.AddKeyRingRemoteKeyProvider(null!)
+        );
+        Assert.Equal("configuration", exception.ParamName);
+    }
+
     #endregion
 
     #region AddKeyRingRemoteKeyProviderIfConfigured Tests
@@ -241,6 +292,28 @@ public class DefaultRegistrationTests
         Assert.DoesNotContain(provider.GetServices<IRemoteKeyDescriptorSource>(), x =>
             x is KeyRingRemoteKeyDescriptors
         );
+    }
+
+    [Fact]
+    public void AddKeyRingRemoteKeyProviderIfConfigured_NullBuilder_Throws()
+    {
+        IServiceBuilder<SecretsLibrary> builder = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            builder.AddKeyRingRemoteKeyProviderIfConfigured(CreateConfiguration())
+        );
+        Assert.Equal("builder", exception.ParamName);
+    }
+
+    [Fact]
+    public void AddKeyRingRemoteKeyProviderIfConfigured_NullConfiguration_Throws()
+    {
+        var builder = new ServiceCollection().AddSecretsLibrary();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            builder.AddKeyRingRemoteKeyProviderIfConfigured(null!)
+        );
+        Assert.Equal("configuration", exception.ParamName);
     }
 
     #endregion
