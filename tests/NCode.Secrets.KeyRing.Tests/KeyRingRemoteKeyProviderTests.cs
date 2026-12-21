@@ -144,34 +144,43 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
         var row = Row<RemoteSigningAlgorithm>("RS256", 3072);
         var writer = new ArrayBufferWriter<byte>();
 
-        await Assert.ThrowsAsync<CryptographicException>(async () =>
+        var exception = await Assert.ThrowsAsync<CryptographicException>(async () =>
             await provider.GetPublicKeyAsync(
                 CreatePublicKeyRequest(KeyId, row),
                 writer,
                 CancellationToken.None
             )
         );
+
+        Assert.Equal(
+            "The key is 2048 bits, not the 3072 bits of the requested row.",
+            exception.Message
+        );
     }
 
     [Theory]
-    [InlineData("tpm")]
-    [InlineData("tpm/")]
-    [InlineData("unknown/k")]
+    [InlineData("tpm", "The key identifier is not a key-ring identifier, <store>/<key>.")]
+    [InlineData("tpm/", "The key identifier is not a key-ring identifier, <store>/<key>.")]
+    [InlineData("unknown/k", "The key-ring provider has no store named 'unknown'.")]
     public async Task GetPublicKeyAsync_KeyIdThatNamesNoStoreKey_ThrowsArgumentException(
-        string keyId
+        string keyId,
+        string expectedMessage
     )
     {
         var provider = CreateProvider();
         var row = Row<RemoteSigningAlgorithm>("RS256", 2048);
         var writer = new ArrayBufferWriter<byte>();
 
-        await Assert.ThrowsAsync<ArgumentException>(async () =>
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
             await provider.GetPublicKeyAsync(
                 CreatePublicKeyRequest(keyId, row),
                 writer,
                 CancellationToken.None
             )
         );
+
+        Assert.Equal("request", exception.ParamName);
+        Assert.StartsWith(expectedMessage, exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -181,13 +190,15 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
         var row = Row<RemoteSigningAlgorithm>("RS256", 2048);
         var writer = new ArrayBufferWriter<byte>();
 
-        await Assert.ThrowsAsync<CryptographicException>(async () =>
+        var exception = await Assert.ThrowsAsync<CryptographicException>(async () =>
             await provider.GetPublicKeyAsync(
                 CreatePublicKeyRequest("tpm/missing", row),
                 writer,
                 CancellationToken.None
             )
         );
+
+        Assert.Equal("The store holds no such key.", exception.Message);
     }
 
     #endregion
@@ -241,9 +252,11 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
         var request = CreateSignatureRequest(algorithm, keySizeBits, HashAlgorithmName.SHA256);
         var signature = new byte[16];
 
-        await Assert.ThrowsAsync<CryptographicException>(async () =>
+        var exception = await Assert.ThrowsAsync<CryptographicException>(async () =>
             await provider.SignAsync(request, signature, CancellationToken.None)
         );
+
+        Assert.Equal("The signature does not fit in the buffer.", exception.Message);
     }
 
     [Fact]
@@ -351,9 +364,11 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
         };
         var buffer = new byte[8];
 
-        await Assert.ThrowsAsync<CryptographicException>(async () =>
+        var exception = await Assert.ThrowsAsync<CryptographicException>(async () =>
             await provider.DeriveSharedSecretAsync(request, buffer, CancellationToken.None)
         );
+
+        Assert.Equal("The shared secret does not fit in the buffer.", exception.Message);
     }
 
     #endregion
