@@ -314,7 +314,7 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
     #region DeriveSharedSecretAsync Tests
 
     [Fact]
-    public async Task DeriveSharedSecretAsync_WritesTheRawSecretThatThePeerDerives()
+    public async Task DeriveSharedSecretAsync_EcdhRow_WritesTheRawSecretThatThePeerDerives()
     {
         var provider = CreateProvider();
         using var peer = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
@@ -358,10 +358,10 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
 
     #endregion
 
-    #region Members That Refuse Tests
+    #region CreateKeyAsync Tests
 
     [Fact]
-    public async Task CreateKeyAsync_Throws()
+    public async Task CreateKeyAsync_AnyRequest_ThrowsInvalidOperationException()
     {
         var provider = CreateProvider();
         var request = new RemoteKeyCreationRequest
@@ -378,8 +378,12 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
         );
     }
 
+    #endregion
+
+    #region ListKeysAsync Tests
+
     [Fact]
-    public void ListKeysAsync_Throws()
+    public void ListKeysAsync_AnyRequest_ThrowsInvalidOperationException()
     {
         var provider = CreateProvider();
         var request = new RemoteKeyListRequest { Deployment = "deployment" };
@@ -389,8 +393,12 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
         );
     }
 
+    #endregion
+
+    #region RetagKeyAsync Tests
+
     [Fact]
-    public async Task RetagKeyAsync_Throws()
+    public async Task RetagKeyAsync_AnyKey_ThrowsInvalidOperationException()
     {
         var provider = CreateProvider();
 
@@ -399,8 +407,12 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
         );
     }
 
+    #endregion
+
+    #region DestroyKeyAsync Tests
+
     [Fact]
-    public async Task DestroyKeyAsync_Throws()
+    public async Task DestroyKeyAsync_AnyKey_ThrowsInvalidOperationException()
     {
         var provider = CreateProvider();
 
@@ -409,8 +421,12 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
         );
     }
 
+    #endregion
+
+    #region DecapsulateAsync Tests
+
     [Fact]
-    public async Task DecapsulateAsync_Throws()
+    public async Task DecapsulateAsync_AnyRequest_ThrowsNotSupportedException()
     {
         var provider = CreateProvider();
         var request = new RemoteDecapsulationRequest
@@ -453,7 +469,7 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
     #region Name Property Tests
 
     [Fact]
-    public void Name_ReturnsTheKeyRingName()
+    public void Name_AnyProvider_IsKeyRing()
     {
         var provider = CreateProvider();
 

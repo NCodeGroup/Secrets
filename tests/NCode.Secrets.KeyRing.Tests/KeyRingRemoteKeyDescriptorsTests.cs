@@ -13,7 +13,7 @@ public class KeyRingRemoteKeyDescriptorsTests
     #region Providers Tests
 
     [Fact]
-    public void Providers_DescribesTheKeyRingProviderThatCreatesNoKeys()
+    public void Providers_AnySource_DescribesTheKeyRingProviderThatCreatesNoKeys()
     {
         var source = CreateSource();
 

@@ -64,7 +64,7 @@ public class DefaultRegistrationTests
     #region AddKeyRingRemoteKeyProvider Tests
 
     [Fact]
-    public async Task AddKeyRingRemoteKeyProvider_RegistersProviderSourceOpenerAndOptions()
+    public async Task AddKeyRingRemoteKeyProvider_ValidStore_RegistersProviderSourceOpenerAndOptions()
     {
         var serviceCollection = AddKeyRingRemote(CreateConfiguration(ValidStore()));
 
@@ -86,7 +86,7 @@ public class DefaultRegistrationTests
     }
 
     [Fact]
-    public async Task AddKeyRingRemoteKeyProvider_ResolvesThroughTheCatalog()
+    public async Task AddKeyRingRemoteKeyProvider_ValidStore_ResolvesThroughTheCatalog()
     {
         var serviceCollection = AddKeyRingRemote(CreateConfiguration(ValidStore()));
 

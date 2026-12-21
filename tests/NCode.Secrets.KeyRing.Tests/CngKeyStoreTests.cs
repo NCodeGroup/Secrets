@@ -57,7 +57,7 @@ public sealed class CngKeyStoreTests : IDisposable
         return keyName;
     }
 
-    #region Sign Tests
+    #region SignAsync Tests
 
     [Theory]
     [InlineData("RS256", 2048)]
@@ -137,7 +137,7 @@ public sealed class CngKeyStoreTests : IDisposable
 
     #endregion
 
-    #region Decrypt Tests
+    #region DecryptAsync Tests
 
     [Theory]
     [InlineData("RSA-OAEP")]
@@ -178,7 +178,7 @@ public sealed class CngKeyStoreTests : IDisposable
 
     #endregion
 
-    #region DeriveSharedSecret Tests
+    #region DeriveSharedSecretAsync Tests
 
     [Fact]
     public async Task DeriveSharedSecretAsync_EccKey_WritesTheRawSecretThatThePeerDerives()
@@ -216,10 +216,10 @@ public sealed class CngKeyStoreTests : IDisposable
 
     #endregion
 
-    #region ReadKey Tests
+    #region ReadKeyAsync Tests
 
     [Fact]
-    public async Task ReadKey_AbsentKey_Throws()
+    public async Task ReadKeyAsync_AbsentKey_Throws()
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), KeyStoreSkipReasons.WindowsCng);
         var keyId = $"{StoreName}/{Prefix}-absent";
@@ -240,7 +240,7 @@ public sealed class CngKeyStoreTests : IDisposable
     }
 
     [Fact]
-    public async Task ReadKey_EcdsaKeyReadAsAnAgreementKey_Throws()
+    public async Task ReadKeyAsync_EcdsaKeyReadAsAnAgreementKey_Throws()
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), KeyStoreSkipReasons.WindowsCng);
         var keyName = CreateKey(CngAlgorithm.ECDsaP256, CngKeyUsages.Signing);
