@@ -22,7 +22,7 @@ namespace NCode.Secrets.KeyRing;
 /// The identifier of a key is <c>&lt;store&gt;/&lt;key&gt;</c>: the name of a store in the options, then the key's own
 /// name in it. The constructor does no I/O and a key is not opened before the first call that uses it. Each store has
 /// a gate that bounds the calls it serves at once, and the provider keeps the objects that its calls open until it is
-/// disposed.
+/// disposed, after which a call throws <see cref="ObjectDisposedException"/>.
 /// </para>
 /// <para>
 /// A store that the options don't name, or an identifier that is not <c>&lt;store&gt;/&lt;key&gt;</c>, is an
@@ -88,6 +88,11 @@ internal sealed class KeyRingRemoteKeyProvider(
     /// </summary>
     private ConcurrentDictionary<string, KeyRingGate> Gates { get; } =
         new ConcurrentDictionary<string, KeyRingGate>(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the provider has been disposed, after which no call opens a key.
+    /// </summary>
+    private bool IsDisposed { get; set; }
 
     /// <inheritdoc />
     public string Name => RemoteKeyProviderNames.KeyRing;
@@ -370,10 +375,13 @@ internal sealed class KeyRingRemoteKeyProvider(
     ) => throw new InvalidOperationException("The key-ring provider creates no keys to list.");
 
     /// <summary>
-    /// Disposes the gate of every store, and with each the objects that its calls opened.
+    /// Disposes the gate of every store, and with each the objects that its calls opened, so that no later call opens a
+    /// key.
     /// </summary>
     public void Dispose()
     {
+        IsDisposed = true;
+
         foreach (var gate in Gates.Values)
         {
             gate.Dispose();
@@ -392,11 +400,14 @@ internal sealed class KeyRingRemoteKeyProvider(
     /// Thrown when <paramref name="keyId"/> is not <c>&lt;store&gt;/&lt;key&gt;</c>, or names a store that the options
     /// don't hold.
     /// </exception>
+    /// <exception cref="ObjectDisposedException">Thrown when the provider has been disposed.</exception>
     private (KeyRingStoreOptions Store, KeyRingGate Gate, string KeyName) Resolve(
         string keyId,
         string parameterName
     )
     {
+        ObjectDisposedException.ThrowIf(IsDisposed, this);
+
         if (!KeyRingKeyId.TryParse(keyId, out var storeName, out var keyName))
         {
             throw new ArgumentException(
