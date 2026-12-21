@@ -7,6 +7,7 @@ using System.Security.Cryptography;
 using Microsoft.Extensions.Options;
 using NCode.Secrets.KeyRing.Facades;
 using NCode.Secrets.KeyRing.Options;
+using NCode.Secrets.KeyTypes;
 using NCode.Secrets.RemoteKeys;
 
 namespace NCode.Secrets.KeyRing;
@@ -72,6 +73,12 @@ internal sealed class KeyRingRemoteKeyProvider(
     /// The value of <c>publicKeyOnly</c> for a call that reads the key's public half.
     /// </summary>
     private const bool PublicKeyOnly = true;
+
+    /// <summary>
+    /// Gets the curves that the provider's elliptic-curve rows name, by the JWK names that the rows carry.
+    /// </summary>
+    private static EccCurveSpecification[] RowCurves { get; } =
+    [EccCurveSpecification.P256, EccCurveSpecification.P384, EccCurveSpecification.P521];
 
     /// <summary>
     /// Gets the options of the provider, which name the stores.
@@ -487,10 +494,9 @@ internal sealed class KeyRingRemoteKeyProvider(
             throw new CryptographicException(PeerKeyRefusedMessage, exception);
         }
 
-        // The platform refuses a peer on a curve of another size with an ArgumentException, so the row's size is
-        // checked first; each row's size names one curve, and the platform refuses another curve of that size with a
-        // CryptographicException.
-        if (peerKey.KeySize != request.Algorithm.KeySizeBits)
+        // The peer's curve is compared with the row's by its OID, never by its size, which another curve can share, as
+        // brainpoolP256r1 shares P-256's (ADR-1561).
+        if (!IsOnRowCurve(peerKey, request.Algorithm.Curve))
         {
             throw new CryptographicException(PeerKeyRefusedMessage);
         }
@@ -512,5 +518,28 @@ internal sealed class KeyRingRemoteKeyProvider(
         {
             CryptographicOperations.ZeroMemory(secret);
         }
+    }
+
+    /// <summary>
+    /// Determines whether a key is on the curve that a row names, comparing the curves by their OIDs.
+    /// </summary>
+    /// <param name="key">The key whose curve to compare.</param>
+    /// <param name="curveName">The JWK name of the row's curve, such as <c>P-256</c>.</param>
+    /// <returns>
+    /// <see langword="true"/> if the key is on the row's curve; otherwise, <see langword="false"/>, also when the row
+    /// names no curve of the provider's rows.
+    /// </returns>
+    private static bool IsOnRowCurve(ECAlgorithm key, string? curveName)
+    {
+        var curve = key.ExportParameters(includePrivateParameters: false).Curve;
+        foreach (var rowCurve in RowCurves)
+        {
+            if (string.Equals(rowCurve.CurveName, curveName, StringComparison.Ordinal))
+            {
+                return EccCurveSpecification.IsSameNamedCurve(curve, rowCurve.Curve);
+            }
+        }
+
+        return false;
     }
 }
