@@ -1,1 +1,33 @@
 #nullable enable
+const NCode.Secrets.KeyRing.Options.KeyRingRemoteKeyProviderOptions.DefaultSectionName = "SecretProtection:RemoteKeyProviders:KeyRing" -> string!
+NCode.Secrets.KeyRing.DefaultRegistration
+NCode.Secrets.KeyRing.DefaultRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!)
+NCode.Secrets.KeyRing.DefaultRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!).AddKeyRingRemoteKeyProvider(Microsoft.Extensions.Configuration.IConfiguration! configuration) -> NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!
+NCode.Secrets.KeyRing.DefaultRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!).AddKeyRingRemoteKeyProviderIfConfigured(Microsoft.Extensions.Configuration.IConfiguration! configuration) -> NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!
+NCode.Secrets.KeyRing.Facades.DefaultKeyRingKeyOpener
+NCode.Secrets.KeyRing.Facades.DefaultKeyRingKeyOpener.DefaultKeyRingKeyOpener() -> void
+NCode.Secrets.KeyRing.Facades.DefaultKeyRingKeyOpener.OpenEcdh(NCode.Secrets.KeyRing.Options.KeyRingStoreOptions! store, string! keyName, bool publicKeyOnly) -> System.Security.Cryptography.ECDiffieHellman!
+NCode.Secrets.KeyRing.Facades.DefaultKeyRingKeyOpener.OpenEcdsa(NCode.Secrets.KeyRing.Options.KeyRingStoreOptions! store, string! keyName, bool publicKeyOnly) -> System.Security.Cryptography.ECDsa!
+NCode.Secrets.KeyRing.Facades.DefaultKeyRingKeyOpener.OpenRsa(NCode.Secrets.KeyRing.Options.KeyRingStoreOptions! store, string! keyName, bool publicKeyOnly) -> System.Security.Cryptography.RSA!
+NCode.Secrets.KeyRing.Facades.IKeyRingKeyOpener
+NCode.Secrets.KeyRing.Facades.IKeyRingKeyOpener.OpenEcdh(NCode.Secrets.KeyRing.Options.KeyRingStoreOptions! store, string! keyName, bool publicKeyOnly) -> System.Security.Cryptography.ECDiffieHellman!
+NCode.Secrets.KeyRing.Facades.IKeyRingKeyOpener.OpenEcdsa(NCode.Secrets.KeyRing.Options.KeyRingStoreOptions! store, string! keyName, bool publicKeyOnly) -> System.Security.Cryptography.ECDsa!
+NCode.Secrets.KeyRing.Facades.IKeyRingKeyOpener.OpenRsa(NCode.Secrets.KeyRing.Options.KeyRingStoreOptions! store, string! keyName, bool publicKeyOnly) -> System.Security.Cryptography.RSA!
+NCode.Secrets.KeyRing.Options.KeyRingRemoteKeyProviderOptions
+NCode.Secrets.KeyRing.Options.KeyRingRemoteKeyProviderOptions.KeyRingRemoteKeyProviderOptions() -> void
+NCode.Secrets.KeyRing.Options.KeyRingRemoteKeyProviderOptions.Stores.get -> System.Collections.Generic.Dictionary<string!, NCode.Secrets.KeyRing.Options.KeyRingStoreOptions!>!
+NCode.Secrets.KeyRing.Options.KeyRingRemoteKeyProviderOptions.Stores.set -> void
+NCode.Secrets.KeyRing.Options.KeyRingStoreOptions
+NCode.Secrets.KeyRing.Options.KeyRingStoreOptions.KeyRingStoreOptions() -> void
+NCode.Secrets.KeyRing.Options.KeyRingStoreOptions.KeyUriTemplate.get -> string?
+NCode.Secrets.KeyRing.Options.KeyRingStoreOptions.KeyUriTemplate.set -> void
+NCode.Secrets.KeyRing.Options.KeyRingStoreOptions.MachineKey.get -> bool
+NCode.Secrets.KeyRing.Options.KeyRingStoreOptions.MachineKey.set -> void
+NCode.Secrets.KeyRing.Options.KeyRingStoreOptions.MaxConcurrency.get -> int
+NCode.Secrets.KeyRing.Options.KeyRingStoreOptions.MaxConcurrency.set -> void
+NCode.Secrets.KeyRing.Options.KeyRingStoreOptions.Provider.get -> string?
+NCode.Secrets.KeyRing.Options.KeyRingStoreOptions.Provider.set -> void
+NCode.Secrets.KeyRing.Options.KeyRingStoreOptions.PublicKeyUriTemplate.get -> string?
+NCode.Secrets.KeyRing.Options.KeyRingStoreOptions.PublicKeyUriTemplate.set -> void
+static NCode.Secrets.KeyRing.DefaultRegistration.AddKeyRingRemoteKeyProvider(this NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>! builder, Microsoft.Extensions.Configuration.IConfiguration! configuration) -> NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!
+static NCode.Secrets.KeyRing.DefaultRegistration.AddKeyRingRemoteKeyProviderIfConfigured(this NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>! builder, Microsoft.Extensions.Configuration.IConfiguration! configuration) -> NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!
