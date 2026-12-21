@@ -1,1 +1,2 @@
 #nullable enable
+const NCode.Secrets.RemoteKeys.RemoteKeyProviderNames.KeyRing = "key-ring" -> string!

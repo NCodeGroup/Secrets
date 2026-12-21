@@ -28,4 +28,10 @@ public static class RemoteKeyProviderNames
     /// Contains the name of the provider for keys held in Google Cloud KMS.
     /// </summary>
     public const string GoogleCloudKms = "google-cloud-kms";
+
+    /// <summary>
+    /// Contains the name of the provider for keys held in a key store of the operating system: a Windows CNG key
+    /// storage provider or an OpenSSL provider, such as a TPM's or a hardware security module's.
+    /// </summary>
+    public const string KeyRing = "key-ring";
 }
