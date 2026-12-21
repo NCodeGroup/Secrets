@@ -78,7 +78,7 @@ shape a provider over it:
 
 ## Decision
 
-**One package, `NCode.Secrets.OsKeyStore`, holds one remote key provider, `os-key-store`, that signs, decrypts and
+**One package, `NCode.Secrets.KeyRing`, holds one remote key provider, `key-ring`, that signs, decrypts and
 agrees with RSA and elliptic-curve keys an operator provisioned in a store of the operating system, a Windows CNG KSP or
 an OpenSSL 3 provider, through .NET's `RSA`, `ECDsa` and `ECDiffieHellman` alone. A stored identifier holds a store's
 configured name and the key's own name, and the provider creates, lists, retags and destroys no key and holds no
@@ -90,15 +90,17 @@ post-quantum row.**
    fresh object and keep none between operations; would have no PKCS#8 for the protector of
    [ADR-1540](1540-a-secret-keys-private-material-stays-encrypted-in-memory-under-a-per-process-aes-gcm-key-behind-the-key-models-seam.md)
    to hold; and would repeat ADR-1575's checks, ADR-1578's proof and ADR-1599's telemetry for a second key family.
-2. **One provider, one package, two kinds of store.** The package is `NCode.Secrets.OsKeyStore`, the provider's name is
-   `os-key-store` (`RemoteKeyProviderNames.OsKeyStore`, added to `NCode.Secrets.Abstractions`), and the provider uses
+2. **One provider, one package, two kinds of store.** The package is `NCode.Secrets.KeyRing`, the provider's name is
+   `key-ring` (`RemoteKeyProviderNames.KeyRing`, added to `NCode.Secrets.Abstractions`), and the provider uses
    CNG on Windows and OpenSSL providers on Linux. A host that runs on both names the same store in its configuration
    for each platform, with that platform's provider, and keeps one stored reference as long as it provisions the key
    under the same name on both. The package references the
    contracts package and the packages the other providers take, no service SDK, so `build/NCode.Secrets.Boundary.targets`
    gains no line (ADR-1594), and it sets `IsAotCompatible` and `EnableConfigurationBindingGenerator`. macOS and every
    other platform have no store: a store configured there fails the options validator when the host starts (decision 9).
-3. **A stored identifier is `<store>/<key>`, and the reference is `os-key-store:<store>/<key>`.** `<store>` is the name
+   The name is the key ring: the operating system's key stores taken together, each named in the configuration as a
+   `<store>`; the record's title names what the provider reaches.
+3. **A stored identifier is `<store>/<key>`, and the reference is `key-ring:<store>/<key>`.** `<store>` is the name
    of a store in the options and follows `RemoteKeyReference.IsValidProviderName`'s rule; `<key>` is the key's own name,
    1 to 256 characters with no control character, `/` or `\`, and not `.` or `..`. The provider splits at the first
    `/`. A store's options hold what the stored identifier must not:
@@ -139,7 +141,7 @@ post-quantum row.**
    - `CreateKeyAsync`, `ListKeysAsync` and `RetagKeyAsync` throw `InvalidOperationException`, as a provider that
      creates no keys does (ADR-1568 decisions 6 and 7), since .NET has no key generation in an OpenSSL provider and
      neither store has tags. `IsInLocation` returns `false`.
-   - `DestroyKeyAsync` throws `InvalidOperationException`: "The os-key-store provider destroys no keys: the operator
+   - `DestroyKeyAsync` throws `InvalidOperationException`: "The key-ring provider destroys no keys: the operator
      who provisioned a key removes it." A `CngKey.Delete`, a TPM evict and a PKCS#11 destroy are all final, which
      ADR-1577 decision 4's recoverable destruction can't be, and the keys are the operator's, shared with other
      software on the device. This amends ADR-1568 decision 7: destroying a key by its identifier works in a provider that
@@ -155,15 +157,15 @@ post-quantum row.**
    `pkcs11-provider` key finalizes the module under every other open key. An object holds a handle to a non-exportable
    key and no private material, so ADR-1701's reason for keeping none doesn't apply, and a key replaced in place at the
    device keeps its old object until the host restarts: an operator rotates by provisioning a key under another name.
-7. **The opener is the package's public seam**, as ADR-1569 decision 2 makes a service's client. `IOsKeyStoreKeyOpener`
+7. **The opener is the package's public seam**, as ADR-1569 decision 2 makes a service's client. `IKeyRingKeyOpener`
    opens a key's `RSA`, `ECDsa` or `ECDiffieHellman` for a store's options and a key name, and
-   `DefaultOsKeyStoreKeyOpener` does it through CNG on Windows and OpenSSL providers on Linux. The registration adds it
+   `DefaultKeyRingKeyOpener` does it through CNG on Windows and OpenSSL providers on Linux. The registration adds it
    with `TryAddSingleton`, so a host registers its own to supply a PIN its own way, such as through
    `CngKey.SetProperty` or a `pin-source` file it writes.
-8. **Options and registration.** `OsKeyStoreRemoteKeyProviderOptions` binds from
-   `SecretProtection:RemoteKeyProviders:OsKeyStore` and holds `Stores`, a map from a store's name to its `Provider`,
-   `KeyUriTemplate`, `PublicKeyUriTemplate`, `MachineKey` and `MaxConcurrency`. `AddOsKeyStoreRemoteKeyProvider` and
-   `AddOsKeyStoreRemoteKeyProviderIfConfigured` extend `IServiceBuilder<SecretsLibrary>` as ADR-1568 decision 13 says,
+8. **Options and registration.** `KeyRingRemoteKeyProviderOptions` binds from
+   `SecretProtection:RemoteKeyProviders:KeyRing` and holds `Stores`, a map from a store's name to its `Provider`,
+   `KeyUriTemplate`, `PublicKeyUriTemplate`, `MachineKey` and `MaxConcurrency`. `AddKeyRingRemoteKeyProvider` and
+   `AddKeyRingRemoteKeyProviderIfConfigured` extend `IServiceBuilder<SecretsLibrary>` as ADR-1568 decision 13 says,
    bind through a binder of the package's own that calls `ConfigurationBinder.Bind` with `ErrorOnUnknownConfiguration`
    (ADR-1654 decision 2), and register the validator, the opener, the provider and the source. The validator refuses a
    section without a store, an invalid store name, a store without a `Provider`, a `KeyUriTemplate` that lacks one
@@ -176,7 +178,7 @@ post-quantum row.**
 10. **Secrets and telemetry.** A plaintext goes straight into the caller's buffer through `TryDecrypt`, and a shared
     secret, which `DeriveRawSecretAgreement` returns in an array, is copied into the caller's buffer and the array is
     zeroed in a `finally` (the convention in `AGENTS.md`). The package adds no telemetry: the catalog's recording
-    provider and the resolver already record each call under ADR-1599, tagged with the provider's name `os-key-store`,
+    provider and the resolver already record each call under ADR-1599, tagged with the provider's name `key-ring`,
     the operation, the row's algorithm and the outcome. The wait for a store's gate and the device's time are part of a
     call's duration. No message the provider writes names a key's URI, a template or a PIN, and no tag does.
 11. **Tests and CI.** Every test runs the provider through the resolver, as the write-a-provider guide's tests do.
@@ -246,7 +248,7 @@ post-quantum row.**
   (ADR-1608), so the plan keeps them to what this record names.
 - A TPM key with an authorization value, a PIN a host's code supplies through the opener, and a key replaced in
   place at a device are the host's to handle.
-- The guide "Use an OS key store" and the site's decisions page, API map and metrics catalog gain this package's
+- The guide "Use a key ring" and the site's decisions page, API map and metrics catalog gain this package's
   entries in the same change.
 - A decision to add post-quantum rows, a macOS store or a PKCS#11 package is a record of its own.
 - Smell: a PIN or an authorization value in an identifier, a template or an option; a provider that disposes an open
