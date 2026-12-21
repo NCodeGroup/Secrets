@@ -1,0 +1,192 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using System.Security.Cryptography;
+using NCode.Secrets.KeyTypes;
+using NCode.Secrets.RemoteKeys;
+
+namespace NCode.Secrets.KeyRing;
+
+/// <summary>
+/// Describes the key ring remote key provider and its rows of the mapping from a JOSE algorithm to the signing,
+/// encryption or key agreement algorithm that a key held in a key store of the operating system operates with. The
+/// provider creates no key, so no row serves to create one.
+/// </summary>
+/// <remarks>
+/// RSA keys of 2048, 3072 and 4096 bits sign with <c>RS256</c>, <c>RS384</c> and <c>RS512</c> (PKCS #1 v1.5) and with
+/// <c>PS256</c>, <c>PS384</c> and <c>PS512</c> (PSS); ECC keys on <c>P-256</c>, <c>P-384</c> and <c>P-521</c> sign with
+/// <c>ES256</c>, <c>ES384</c> and <c>ES512</c>, and the key's own type returns an ECDSA signature as <c>r‖s</c>, so no
+/// row is DER encoded. Every signing row signs the digest of the signing input. RSA keys also decrypt a content key
+/// with OAEP over SHA-1 (<c>RSA-OAEP</c>) or SHA-256 (<c>RSA-OAEP-256</c>), and ECC keys also agree a raw shared
+/// secret for <c>ECDH-ES</c> and <c>ECDH-ES+A128KW</c>, <c>ECDH-ES+A192KW</c> and <c>ECDH-ES+A256KW</c>. The rows are
+/// the vocabulary that .NET expresses: a device serves a subset, and no row is per device.
+/// </remarks>
+// See ADR-1710 decision 4.
+internal sealed class KeyRingRemoteKeyDescriptors : IRemoteKeyDescriptorSource
+{
+    /// <summary>
+    /// Gets the sizes in bits of the RSA keys that the rows describe.
+    /// </summary>
+    private static int[] RsaKeySizesBits { get; } = [2048, 3072, 4096];
+
+    /// <summary>
+    /// Gets the digests of the signing rows, each with its size in bits and the curve whose size matches it.
+    /// </summary>
+    private static (
+        int HashSizeBits,
+        HashAlgorithmName Digest,
+        EccCurveSpecification Curve
+    )[] Hashes { get; } =
+    [
+        (256, HashAlgorithmName.SHA256, EccCurveSpecification.P256),
+        (384, HashAlgorithmName.SHA384, EccCurveSpecification.P384),
+        (512, HashAlgorithmName.SHA512, EccCurveSpecification.P521),
+    ];
+
+    /// <summary>
+    /// Gets the JOSE content key decryption algorithms of the RSA rows, each with the name of the encryption
+    /// algorithm that implements it.
+    /// </summary>
+    private static (string Algorithm, string EncryptionAlgorithm)[] DecryptionAlgorithms { get; } =
+    [("RSA-OAEP", "RSAES_OAEP_SHA_1"), ("RSA-OAEP-256", "RSAES_OAEP_SHA_256")];
+
+    /// <summary>
+    /// Gets the JOSE key agreement algorithms of the ECC rows.
+    /// </summary>
+    private static string[] KeyAgreementAlgorithmNames { get; } =
+    ["ECDH-ES", "ECDH-ES+A128KW", "ECDH-ES+A192KW", "ECDH-ES+A256KW"];
+
+    /// <summary>
+    /// Gets the rows of every algorithm that the provider describes, created once because they never change.
+    /// </summary>
+    private static IReadOnlyList<RemoteKeyAlgorithm> Rows { get; } = CreateRows();
+
+    /// <inheritdoc />
+    public IEnumerable<RemoteKeyProviderDescriptor> Providers =>
+        [new() { Name = RemoteKeyProviderNames.KeyRing, CreatesKeys = false }];
+
+    /// <inheritdoc />
+    public IEnumerable<RemoteKeyAlgorithm> Algorithms => Rows;
+
+    /// <summary>
+    /// Creates the rows of every algorithm that the provider describes: the RS and PS rows of each digest and RSA key
+    /// size, the ES rows, the decryption rows and the key agreement rows.
+    /// </summary>
+    /// <returns>The rows, in that order.</returns>
+    private static List<RemoteKeyAlgorithm> CreateRows()
+    {
+        // The RS and PS rows of each digest and size, the ES rows, the decryption rows and the key agreement rows.
+        var capacity =
+            2 * Hashes.Length * RsaKeySizesBits.Length
+            + Hashes.Length
+            + DecryptionAlgorithms.Length * RsaKeySizesBits.Length
+            + KeyAgreementAlgorithmNames.Length * Hashes.Length;
+        var rows = new List<RemoteKeyAlgorithm>(capacity);
+
+        foreach (var (hashSizeBits, digest, _) in Hashes)
+        {
+            foreach (var keySizeBits in RsaKeySizesBits)
+            {
+                var row = CreateRsaRow(
+                    $"RS{hashSizeBits}",
+                    keySizeBits,
+                    $"RSASSA_PKCS1_V1_5_SHA_{hashSizeBits}",
+                    digest
+                );
+                rows.Add(row);
+            }
+        }
+
+        foreach (var (hashSizeBits, digest, _) in Hashes)
+        {
+            foreach (var keySizeBits in RsaKeySizesBits)
+            {
+                var row = CreateRsaRow(
+                    $"PS{hashSizeBits}",
+                    keySizeBits,
+                    $"RSASSA_PSS_SHA_{hashSizeBits}",
+                    digest
+                );
+                rows.Add(row);
+            }
+        }
+
+        foreach (var (hashSizeBits, digest, curve) in Hashes)
+        {
+            var row = new RemoteSigningAlgorithm
+            {
+                Provider = RemoteKeyProviderNames.KeyRing,
+                Algorithm = $"ES{hashSizeBits}",
+                SecretType = SecretKeyTypes.Ecc,
+                KeySizeBits = curve.CurveSizeBits,
+                Curve = curve.CurveName,
+                KeySpec = $"ECDSA_P{curve.CurveSizeBits}",
+                SigningAlgorithm = $"ECDSA_SHA_{hashSizeBits}",
+                DigestAlgorithm = digest,
+            };
+            rows.Add(row);
+        }
+
+        foreach (var (algorithm, encryptionAlgorithm) in DecryptionAlgorithms)
+        {
+            foreach (var keySizeBits in RsaKeySizesBits)
+            {
+                var row = new RemoteDecryptionAlgorithm
+                {
+                    Provider = RemoteKeyProviderNames.KeyRing,
+                    Algorithm = algorithm,
+                    SecretType = SecretKeyTypes.Rsa,
+                    KeySizeBits = keySizeBits,
+                    KeySpec = $"RSA_{keySizeBits}",
+                    EncryptionAlgorithm = encryptionAlgorithm,
+                };
+                rows.Add(row);
+            }
+        }
+
+        foreach (var algorithm in KeyAgreementAlgorithmNames)
+        {
+            foreach (var (_, _, curve) in Hashes)
+            {
+                var row = new RemoteKeyAgreementAlgorithm
+                {
+                    Provider = RemoteKeyProviderNames.KeyRing,
+                    Algorithm = algorithm,
+                    SecretType = SecretKeyTypes.Ecc,
+                    KeySizeBits = curve.CurveSizeBits,
+                    Curve = curve.CurveName,
+                    KeySpec = $"ECDH_P{curve.CurveSizeBits}",
+                    KeyAgreementAlgorithm = "ECDH",
+                };
+                rows.Add(row);
+            }
+        }
+
+        return rows;
+    }
+
+    /// <summary>
+    /// Creates the signing row of an RSA key.
+    /// </summary>
+    /// <param name="algorithm">The JOSE algorithm, such as <c>RS256</c> or <c>PS256</c>.</param>
+    /// <param name="keySizeBits">The size of the RSA key in bits.</param>
+    /// <param name="signingAlgorithm">The name of the signing algorithm.</param>
+    /// <param name="digest">The digest that the key signs.</param>
+    /// <returns>The row for the algorithm at the key size.</returns>
+    private static RemoteSigningAlgorithm CreateRsaRow(
+        string algorithm,
+        int keySizeBits,
+        string signingAlgorithm,
+        HashAlgorithmName digest
+    ) =>
+        new()
+        {
+            Provider = RemoteKeyProviderNames.KeyRing,
+            Algorithm = algorithm,
+            SecretType = SecretKeyTypes.Rsa,
+            KeySizeBits = keySizeBits,
+            KeySpec = $"RSA_{keySizeBits}",
+            SigningAlgorithm = signingAlgorithm,
+            DigestAlgorithm = digest,
+        };
+}
