@@ -17,6 +17,9 @@ public sealed class CngKeyStoreTests : IDisposable
 
     private const string StoreName = "software";
 
+    // NTE_BAD_KEYSET, the error that CNG returns for a key name its store doesn't hold; its message is localized.
+    private const int NteBadKeyset = unchecked((int)0x80090016);
+
     private static CngProvider Ksp => CngProvider.MicrosoftSoftwareKeyStorageProvider;
 
     private static byte[] SigningInput { get; } = "the signing input"u8.ToArray();
@@ -226,7 +229,7 @@ public sealed class CngKeyStoreTests : IDisposable
 
         await using var provider = StoreHarness.Build(StoreName, ("Provider", KspName));
 
-        await Assert.ThrowsAsync<CryptographicException>(async () =>
+        var exception = await Assert.ThrowsAsync<CryptographicException>(async () =>
             await StoreHarness.ReadAsync(
                 provider,
                 "RS256",
@@ -237,6 +240,8 @@ public sealed class CngKeyStoreTests : IDisposable
                 CancellationToken.None
             )
         );
+
+        Assert.Equal(NteBadKeyset, exception.HResult);
     }
 
     [Fact]
