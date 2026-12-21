@@ -38,7 +38,8 @@ Each member of `IRemoteKeyProvider`, and when it is called:
   key's identifier as soon as the service names it.
 - `ListKeysAsync`, `RetagKeyAsync` and `IsInLocation`: when a host's own job lists, moves or reclaims the keys it
   created. `IsInLocation` reads only the identifier and the options, and never calls the service.
-- `DestroyKeyAsync`: when a host destroys a key. It completes for a key that is missing or already destroyed.
+- `DestroyKeyAsync`: when a host destroys a key. It completes for a key that is missing or already destroyed. A
+  provider whose keys an operator removes, such as `key-ring`'s, throws an `InvalidOperationException`.
 
 `example-kms` creates no keys, so its members that create, list, retag and destroy keys throw an
 `InvalidOperationException`. Its service neither decrypts, agrees keys nor decapsulates, so `DecryptAsync`,

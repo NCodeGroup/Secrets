@@ -6,10 +6,10 @@ sidebar:
 ---
 
 A remote key is a key whose private half a key management service holds and never lets out: AWS KMS, Azure Key Vault
-and Managed HSM, Google Cloud KMS, or a service of your own. The application holds the key's public half and a
-reference to the key, and the service signs, decrypts, agrees keys or decapsulates with the private half. This page
-names the parts: the key, the providers and their rows, the resolver that reads a key, and how a provider looks after
-the keys it creates.
+and Managed HSM, Google Cloud KMS, a TPM or an HSM that the operating system's key stores reach, or a service of your
+own. The application holds the key's public half and a reference to the key, and the service signs, decrypts, agrees
+keys or decapsulates with the private half. This page names the parts: the key, the providers and their rows, the
+resolver that reads a key, and how a provider looks after the keys it creates.
 
 ## What a remote key is
 
@@ -49,9 +49,9 @@ provider holds no post-quantum key, as [Post-quantum keys](/concepts/post-quantu
 ## Providers, sources and rows
 
 A provider, an `IRemoteKeyProvider`, reaches one key management service. Its `Name` selects it, such as the constants
-of `RemoteKeyProviderNames`: `aws-kms`, `azure-key-vault` and `google-cloud-kms`. It reads a key's public half, signs,
-decrypts, agrees keys and decapsulates through the service, and creates, lists, retags and destroys keys there
-([ADR-1568](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1568-a-remote-key-provider-is-described-by-data-and-reads-signs-and-decrypts-by-key-identifier.md)).
+of `RemoteKeyProviderNames`: `aws-kms`, `azure-key-vault`, `google-cloud-kms` and `key-ring`. It reads a key's public
+half, signs, decrypts, agrees keys and decapsulates through the service, and creates, lists, retags and destroys keys
+there ([ADR-1568](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1568-a-remote-key-provider-is-described-by-data-and-reads-signs-and-decrypts-by-key-identifier.md)).
 
 A source, an `IRemoteKeyDescriptorSource`, describes providers and their rows as data, so code that only reads what
 exists never constructs a provider:
@@ -103,7 +103,9 @@ A provider whose options name a location creates keys there and looks after them
 
 A provider without a location creates and lists no keys, and still reads, signs with, decrypts with, agrees with,
 decapsulates with and destroys the keys each identifier names, each as far as its service offers it. Its
-`CreateKeyAsync` and `ListKeysAsync` throw an `InvalidOperationException`.
+`CreateKeyAsync` and `ListKeysAsync` throw an `InvalidOperationException`. The provider of a key store that an operator
+manages, `key-ring`, creates, lists, retags and destroys no key, so each of those members throws an
+`InvalidOperationException`.
 
 ## Refusals
 
