@@ -15,6 +15,9 @@ public sealed class KeyRingGateTests : IDisposable
     // started in this time was held back.
     private static TimeSpan SecondCallTimeout { get; } = TimeSpan.FromMilliseconds(250);
 
+    // A call that the gate lets in finishes well within this time, so one that hasn't finished was never let in.
+    private static TimeSpan CallTimeout { get; } = TimeSpan.FromSeconds(30);
+
     private ManualResetEventSlim Release { get; } = new();
 
     private TaskCompletionSource Started { get; } =
@@ -98,6 +101,62 @@ public sealed class KeyRingGateTests : IDisposable
         Assert.IsAssignableFrom<OperationCanceledException>(exception);
         Assert.Equal(1, await first);
         Assert.Equal(0, Volatile.Read(ref runs));
+    }
+
+    [Fact]
+    public async Task RunAsync_WorkThrows_ReturnsThePermitToTheNextCall()
+    {
+        using var gate = new KeyRingGate(maxConcurrency: 1);
+        var failed = gate.RunAsync<HeldKey, int>(
+                Part,
+                static () => new HeldKey(),
+                static _ => throw new InvalidOperationException(),
+                CancellationToken.None
+            )
+            .AsTask();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => failed);
+
+        var next = gate.RunAsync<HeldKey, int>(
+                Part,
+                static () => new HeldKey(),
+                static _ => 2,
+                CancellationToken.None
+            )
+            .AsTask();
+        var result = await next.WaitAsync(CallTimeout, CancellationToken.None);
+
+        Assert.Equal(2, result);
+    }
+
+    [Fact]
+    public async Task RunAsync_WorkThrows_KeepsTheObjectForTheNextCall()
+    {
+        using var gate = new KeyRingGate(maxConcurrency: 1);
+        HeldKey? failedCallKey = null;
+        var failed = gate.RunAsync<HeldKey, int>(
+                Part,
+                static () => new HeldKey(),
+                key =>
+                {
+                    failedCallKey = key;
+                    throw new InvalidOperationException();
+                },
+                CancellationToken.None
+            )
+            .AsTask();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => failed);
+
+        var next = gate.RunAsync<HeldKey, HeldKey>(
+                Part,
+                static () => new HeldKey(),
+                static key => key,
+                CancellationToken.None
+            )
+            .AsTask();
+        var nextCallKey = await next.WaitAsync(CallTimeout, CancellationToken.None);
+
+        Assert.NotNull(failedCallKey);
+        Assert.Same(failedCallKey, nextCallKey);
     }
 
     #endregion
