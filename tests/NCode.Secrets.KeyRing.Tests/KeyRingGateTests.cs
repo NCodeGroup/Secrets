@@ -9,6 +9,8 @@ public sealed class KeyRingGateTests : IDisposable
 {
     private const string KeyName = "k";
 
+    private static KeyRingKeyPart Part { get; } = new(KeyName, PublicKeyOnly: false);
+
     // A call that the gate lets in needs only a thread of the pool to start its work, so a second call whose work hasn't
     // started in this time was held back.
     private static TimeSpan SecondCallTimeout { get; } = TimeSpan.FromMilliseconds(250);
@@ -30,8 +32,7 @@ public sealed class KeyRingGateTests : IDisposable
 
     private ValueTask<int> HoldPermitAsync(KeyRingGate gate, CancellationToken cancellationToken) =>
         gate.RunAsync<HeldKey, int>(
-            KeyName,
-            publicKeyOnly: false,
+            Part,
             static () => new HeldKey(),
             _ =>
             {
@@ -52,8 +53,7 @@ public sealed class KeyRingGateTests : IDisposable
         await Started.Task;
 
         var second = gate.RunAsync<HeldKey, int>(
-                KeyName,
-                publicKeyOnly: false,
+                Part,
                 static () => new HeldKey(),
                 _ =>
                 {
@@ -82,8 +82,7 @@ public sealed class KeyRingGateTests : IDisposable
         await Started.Task;
 
         var second = gate.RunAsync<HeldKey, int>(
-                KeyName,
-                publicKeyOnly: false,
+                Part,
                 static () => new HeldKey(),
                 _ => Interlocked.Increment(ref runs),
                 source.Token

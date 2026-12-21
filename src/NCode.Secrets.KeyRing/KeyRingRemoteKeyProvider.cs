@@ -65,12 +65,12 @@ internal sealed class KeyRingRemoteKeyProvider(
         "The peer's public key is not a key on the curve of the requested row.";
 
     /// <summary>
-    /// The value of <c>publicKeyOnly</c> for a call that uses the key's private half.
+    /// The value of <see cref="KeyRingKeyPart.PublicKeyOnly"/> for a call that uses the key's private half.
     /// </summary>
     private const bool FullKey = false;
 
     /// <summary>
-    /// The value of <c>publicKeyOnly</c> for a call that reads the key's public half.
+    /// The value of <see cref="KeyRingKeyPart.PublicKeyOnly"/> for a call that reads the key's public half.
     /// </summary>
     private const bool PublicKeyOnly = true;
 
@@ -136,13 +136,13 @@ internal sealed class KeyRingRemoteKeyProvider(
         var (store, gate, keyName) = Resolve(request.KeyId, nameof(request));
         var row = request.Algorithm;
         var expectedSizeBits = row.KeySizeBits;
+        var part = new KeyRingKeyPart(keyName, PublicKeyOnly);
 
         byte[] bytes;
         if (row.SecretType == SecretKeyTypes.Rsa)
         {
             bytes = await gate.RunAsync<RSA, byte[]>(
-                    keyName,
-                    PublicKeyOnly,
+                    part,
                     () => Opener.OpenRsaPublicKey(store, keyName),
                     rsa => ExportPublicKey(rsa, expectedSizeBits),
                     cancellationToken
@@ -152,8 +152,7 @@ internal sealed class KeyRingRemoteKeyProvider(
         else if (row.SecretType == SecretKeyTypes.Ecc && row is RemoteKeyAgreementAlgorithm)
         {
             bytes = await gate.RunAsync<ECDiffieHellman, byte[]>(
-                    keyName,
-                    PublicKeyOnly,
+                    part,
                     () => Opener.OpenEcdhPublicKey(store, keyName),
                     ecdh => ExportPublicKey(ecdh, expectedSizeBits),
                     cancellationToken
@@ -163,8 +162,7 @@ internal sealed class KeyRingRemoteKeyProvider(
         else if (row.SecretType == SecretKeyTypes.Ecc)
         {
             bytes = await gate.RunAsync<ECDsa, byte[]>(
-                    keyName,
-                    PublicKeyOnly,
+                    part,
                     () => Opener.OpenEcdsaPublicKey(store, keyName),
                     ecdsa => ExportPublicKey(ecdsa, expectedSizeBits),
                     cancellationToken
@@ -205,6 +203,7 @@ internal sealed class KeyRingRemoteKeyProvider(
         var digest = request.Data;
         var hash = row.DigestAlgorithm
             ?? throw new ArgumentException("The signing row names no digest.", nameof(request));
+        var part = new KeyRingKeyPart(keyName, FullKey);
 
         if (row.SecretType == SecretKeyTypes.Rsa)
         {
@@ -212,8 +211,7 @@ internal sealed class KeyRingRemoteKeyProvider(
             var padding = isPss ? RSASignaturePadding.Pss : RSASignaturePadding.Pkcs1;
 
             return await gate.RunAsync<RSA, int>(
-                    keyName,
-                    FullKey,
+                    part,
                     () => Opener.OpenRsa(store, keyName),
                     rsa =>
                     {
@@ -239,8 +237,7 @@ internal sealed class KeyRingRemoteKeyProvider(
 
         // The key's own type returns an ECDSA signature as the fixed-size r‖s.
         return await gate.RunAsync<ECDsa, int>(
-                keyName,
-                FullKey,
+                part,
                 () => Opener.OpenEcdsa(store, keyName),
                 ecdsa =>
                 {
@@ -281,11 +278,11 @@ internal sealed class KeyRingRemoteKeyProvider(
             StringComparison.Ordinal
         );
         var padding = isSha256 ? RSAEncryptionPadding.OaepSHA256 : RSAEncryptionPadding.OaepSHA1;
+        var part = new KeyRingKeyPart(keyName, FullKey);
 
         // The plaintext goes straight into the caller's buffer, so the provider holds no copy of it to zero.
         return await gate.RunAsync<RSA, int>(
-                keyName,
-                FullKey,
+                part,
                 () => Opener.OpenRsa(store, keyName),
                 rsa =>
                 {
@@ -321,10 +318,10 @@ internal sealed class KeyRingRemoteKeyProvider(
         ArgumentNullException.ThrowIfNull(request);
 
         var (store, gate, keyName) = Resolve(request.KeyId, nameof(request));
+        var part = new KeyRingKeyPart(keyName, FullKey);
 
         return await gate.RunAsync<ECDiffieHellman, int>(
-                keyName,
-                FullKey,
+                part,
                 () => Opener.OpenEcdh(store, keyName),
                 ecdh => DeriveSecret(ecdh, request, sharedSecret),
                 cancellationToken

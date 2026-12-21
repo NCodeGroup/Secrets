@@ -24,10 +24,10 @@ internal sealed class KeyRingGate(int maxConcurrency) : IDisposable
     private SemaphoreSlim Permits { get; } = new(maxConcurrency, maxConcurrency);
 
     /// <summary>
-    /// Gets the idle objects, by the .NET type, the key's name and whether only its public half was opened.
+    /// Gets the idle objects, by the .NET type and the part of the key that was opened.
     /// </summary>
     private ConcurrentDictionary<
-        (Type Type, string Key, bool PublicKeyOnly),
+        (Type Type, KeyRingKeyPart Part),
         ConcurrentBag<IDisposable>
     > Idle { get; } = new();
 
@@ -36,10 +36,7 @@ internal sealed class KeyRingGate(int maxConcurrency) : IDisposable
     /// </summary>
     /// <typeparam name="TKey">The .NET type of the key.</typeparam>
     /// <typeparam name="TResult">The type that the work returns.</typeparam>
-    /// <param name="keyName">The key's own name in the store.</param>
-    /// <param name="publicKeyOnly">
-    /// <see langword="true"/> when only the key's public half is asked for; otherwise, <see langword="false"/>.
-    /// </param>
+    /// <param name="part">The key's own name in the store, and whether only its public half is asked for.</param>
     /// <param name="open">Opens the key when no idle object of it exists.</param>
     /// <param name="work">The call that uses the object, which no other call uses until it returns.</param>
     /// <param name="cancellationToken">
@@ -51,8 +48,7 @@ internal sealed class KeyRingGate(int maxConcurrency) : IDisposable
     /// provider can end the provider's module under every other key of the process. A started call is not interrupted.
     /// </remarks>
     public async ValueTask<TResult> RunAsync<TKey, TResult>(
-        string keyName,
-        bool publicKeyOnly,
+        KeyRingKeyPart part,
         Func<TKey> open,
         Func<TKey, TResult> work,
         CancellationToken cancellationToken
@@ -65,9 +61,7 @@ internal sealed class KeyRingGate(int maxConcurrency) : IDisposable
             return await Task.Run(
                     () =>
                     {
-                        var bag = Idle.GetOrAdd((typeof(TKey), keyName, publicKeyOnly), static _ =>
-                            []
-                        );
+                        var bag = Idle.GetOrAdd((typeof(TKey), part), static _ => []);
                         var key = bag.TryTake(out var idle) ? (TKey)idle : open();
                         try
                         {
