@@ -13,6 +13,9 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
 {
     private const string KeyId = "tpm/k";
 
+    private const string PeerKeyRefusedMessage =
+        "The peer's public key is not a key on the curve of the requested row.";
+
     private static byte[] SigningInput { get; } = "the signing input"u8.ToArray();
 
     // The rows the tests use, declared here rather than read from the provider's own table.
@@ -425,6 +428,49 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
         );
 
         Assert.Equal("The shared secret does not fit in the buffer.", exception.Message);
+    }
+
+    [Fact]
+    public async Task DeriveSharedSecretAsync_PeerOnACurveOfAnotherSize_ThrowsCryptographicException()
+    {
+        var provider = CreateProvider();
+        using var peer = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP384);
+        var request = new RemoteKeyAgreementRequest
+        {
+            KeyId = KeyId,
+            Algorithm = Row<RemoteKeyAgreementAlgorithm>("ECDH-ES", 256),
+            PeerSubjectPublicKeyInfo = peer.ExportSubjectPublicKeyInfo(),
+        };
+        var buffer = new byte[64];
+
+        var exception = await Assert.ThrowsAsync<CryptographicException>(async () =>
+            await provider.DeriveSharedSecretAsync(request, buffer, CancellationToken.None)
+        );
+
+        Assert.Equal(PeerKeyRefusedMessage, exception.Message);
+    }
+
+    [Fact]
+    public async Task DeriveSharedSecretAsync_PeerPointOffTheCurve_ThrowsCryptographicException()
+    {
+        var provider = CreateProvider();
+        using var peer = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+        var peerSubjectPublicKeyInfo = peer.ExportSubjectPublicKeyInfo();
+        // The last byte belongs to the point's y coordinate, so changing it moves the point off the curve.
+        peerSubjectPublicKeyInfo[^1] ^= 1;
+        var request = new RemoteKeyAgreementRequest
+        {
+            KeyId = KeyId,
+            Algorithm = Row<RemoteKeyAgreementAlgorithm>("ECDH-ES", 256),
+            PeerSubjectPublicKeyInfo = peerSubjectPublicKeyInfo,
+        };
+        var buffer = new byte[64];
+
+        var exception = await Assert.ThrowsAsync<CryptographicException>(async () =>
+            await provider.DeriveSharedSecretAsync(request, buffer, CancellationToken.None)
+        );
+
+        Assert.Equal(PeerKeyRefusedMessage, exception.Message);
     }
 
     #endregion
