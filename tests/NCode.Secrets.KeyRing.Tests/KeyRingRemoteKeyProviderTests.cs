@@ -381,6 +381,26 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
         Assert.Equal(plaintext, buffer.AsSpan(0, written).ToArray());
     }
 
+    [Fact]
+    public async Task DecryptAsync_BufferTooSmall_Throws()
+    {
+        var provider = CreateProvider();
+        var plaintext = "a content key"u8.ToArray();
+        var request = new RemoteDecryptionRequest
+        {
+            KeyId = KeyId,
+            Algorithm = Row<RemoteDecryptionAlgorithm>("RSA-OAEP-256", 2048),
+            Ciphertext = Opener.Rsa.Encrypt(plaintext, RSAEncryptionPadding.OaepSHA256),
+        };
+        var buffer = new byte[4];
+
+        var exception = await Assert.ThrowsAsync<CryptographicException>(async () =>
+            await provider.DecryptAsync(request, buffer, CancellationToken.None)
+        );
+
+        Assert.Equal("The plaintext does not fit in the buffer.", exception.Message);
+    }
+
     #endregion
 
     #region DeriveSharedSecretAsync Tests
