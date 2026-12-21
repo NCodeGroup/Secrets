@@ -10,7 +10,7 @@ public class KeyRingRemoteKeyDescriptorsTests
 {
     private static KeyRingRemoteKeyDescriptors CreateSource() => new();
 
-    #region Providers Tests
+    #region Providers Property Tests
 
     [Fact]
     public void Providers_AnySource_DescribesTheKeyRingProviderThatCreatesNoKeys()
@@ -26,7 +26,7 @@ public class KeyRingRemoteKeyDescriptorsTests
 
     #endregion
 
-    #region Algorithms Tests
+    #region Algorithms Property Tests
 
     [Fact]
     public void Algorithms_Rows_CountsEveryKind()
