@@ -127,7 +127,8 @@ the thread pool. Canceling the call's token ends the wait and a call that has no
 that has. The provider keeps each key it opens for the life of the provider and disposes none before the host stops,
 nor after a failed call, because disposing one `pkcs11-provider` key finalizes the module under every other open key. A
 key replaced in place at the device therefore keeps its old object until the host restarts: rotate by provisioning a
-key under another name, and bind that.
+key under another name, and bind that. The provider holds up to `MaxConcurrency` open objects for each key's public
+half and as many for the whole key, for every key the host has used, until the host stops.
 
 The provider opens every key through an `IKeyRingKeyOpener`. `DefaultKeyRingKeyOpener` uses a CNG key storage provider
 on Windows and an OpenSSL provider on Linux, and the registration adds it with `TryAddSingleton`, so a host that

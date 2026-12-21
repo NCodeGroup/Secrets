@@ -158,6 +158,9 @@ post-quantum row.**
    `pkcs11-provider` key finalizes the module under every other open key. An object holds a handle to a non-exportable
    key and no private material, so ADR-1701's reason for keeping none doesn't apply, and a key replaced in place at the
    device keeps its old object until the host restarts: an operator rotates by provisioning a key under another name.
+   The open objects therefore add up with the keys a host uses, up to `MaxConcurrency` for each key's public half and
+   as many for the whole key, and stay until the provider is disposed: nothing caps or evicts them, since evicting one
+   would dispose it.
 7. **The opener is the package's public seam**, as ADR-1569 decision 2 makes a service's client. `IKeyRingKeyOpener`
    opens a key's `RSA`, `ECDsa` or `ECDiffieHellman` for a store's options and a key name, and
    `DefaultKeyRingKeyOpener` does it through CNG on Windows and OpenSSL providers on Linux. The registration adds it
@@ -182,9 +185,12 @@ post-quantum row.**
     provider and the resolver already record each call under ADR-1599, tagged with the provider's name `key-ring`,
     the operation, the row's algorithm and the outcome. The wait for a store's gate and the device's time are part of a
     call's duration. No message the provider writes names a key's URI, a template or a PIN, and no tag does.
-11. **Tests and CI.** Every test runs the provider through the resolver, as the write-a-provider guide's tests do.
+11. **Tests and CI.** Each key store test runs the provider through the resolver, as the write-a-provider guide's tests
+    do, and the provider's own logic is tested on every platform through an opener that holds its keys in memory.
     - Windows: the Microsoft Software KSP, with keys the test creates under a unique name and deletes. No test needs a
       TPM, which a hosted runner isn't promised.
+    - The next two bullets land in a later change, with their CI provisioning: until then, no test runs the OpenSSL
+      path of `DefaultKeyRingKeyOpener`, and `.github/workflows/ci.yml` names no key store.
     - Linux: SoftHSM2 with `pkcs11-provider` and swtpm with `tpm2-openssl`, installed by the job from the image's
       repositories and provisioned by a script under `build/`, in the `…-resolute` image locally. The provider's
       variables are set in the environment of the test process, as the second Context force requires. A row a store
@@ -238,7 +244,7 @@ post-quantum row.**
 - A host signs, decrypts and agrees keys held in a TPM or an HSM through the base class library alone, and a
   multi-node host shares keys in a network HSM, which the TPM's machine-bound keys can't give.
 - The device decides what works: the guide lists, per store, what the experiment served and what failed, as data
-  that CI's tests reproduce, and a host proves a key before it binds it.
+  that CI's tests reproduce once the Linux tests of decision 11 land, and a host proves a key before it binds it.
 - Linux elliptic-curve and ECDH keys through `pkcs11-provider` depend on a provider fix or a change to .NET's export
   of an elliptic-curve public half: the plan diagnoses the OAEP and ECDH failures on SoftHSM2 before the guide
   promises them, and the tests skip those rows with a reason until a store serves them.
