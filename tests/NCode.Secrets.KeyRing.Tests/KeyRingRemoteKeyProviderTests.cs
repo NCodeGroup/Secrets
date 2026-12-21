@@ -508,6 +508,27 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
         Assert.Equal(PeerKeyRefusedMessage, exception.Message);
     }
 
+    [Fact]
+    public async Task DeriveSharedSecretAsync_PeerOnAnotherCurveOfTheSameSize_ThrowsCryptographicException()
+    {
+        var provider = CreateProvider();
+        using var peer = ECDiffieHellman.Create(ECCurve.NamedCurves.brainpoolP256r1);
+        var request = new RemoteKeyAgreementRequest
+        {
+            KeyId = KeyId,
+            Algorithm = Row<RemoteKeyAgreementAlgorithm>("ECDH-ES", 256),
+            PeerSubjectPublicKeyInfo = peer.ExportSubjectPublicKeyInfo(),
+        };
+        var buffer = new byte[64];
+        Assert.Equal(256, peer.KeySize);
+
+        var exception = await Assert.ThrowsAsync<CryptographicException>(async () =>
+            await provider.DeriveSharedSecretAsync(request, buffer, CancellationToken.None)
+        );
+
+        Assert.Equal(PeerKeyRefusedMessage, exception.Message);
+    }
+
     #endregion
 
     #region CreateKeyAsync Tests
