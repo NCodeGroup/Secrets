@@ -166,14 +166,20 @@ An experiment on 2026-12-21 signed, decrypted and agreed keys with keys provisio
 each result with a public key. It used the Windows 11 development machine's TPM and the Linux image
 `mcr.microsoft.com/dotnet/sdk:N.0-resolute`, where `swtpm` is the TPM and SoftHSM2 the HSM. A PSS signature verified
 with a salt as long as its hash in every case that passed, which JOSE requires. Another TPM or HSM serves another
-subset, so treat the table as what these stores served and not as a promise.
+subset, so treat the list as what these stores served and not as a promise.
 
-| Store | Served | Refused |
-| --- | --- | --- |
-| Windows, Microsoft Software Key Storage Provider, which keeps keys in software | RSA of 2048, 3072 and 4096 bits; every `RS` and `PS` row; `RSA-OAEP` and `RSA-OAEP-256`; every `ES` row; key agreement on `P-256`, `P-384` and `P-521` | Nothing in the experiment |
-| Windows, Microsoft Platform Crypto Provider, a TPM | RSA of 2048 bits; every `RS` row; `PS256` and `PS384`; `RSA-OAEP` and `RSA-OAEP-256`; `ES256` and `ES384` | RSA of 3072 and 4096 bits; `PS512` (`NTE_NOT_SUPPORTED`); `ES512`; key agreement, since the TPM refused to create a key for it |
-| Linux, `tpm2-openssl` over `swtpm` | RSA of 2048 and 3072 bits; every `RS` and `PS` row; `RSA-OAEP` and `RSA-OAEP-256`; `ES256`; key agreement on `P-256`, `P-384` and `P-521` | RSA of 4096 bits; `ES384` and `ES512`, with TPM response `0x1d5` |
-| Linux, `pkcs11-provider` over SoftHSM2 | RSA of 2048, 3072 and 4096 bits; every `RS` and `PS` row; every `ES` row, with the public half read through a `type=public` URI | `RSA-OAEP` and `RSA-OAEP-256`, with `provider asym cipher failure`; key agreement |
+- **Windows, Microsoft Software Key Storage Provider**, which keeps keys in software, served RSA of 2048, 3072 and
+  4096 bits, every `RS` and `PS` row, `RSA-OAEP` and `RSA-OAEP-256`, every `ES` row and key agreement on `P-256`,
+  `P-384` and `P-521`, and refused nothing in the experiment.
+- **Windows, Microsoft Platform Crypto Provider**, a TPM, served RSA of 2048 bits, every `RS` row, `PS256` and
+  `PS384`, `RSA-OAEP` and `RSA-OAEP-256`, and `ES256` and `ES384`. It refused RSA of 3072 and 4096 bits, `PS512`
+  with `NTE_NOT_SUPPORTED`, `ES512`, and key agreement, since it refused to create a key for it.
+- **Linux, `tpm2-openssl` over `swtpm`**, served RSA of 2048 and 3072 bits, every `RS` and `PS` row, `RSA-OAEP` and
+  `RSA-OAEP-256`, `ES256`, and key agreement on `P-256`, `P-384` and `P-521`. It refused RSA of 4096 bits, and
+  `ES384` and `ES512` with TPM response `0x1d5`.
+- **Linux, `pkcs11-provider` over SoftHSM2**, served RSA of 2048, 3072 and 4096 bits, every `RS` and `PS` row, and
+  every `ES` row, with the public half read through a `type=public` URI. It refused `RSA-OAEP` and `RSA-OAEP-256`,
+  with `provider asym cipher failure`, and key agreement.
 
 Why SoftHSM2 fails the OAEP and agreement rows isn't established, so another token may serve them.
 
