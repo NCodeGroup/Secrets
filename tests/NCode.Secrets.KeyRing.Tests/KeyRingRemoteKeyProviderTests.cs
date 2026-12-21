@@ -15,6 +15,41 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
 
     private static byte[] SigningInput { get; } = "the signing input"u8.ToArray();
 
+    // The rows the tests use, declared here rather than read from the provider's own table.
+    private static RemoteKeyAlgorithm[] Rows { get; } =
+    [
+        RsaSigningRow("RS256", 2048, HashAlgorithmName.SHA256),
+        RsaSigningRow("RS256", 3072, HashAlgorithmName.SHA256),
+        RsaSigningRow("RS384", 2048, HashAlgorithmName.SHA384),
+        RsaSigningRow("RS512", 2048, HashAlgorithmName.SHA512),
+        RsaSigningRow("PS256", 2048, HashAlgorithmName.SHA256),
+        RsaSigningRow("PS384", 2048, HashAlgorithmName.SHA384),
+        RsaSigningRow("PS512", 2048, HashAlgorithmName.SHA512),
+        new RemoteSigningAlgorithm
+        {
+            Provider = RemoteKeyProviderNames.KeyRing,
+            Algorithm = "ES256",
+            SecretType = SecretKeyTypes.Ecc,
+            KeySizeBits = 256,
+            Curve = "P-256",
+            KeySpec = "ECDSA_P256",
+            SigningAlgorithm = "ECDSA_SHA_256",
+            DigestAlgorithm = HashAlgorithmName.SHA256,
+        },
+        OaepRow("RSA-OAEP"),
+        OaepRow("RSA-OAEP-256"),
+        new RemoteKeyAgreementAlgorithm
+        {
+            Provider = RemoteKeyProviderNames.KeyRing,
+            Algorithm = "ECDH-ES",
+            SecretType = SecretKeyTypes.Ecc,
+            KeySizeBits = 256,
+            Curve = "P-256",
+            KeySpec = "ECDH_P256",
+            KeyAgreementAlgorithm = "ECDH",
+        },
+    ];
+
     private InMemoryKeyOpener Opener { get; } = new();
 
     private List<KeyRingRemoteKeyProvider> Providers { get; } = [];
@@ -53,14 +88,35 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
     }
 
     private static T Row<T>(string algorithm, int keySizeBits)
-        where T : RemoteKeyAlgorithm
-    {
-        var source = new KeyRingRemoteKeyDescriptors();
+        where T : RemoteKeyAlgorithm =>
+        Rows.OfType<T>().Single(x => x.Algorithm == algorithm && x.KeySizeBits == keySizeBits);
 
-        return source
-            .Algorithms.OfType<T>()
-            .Single(x => x.Algorithm == algorithm && x.KeySizeBits == keySizeBits);
-    }
+    private static RemoteSigningAlgorithm RsaSigningRow(
+        string algorithm,
+        int keySizeBits,
+        HashAlgorithmName digest
+    ) =>
+        new()
+        {
+            Provider = RemoteKeyProviderNames.KeyRing,
+            Algorithm = algorithm,
+            SecretType = SecretKeyTypes.Rsa,
+            KeySizeBits = keySizeBits,
+            KeySpec = $"RSA_{keySizeBits}",
+            SigningAlgorithm = algorithm,
+            DigestAlgorithm = digest,
+        };
+
+    private static RemoteDecryptionAlgorithm OaepRow(string algorithm) =>
+        new()
+        {
+            Provider = RemoteKeyProviderNames.KeyRing,
+            Algorithm = algorithm,
+            SecretType = SecretKeyTypes.Rsa,
+            KeySizeBits = 2048,
+            KeySpec = "RSA_2048",
+            EncryptionAlgorithm = algorithm,
+        };
 
     private static byte[] Digest(HashAlgorithmName hash, byte[] data)
     {
