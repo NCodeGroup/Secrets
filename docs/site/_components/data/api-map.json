@@ -21,6 +21,10 @@
     {
       "id": "ncode-secrets-google-cloud-kms",
       "title": "NCode.Secrets.GoogleCloudKms"
+    },
+    {
+      "id": "ncode-secrets-key-ring",
+      "title": "NCode.Secrets.KeyRing"
     }
   ],
   "entries": [
@@ -1142,7 +1146,7 @@
       "signatures": [
         "public static class RemoteKeyProviderNames"
       ],
-      "summary": "Names the providers that the library ships: `aws-kms`, `azure-key-vault` and `google-cloud-kms`.",
+      "summary": "Names the providers that the library ships: `aws-kms`, `azure-key-vault`, `google-cloud-kms` and `key-ring`.",
       "page": "/concepts/remote-keys/",
       "package": "NCode.Secrets.Abstractions",
       "api": [
@@ -1522,6 +1526,81 @@
       "package": "NCode.Secrets.GoogleCloudKms",
       "api": [
         "NCode.Secrets.GoogleCloudKms.Options.GoogleCloudKmsRemoteKeyProviderOptions"
+      ]
+    },
+    {
+      "id": "key-ring-default-registration",
+      "group": "ncode-secrets-key-ring",
+      "type": "DefaultRegistration",
+      "member": null,
+      "signatures": [
+        "public static class DefaultRegistration"
+      ],
+      "summary": "Adds `AddKeyRingRemoteKeyProvider` and `AddKeyRingRemoteKeyProviderIfConfigured` to the builder that `AddSecretsLibrary()` returns.",
+      "page": "/guides/use-a-key-ring/",
+      "package": "NCode.Secrets.KeyRing",
+      "api": [
+        "NCode.Secrets.KeyRing.DefaultRegistration"
+      ]
+    },
+    {
+      "id": "key-ring-remote-key-provider-options",
+      "group": "ncode-secrets-key-ring",
+      "type": "KeyRingRemoteKeyProviderOptions",
+      "member": null,
+      "signatures": [
+        "public sealed class KeyRingRemoteKeyProviderOptions"
+      ],
+      "summary": "The provider's options, from `SecretProtection:RemoteKeyProviders:KeyRing`: the `Stores`, each named by the first part of a key identifier.",
+      "page": "/guides/use-a-key-ring/",
+      "package": "NCode.Secrets.KeyRing",
+      "api": [
+        "NCode.Secrets.KeyRing.Options.KeyRingRemoteKeyProviderOptions"
+      ]
+    },
+    {
+      "id": "key-ring-store-options",
+      "group": "ncode-secrets-key-ring",
+      "type": "KeyRingStoreOptions",
+      "member": null,
+      "signatures": [
+        "public sealed class KeyRingStoreOptions"
+      ],
+      "summary": "The options of one key store: `Provider`, `KeyUriTemplate`, `PublicKeyUriTemplate`, `MachineKey` and `MaxConcurrency`.",
+      "page": "/guides/use-a-key-ring/",
+      "package": "NCode.Secrets.KeyRing",
+      "api": [
+        "NCode.Secrets.KeyRing.Options.KeyRingStoreOptions"
+      ]
+    },
+    {
+      "id": "i-key-ring-key-opener",
+      "group": "ncode-secrets-key-ring",
+      "type": "IKeyRingKeyOpener",
+      "member": null,
+      "signatures": [
+        "public interface IKeyRingKeyOpener"
+      ],
+      "summary": "Opens a key as the `RSA`, `ECDsa` or `ECDiffieHellman` that uses it. The provider opens every key through it, and a host registers its own to supply a PIN its own way.",
+      "page": "/guides/use-a-key-ring/",
+      "package": "NCode.Secrets.KeyRing",
+      "api": [
+        "NCode.Secrets.KeyRing.Facades.IKeyRingKeyOpener"
+      ]
+    },
+    {
+      "id": "default-key-ring-key-opener",
+      "group": "ncode-secrets-key-ring",
+      "type": "DefaultKeyRingKeyOpener",
+      "member": null,
+      "signatures": [
+        "public sealed class DefaultKeyRingKeyOpener : IKeyRingKeyOpener"
+      ],
+      "summary": "The default `IKeyRingKeyOpener`: it opens a key through a CNG key storage provider on Windows and an OpenSSL provider on Linux.",
+      "page": "/guides/use-a-key-ring/",
+      "package": "NCode.Secrets.KeyRing",
+      "api": [
+        "NCode.Secrets.KeyRing.Facades.DefaultKeyRingKeyOpener"
       ]
     }
   ]
