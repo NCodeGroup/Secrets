@@ -353,6 +353,21 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
         Assert.Equal(0, Opener.Opens);
     }
 
+    [Fact]
+    public async Task SignAsync_ProviderDisposed_ThrowsObjectDisposedExceptionAndOpensNothing()
+    {
+        var provider = CreateProvider();
+        var request = CreateSignatureRequest("ES256", 256, HashAlgorithmName.SHA256);
+        var signature = new byte[64];
+        provider.Dispose();
+
+        await Assert.ThrowsAsync<ObjectDisposedException>(async () =>
+            await provider.SignAsync(request, signature, CancellationToken.None)
+        );
+
+        Assert.Equal(0, Opener.Opens);
+    }
+
     #endregion
 
     #region DecryptAsync Tests
