@@ -66,6 +66,12 @@ internal static class KeyRingKeyId
         return true;
     }
 
+    /// <summary>
+    /// Determines whether a key's own name may reach a key store: 1 to 256 characters, neither <c>.</c> nor <c>..</c>,
+    /// and no control character, <c>'/'</c> or <c>'\'</c>.
+    /// </summary>
+    /// <param name="key">The key's name, the part of the identifier after the store's name.</param>
+    /// <returns><see langword="true"/> if the name is valid; otherwise, <see langword="false"/>.</returns>
     private static bool IsValidKeyName(string key)
     {
         if (key.Length is 0 or > MaxKeyNameLength)
