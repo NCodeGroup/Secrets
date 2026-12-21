@@ -57,6 +57,13 @@ internal sealed class KeyRingRemoteKeyProvider(
     private const string SignatureDoesNotFitMessage = "The signature does not fit in the buffer.";
 
     /// <summary>
+    /// The message of the exception that a peer's public key throws when it is not a key on the curve of the requested
+    /// row.
+    /// </summary>
+    private const string PeerKeyRefusedMessage =
+        "The peer's public key is not a key on the curve of the requested row.";
+
+    /// <summary>
     /// The value of <c>publicKeyOnly</c> for a call that uses the key's private half.
     /// </summary>
     private const bool FullKey = false;
@@ -302,13 +309,12 @@ internal sealed class KeyRingRemoteKeyProvider(
         ArgumentNullException.ThrowIfNull(request);
 
         var (store, gate, keyName) = Resolve(request.KeyId, nameof(request));
-        var peer = request.PeerSubjectPublicKeyInfo;
 
         return await gate.RunAsync<ECDiffieHellman, int>(
                 keyName,
                 FullKey,
                 () => Opener.OpenEcdh(store, keyName),
-                ecdh => DeriveSecret(ecdh, peer, sharedSecret),
+                ecdh => DeriveSecret(ecdh, request, sharedSecret),
                 cancellationToken
             )
             .ConfigureAwait(false);
@@ -442,20 +448,42 @@ internal sealed class KeyRingRemoteKeyProvider(
     /// zeroes the array that the agreement returned.
     /// </summary>
     /// <param name="ecdh">The key that agrees.</param>
-    /// <param name="peerSubjectPublicKeyInfo">The DER-encoded <c>SubjectPublicKeyInfo</c> of the peer's key.</param>
+    /// <param name="request">The request, whose row names the key's curve and which holds the peer's key.</param>
     /// <param name="sharedSecret">The buffer that receives the shared secret.</param>
     /// <returns>The number of bytes written to <paramref name="sharedSecret"/>.</returns>
     /// <exception cref="CryptographicException">
-    /// Thrown when the peer's key is refused or the shared secret does not fit in <paramref name="sharedSecret"/>.
+    /// Thrown when the peer's key is not a key on the curve of the request's row or is refused, or the shared secret
+    /// does not fit in <paramref name="sharedSecret"/>.
     /// </exception>
     private static int DeriveSecret(
         ECDiffieHellman ecdh,
-        ReadOnlyMemory<byte> peerSubjectPublicKeyInfo,
+        RemoteKeyAgreementRequest request,
         Memory<byte> sharedSecret
     )
     {
         using var peerKey = ECDiffieHellman.Create();
-        peerKey.ImportSubjectPublicKeyInfo(peerSubjectPublicKeyInfo.Span, out _);
+        try
+        {
+            peerKey.ImportSubjectPublicKeyInfo(request.PeerSubjectPublicKeyInfo.Span, out _);
+        }
+        catch (CryptographicException exception)
+        {
+            throw new CryptographicException(PeerKeyRefusedMessage, exception);
+        }
+        catch (PlatformNotSupportedException exception)
+        {
+            // Windows reports a point that is off its curve as a curve it doesn't support.
+            throw new CryptographicException(PeerKeyRefusedMessage, exception);
+        }
+
+        // The platform refuses a peer on a curve of another size with an ArgumentException, so the row's size is
+        // checked first; each row's size names one curve, and the platform refuses another curve of that size with a
+        // CryptographicException.
+        if (peerKey.KeySize != request.Algorithm.KeySizeBits)
+        {
+            throw new CryptographicException(PeerKeyRefusedMessage);
+        }
+
         using var peerPublicKey = peerKey.PublicKey;
 
         var secret = ecdh.DeriveRawSecretAgreement(peerPublicKey);
