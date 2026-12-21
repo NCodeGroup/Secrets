@@ -35,23 +35,21 @@ internal sealed class KeyRingRemoteKeyProviderOptionsValidator(KeyRingPlatform p
         KeyRingRemoteKeyProviderOptions.DefaultSectionName + ":Stores";
 
     /// <summary>
+    /// Gets the platform that the process runs on.
+    /// </summary>
+    private static KeyRingPlatform CurrentPlatform =>
+        OperatingSystem.IsWindows() ? KeyRingPlatform.Windows
+        : OperatingSystem.IsLinux() ? KeyRingPlatform.Linux
+        : KeyRingPlatform.Other;
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="KeyRingRemoteKeyProviderOptionsValidator"/> class that validates
     /// the options for the platform that the process runs on.
     /// </summary>
     public KeyRingRemoteKeyProviderOptionsValidator()
-        : this(GetCurrentPlatform()) { }
+        : this(CurrentPlatform) { }
 
     private KeyRingPlatform Platform { get; } = platform;
-
-    private static KeyRingPlatform GetCurrentPlatform()
-    {
-        if (OperatingSystem.IsWindows())
-        {
-            return KeyRingPlatform.Windows;
-        }
-
-        return OperatingSystem.IsLinux() ? KeyRingPlatform.Linux : KeyRingPlatform.Other;
-    }
 
     /// <inheritdoc />
     public ValidateOptionsResult Validate(string? name, KeyRingRemoteKeyProviderOptions options)

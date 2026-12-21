@@ -31,6 +31,12 @@ namespace NCode.Secrets.KeyRing.Facades;
 [PublicAPI]
 public sealed class DefaultKeyRingKeyOpener : IKeyRingKeyOpener
 {
+    /// <summary>
+    /// The message of the exception that each method throws on a platform other than Windows and Linux.
+    /// </summary>
+    private const string UnsupportedPlatformMessage =
+        "The key-ring provider reaches the key stores of Windows and Linux only.";
+
     /// <inheritdoc />
     public RSA OpenRsa(KeyRingStoreOptions store, string keyName, bool publicKeyOnly)
     {
@@ -48,9 +54,7 @@ public sealed class DefaultKeyRingKeyOpener : IKeyRingKeyOpener
             return new RSAOpenSsl(handle);
         }
 
-        throw new PlatformNotSupportedException(
-            "The key-ring provider reaches the key stores of Windows and Linux only."
-        );
+        throw new PlatformNotSupportedException(UnsupportedPlatformMessage);
     }
 
     /// <inheritdoc />
@@ -70,9 +74,7 @@ public sealed class DefaultKeyRingKeyOpener : IKeyRingKeyOpener
             return new ECDsaOpenSsl(handle);
         }
 
-        throw new PlatformNotSupportedException(
-            "The key-ring provider reaches the key stores of Windows and Linux only."
-        );
+        throw new PlatformNotSupportedException(UnsupportedPlatformMessage);
     }
 
     /// <inheritdoc />
@@ -92,9 +94,7 @@ public sealed class DefaultKeyRingKeyOpener : IKeyRingKeyOpener
             return new ECDiffieHellmanOpenSsl(handle);
         }
 
-        throw new PlatformNotSupportedException(
-            "The key-ring provider reaches the key stores of Windows and Linux only."
-        );
+        throw new PlatformNotSupportedException(UnsupportedPlatformMessage);
     }
 
     /// <summary>

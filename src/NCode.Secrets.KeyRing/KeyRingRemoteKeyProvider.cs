@@ -52,6 +52,11 @@ internal sealed class KeyRingRemoteKeyProvider(
     private const string PssAlgorithmPrefix = "PS";
 
     /// <summary>
+    /// The message of the exception that a signature too large for the caller's buffer throws.
+    /// </summary>
+    private const string SignatureDoesNotFitMessage = "The signature does not fit in the buffer.";
+
+    /// <summary>
     /// The value of <c>publicKeyOnly</c> for a call that uses the key's private half.
     /// </summary>
     private const bool FullKey = false;
@@ -203,9 +208,7 @@ internal sealed class KeyRingRemoteKeyProvider(
                             )
                         )
                         {
-                            throw new CryptographicException(
-                                "The signature does not fit in the buffer."
-                            );
+                            throw new CryptographicException(SignatureDoesNotFitMessage);
                         }
 
                         return written;
@@ -224,9 +227,7 @@ internal sealed class KeyRingRemoteKeyProvider(
                 {
                     if (!ecdsa.TrySignHash(digest.Span, signature.Span, out var written))
                     {
-                        throw new CryptographicException(
-                            "The signature does not fit in the buffer."
-                        );
+                        throw new CryptographicException(SignatureDoesNotFitMessage);
                     }
 
                     return written;
