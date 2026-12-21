@@ -9,9 +9,16 @@ public sealed class KeyRingGateTests : IDisposable
 {
     private const string KeyName = "k";
 
+    // A call that the gate lets in needs only a thread of the pool to start its work, so a second call whose work hasn't
+    // started in this time was held back.
+    private static TimeSpan SecondCallTimeout { get; } = TimeSpan.FromMilliseconds(250);
+
     private ManualResetEventSlim Release { get; } = new();
 
     private TaskCompletionSource Started { get; } =
+        new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    private TaskCompletionSource SecondRan { get; } =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     public void Dispose()
@@ -48,14 +55,19 @@ public sealed class KeyRingGateTests : IDisposable
                 KeyName,
                 publicKeyOnly: false,
                 static () => new HeldKey(),
-                static _ => 2,
+                _ =>
+                {
+                    SecondRan.SetResult();
+                    return 2;
+                },
                 CancellationToken.None
             )
             .AsTask();
-        var waited = !second.IsCompleted;
+        await Assert.ThrowsAsync<TimeoutException>(() =>
+            SecondRan.Task.WaitAsync(SecondCallTimeout, CancellationToken.None)
+        );
         Release.Set();
 
-        Assert.True(waited);
         Assert.Equal(1, await first);
         Assert.Equal(2, await second);
     }
@@ -77,6 +89,9 @@ public sealed class KeyRingGateTests : IDisposable
                 source.Token
             )
             .AsTask();
+        await Assert.ThrowsAsync<TimeoutException>(() =>
+            second.WaitAsync(SecondCallTimeout, CancellationToken.None)
+        );
         await source.CancelAsync();
         var exception = await Record.ExceptionAsync(() => second);
         Release.Set();
