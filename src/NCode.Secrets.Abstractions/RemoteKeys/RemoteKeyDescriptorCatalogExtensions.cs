@@ -11,6 +11,7 @@ namespace NCode.Secrets.RemoteKeys;
 /// provider by name and say which described providers create keys, from its
 /// <see cref="IRemoteKeyDescriptorCatalog.Providers"/>.
 /// </summary>
+/// <seealso href="/concepts/remote-keys/"/>
 // See ADR-1568.
 [PublicAPI]
 public static class RemoteKeyDescriptorCatalogExtensions

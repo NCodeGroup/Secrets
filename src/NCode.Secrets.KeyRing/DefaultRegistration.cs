@@ -15,6 +15,7 @@ namespace NCode.Secrets.KeyRing;
 /// <summary>
 /// Provides opt-in extension methods that register the key ring remote key provider on the secrets-library builder.
 /// </summary>
+/// <seealso href="/guides/use-a-key-ring/"/>
 // See ADR-1710 decisions 5 and 8.
 [PublicAPI]
 public static class DefaultRegistration

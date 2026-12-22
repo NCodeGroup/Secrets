@@ -9,6 +9,7 @@ namespace NCode.Secrets.RemoteKeys;
 /// Holds what a <see cref="IRemoteKeyProvider"/> returns as soon as the key management service names the key it
 /// created.
 /// </summary>
+/// <seealso href="/guides/write-a-remote-key-provider/"/>
 // See ADR-1568.
 [PublicAPI]
 public sealed class RemoteKeyCreationResult

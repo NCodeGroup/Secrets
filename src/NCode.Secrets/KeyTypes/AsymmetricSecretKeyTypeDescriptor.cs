@@ -18,6 +18,7 @@ namespace NCode.Secrets.KeyTypes;
 /// concrete RSA or ECC descriptor implements. Applications can derive from this base to add support for custom
 /// asymmetric key types.
 /// </summary>
+/// <seealso href="/guides/extend-the-model/"/>
 // See ADR-1560.
 [PublicAPI]
 public abstract class AsymmetricSecretKeyTypeDescriptor(ISecretKeyFactory secretKeyFactory)

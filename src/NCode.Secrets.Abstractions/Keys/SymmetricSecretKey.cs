@@ -9,6 +9,7 @@ namespace NCode.Secrets.Keys;
 /// <summary>
 /// Represents an <see cref="SecretKey"/> implementation using <c>symmetric</c> cryptographic keys.
 /// </summary>
+/// <seealso href="/concepts/keys/"/>
 [PublicAPI]
 public abstract class SymmetricSecretKey : SecretKey
 {

@@ -15,6 +15,7 @@ namespace NCode.Secrets.Collections;
 /// <c>null</c> may be used with any compatible use or algorithm (RFC 7517 §4.2 and §4.4), so it matches any requested
 /// <see cref="Use"/> or <see cref="Algorithm"/>.
 /// </remarks>
+/// <seealso href="/concepts/collections/"/>
 // See ADR-1595 decision 2.
 [PublicAPI]
 public readonly record struct SecretKeyCriteria

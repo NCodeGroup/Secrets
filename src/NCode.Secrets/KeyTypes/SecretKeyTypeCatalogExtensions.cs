@@ -11,6 +11,7 @@ namespace NCode.Secrets.KeyTypes;
 /// Provides an extension method that generates a <see cref="SecretKey"/> of a registered key type in one call, through
 /// the key type's descriptor in an <see cref="ISecretKeyTypeCatalog"/>.
 /// </summary>
+/// <seealso href="/guides/generate-a-key/"/>
 // See ADR-1595 decision 5.
 [PublicAPI]
 public static class SecretKeyTypeCatalogExtensions

@@ -14,6 +14,7 @@ namespace NCode.Secrets.Keys;
 /// All private key material should be encrypted at rest. When requested, the private key material should be pinned
 /// while in use and securely zeroed after use.
 /// </remarks>
+/// <seealso href="/concepts/keys/"/>
 [PublicAPI]
 public abstract class SecretKey
 {

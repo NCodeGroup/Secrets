@@ -22,6 +22,7 @@ namespace NCode.Secrets.AzureKeyVault.Facades;
 /// <c>DefaultAzureCredential</c> honors the <c>AZURE_TOKEN_CREDENTIALS</c> environment variable: a host that
 /// sets it to <c>WorkloadIdentityCredential</c> has exactly one credential tried.
 /// </remarks>
+/// <seealso href="/guides/use-azure-key-vault/"/>
 // See ADR-1569 decision 2.
 [PublicAPI]
 public sealed class DefaultAzureKeyVaultClientFactory : IAzureKeyVaultClientFactory

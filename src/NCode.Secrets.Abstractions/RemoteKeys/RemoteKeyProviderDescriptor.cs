@@ -8,6 +8,7 @@ namespace NCode.Secrets.RemoteKeys;
 /// <summary>
 /// Describes a remote key provider without constructing it.
 /// </summary>
+/// <seealso href="/guides/write-a-remote-key-provider/"/>
 // See ADR-1568.
 [PublicAPI]
 public sealed class RemoteKeyProviderDescriptor

@@ -23,6 +23,7 @@ namespace NCode.Secrets;
 /// and agrees keys with.
 /// </para>
 /// </remarks>
+/// <seealso href="/start/quick-start/"/>
 [PublicAPI]
 public static class DefaultRegistration
 {

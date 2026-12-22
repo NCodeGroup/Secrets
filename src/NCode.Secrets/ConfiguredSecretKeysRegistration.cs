@@ -18,6 +18,7 @@ namespace NCode.Secrets;
 /// Provides opt-in extension methods that register the secret keys listed in configuration on the secrets-library
 /// builder.
 /// </summary>
+/// <seealso href="/guides/load-keys-from-configuration/"/>
 // See ADR-1598.
 [PublicAPI]
 public static class ConfiguredSecretKeysRegistration

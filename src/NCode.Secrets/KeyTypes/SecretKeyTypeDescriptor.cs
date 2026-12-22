@@ -18,6 +18,7 @@ namespace NCode.Secrets.KeyTypes;
 /// primitives derives from <see cref="AsymmetricSecretKeyTypeDescriptor"/> (which injects the
 /// <see cref="ISecretKeyFactory"/>) instead.
 /// </summary>
+/// <seealso href="/guides/extend-the-model/"/>
 [PublicAPI]
 public abstract class SecretKeyTypeDescriptor : ISecretKeyTypeDescriptor
 {

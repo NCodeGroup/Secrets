@@ -14,6 +14,7 @@ namespace NCode.Secrets.KeyTypes;
 /// <see cref="ISecretKeyTypeDescriptor"/>: the descriptor validates the parameters, generates the key material, and
 /// deserializes it into a key whose private material stays protected in memory.
 /// </summary>
+/// <seealso href="/guides/generate-a-key/"/>
 // See ADR-1595 decision 5.
 [PublicAPI]
 public static class SecretKeyGenerationExtensions

@@ -8,6 +8,7 @@ namespace NCode.Secrets.RemoteKeys;
 /// <summary>
 /// Describes a key for a <see cref="IRemoteKeyProvider"/> to create.
 /// </summary>
+/// <seealso href="/guides/write-a-remote-key-provider/"/>
 // See ADR-1568.
 // See ADR-1574.
 // See ADR-1576.

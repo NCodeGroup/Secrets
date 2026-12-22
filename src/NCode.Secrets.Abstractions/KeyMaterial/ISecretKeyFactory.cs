@@ -20,6 +20,7 @@ namespace NCode.Secrets.KeyMaterial;
 /// is added by registering an <see cref="ISecretKeyTypeDescriptor"/> that constructs its own <see cref="SecretKey"/>
 /// subtype, without routing through this factory.
 /// </remarks>
+/// <seealso href="/guides/import-a-key/"/>
 [PublicAPI]
 public interface ISecretKeyFactory
 {

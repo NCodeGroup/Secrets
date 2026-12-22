@@ -10,6 +10,7 @@ namespace NCode.Secrets.RemoteKeys;
 /// Describes one row of the mapping from a JOSE signature algorithm, or for an ML-DSA or SLH-DSA key its parameter set,
 /// to the way a key management service creates a key and signs for it.
 /// </summary>
+/// <seealso href="/guides/write-a-remote-key-provider/"/>
 // See ADR-1576.
 [PublicAPI]
 public sealed record RemoteSigningAlgorithm : RemoteKeyAlgorithm

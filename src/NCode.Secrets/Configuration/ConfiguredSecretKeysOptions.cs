@@ -9,6 +9,7 @@ namespace NCode.Secrets.Configuration;
 /// Holds the key entries a host lists in configuration, bound strictly from the <see cref="DefaultSectionName"/>
 /// section, which <c>AddConfiguredSecretKeys</c> loads into the default secret key collection provider.
 /// </summary>
+/// <seealso href="/guides/load-keys-from-configuration/"/>
 // See ADR-1598.
 [PublicAPI]
 public sealed class ConfiguredSecretKeysOptions

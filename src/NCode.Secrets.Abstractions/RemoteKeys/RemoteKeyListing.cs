@@ -8,6 +8,7 @@ namespace NCode.Secrets.RemoteKeys;
 /// <summary>
 /// Describes one key that a <see cref="IRemoteKeyProvider"/> lists from the key management service.
 /// </summary>
+/// <seealso href="/guides/write-a-remote-key-provider/"/>
 // See ADR-1577.
 [PublicAPI]
 public sealed class RemoteKeyListing

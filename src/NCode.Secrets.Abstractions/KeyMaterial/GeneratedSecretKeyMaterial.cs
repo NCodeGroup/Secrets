@@ -11,6 +11,7 @@ namespace NCode.Secrets.KeyMaterial;
 /// Describes the key material a <see cref="ISecretKeyTypeDescriptor"/> generated and wrote to its caller's writer. The
 /// instance owns its <see cref="SecretMaterial"/>, and disposing it zeroes that material.
 /// </summary>
+/// <seealso href="/guides/extend-the-model/"/>
 // See ADR-1572.
 [PublicAPI]
 public sealed class GeneratedSecretKeyMaterial : IDisposable

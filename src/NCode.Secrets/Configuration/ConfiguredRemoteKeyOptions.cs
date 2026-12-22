@@ -9,6 +9,7 @@ namespace NCode.Secrets.Configuration;
 /// Holds a configured entry's reference to a key that a key management service holds, and the key type, size and curve
 /// that choose its provider's row with the entry's <c>alg</c>.
 /// </summary>
+/// <seealso href="/guides/load-keys-from-configuration/"/>
 // See ADR-1598.
 [PublicAPI]
 public sealed class ConfiguredRemoteKeyOptions

@@ -14,6 +14,7 @@ namespace NCode.Secrets.KeyTypes;
 /// key sizes are validated, how their material is generated, imported, deserialized, and which expose exportable
 /// public-key material.
 /// </summary>
+/// <seealso href="/concepts/key-types/"/>
 // See ADR-1560.
 [PublicAPI]
 public interface ISecretKeyTypeDescriptor

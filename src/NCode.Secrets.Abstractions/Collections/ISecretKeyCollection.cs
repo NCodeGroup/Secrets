@@ -11,6 +11,7 @@ namespace NCode.Secrets.Collections;
 /// Provides a read-only collection of <see cref="SecretKey"/> instances that can be accessed by <c>Key ID (KID)</c>.
 /// The collection is sorted descending by the <see cref="KeyMetadata.ExpiresWhen"/> property.
 /// </summary>
+/// <seealso href="/concepts/collections/"/>
 [PublicAPI]
 public interface ISecretKeyCollection : IReadOnlyCollection<SecretKey>
 {

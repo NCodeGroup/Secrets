@@ -9,6 +9,7 @@ namespace NCode.Secrets.Configuration;
 /// Holds one key entry of <see cref="ConfiguredSecretKeysOptions"/>: the key's metadata and exactly one source of its
 /// material, <see cref="PemFile"/>, <see cref="Pkcs12File"/>, <see cref="SymmetricKey"/> or <see cref="RemoteKey"/>.
 /// </summary>
+/// <seealso href="/guides/load-keys-from-configuration/"/>
 // See ADR-1598.
 [PublicAPI]
 public sealed class ConfiguredSecretKeyOptions

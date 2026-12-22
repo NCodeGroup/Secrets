@@ -11,6 +11,7 @@ namespace NCode.Secrets.KeyMaterial;
 /// Describes caller-supplied <b>public</b> key material to import into a new secret. The
 /// <see cref="ISecretKeyTypeDescriptor"/> for the requested key type parses and validates the material.
 /// </summary>
+/// <seealso href="/concepts/key-types/"/>
 // See ADR-1560.
 [PublicAPI]
 [ExcludeFromCodeCoverage]

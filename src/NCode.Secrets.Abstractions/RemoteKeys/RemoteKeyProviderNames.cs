@@ -10,6 +10,7 @@ namespace NCode.Secrets.RemoteKeys;
 /// necessarily all of the providers that exist. Each name names the provider of one key management service, so one name
 /// selects one service.
 /// </summary>
+/// <seealso href="/concepts/remote-keys/"/>
 // See ADR-1576.
 [PublicAPI]
 public static class RemoteKeyProviderNames

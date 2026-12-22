@@ -22,6 +22,7 @@ namespace NCode.Secrets.AzureKeyVault.Facades;
 /// A client first requests a token on its first call, so creating a client never fails for lack of credentials; the
 /// first call that uses one does.
 /// </remarks>
+/// <seealso href="/guides/use-azure-key-vault/"/>
 // Each client's retry comes from AzureKeyVaultClientOptions.
 // See ADR-1569 decision 2.
 [PublicAPI]

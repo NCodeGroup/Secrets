@@ -9,6 +9,7 @@ namespace NCode.Secrets.GoogleCloudKms.Options;
 /// Contains the options for the Google Cloud Key Management Service remote key provider, bound from the
 /// <see cref="DefaultSectionName"/> configuration section.
 /// </summary>
+/// <seealso href="/guides/use-google-cloud-kms/"/>
 // See ADR-1576.
 [PublicAPI]
 public sealed class GoogleCloudKmsRemoteKeyProviderOptions

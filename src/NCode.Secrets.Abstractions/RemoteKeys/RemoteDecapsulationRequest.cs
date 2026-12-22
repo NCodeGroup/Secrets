@@ -8,6 +8,7 @@ namespace NCode.Secrets.RemoteKeys;
 /// <summary>
 /// Describes one decapsulation for a <see cref="IRemoteKeyProvider"/> to perform.
 /// </summary>
+/// <seealso href="/guides/write-a-remote-key-provider/"/>
 // See ADR-1604 decision 6.
 [PublicAPI]
 public sealed class RemoteDecapsulationRequest

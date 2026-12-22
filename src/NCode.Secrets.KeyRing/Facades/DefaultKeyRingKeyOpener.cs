@@ -27,6 +27,7 @@ namespace NCode.Secrets.KeyRing.Facades;
 /// On any other platform every method throws <see cref="PlatformNotSupportedException"/>.
 /// </para>
 /// </remarks>
+/// <seealso href="/guides/use-a-key-ring/"/>
 // See ADR-1710 decisions 6, 7 and 9.
 [PublicAPI]
 public sealed class DefaultKeyRingKeyOpener : IKeyRingKeyOpener

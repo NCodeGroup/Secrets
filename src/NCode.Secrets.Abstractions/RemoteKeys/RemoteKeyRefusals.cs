@@ -10,6 +10,7 @@ namespace NCode.Secrets.RemoteKeys;
 /// consumer that refuses the request with an exception and one that answers it with an error state it in the same
 /// words.
 /// </summary>
+/// <seealso href="/concepts/remote-keys/"/>
 // See ADR-1568.
 [PublicAPI]
 public static class RemoteKeyRefusals

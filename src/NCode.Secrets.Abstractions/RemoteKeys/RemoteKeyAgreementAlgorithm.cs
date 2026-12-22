@@ -9,6 +9,7 @@ namespace NCode.Secrets.RemoteKeys;
 /// Describes one row of the mapping from a JOSE key management algorithm to the way a key management service creates a
 /// key and agrees a shared secret with it.
 /// </summary>
+/// <seealso href="/guides/write-a-remote-key-provider/"/>
 // See ADR-1576.
 [PublicAPI]
 public sealed record RemoteKeyAgreementAlgorithm : RemoteKeyAlgorithm

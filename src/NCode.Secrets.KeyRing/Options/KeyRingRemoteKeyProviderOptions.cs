@@ -9,6 +9,7 @@ namespace NCode.Secrets.KeyRing.Options;
 /// Contains the options for the key ring remote key provider, bound from the <see cref="DefaultSectionName"/>
 /// configuration section.
 /// </summary>
+/// <seealso href="/guides/use-a-key-ring/"/>
 // See ADR-1710 decision 8.
 [PublicAPI]
 public sealed class KeyRingRemoteKeyProviderOptions

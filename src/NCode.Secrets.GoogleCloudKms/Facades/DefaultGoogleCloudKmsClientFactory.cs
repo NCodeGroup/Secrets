@@ -17,6 +17,7 @@ namespace NCode.Secrets.GoogleCloudKms.Facades;
 /// created, so the first call fails when no credentials are found. A failure is not cached, so the next call tries
 /// again.
 /// </remarks>
+/// <seealso href="/guides/use-google-cloud-kms/"/>
 // See ADR-1569.
 [PublicAPI]
 public sealed class DefaultGoogleCloudKmsClientFactory : IGoogleCloudKmsClientFactory

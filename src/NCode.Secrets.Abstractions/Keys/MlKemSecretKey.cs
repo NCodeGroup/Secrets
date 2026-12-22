@@ -21,6 +21,7 @@ namespace NCode.Secrets.Keys;
 /// <c>ML-KEM-1024</c>).</param>
 /// <param name="publicKey">The raw ML-KEM encapsulation key bytes.</param>
 /// <param name="certificateRawData">The optional DER-encoded certificate bytes, or <see langword="null"/>.</param>
+/// <seealso href="/concepts/keys/"/>
 [PublicAPI]
 public abstract class MlKemSecretKey(
     KeyMetadata metadata,

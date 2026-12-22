@@ -12,6 +12,7 @@ namespace NCode.Secrets;
 /// importing material and consumes it when deserializing, so public (SPKI) and private (PKCS#8) asymmetric material are
 /// distinguished unambiguously.
 /// </summary>
+/// <seealso href="/concepts/key-types/"/>
 // See ADR-1560.
 [PublicAPI]
 [ExcludeFromCodeCoverage]

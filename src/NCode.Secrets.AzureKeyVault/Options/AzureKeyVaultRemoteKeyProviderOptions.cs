@@ -9,6 +9,7 @@ namespace NCode.Secrets.AzureKeyVault.Options;
 /// Contains the options for the Azure Key Vault remote key provider, bound from the <see cref="DefaultSectionName"/>
 /// configuration section.
 /// </summary>
+/// <seealso href="/guides/use-azure-key-vault/"/>
 // See ADR-1576.
 [PublicAPI]
 public sealed class AzureKeyVaultRemoteKeyProviderOptions
