@@ -8,11 +8,11 @@ using JetBrains.Annotations;
 namespace NCode.Secrets.AzureKeyVault.Facades;
 
 /// <summary>
-/// Provides the default implementation of <see cref="IAzureKeyVaultClientFactory"/>: one
-/// <c>CryptographyClient</c> for each key version identifier, created on first use and shared by every caller, a new
-/// <c>CryptographyClient</c> for each call with a versionless key identifier, one <c>DefaultAzureCredential</c> shared
-/// by every client of the deployment's own identity, one <c>KeyClient</c> for each vault and one more <c>KeyClient</c>
-/// for each vault that never retries. Every call runs with the deployment's own identity.
+/// Provides the default implementation of <see cref="IAzureKeyVaultClientFactory"/>: one <c>CryptographyClient</c> for
+/// each key version identifier, created on first use and shared by every caller, a new <c>CryptographyClient</c> for
+/// each call with a versionless key identifier, one <c>DefaultAzureCredential</c> shared by every client of the
+/// deployment's own identity, one <c>KeyClient</c> for each vault and one more <c>KeyClient</c> for each vault that
+/// never retries. Every call runs with the deployment's own identity.
 /// </summary>
 /// <remarks>
 /// A client downloads its key on first use and then runs the public-key operations, such as wrapping and verifying,
