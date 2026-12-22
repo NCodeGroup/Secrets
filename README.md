@@ -6,7 +6,7 @@
 <h1 align="center">NCode.Secrets</h1>
 
 <p align="center">
-  Every cryptographic key a .NET application uses, behind one API: RSA, elliptic-curve, symmetric and post-quantum (ML-DSA, SLH-DSA, ML-KEM) keys. Generate them, import them or load them from configuration, rotate them by date, and keep their private material encrypted in memory or in AWS KMS, Azure Key Vault, Google Cloud KMS or a key management service of your own.
+  Every cryptographic key a .NET application uses, behind one API: RSA, elliptic-curve, symmetric and post-quantum (ML-DSA, SLH-DSA, ML-KEM) keys. Generate them, import them or load them from configuration, rotate them by date, and keep their private material encrypted in memory, in AWS KMS, Azure Key Vault or Google Cloud KMS, in a TPM or a hardware security module, or in a key management service of your own.
 </p>
 
 <p align="center">
