@@ -6,6 +6,16 @@
   "package": { "id": "NCode.Secrets" },
   "repository": { "url": "https://github.com/NCodeGroup/Secrets", "branch": "main" },
   "site": { "url": "https://secrets.ncode.io" },
+  "apiReference": {
+    "projects": [
+      "src/NCode.Secrets.Abstractions/NCode.Secrets.Abstractions.csproj",
+      "src/NCode.Secrets/NCode.Secrets.csproj",
+      "src/NCode.Secrets.AwsKms/NCode.Secrets.AwsKms.csproj",
+      "src/NCode.Secrets.AzureKeyVault/NCode.Secrets.AzureKeyVault.csproj",
+      "src/NCode.Secrets.GoogleCloudKms/NCode.Secrets.GoogleCloudKms.csproj",
+      "src/NCode.Secrets.KeyRing/NCode.Secrets.KeyRing.csproj"
+    ]
+  },
   "sidebar": [
     { "label": "Start", "items": [{ "slug": "index", "label": "Overview" }, "start/quick-start"] },
     { "label": "Concepts", "items": [{ "autogenerate": { "directory": "concepts" } }] },
