@@ -93,9 +93,10 @@ vault there, so the identity could otherwise disable or retag another applicatio
 
 - [NCode.Secrets](https://www.nuget.org/packages/NCode.Secrets/): the library this package extends, which creates,
   loads and resolves keys.
-- [NCode.Secrets.AwsKms](https://www.nuget.org/packages/NCode.Secrets.AwsKms/) and
-  [NCode.Secrets.GoogleCloudKms](https://www.nuget.org/packages/NCode.Secrets.GoogleCloudKms/): the same for AWS KMS
-  and Google Cloud KMS.
+- [NCode.Secrets.AwsKms](https://www.nuget.org/packages/NCode.Secrets.AwsKms/),
+  [NCode.Secrets.GoogleCloudKms](https://www.nuget.org/packages/NCode.Secrets.GoogleCloudKms/) and
+  [NCode.Secrets.KeyRing](https://www.nuget.org/packages/NCode.Secrets.KeyRing/): the same for AWS KMS, Google Cloud
+  KMS and a TPM or an HSM.
 
 ## Versioning and license
 
