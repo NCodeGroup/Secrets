@@ -70,9 +70,9 @@ jobs:
         env:
           NCODE_SECRETS_REQUIRED_ALGORITHMS: ML-DSA,ML-KEM,SLH-DSA,Composite-ML-DSA
         run: ./build/gate.ps1
-      # The native AOT smoke application publishes NCode.Secrets and the AWS KMS and Azure Key Vault providers with
-      # PublishAot, every trim and AOT warning an error, and generates, protects and uses a key; the runner has clang,
-      # the native toolchain it needs (ADR-1654).
+      # The native AOT smoke application publishes NCode.Secrets and the AWS KMS, Azure Key Vault and key ring providers
+      # with PublishAot, every trim and AOT warning an error, and generates, protects and uses a key; the runner has
+      # clang, the native toolchain it needs (ADR-1654).
       - name: Native AOT smoke test
         if: hashFiles('**/*.csproj', '**/*.sln', '**/*.slnx') != ''
         run: ./build/Test-AotSmoke.ps1
