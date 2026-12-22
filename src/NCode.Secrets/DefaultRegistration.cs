@@ -32,7 +32,7 @@ public static class DefaultRegistration
         /// <summary>
         /// Registers the services of NCode.Secrets.
         /// </summary>
-        /// <returns>The <see cref="IServiceBuilder{T}"/> for <see cref="SecretsLibrary"/>, which the remote key
+        /// <returns>The <c>IServiceBuilder&lt;T&gt;</c> for <see cref="SecretsLibrary"/>, which the remote key
         /// providers' registrations, such as <c>AddAwsKmsRemoteKeyProvider</c>, extend.</returns>
         /// <remarks>
         /// <para>

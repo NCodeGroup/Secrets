@@ -36,7 +36,7 @@ public static class ConfiguredSecretKeysRegistration
         /// </summary>
         /// <param name="configuration">The <see cref="IConfiguration"/> holding the <c>SecretProtection:Keys</c>
         /// section.</param>
-        /// <returns>The same <see cref="IServiceBuilder{T}"/> so that calls can be chained.</returns>
+        /// <returns>The same <c>IServiceBuilder&lt;T&gt;</c> so that calls can be chained.</returns>
         [PublicAPI]
         public IServiceBuilder<SecretsLibrary> AddConfiguredSecretKeys(IConfiguration configuration)
         {

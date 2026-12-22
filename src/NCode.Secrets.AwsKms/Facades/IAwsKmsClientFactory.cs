@@ -22,7 +22,7 @@ public interface IAwsKmsClientFactory
     /// <typeparam name="TResult">The type of the result of the operation.</typeparam>
     /// <param name="region">The system name of the AWS region, such as <c>us-west-2</c>.</param>
     /// <param name="operation">
-    /// The operation to run with the <see cref="IAmazonKeyManagementService"/> that calls the KMS endpoint of the
+    /// The operation to run with the <c>IAmazonKeyManagementService</c> that calls the KMS endpoint of the
     /// region.
     /// </param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
@@ -40,7 +40,7 @@ public interface IAwsKmsClientFactory
     /// <typeparam name="TResult">The type of the result of the operation.</typeparam>
     /// <param name="region">The system name of the AWS region, such as <c>us-west-2</c>.</param>
     /// <param name="operation">
-    /// The operation to run with the <see cref="IAmazonKeyManagementService"/> that calls the KMS endpoint of the
+    /// The operation to run with the <c>IAmazonKeyManagementService</c> that calls the KMS endpoint of the
     /// region.
     /// </param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>

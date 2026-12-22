@@ -20,7 +20,7 @@ public interface IGoogleCloudKmsClientFactory
     /// </summary>
     /// <typeparam name="TResult">The type of the result of the operation.</typeparam>
     /// <param name="operation">
-    /// The operation to run with the <see cref="KeyManagementServiceClient"/> that calls the Cloud KMS endpoint.
+    /// The operation to run with the <c>KeyManagementServiceClient</c> that calls the Cloud KMS endpoint.
     /// </param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The result of the operation.</returns>

@@ -27,7 +27,7 @@ public sealed class GeneratedSecretKeyMaterial : IDisposable
     public required string SecretEncoding { get; init; }
 
     /// <summary>
-    /// Gets the one-time unprotected key material as base64url text in a <see cref="Secret{T}"/>, which never prints it
+    /// Gets the one-time unprotected key material as base64url text in a <c>Secret&lt;T&gt;</c>, which never prints it
     /// and is zeroed when this instance is disposed, or <c>null</c> when the key has no externally-held material to
     /// reveal. Populated only for symmetric keys; asymmetric private keys are never surfaced.
     /// </summary>

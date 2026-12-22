@@ -7,7 +7,7 @@ using NCode.Registration;
 namespace NCode.Secrets;
 
 /// <summary>
-/// Provides a type discriminator for <see cref="IServiceBuilder{T}"/>.
+/// Provides a type discriminator for <c>IServiceBuilder&lt;T&gt;</c>.
 /// </summary>
 [PublicAPI]
 public readonly struct SecretsLibrary : IRegistrationMarker<SecretsLibrary>;

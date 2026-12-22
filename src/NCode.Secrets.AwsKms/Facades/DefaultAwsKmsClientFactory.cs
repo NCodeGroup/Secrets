@@ -9,7 +9,7 @@ namespace NCode.Secrets.AwsKms.Facades;
 
 /// <summary>
 /// Provides the default implementation of <see cref="IAwsKmsClientFactory"/>: one
-/// <see cref="AmazonKeyManagementServiceClient"/> for each region, created on first use and shared by every caller.
+/// <c>AmazonKeyManagementServiceClient</c> for each region, created on first use and shared by every caller.
 /// </summary>
 /// <remarks>
 /// <para>
