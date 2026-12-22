@@ -16,6 +16,9 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
     private const string PeerKeyRefusedMessage =
         "The peer's public key is not a key on the curve of the requested row.";
 
+    private const string KeyNotOnRowCurveMessage =
+        "The key is not a key on the curve of the requested row.";
+
     private static byte[] SigningInput { get; } = "the signing input"u8.ToArray();
 
     // The rows the tests use, declared here rather than read from the provider's own table.
@@ -67,7 +70,10 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
         Opener.Dispose();
     }
 
-    private KeyRingRemoteKeyProvider CreateProvider(int maxConcurrency = 1)
+    private KeyRingRemoteKeyProvider CreateProvider(
+        int maxConcurrency = 1,
+        InMemoryKeyOpener? opener = null
+    )
     {
         var providerOptions = new KeyRingRemoteKeyProviderOptions
         {
@@ -84,7 +90,7 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
 
         var provider = new KeyRingRemoteKeyProvider(
             Microsoft.Extensions.Options.Options.Create(providerOptions),
-            Opener
+            opener ?? Opener
         );
         Providers.Add(provider);
         return provider;
@@ -215,6 +221,32 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
             "The key is 2048 bits, not the 3072 bits of the requested row.",
             exception.Message
         );
+    }
+
+    [Theory]
+    [InlineData("ES256")]
+    [InlineData("ECDH-ES")]
+    public async Task GetPublicKeyAsync_KeyOnAnotherCurveOfTheSameSize_ThrowsCryptographicException(
+        string algorithm
+    )
+    {
+        using var opener = new InMemoryKeyOpener(ECCurve.NamedCurves.brainpoolP256r1);
+        var provider = CreateProvider(opener: opener);
+        var row = Rows.Single(x => x.Algorithm == algorithm);
+        var writer = new ArrayBufferWriter<byte>();
+        Assert.Equal(256, opener.Ecdsa.KeySize);
+        Assert.Equal(256, opener.Ecdh.KeySize);
+
+        var exception = await Assert.ThrowsAsync<CryptographicException>(async () =>
+            await provider.GetPublicKeyAsync(
+                CreatePublicKeyRequest(KeyId, row),
+                writer,
+                CancellationToken.None
+            )
+        );
+
+        Assert.Equal(KeyNotOnRowCurveMessage, exception.Message);
+        Assert.Equal(0, writer.WrittenCount);
     }
 
     [Theory]
