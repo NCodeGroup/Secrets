@@ -6,6 +6,56 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.10.2] - 2026-12-22
+
+### Changed
+
+- Package validation compares each package with the published 1.10.1 package.
+- The READMEs of the repository and of `NCode.Secrets` name `NCode.Secrets.KeyRing` in their introduction, their
+  installation text and their table of providers, and the READMEs of `NCode.Secrets.AwsKms`,
+  `NCode.Secrets.AzureKeyVault` and `NCode.Secrets.GoogleCloudKms` list it among their related packages. The
+  documentation site's overview names a TPM and a hardware security module beside the cloud services, and the key
+  ring guide links its decision record.
+
+## [1.10.1] - 2026-12-22
+
+### Fixed
+
+- The key ring provider's `GetPublicKeyAsync` refuses an elliptic-curve key whose curve isn't its row's, such as a
+  brainpoolP256r1 key for an `ES256` or `ECDH-ES` row, with a `CryptographicException`, as it refuses a key of another
+  size or kind; it passed such a key, which creating the remote key then refused with an `ArgumentException`.
+  ([#187](https://github.com/NCodeGroup/Secrets/issues/187),
+  [ADR-1710](docs/decisions/1710-an-os-key-store-provider-reaches-tpm-and-hsm-keys-through-cng-and-openssl-providers-and-creates-lists-and-destroys-none.md))
+- The key ring provider keeps no idle slot for a key name that its store refuses to open, so stored key references
+  that name keys no store holds don't grow its memory for the life of the provider.
+  ([#184](https://github.com/NCodeGroup/Secrets/issues/184))
+
+## [1.10.0] - 2026-12-22
+
+### Added
+
+- `NCode.Secrets.KeyRing` keeps keys in a TPM or a hardware security module through the operating system's key stores,
+  Windows CNG key storage providers and OpenSSL providers, with .NET's own `RSA`, `ECDsa` and `ECDiffieHellman` and no
+  dependency of its own. It signs with `RS`, `PS` and `ES` algorithms, decrypts content keys with `RSA-OAEP` and
+  `RSA-OAEP-256` and agrees keys with `ECDH-ES`, each with a key that an operator has provisioned in the device first.
+  A key's identifier is `<store>/<key>`, and the provider reads no part of it as a provider name or a URI. The options
+  refuse a key URI template that holds `pin-value`, in any letter case, and on Linux the default key opener
+  percent-encodes the key's name as one URI component, so a key name such as `k;pin-value=1234` can't add an attribute,
+  and on Windows a CNG key name has none; a PIN reaches the store through `pin-source` in the template, the provider's
+  own login or a key opener the host registers. The provider creates, lists, retags and destroys no key.
+  ([ADR-1710](docs/decisions/1710-an-os-key-store-provider-reaches-tpm-and-hsm-keys-through-cng-and-openssl-providers-and-creates-lists-and-destroys-none.md))
+- `RemoteKeyProviderNames.KeyRing` names that provider, `key-ring`.
+
+### Changed
+
+- Package validation compares each package with the published 1.9.0 package.
+- A project outside `src/` takes `IsPackable` from its folder's `Directory.Build.props` alone: the build no longer
+  fails one whose own project file doesn't set it to `false`, since the project template's scripts read
+  `IsPackable` as MSBuild evaluates it. ([#164](https://github.com/NCodeGroup/Secrets/issues/164),
+  [ADR-1707](docs/decisions/1707-a-project-outside-src-takes-ispackable-from-its-folder-alone-since-the-templates-scripts-read-it-through-msbuild.md))
+- `IRemoteKeyProvider.DestroyKeyAsync` documents `InvalidOperationException` for a provider whose keys an operator
+  removes; the providers that destroy keys complete as before.
+
 ## [1.9.0] - 2026-12-18
 
 ### Changed
@@ -678,7 +728,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   public half. ([#5](https://github.com/NCodeGroup/Secrets/issues/5),
   [ADR-1575](docs/decisions/1575-a-remote-key-is-an-rsa-or-ecc-key-that-holds-its-public-half-acts-only-as-its-rows-kind-and-has-every-result-checked-locally.md))
 
-[unreleased]: https://github.com/NCodeGroup/Secrets/compare/v1.9.0...HEAD
+[unreleased]: https://github.com/NCodeGroup/Secrets/compare/v1.10.2...HEAD
+[1.10.2]: https://github.com/NCodeGroup/Secrets/compare/v1.10.1...v1.10.2
+[1.10.1]: https://github.com/NCodeGroup/Secrets/compare/v1.10.0...v1.10.1
+[1.10.0]: https://github.com/NCodeGroup/Secrets/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/NCodeGroup/Secrets/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/NCodeGroup/Secrets/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/NCodeGroup/Secrets/compare/v1.6.1...v1.7.0
