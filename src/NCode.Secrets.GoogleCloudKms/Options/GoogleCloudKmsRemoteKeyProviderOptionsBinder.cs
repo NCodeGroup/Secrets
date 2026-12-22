@@ -11,8 +11,9 @@ namespace NCode.Secrets.GoogleCloudKms.Options;
 /// </summary>
 // The configuration binding source generator intercepts the call to Bind below, so the binding needs no reflection
 // (ADR-1654 decision 2). The same bind and rethrow is copied in ConfiguredSecretKeyDataSource.Bind,
-// AwsKmsRemoteKeyProviderOptionsBinder.Bind and AzureKeyVaultRemoteKeyProviderOptionsBinder.Bind: the generator binds
-// only in the project that calls the binder, so the four copies can't share one helper (ADR-1654 option (c)).
+// AwsKmsRemoteKeyProviderOptionsBinder.Bind, AzureKeyVaultRemoteKeyProviderOptionsBinder.Bind and
+// KeyRingRemoteKeyProviderOptionsBinder.Bind: the generator binds only in the project that calls the binder, so the
+// copies can't share one helper (ADR-1654 option (c)).
 internal static class GoogleCloudKmsRemoteKeyProviderOptionsBinder
 {
     /// <summary>
