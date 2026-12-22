@@ -7,8 +7,9 @@ namespace NCode.Secrets.KeyRing;
 
 /// <summary>
 /// Reads the identifier of a key that a key store of the operating system holds, <c>&lt;store&gt;/&lt;key&gt;</c>: the
-/// name of a store in the options, then the key's own name. The identifier carries no provider name, no URI and no
-/// secret, so whoever can write a stored reference can pick only a store the operator configured.
+/// name of a store in the options, then the key's own name. The provider reads no part of the identifier as a
+/// provider name, a URI or a secret, so whoever can write a stored reference can pick only a store the operator
+/// configured and a key's name in it.
 /// </summary>
 // See ADR-1710 decision 3.
 internal static class KeyRingKeyId

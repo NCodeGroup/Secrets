@@ -15,7 +15,8 @@ public sealed class KeyRingGateTests : IDisposable
     // started in this time was held back.
     private static TimeSpan SecondCallTimeout { get; } = TimeSpan.FromMilliseconds(250);
 
-    // A call that the gate lets in finishes well within this time, so one that hasn't finished was never let in.
+    // A call that the gate lets in, or whose wait for a permit is canceled, finishes well within this time, so one that
+    // hasn't finished was never let in or ignored its token.
     private static TimeSpan CallTimeout { get; } = TimeSpan.FromSeconds(30);
 
     private ManualResetEventSlim Release { get; } = new();
@@ -95,7 +96,9 @@ public sealed class KeyRingGateTests : IDisposable
             second.WaitAsync(SecondCallTimeout, CancellationToken.None)
         );
         await source.CancelAsync();
-        var exception = await Record.ExceptionAsync(() => second);
+        var exception = await Record.ExceptionAsync(() =>
+            second.WaitAsync(CallTimeout, CancellationToken.None)
+        );
         Release.Set();
 
         Assert.IsAssignableFrom<OperationCanceledException>(exception);
@@ -157,6 +160,22 @@ public sealed class KeyRingGateTests : IDisposable
 
         Assert.NotNull(failedCallKey);
         Assert.Same(failedCallKey, nextCallKey);
+    }
+
+    [Fact]
+    public async Task RunAsync_OpenThrows_KeepsNoSlotForTheKey()
+    {
+        using var gate = new KeyRingGate(maxConcurrency: 1);
+        var refused = gate.RunAsync<HeldKey, int>(
+                Part,
+                static () => throw new InvalidOperationException(),
+                static _ => 1,
+                CancellationToken.None
+            )
+            .AsTask();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => refused);
+
+        Assert.Empty(gate.Idle);
     }
 
     #endregion

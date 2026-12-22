@@ -26,8 +26,9 @@ dotnet add package NCode.Secrets.KeyRing
 A key's identifier is `<store>/<key>`: the name of a store in the configuration, then the key's own name in it, split at
 the first `/`. A store's name is lowercase letters and digits in groups separated by single hyphens, such as `tpm`. A
 key's name is 1 to 256 characters with no control character, `/` or `\`, and not `.` or `..`. The identifier is stored
-unencrypted, so it holds no provider name, URI or PIN: whoever can write a stored reference can pick only a store that
-the operator configured, and the store's options hold what the identifier must not.
+unencrypted, so the provider reads no part of it as a provider name, a URI or a PIN: whoever can write a stored
+reference can pick only a store that the operator configured and a key's name in it, and the store's options hold what
+the identifier must not.
 
 The configuration below names two stores on Linux. The `tpm` store reaches a TPM through the `tpm2` OpenSSL provider,
 and its key `0x81000001` is the identifier `tpm/0x81000001`. The `hsm` store reaches a token through the `pkcs11`
@@ -117,10 +118,12 @@ A store takes five options:
   which suits a TPM, since a TPM runs one command at a time; an HSM limits its sessions, and its operator raises the
   value to what they allow.
 
-No option and no identifier holds a PIN or an authorization value. A TPM key that has an authorization value is out of
-reach, since .NET passes no password callback to an OpenSSL provider. A section without a store, a store whose name is
-invalid, a store without a `Provider`, a template that lacks one `{key}` or holds `pin-value`, a `MaxConcurrency` below
-1, and a setting of the other platform each stop the host as it starts. The validator reads no key and calls no store.
+No option holds a PIN or an authorization value, and a key's name can't add one: on Linux the default key opener
+percent-encodes the name as one component of the store's URI, so a name such as `k;pin-value=1234` adds no attribute,
+and on Windows a CNG key name has none. A TPM key that has an authorization value is out of reach, since .NET passes
+no password callback to an OpenSSL provider. A section without a store, a store whose name is invalid, a store
+without a `Provider`, a template that lacks one `{key}` or holds `pin-value`, a `MaxConcurrency` below 1, and a
+setting of the other platform each stop the host as it starts. The validator reads no key and calls no store.
 
 A call waits for one of the store's permits without blocking its caller's thread, then runs the blocking .NET call on
 the thread pool. Canceling the call's token ends the wait and a call that has not started, and can't interrupt a call

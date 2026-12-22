@@ -11,7 +11,8 @@ namespace NCode.Secrets.KeyRing.Tests;
 /// Opens one RSA key, one ECDSA key and one ECDH key that live in memory, so the provider's logic runs on every
 /// platform without a key store. Each open returns a new object over the same key, and counts itself.
 /// </summary>
-internal sealed class InMemoryKeyOpener : IKeyRingKeyOpener, IDisposable
+/// <param name="curve">The curve of the ECDSA and ECDH keys.</param>
+internal sealed class InMemoryKeyOpener(ECCurve curve) : IKeyRingKeyOpener, IDisposable
 {
     private const string MissingKeyName = "missing";
 
@@ -19,11 +20,14 @@ internal sealed class InMemoryKeyOpener : IKeyRingKeyOpener, IDisposable
 
     private int _publicKeyOpens;
 
+    public InMemoryKeyOpener()
+        : this(ECCurve.NamedCurves.nistP256) { }
+
     public RSA Rsa { get; } = RSA.Create(2048);
 
-    public ECDsa Ecdsa { get; } = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+    public ECDsa Ecdsa { get; } = ECDsa.Create(curve);
 
-    public ECDiffieHellman Ecdh { get; } = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+    public ECDiffieHellman Ecdh { get; } = ECDiffieHellman.Create(curve);
 
     public int Opens => Volatile.Read(ref _opens);
 

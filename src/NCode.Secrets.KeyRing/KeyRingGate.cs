@@ -26,7 +26,7 @@ internal sealed class KeyRingGate(int maxConcurrency) : IDisposable
     /// <summary>
     /// Gets the idle objects, by the .NET type and the part of the key that was opened.
     /// </summary>
-    private ConcurrentDictionary<
+    internal ConcurrentDictionary<
         (Type Type, KeyRingKeyPart Part),
         ConcurrentBag<IDisposable>
     > Idle { get; } = new();
@@ -61,15 +61,20 @@ internal sealed class KeyRingGate(int maxConcurrency) : IDisposable
             return await Task.Run(
                     () =>
                     {
-                        var bag = Idle.GetOrAdd((typeof(TKey), part), static _ => []);
-                        var key = bag.TryTake(out var idle) ? (TKey)idle : open();
+                        var slot = (typeof(TKey), part);
+                        var key =
+                            Idle.TryGetValue(slot, out var bag) && bag.TryTake(out var idle)
+                                ? (TKey)idle
+                                : open();
                         try
                         {
                             return work(key);
                         }
                         finally
                         {
-                            bag.Add(key);
+                            // The slot is made only once a key has opened, so a name that the store refuses leaves
+                            // none behind.
+                            Idle.GetOrAdd(slot, static _ => []).Add(key);
                         }
                     },
                     cancellationToken

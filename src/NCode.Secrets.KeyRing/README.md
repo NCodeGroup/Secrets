@@ -53,8 +53,9 @@ services.AddSecretsLibrary().AddKeyRingRemoteKeyProvider(configuration);
 
 A key identifier is `<store>/<key>`, so the TPM handle `0x81000001` is `tpm/0x81000001`. On Linux, `KeyUriTemplate` is
 the OpenSSL provider's key URI with one `{key}` that the key's name replaces. On Windows, `Provider` names a key storage
-provider, such as `Microsoft Software Key Storage Provider`, and the key's CNG name is the key. A PIN never goes in an
-identifier or a setting.
+provider, such as `Microsoft Software Key Storage Provider`, and the key's CNG name is the key. No setting holds a PIN,
+and a key's name can't add one: on Linux the provider percent-encodes the name as one component of the URI. A PIN comes
+from `pin-source` in the template or from the module's own login.
 
 ## Supported algorithms
 
