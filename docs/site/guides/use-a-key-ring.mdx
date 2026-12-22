@@ -117,10 +117,12 @@ A store takes five options:
   which suits a TPM, since a TPM runs one command at a time; an HSM limits its sessions, and its operator raises the
   value to what they allow.
 
-No option and no identifier holds a PIN or an authorization value. A TPM key that has an authorization value is out of
-reach, since .NET passes no password callback to an OpenSSL provider. A section without a store, a store whose name is
-invalid, a store without a `Provider`, a template that lacks one `{key}` or holds `pin-value`, a `MaxConcurrency` below
-1, and a setting of the other platform each stop the host as it starts. The validator reads no key and calls no store.
+No option holds a PIN or an authorization value, and a key's name can't add one: on Linux the default key opener
+percent-encodes the name as one component of the store's URI, so a name such as `k;pin-value=1234` adds no attribute,
+and on Windows a CNG key name has none. A TPM key that has an authorization value is out of reach, since .NET passes
+no password callback to an OpenSSL provider. A section without a store, a store whose name is invalid, a store
+without a `Provider`, a template that lacks one `{key}` or holds `pin-value`, a `MaxConcurrency` below 1, and a
+setting of the other platform each stop the host as it starts. The validator reads no key and calls no store.
 
 A call waits for one of the store's permits without blocking its caller's thread, then runs the blocking .NET call on
 the thread pool. Canceling the call's token ends the wait and a call that has not started, and can't interrupt a call
