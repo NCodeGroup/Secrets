@@ -101,9 +101,10 @@ since a tag it writes can widen that grant.
 
 - [NCode.Secrets](https://www.nuget.org/packages/NCode.Secrets/): the library this package extends, which creates,
   loads and resolves keys.
-- [NCode.Secrets.AzureKeyVault](https://www.nuget.org/packages/NCode.Secrets.AzureKeyVault/) and
-  [NCode.Secrets.GoogleCloudKms](https://www.nuget.org/packages/NCode.Secrets.GoogleCloudKms/): the same for Azure Key
-  Vault and Google Cloud KMS.
+- [NCode.Secrets.AzureKeyVault](https://www.nuget.org/packages/NCode.Secrets.AzureKeyVault/),
+  [NCode.Secrets.GoogleCloudKms](https://www.nuget.org/packages/NCode.Secrets.GoogleCloudKms/) and
+  [NCode.Secrets.KeyRing](https://www.nuget.org/packages/NCode.Secrets.KeyRing/): the same for Azure Key Vault, Google
+  Cloud KMS and a TPM or an HSM.
 
 ## Versioning and license
 

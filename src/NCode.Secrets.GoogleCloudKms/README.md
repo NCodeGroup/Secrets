@@ -110,9 +110,10 @@ without trimming, or keep its keys in AWS KMS or Azure Key Vault.
 
 - [NCode.Secrets](https://www.nuget.org/packages/NCode.Secrets/): the library this package extends, which creates,
   loads and resolves keys.
-- [NCode.Secrets.AwsKms](https://www.nuget.org/packages/NCode.Secrets.AwsKms/) and
-  [NCode.Secrets.AzureKeyVault](https://www.nuget.org/packages/NCode.Secrets.AzureKeyVault/): the same for AWS KMS and
-  Azure Key Vault.
+- [NCode.Secrets.AwsKms](https://www.nuget.org/packages/NCode.Secrets.AwsKms/),
+  [NCode.Secrets.AzureKeyVault](https://www.nuget.org/packages/NCode.Secrets.AzureKeyVault/) and
+  [NCode.Secrets.KeyRing](https://www.nuget.org/packages/NCode.Secrets.KeyRing/): the same for AWS KMS, Azure Key
+  Vault and a TPM or an HSM.
 
 ## Versioning and license
 
