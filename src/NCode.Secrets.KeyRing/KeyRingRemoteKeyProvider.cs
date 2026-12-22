@@ -27,10 +27,10 @@ namespace NCode.Secrets.KeyRing;
 /// </para>
 /// <para>
 /// A store that the options don't name, or an identifier that is not <c>&lt;store&gt;/&lt;key&gt;</c>, is an
-/// <see cref="ArgumentException"/>. A key that the store refuses, a key of another size or kind than the request's
-/// row, and a buffer that is too small are each a <see cref="CryptographicException"/>. No message names a key's name,
-/// a URI template or a PIN, and a shared secret that the key returns is zeroed after it is copied into the caller's
-/// buffer.
+/// <see cref="ArgumentException"/>. A key that the store refuses, a key of another size, curve or kind than the
+/// request's row, and a buffer that is too small are each a <see cref="CryptographicException"/>. No message names a
+/// key's name, a URI template or a PIN, and a shared secret that the key returns is zeroed after it is copied into the
+/// caller's buffer.
 /// </para>
 /// </remarks>
 /// <param name="options">The options that name the stores.</param>
@@ -63,6 +63,12 @@ internal sealed class KeyRingRemoteKeyProvider(
     /// </summary>
     private const string PeerKeyRefusedMessage =
         "The peer's public key is not a key on the curve of the requested row.";
+
+    /// <summary>
+    /// The message of the exception that a key throws when it is not a key on the curve of the requested row.
+    /// </summary>
+    private const string KeyNotOnRowCurveMessage =
+        "The key is not a key on the curve of the requested row.";
 
     /// <summary>
     /// The value of <see cref="KeyRingKeyPart.PublicKeyOnly"/> for a call that uses the key's private half.
@@ -122,7 +128,8 @@ internal sealed class KeyRingRemoteKeyProvider(
     /// in the options, or the request's row is not of a secret type that the provider holds.
     /// </exception>
     /// <exception cref="CryptographicException">
-    /// Thrown when the store refuses the key, the key is of another kind than the row's, or its size is not the row's.
+    /// Thrown when the store refuses the key, the key is of another kind than the row's, or its size or curve is not
+    /// the row's.
     /// </exception>
     public async ValueTask GetPublicKeyAsync(
         RemotePublicKeyRequest request,
@@ -154,7 +161,7 @@ internal sealed class KeyRingRemoteKeyProvider(
             bytes = await gate.RunAsync<ECDiffieHellman, byte[]>(
                     part,
                     () => Opener.OpenEcdhPublicKey(store, keyName),
-                    ecdh => ExportPublicKey(ecdh, expectedSizeBits),
+                    ecdh => ExportEccPublicKey(ecdh, expectedSizeBits, row.Curve),
                     cancellationToken
                 )
                 .ConfigureAwait(false);
@@ -164,7 +171,7 @@ internal sealed class KeyRingRemoteKeyProvider(
             bytes = await gate.RunAsync<ECDsa, byte[]>(
                     part,
                     () => Opener.OpenEcdsaPublicKey(store, keyName),
-                    ecdsa => ExportPublicKey(ecdsa, expectedSizeBits),
+                    ecdsa => ExportEccPublicKey(ecdsa, expectedSizeBits, row.Curve),
                     cancellationToken
                 )
                 .ConfigureAwait(false);
@@ -456,6 +463,33 @@ internal sealed class KeyRingRemoteKeyProvider(
         }
 
         return key.ExportSubjectPublicKeyInfo();
+    }
+
+    /// <summary>
+    /// Exports the public half of an elliptic-curve key after checking that its size and its curve are the ones that
+    /// the request's row names.
+    /// </summary>
+    /// <param name="key">The key whose public half to export.</param>
+    /// <param name="expectedSizeBits">The size in bits that the request's row names.</param>
+    /// <param name="curveName">The JWK name of the row's curve, such as <c>P-256</c>.</param>
+    /// <returns>The DER-encoded <c>SubjectPublicKeyInfo</c> of the key.</returns>
+    /// <exception cref="CryptographicException">
+    /// Thrown when the key is not <paramref name="expectedSizeBits"/> bits, or is not on the row's curve.
+    /// </exception>
+    private static byte[] ExportEccPublicKey(
+        ECAlgorithm key,
+        int expectedSizeBits,
+        string? curveName
+    )
+    {
+        // A key of another size keeps the size's message. The key's curve is compared with the row's by its OID, never
+        // by its size, which another curve can share, as brainpoolP256r1 shares P-256's (ADR-1561).
+        if (key.KeySize == expectedSizeBits && !IsOnRowCurve(key, curveName))
+        {
+            throw new CryptographicException(KeyNotOnRowCurveMessage);
+        }
+
+        return ExportPublicKey(key, expectedSizeBits);
     }
 
     /// <summary>
