@@ -160,6 +160,9 @@ public interface IRemoteKeyProvider
     /// <param name="keyId">The key management service's identifier for the key.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>A task that completes when the key is destroyed.</returns>
+    /// <exception cref="InvalidOperationException">The provider destroys no keys: its keys belong to an operator who
+    /// removes them, as the provider of a key store of the operating system does.</exception>
+    // See ADR-1710.
     ValueTask DestroyKeyAsync(string keyId, CancellationToken cancellationToken);
 
     /// <summary>

@@ -1,0 +1,219 @@
+---
+title: Use a key ring
+description: Add the key ring provider, name the key stores of the operating system that hold your keys in a TPM or an HSM, and pick a key's row from the algorithms each store serves.
+sidebar:
+  order: 9.5
+---
+
+import { Pitfalls } from '@ncodegroup/docs/components';
+
+Your keys live in a TPM or a hardware security module (HSM), and the application signs, decrypts and agrees keys with
+them without ever holding a private half. `NCode.Secrets.KeyRing` is the provider that reaches them through the key
+stores of the operating system: a Windows CNG key storage provider, or on Linux an OpenSSL provider, such as
+`tpm2-openssl` for a TPM and `pkcs11-provider` for the tokens of a PKCS #11 module. It uses .NET's own `RSA`, `ECDsa`
+and `ECDiffieHellman` and references no service SDK. An operator provisions each key in the device, and the provider
+creates, lists, retags and destroys none. [Remote keys](/concepts/remote-keys/) explains how a provider, its rows and
+the resolver fit together.
+
+## Add the package
+
+```sh
+dotnet add package NCode.Secrets.KeyRing
+```
+
+## Name the stores
+
+A key's identifier is `<store>/<key>`: the name of a store in the configuration, then the key's own name in it, split at
+the first `/`. A store's name is lowercase letters and digits in groups separated by single hyphens, such as `tpm`. A
+key's name is 1 to 256 characters with no control character, `/` or `\`, and not `.` or `..`. The identifier is stored
+unencrypted, so it holds no provider name, URI or PIN: whoever can write a stored reference can pick only a store that
+the operator configured, and the store's options hold what the identifier must not.
+
+The configuration below names two stores on Linux. The `tpm` store reaches a TPM through the `tpm2` OpenSSL provider,
+and its key `0x81000001` is the identifier `tpm/0x81000001`. The `hsm` store reaches a token through the `pkcs11`
+provider, reads the public half of a key through a URI of its own and allows four calls at once.
+
+```json
+{
+  "SecretProtection": {
+    "RemoteKeyProviders": {
+      "KeyRing": {
+        "Stores": {
+          "tpm": {
+            "Provider": "tpm2",
+            "KeyUriTemplate": "handle:{key}"
+          },
+          "hsm": {
+            "Provider": "pkcs11",
+            "KeyUriTemplate": "pkcs11:token=hsm;object={key};type=private;pin-source=file:/run/secrets/hsm-pin",
+            "PublicKeyUriTemplate": "pkcs11:token=hsm;object={key};type=public;pin-source=file:/run/secrets/hsm-pin",
+            "MaxConcurrency": 4
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+On Windows a store is its `Provider`, the name of a CNG key storage provider such as
+`Microsoft Platform Crypto Provider`, and a key's name is its CNG name; the two templates are refused there. A host
+that runs on both platforms names the same store in the configuration of each, with that platform's settings, and keeps
+one stored reference as long as it provisions the key under the same name on both.
+
+The sample registers NCode.Secrets and the provider, then finds the provider's `ES256` row on `P-256` and binds the
+key that the `tpm` store holds as `signing-key`. Its `configuration` holds the section above.
+`AddKeyRingRemoteKeyProvider` binds the `SecretProtection:RemoteKeyProviders:KeyRing` section of the configuration
+strictly, so an unknown setting is an error, and the host validates it as it starts.
+
+```cs
+var services = new ServiceCollection();
+services.AddSecretsLibrary().AddKeyRingRemoteKeyProvider(configuration);
+await using var provider = services.BuildServiceProvider();
+
+// Find the ES256 row on P-256, and bind the key that the tpm store holds as signing-key.
+var resolver = provider.GetRequiredService<IRemoteKeyResolver>();
+var resolution = resolver.Resolve(
+    new RemoteKeyAlgorithmSelector
+    {
+        Provider = RemoteKeyProviderNames.KeyRing,
+        Algorithm = "ES256",
+        SecretType = SecretKeyTypes.Ecc,
+        KeySizeBits = 256,
+        Curve = "P-256",
+    }
+);
+var binding = resolution.Bind("tpm/signing-key");
+```
+
+The binding's reference is `key-ring:tpm/signing-key`. From the binding, `ReadKeyAsync` on `IRemoteKeyResolver` reads
+the key's public half from the device and returns a key whose `SignAsync` signs through it.
+`AddKeyRingRemoteKeyProviderIfConfigured` registers the provider only when its section exists. The provider opens no key
+store before its first call that uses a key. The validator refuses a section that names no store, and a store on a
+platform that has none, any but Windows and Linux, so a host on macOS stops as it starts rather than meeting a failure
+in a request.
+
+## Options
+
+A store takes five options:
+
+- `Provider`: the name of the provider that holds the keys. On Windows it is the CNG key storage provider, such as
+  `Microsoft Platform Crypto Provider` for a TPM, and on Linux the OpenSSL provider, such as `tpm2` or `pkcs11`. It is
+  required. .NET requires the provider's name and the key's URI to be trusted, so they come from this configuration and
+  never from a stored identifier.
+- `KeyUriTemplate`: the OpenSSL provider's URI for a key, with exactly one `{key}`, such as `handle:{key}` or
+  `pkcs11:token=hsm;object={key};type=private`. It is required on Linux and refused on Windows. The provider replaces
+  `{key}` with the key's name, percent-encoded as one URI component, so a name can't add an attribute. It never holds
+  `pin-value`, in any letter case: a PIN comes from `pin-source=file:` or `pin-source=env:` in the template, or from the
+  module's own login.
+- `PublicKeyUriTemplate`: the URI of a key's public half, with one `{key}` and the same rules, for a provider whose
+  private-key object doesn't export its public half to .NET, as `pkcs11-provider`'s doesn't for an elliptic-curve key
+  (`type=public`). Without it, the public half is read through the private key's handle. It is optional on Linux and
+  refused on Windows.
+- `MachineKey`: whether the keys are in the machine's key store rather than the current user's, for a Windows key
+  storage provider. The default is `false`, and `true` is refused on Linux. The key opens silently, so a key that needs
+  a PIN the process doesn't hold fails rather than prompting.
+- `MaxConcurrency`: the number of calls that the provider makes to the store at once, at least 1. The default is 1,
+  which suits a TPM, since a TPM runs one command at a time; an HSM limits its sessions, and its operator raises the
+  value to what they allow.
+
+No option and no identifier holds a PIN or an authorization value. A TPM key that has an authorization value is out of
+reach, since .NET passes no password callback to an OpenSSL provider. A section without a store, a store whose name is
+invalid, a store without a `Provider`, a template that lacks one `{key}` or holds `pin-value`, a `MaxConcurrency` below
+1, and a setting of the other platform each stop the host as it starts. The validator reads no key and calls no store.
+
+A call waits for one of the store's permits without blocking its caller's thread, then runs the blocking .NET call on
+the thread pool. Canceling the call's token ends the wait and a call that has not started, and can't interrupt a call
+that has. The provider keeps each key it opens for the life of the provider and disposes none before the host stops,
+nor after a failed call, because disposing one `pkcs11-provider` key finalizes the module under every other open key. A
+key replaced in place at the device therefore keeps its old object until the host restarts: rotate by provisioning a
+key under another name, and bind that. The provider holds up to `MaxConcurrency` open objects for each key's public
+half and as many for the whole key, for every key the host has used, until the host stops.
+
+The provider opens every key through an `IKeyRingKeyOpener`. `DefaultKeyRingKeyOpener` uses a CNG key storage provider
+on Windows and an OpenSSL provider on Linux, and the registration adds it with `TryAddSingleton`, so a host that
+registers its own opener replaces it, such as to supply a PIN its own way through `CngKey.SetProperty` or a
+`pin-source` file it writes.
+
+## Algorithms
+
+The provider describes these rows
+([ADR-1710](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1710-an-os-key-store-provider-reaches-tpm-and-hsm-keys-through-cng-and-openssl-providers-and-creates-lists-and-destroys-none.md)).
+A row names a JOSE algorithm and a key's type, size and curve, and never a device, so the rows are what .NET can
+express. Each signing row signs the digest of the signing input, and the key's own type returns an ECDSA signature in
+the fixed-size `r‖s` form, so no row is DER encoded. Each `ECDH-ES` row agrees the raw shared secret. The provider has
+no row that decapsulates and no post-quantum row: the TPM of the experiment below refused to create such a key, and no
+token that holds one was tried.
+
+| Algorithm | Key | Operation |
+| --- | --- | --- |
+| `RS256`, `RS384`, `RS512` | RSA, 2048, 3072 or 4096 bits | Sign, PKCS #1 v1.5 |
+| `PS256`, `PS384`, `PS512` | RSA, 2048, 3072 or 4096 bits | Sign, PSS |
+| `ES256` | `P-256` | Sign |
+| `ES384` | `P-384` | Sign |
+| `ES512` | `P-521` | Sign |
+| `RSA-OAEP`, `RSA-OAEP-256` | RSA, 2048, 3072 or 4096 bits | Decrypt a content key |
+| `ECDH-ES` | `P-256`, `P-384` or `P-521` | Agree a shared secret |
+| `ECDH-ES+A128KW` | `P-256`, `P-384` or `P-521` | Agree a shared secret |
+| `ECDH-ES+A192KW` | `P-256`, `P-384` or `P-521` | Agree a shared secret |
+| `ECDH-ES+A256KW` | `P-256`, `P-384` or `P-521` | Agree a shared secret |
+
+A device serves a subset of these rows: the operator provisions only the keys the device holds, and a key whose device
+refuses its row's operation throws a `CryptographicException` when it is used. Reading a key checks only its public
+half, so such a refusal shows when the key first signs, decrypts or agrees keys. Prove each key before you rely on it:
+NCode.Jose's `IRemoteKeyProver` does, as [Remote keys](/concepts/remote-keys/) says.
+
+An experiment on 2026-12-21 signed, decrypted and agreed keys with keys provisioned in each of four stores, and checked
+each result with a public key. It used the Windows 11 development machine's TPM and the Linux image
+`mcr.microsoft.com/dotnet/sdk:N.0-resolute`, where `swtpm` is the TPM and SoftHSM2 the HSM. A PSS signature verified
+with a salt as long as its hash in every case that passed, which JOSE requires. Another TPM or HSM serves another
+subset, so treat the list as what these stores served and not as a promise.
+
+- **Windows, Microsoft Software Key Storage Provider**, which keeps keys in software, served RSA of 2048, 3072 and
+  4096 bits, every `RS` and `PS` row, `RSA-OAEP` and `RSA-OAEP-256`, every `ES` row and key agreement on `P-256`,
+  `P-384` and `P-521`, and refused nothing in the experiment.
+- **Windows, Microsoft Platform Crypto Provider**, a TPM, served RSA of 2048 bits, every `RS` row, `PS256` and
+  `PS384`, `RSA-OAEP` and `RSA-OAEP-256`, and `ES256` and `ES384`. It refused RSA of 3072 and 4096 bits, `PS512`
+  with `NTE_NOT_SUPPORTED`, `ES512`, and key agreement, since it refused to create a key for it.
+- **Linux, `tpm2-openssl` over `swtpm`**, served RSA of 2048 and 3072 bits, every `RS` and `PS` row, `RSA-OAEP` and
+  `RSA-OAEP-256`, `ES256`, and key agreement on `P-256`, `P-384` and `P-521`. It refused RSA of 4096 bits, and
+  `ES384` and `ES512` with TPM response `0x1d5`.
+- **Linux, `pkcs11-provider` over SoftHSM2**, served RSA of 2048, 3072 and 4096 bits, every `RS` and `PS` row, and
+  every `ES` row, with the public half read through a `type=public` URI. It refused `RSA-OAEP` and `RSA-OAEP-256`,
+  with `provider asym cipher failure`, and key agreement.
+
+Why SoftHSM2 fails the OAEP and agreement rows isn't established, so another token may serve them.
+
+## Pitfalls
+
+<Pitfalls>
+
+- **Putting a PIN in a template.**
+  - *You write* `pin-value=1234` in a `KeyUriTemplate`.
+  - *What happens:* the options fail validation, and the host does not start.
+  - *Write instead:* a `pin-source=file:` or `pin-source=env:` attribute that names where the PIN is, or the module's
+    own login.
+- **Setting a provider's variable in code.**
+  - *You write* `Environment.SetEnvironmentVariable` for `PKCS11_PROVIDER_MODULE` or `TPM2OPENSSL_TCTI` in the host.
+  - *What happens:* a native provider on Linux reads its variables with `getenv`, which never sees a variable that .NET
+    code sets, so the provider runs without the setting.
+  - *Write instead:* set the variable in the environment of the process before it starts, such as in the service's unit
+    or the container's environment.
+- **Destroying a key through the provider.**
+  - *You write* a `DestroyKeyAsync` call for a key of the key ring.
+  - *What happens:* the provider throws an `InvalidOperationException`: the key-ring provider destroys no keys, and the
+    operator who provisioned a key removes it. A removal at the device is final, and the keys are the operator's.
+  - *Write instead:* let the operator remove the key in the device, and rotate by provisioning a key under another
+    name.
+- **Reading an elliptic-curve key from an HSM without a `PublicKeyUriTemplate`.**
+  - *You write* a store of `pkcs11-provider` with a `KeyUriTemplate` alone, for an elliptic-curve key.
+  - *What happens:* exporting the public half of the key through its private-key object fails, so the key can't be read.
+  - *Write instead:* a `PublicKeyUriTemplate` that names the public-key object, such as `type=public`.
+
+</Pitfalls>
+
+## Related
+
+- [Use a key management service](/guides/use-a-key-management-service/)
+- [Remote keys](/concepts/remote-keys/)
+- [Trace and measure remote key calls](/guides/trace-remote-key-calls/)

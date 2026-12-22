@@ -23,10 +23,11 @@ Each provider package reaches one service and has its own page:
 | `NCode.Secrets.AwsKms` | AWS KMS | [Use AWS KMS](/guides/use-aws-kms/) |
 | `NCode.Secrets.AzureKeyVault` | Azure Key Vault and Managed HSM | [Use Azure Key Vault](/guides/use-azure-key-vault/) |
 | `NCode.Secrets.GoogleCloudKms` | Google Cloud KMS | [Use Google Cloud KMS](/guides/use-google-cloud-kms/) |
+| `NCode.Secrets.KeyRing` | A TPM or an HSM | [Use a key ring](/guides/use-a-key-ring/) |
 
-Each provider's page lists its options, the permissions its calls need, the algorithms its rows serve and how it names
-and destroys the keys it creates. A service that no package reaches takes a provider of your own, as
-[Write a remote key provider](/guides/write-a-remote-key-provider/) shows.
+Each provider's page lists its options and the algorithms its rows serve, and a cloud service's page also lists the
+permissions its calls need and how it names and destroys the keys it creates. A service that no package reaches takes a
+provider of your own, as [Write a remote key provider](/guides/write-a-remote-key-provider/) shows.
 
 ## Register a provider
 
@@ -38,28 +39,35 @@ starts. The sample's configuration holds a `Region` of `us-west-2` and a `TagPre
 ```
 
 The other providers register the same way, each through its own method and section:
-`AddAzureKeyVaultRemoteKeyProvider` for `NCode.Secrets.AzureKeyVault` and `AddGoogleCloudKmsRemoteKeyProvider` for
-`NCode.Secrets.GoogleCloudKms`. Each method has an `IfConfigured` form, such as
-`AddAwsKmsRemoteKeyProviderIfConfigured`, that registers the provider only when its section exists. A host may register
-every provider, because a provider makes no call to its service until it is used. A provider takes its credentials
-from its SDK's default credential chain, never from configuration.
+`AddAzureKeyVaultRemoteKeyProvider` for `NCode.Secrets.AzureKeyVault`, `AddGoogleCloudKmsRemoteKeyProvider` for
+`NCode.Secrets.GoogleCloudKms` and `AddKeyRingRemoteKeyProvider` for `NCode.Secrets.KeyRing`. Each method has an
+`IfConfigured` form, such as `AddAwsKmsRemoteKeyProviderIfConfigured`, that registers the provider only when its section
+exists. A host may register every provider, because a provider makes no call to its service until it is used, but the
+key ring's section must name a store, on Windows or Linux, or the host stops as it starts. A cloud provider takes its
+credentials from its SDK's default credential chain, never from configuration. The key ring's provider takes none: a
+PIN comes from `pin-source`, the module's own login or an opener of the host's own, never from configuration.
 
 ## How the services differ
 
 - **Operations.** AWS KMS signs, decrypts content keys with `RSA-OAEP`, agrees keys with `ECDH-ES` and decapsulates
   with ML-KEM. Azure Key Vault signs and unwraps content keys with `RSA-OAEP`. Google Cloud KMS signs, decrypts
-  content keys with `RSA-OAEP` and decapsulates with ML-KEM. Neither Azure Key Vault nor Google Cloud KMS agrees keys,
-  and the Azure Key Vault provider doesn't decapsulate.
-- **Keys.** Each serves RSA keys of 2048, 3072 and 4096 bits and elliptic-curve keys on `P-256` and `P-384`; AWS KMS
-  and Azure Key Vault also serve `P-521`. AWS KMS also serves ML-DSA keys of `ML-DSA-44`, `ML-DSA-65` and `ML-DSA-87`
-  and ML-KEM keys of `ML-KEM-512`, `ML-KEM-768` and `ML-KEM-1024`, and Google Cloud KMS ML-DSA keys of the same three
-  parameter sets, SLH-DSA keys of `SLH-DSA-SHA2-128s` and ML-KEM keys of `ML-KEM-768` and `ML-KEM-1024`, as software
-  keys alone. Azure Key Vault serves no post-quantum key.
+  content keys with `RSA-OAEP` and decapsulates with ML-KEM. A key ring signs, decrypts content keys with `RSA-OAEP`
+  and agrees keys with `ECDH-ES`, as far as its device serves them. Neither Azure Key Vault nor Google Cloud KMS agrees
+  keys, and neither the Azure Key Vault provider nor the key ring's decapsulates.
+- **Keys.** AWS KMS, Azure Key Vault and Google Cloud KMS serve RSA keys of 2048, 3072 and 4096 bits and
+  elliptic-curve keys on `P-256` and `P-384`; AWS KMS and Azure Key Vault also serve `P-521`. A key ring has rows for
+  the same RSA sizes and for `P-256`, `P-384` and `P-521`, and its device serves a subset of them. AWS KMS also serves
+  ML-DSA keys of `ML-DSA-44`, `ML-DSA-65` and `ML-DSA-87` and ML-KEM keys of `ML-KEM-512`, `ML-KEM-768` and
+  `ML-KEM-1024`, and Google Cloud KMS ML-DSA keys of the same three parameter sets, SLH-DSA keys of
+  `SLH-DSA-SHA2-128s` and ML-KEM keys of `ML-KEM-768` and `ML-KEM-1024`, as software keys alone. Neither Azure Key
+  Vault nor a key ring serves a post-quantum key.
 - **Destruction.** A destroyed key stays recoverable: AWS KMS schedules its deletion, Azure Key Vault disables its
-  version, and Google Cloud KMS schedules the destruction of its version.
-- **Location.** A provider creates and lists keys only where its options name a location: a region, a vault or a key
-  ring. Without one, it still reads, signs with, decrypts with, agrees with and decapsulates with the keys that each
-  identifier names, each as far as its service offers it.
+  version, and Google Cloud KMS schedules the destruction of its version. The key ring's provider destroys no key: the
+  operator who provisioned it removes it.
+- **Location.** A provider creates and lists keys only where its options name a location: a region, a vault or a Cloud
+  KMS key ring. The key ring's provider has no location, and creates and lists no key. Without a location, a provider
+  still reads, signs with, decrypts with, agrees with and decapsulates with the keys that each identifier names, each as
+  far as its service offers it.
 
 ## Pitfalls
 

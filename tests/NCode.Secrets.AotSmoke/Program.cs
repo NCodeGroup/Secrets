@@ -5,6 +5,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using NCode.Secrets.AwsKms;
 using NCode.Secrets.AzureKeyVault;
+using NCode.Secrets.KeyRing;
 
 namespace NCode.Secrets.AotSmoke;
 
@@ -23,11 +24,13 @@ internal static class Program
     {
         var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
         builder.Configuration.AddInMemoryCollection(ConfiguredKeyCheck.Settings);
+        builder.Configuration.AddInMemoryCollection(RemoteProviderCheck.KeyRingSettings);
         builder
             .Services.AddSecretsLibrary()
             .AddConfiguredSecretKeys(builder.Configuration)
             .AddAwsKmsRemoteKeyProvider(builder.Configuration)
-            .AddAzureKeyVaultRemoteKeyProvider(builder.Configuration);
+            .AddAzureKeyVaultRemoteKeyProvider(builder.Configuration)
+            .AddKeyRingRemoteKeyProvider(builder.Configuration);
 
         using var host = builder.Build();
         await host.StartAsync();

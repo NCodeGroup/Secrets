@@ -32,6 +32,7 @@ const NCode.Secrets.Keys.SlhDsaSecretKey.TypeName = "slh-dsa" -> string!
 const NCode.Secrets.RemoteKeys.RemoteKeyProviderNames.AwsKms = "aws-kms" -> string!
 const NCode.Secrets.RemoteKeys.RemoteKeyProviderNames.AzureKeyVault = "azure-key-vault" -> string!
 const NCode.Secrets.RemoteKeys.RemoteKeyProviderNames.GoogleCloudKms = "google-cloud-kms" -> string!
+const NCode.Secrets.RemoteKeys.RemoteKeyProviderNames.KeyRing = "key-ring" -> string!
 const NCode.Secrets.SecretEncodings.Pkcs8 = "pkcs8" -> string!
 const NCode.Secrets.SecretEncodings.Remote = "remote" -> string!
 const NCode.Secrets.SecretEncodings.Spki = "spki" -> string!

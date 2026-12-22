@@ -175,6 +175,10 @@ for yours, and the key works like any other in your code:
 | [NCode.Secrets.AzureKeyVault](https://www.nuget.org/packages/NCode.Secrets.AzureKeyVault/) | Azure Key Vault and Managed HSM | RSA, elliptic-curve |
 | [NCode.Secrets.GoogleCloudKms](https://www.nuget.org/packages/NCode.Secrets.GoogleCloudKms/) | Google Cloud KMS | RSA, elliptic-curve, ML-DSA, SLH-DSA, ML-KEM |
 
+To keep keys in a TPM or a hardware security module, add
+[NCode.Secrets.KeyRing](https://www.nuget.org/packages/NCode.Secrets.KeyRing/): it signs, decrypts and agrees keys
+through the operating system's key stores, with no dependency of its own.
+
 [Write a remote key provider](https://secrets.ncode.io/guides/write-a-remote-key-provider/) shows how to add a service
 of your own, and [Trace and measure remote key calls](https://secrets.ncode.io/guides/trace-remote-key-calls/) shows
 the traces and metrics those calls emit; [docs/metrics.md](docs/metrics.md) lists every metric and span.
@@ -199,6 +203,8 @@ The [documentation site](https://secrets.ncode.io/) has a guide for each task:
   [AWS KMS](https://secrets.ncode.io/guides/use-aws-kms/),
   [Azure Key Vault](https://secrets.ncode.io/guides/use-azure-key-vault/) and
   [Google Cloud KMS](https://secrets.ncode.io/guides/use-google-cloud-kms/).
+- [Use a key ring](https://secrets.ncode.io/guides/use-a-key-ring/): keys in a TPM or an HSM, through Windows CNG key
+  storage providers and OpenSSL providers.
 - [Extend the key model](https://secrets.ncode.io/guides/extend-the-model/) with a key type of your own.
 - [What it protects](https://secrets.ncode.io/security/what-it-protects/): what the encryption in memory guards
   against, and what it leaves to your application.
