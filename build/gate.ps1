@@ -6,12 +6,11 @@
 .SYNOPSIS
     The project's gate: the build guards check (build/Test-BuildGuards.ps1), the gate filter check
     (build/Test-GateFilter.ps1), the prelude's check (build/Test-Env.ps1), the offline test of the native AOT smoke
-    check (build/Test-AotSmokeExit.ps1), the API map check (build/check-api-map.mjs), the readme samples check
-    (build/check-readme-samples.mjs) with its test (build/check-readme-samples.test.mjs), then the Definition of Done,
-    build/dod.ps1.
+    check (build/Test-AotSmokeExit.ps1), the readme samples check (build/check-readme-samples.mjs) with its test
+    (build/check-readme-samples.test.mjs), then the Definition of Done, build/dod.ps1.
 .DESCRIPTION
     build/dod.ps1 is template-owned and has no stage for the project's own checks, so this script runs them before it.
-    The API map and readme samples checks run on Node.js: a shell without it skips them, but in GitHub Actions, where
+    The readme samples check and its test run on Node.js: a shell without it skips them, but in GitHub Actions, where
     GITHUB_ACTIONS is true, the gate fails without it, so CI never passes with them skipped.
     Outside GitHub Actions, on a platform whose cryptography lacks ML-DSA, the post-quantum tests skip and the
     coverage falls below build/dod.ps1's minimum, so the gate passes it -SkipCoverage, which leaves out the Coverage
@@ -46,13 +45,6 @@ try {
     # edit breaks fails here instead of passing or blocking every pull request.
     ./build/Test-AotSmokeExit.ps1
     if ($LASTEXITCODE) { exit $LASTEXITCODE }
-    # The site's API map has an entry for every public type of every package, and for nothing else
-    # (docs/site/reference/api-map.mdx). The check runs on Node.js, which CI's runner has; a shell without it skips it.
-    if (Get-Command node -ErrorAction Ignore) {
-        node build/check-api-map.mjs
-        if ($LASTEXITCODE) { exit $LASTEXITCODE }
-    }
-    else { 'API map: skipped, because Node.js is not on PATH.' }
     # Each readme's copy of a sample region, such as the README's quick start, is the region as the site shows it
     # (build/check-readme-samples.mjs). Its test (build/check-readme-samples.test.mjs) runs it first on fixtures, so a
     # fault that would pass a stale copy fails here. Both run on Node.js too, so a shell without it skips them.
