@@ -25,8 +25,8 @@ public interface IAzureKeyVaultClientFactory
     /// <typeparam name="TResult">The type of the result of the operation.</typeparam>
     /// <param name="keyId">The identifier of a Key Vault or Managed HSM key, with or without a version, such as
     /// <c>https://contoso.vault.azure.net/keys/my-key</c>.</param>
-    /// <param name="operation">The operation to run with the <c>CryptographyClient</c> that performs
-    /// cryptographic operations with the key.</param>
+    /// <param name="operation">The operation to run with the <c>CryptographyClient</c> that performs cryptographic
+    /// operations with the key.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The result of the operation.</returns>
     ValueTask<TResult> ExecuteAsync<TResult>(
@@ -42,8 +42,8 @@ public interface IAzureKeyVaultClientFactory
     /// <typeparam name="TResult">The type of the result of the operation.</typeparam>
     /// <param name="vaultUri">The URI of a Key Vault or Managed HSM, such as
     /// <c>https://contoso.vault.azure.net</c>.</param>
-    /// <param name="operation">The operation to run with the <c>KeyClient</c> that creates, reads and disables
-    /// the keys of the vault.</param>
+    /// <param name="operation">The operation to run with the <c>KeyClient</c> that creates, reads and disables the keys
+    /// of the vault.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The result of the operation.</returns>
     ValueTask<TResult> ExecuteKeyClientAsync<TResult>(

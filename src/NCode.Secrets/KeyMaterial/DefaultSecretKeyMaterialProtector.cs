@@ -8,11 +8,10 @@ namespace NCode.Secrets.KeyMaterial;
 
 /// <summary>
 /// Provides the default implementation of <see cref="ISecretKeyMaterialProtector"/>: AES-256-GCM under a random key
-/// made once, when the instance is constructed, and held in a <c>Secret&lt;T&gt;</c>, a pinned buffer that never
-/// prints the key and is zeroed when the instance is disposed. The key is never stored or exported, so material
-/// protected by one instance is unreadable by any other, in this process or another. The protected form is the 12-byte
-/// nonce, the ciphertext and the 16-byte tag, 28 bytes longer than the plaintext, and each protection draws a fresh
-/// random nonce.
+/// made once, when the instance is constructed, and held in a <c>Secret&lt;T&gt;</c>, a pinned buffer that never prints
+/// the key and is zeroed when the instance is disposed. The key is never stored or exported, so material protected by
+/// one instance is unreadable by any other, in this process or another. The protected form is the 12-byte nonce, the
+/// ciphertext and the 16-byte tag, 28 bytes longer than the plaintext, and each protection draws a fresh random nonce.
 /// </summary>
 // See ADR-1540 and NCodeGroup/Jose ADR-1567.
 internal sealed class DefaultSecretKeyMaterialProtector : ISecretKeyMaterialProtector, IDisposable

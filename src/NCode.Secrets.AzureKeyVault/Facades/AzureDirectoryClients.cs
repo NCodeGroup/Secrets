@@ -10,10 +10,10 @@ using JetBrains.Annotations;
 namespace NCode.Secrets.AzureKeyVault.Facades;
 
 /// <summary>
-/// Owns the <c>DefaultAzureCredential</c> that requests tokens for a Microsoft Entra directory, or for the
-/// deployment's own identity, together with the <c>CryptographyClient</c> and <c>KeyClient</c> instances
-/// that use it, each of which retries a transient failure up to three times with an exponential back-off, except the
-/// key client that creates keys, which never retries.
+/// Owns the <c>DefaultAzureCredential</c> that requests tokens for a Microsoft Entra directory, or for the deployment's
+/// own identity, together with the <c>CryptographyClient</c> and <c>KeyClient</c> instances that use it, each of which
+/// retries a transient failure up to three times with an exponential back-off, except the key client that creates keys,
+/// which never retries.
 /// </summary>
 /// <remarks>
 /// A client downloads its key on first use and then runs the public-key operations, such as wrapping and verifying,

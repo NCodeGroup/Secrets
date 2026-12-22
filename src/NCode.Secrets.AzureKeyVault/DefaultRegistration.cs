@@ -33,8 +33,7 @@ public static class DefaultRegistration
         /// <see cref="AzureKeyVaultRemoteKeyProviderOptions"/> strictly and is validated when the host starts. Without
         /// a vault URI the provider creates and lists no keys and still reads, signs with, decrypts with and destroys
         /// keys by their identifiers. No client is created before the first key is created, signed with, decrypted with
-        /// or destroyed. Credentials come from <c>DefaultAzureCredential</c>, never from
-        /// configuration.
+        /// or destroyed. Credentials come from <c>DefaultAzureCredential</c>, never from configuration.
         /// </summary>
         /// <param name="configuration">The <see cref="IConfiguration"/> holding the
         /// <c>SecretProtection:RemoteKeyProviders:AzureKeyVault</c> section.</param>
