@@ -8,7 +8,8 @@
 
 **One API for every cryptographic key your .NET application uses.** RSA, elliptic-curve, symmetric and post-quantum
 keys: generate them, import them or load them from configuration, rotate them by date, and keep their private material
-encrypted in memory or in a cloud key management service such as AWS KMS, Azure Key Vault or Google Cloud KMS.
+encrypted in memory, in a cloud key management service such as AWS KMS, Azure Key Vault or Google Cloud KMS, or in a
+TPM or a hardware security module.
 
 ## Why NCode.Secrets
 
@@ -22,9 +23,9 @@ encrypted in memory or in a cloud key management service such as AWS KMS, Azure 
   PKCS#12 (`.pfx`) or a certificate, or list your keys in `appsettings.json` and have them reload when it changes.
 - **Key rotation built in.** Give each key the date it starts signing, the date it stops signing and the date it
   expires. The library picks the current signing key, and every key that may still verify.
-- **The same code for local and cloud keys.** A key held in AWS KMS, Azure Key Vault or Google Cloud KMS is the same
-  RSA, elliptic-curve or post-quantum key in your code, and its private half never leaves the service. A key
-  management service of your own plugs in the same way.
+- **The same code for local, cloud and hardware keys.** A key held in AWS KMS, Azure Key Vault, Google Cloud KMS, a
+  TPM or a hardware security module is the same RSA, elliptic-curve or post-quantum key in your code, and its
+  private half never leaves the service or the device. A key management service of your own plugs in the same way.
 - **No secrets in telemetry or errors.** Traces and metrics never carry key material, signatures or plaintexts, and
   the error for a bad configured key names the entry, never its material or password.
 - **Made for dependency injection.** One call, `services.AddSecretsLibrary()`, registers everything.
@@ -35,8 +36,8 @@ encrypted in memory or in a cloud key management service such as AWS KMS, Azure 
 dotnet add package NCode.Secrets
 ```
 
-To keep keys in a cloud key management service, add its package too: `NCode.Secrets.AwsKms`,
-`NCode.Secrets.AzureKeyVault` or `NCode.Secrets.GoogleCloudKms`.
+To keep keys in a cloud key management service, a TPM or a hardware security module, add its package too:
+`NCode.Secrets.AwsKms`, `NCode.Secrets.AzureKeyVault`, `NCode.Secrets.GoogleCloudKms` or `NCode.Secrets.KeyRing`.
 
 ## Quick start
 
@@ -140,20 +141,20 @@ var keys = host.Services.GetRequiredService<ISecretKeyCollectionProvider>().Coll
 var found = keys.TryGetByKeyId("signing-2027", out var signingKey);
 ```
 
-## Keep keys in a cloud key management service
+## Keep keys in a key management service or a TPM
 
-A key management service (KMS) holds a key's private half and signs or decrypts with it on request. Add the package
-for yours, and the key works like any other in your code:
+A key management service (KMS), a TPM or a hardware security module holds a key's private half and signs or decrypts
+with it on request. Add the package for yours, and the key works like any other in your code:
 
 | Package | Service | Keys it holds |
 | --- | --- | --- |
 | [NCode.Secrets.AwsKms](https://www.nuget.org/packages/NCode.Secrets.AwsKms/) | AWS KMS | RSA, elliptic-curve, ML-DSA, ML-KEM |
 | [NCode.Secrets.AzureKeyVault](https://www.nuget.org/packages/NCode.Secrets.AzureKeyVault/) | Azure Key Vault and Managed HSM | RSA, elliptic-curve |
 | [NCode.Secrets.GoogleCloudKms](https://www.nuget.org/packages/NCode.Secrets.GoogleCloudKms/) | Google Cloud KMS | RSA, elliptic-curve, ML-DSA, SLH-DSA, ML-KEM |
+| [NCode.Secrets.KeyRing](https://www.nuget.org/packages/NCode.Secrets.KeyRing/) | A TPM or a hardware security module, through the key stores of the operating system | RSA, elliptic-curve |
 
-To keep keys in a TPM or a hardware security module, add
-[NCode.Secrets.KeyRing](https://www.nuget.org/packages/NCode.Secrets.KeyRing/): it signs, decrypts and agrees keys
-through the operating system's key stores, with no dependency of its own.
+The key ring signs, decrypts and agrees keys through the key stores of the operating system, Windows CNG key storage
+providers and OpenSSL providers, with no dependency of its own. An operator provisions each key there first.
 
 [Write a remote key provider](https://secrets.ncode.io/guides/write-a-remote-key-provider/) shows how to add a service
 of your own.
