@@ -26,8 +26,9 @@ dotnet add package NCode.Secrets.KeyRing
 A key's identifier is `<store>/<key>`: the name of a store in the configuration, then the key's own name in it, split at
 the first `/`. A store's name is lowercase letters and digits in groups separated by single hyphens, such as `tpm`. A
 key's name is 1 to 256 characters with no control character, `/` or `\`, and not `.` or `..`. The identifier is stored
-unencrypted, so it holds no provider name, URI or PIN: whoever can write a stored reference can pick only a store that
-the operator configured, and the store's options hold what the identifier must not.
+unencrypted, so the provider reads no part of it as a provider name, a URI or a PIN: whoever can write a stored
+reference can pick only a store that the operator configured and a key's name in it, and the store's options hold what
+the identifier must not.
 
 The configuration below names two stores on Linux. The `tpm` store reaches a TPM through the `tpm2` OpenSSL provider,
 and its key `0x81000001` is the identifier `tpm/0x81000001`. The `hsm` store reaches a token through the `pkcs11`
