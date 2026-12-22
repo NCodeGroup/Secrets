@@ -162,6 +162,22 @@ public sealed class KeyRingGateTests : IDisposable
         Assert.Same(failedCallKey, nextCallKey);
     }
 
+    [Fact]
+    public async Task RunAsync_OpenThrows_KeepsNoSlotForTheKey()
+    {
+        using var gate = new KeyRingGate(maxConcurrency: 1);
+        var refused = gate.RunAsync<HeldKey, int>(
+                Part,
+                static () => throw new InvalidOperationException(),
+                static _ => 1,
+                CancellationToken.None
+            )
+            .AsTask();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => refused);
+
+        Assert.Empty(gate.Idle);
+    }
+
     #endregion
 
     private sealed class HeldKey : IDisposable

@@ -26,7 +26,7 @@ internal sealed class KeyRingGate(int maxConcurrency) : IDisposable
     /// <summary>
     /// Gets the idle objects, by the .NET type and the part of the key that was opened.
     /// </summary>
-    private ConcurrentDictionary<
+    internal ConcurrentDictionary<
         (Type Type, KeyRingKeyPart Part),
         ConcurrentBag<IDisposable>
     > Idle { get; } = new();
