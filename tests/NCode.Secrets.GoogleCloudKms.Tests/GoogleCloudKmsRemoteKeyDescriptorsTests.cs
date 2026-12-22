@@ -60,7 +60,7 @@ public class GoogleCloudKmsRemoteKeyDescriptorsTests
             )
         );
 
-    #region Providers Tests
+    #region Providers Property Tests
 
     [Fact]
     public void Providers_DescribesTheGoogleCloudKmsProvider()
@@ -96,7 +96,7 @@ public class GoogleCloudKmsRemoteKeyDescriptorsTests
 
     #endregion
 
-    #region Algorithms Tests
+    #region Algorithms Property Tests
 
     [Fact]
     public void Algorithms_Rows_MatchTheMapping()

@@ -55,7 +55,7 @@ public class AwsKmsRemoteKeyDescriptorsTests
             )
         );
 
-    #region Providers Tests
+    #region Providers Property Tests
 
     [Fact]
     public void Providers_DescribesTheAwsKmsProvider()
@@ -91,7 +91,7 @@ public class AwsKmsRemoteKeyDescriptorsTests
 
     #endregion
 
-    #region Algorithms Tests
+    #region Algorithms Property Tests
 
     [Fact]
     public void Algorithms_Rows_MatchTheMapping()
