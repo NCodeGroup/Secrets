@@ -1,7 +1,6 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using Azure.Identity;
 using Azure.Security.KeyVault.Keys;
 using Azure.Security.KeyVault.Keys.Cryptography;
 using JetBrains.Annotations;
@@ -9,20 +8,20 @@ using JetBrains.Annotations;
 namespace NCode.Secrets.AzureKeyVault.Facades;
 
 /// <summary>
-/// Provides the default implementation of <see cref="IAzureKeyVaultClientFactory"/>: one
-/// <see cref="CryptographyClient"/> for each key version identifier, created on first use and shared by every caller, a
-/// new <see cref="CryptographyClient"/> for each call with a versionless key identifier, one
-/// <see cref="DefaultAzureCredential"/> shared by every client of the deployment's own identity, one
-/// <see cref="KeyClient"/> for each vault and one more <see cref="KeyClient"/> for each vault that never retries. Every
-/// call runs with the deployment's own identity.
+/// Provides the default implementation of <see cref="IAzureKeyVaultClientFactory"/>: one <c>CryptographyClient</c> for
+/// each key version identifier, created on first use and shared by every caller, a new <c>CryptographyClient</c> for
+/// each call with a versionless key identifier, one <c>DefaultAzureCredential</c> shared by every client of the
+/// deployment's own identity, one <c>KeyClient</c> for each vault and one more <c>KeyClient</c> for each vault that
+/// never retries. Every call runs with the deployment's own identity.
 /// </summary>
 /// <remarks>
 /// A client downloads its key on first use and then runs the public-key operations, such as wrapping and verifying,
 /// locally with that key version for its whole lifetime, so a versionless identifier gets a new client for each call,
 /// and such an operation therefore always uses the key's current version.
-/// <see cref="DefaultAzureCredential"/> honors the <c>AZURE_TOKEN_CREDENTIALS</c> environment variable: a host that
-/// sets it to <c>WorkloadIdentityCredential</c> has exactly one credential tried.
+/// <c>DefaultAzureCredential</c> honors the <c>AZURE_TOKEN_CREDENTIALS</c> environment variable: a host that sets it to
+/// <c>WorkloadIdentityCredential</c> has exactly one credential tried.
 /// </remarks>
+/// <seealso href="/guides/use-azure-key-vault/"/>
 // See ADR-1569 decision 2.
 [PublicAPI]
 public sealed class DefaultAzureKeyVaultClientFactory : IAzureKeyVaultClientFactory

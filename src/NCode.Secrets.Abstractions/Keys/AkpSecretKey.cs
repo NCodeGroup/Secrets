@@ -18,6 +18,7 @@ namespace NCode.Secrets.Keys;
 /// have no <see cref="AsymmetricAlgorithm"/> representation; their public material is produced as
 /// <c>SubjectPublicKeyInfo</c> DER (RFC 9881).
 /// </summary>
+/// <seealso href="/concepts/keys/"/>
 [PublicAPI]
 public abstract class AkpSecretKey : AsymmetricSecretKey
 {

@@ -24,6 +24,7 @@ namespace NCode.Secrets.RemoteKeys;
 /// decryption, key agreement or decapsulation operation throws <see cref="NotSupportedException"/>.
 /// </para>
 /// </remarks>
+/// <seealso href="/guides/write-a-remote-key-provider/"/>
 // See ADR-1568.
 [PublicAPI]
 public interface IRemoteKeyProvider

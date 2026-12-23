@@ -9,6 +9,7 @@ namespace NCode.Secrets;
 /// <summary>
 /// Contains constants for the <see cref="SecretKey.KeyType"/> property.
 /// </summary>
+/// <seealso href="/concepts/keys/"/>
 [PublicAPI]
 public static class SecretKeyTypes
 {

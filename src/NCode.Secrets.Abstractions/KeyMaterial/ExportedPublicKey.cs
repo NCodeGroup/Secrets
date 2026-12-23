@@ -12,6 +12,7 @@ namespace NCode.Secrets.KeyMaterial;
 /// <see cref="ISecretKeyTypeDescriptor"/> — its <c>SubjectPublicKeyInfo</c> DER and PEM. No private key material is
 /// included.
 /// </summary>
+/// <seealso href="/guides/extend-the-model/"/>
 // See ADR-1560.
 [PublicAPI]
 [ExcludeFromCodeCoverage]

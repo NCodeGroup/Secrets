@@ -23,6 +23,7 @@ namespace NCode.Secrets.KeyRing.Facades;
 /// key-ring provider keeps each object for its own life and uses it one call at a time.
 /// </para>
 /// </remarks>
+/// <seealso href="/guides/use-a-key-ring/"/>
 // See ADR-1710 decisions 6 and 7.
 [PublicAPI]
 public interface IKeyRingKeyOpener

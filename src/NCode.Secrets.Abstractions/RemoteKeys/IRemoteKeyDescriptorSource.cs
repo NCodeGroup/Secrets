@@ -10,6 +10,7 @@ namespace NCode.Secrets.RemoteKeys;
 /// post-quantum key its parameter sets, to key management service operations. A package registers a source, so anyone
 /// adds rows by registering one.
 /// </summary>
+/// <seealso href="/guides/write-a-remote-key-provider/"/>
 // See ADR-1568.
 [PublicAPI]
 public interface IRemoteKeyDescriptorSource

@@ -12,6 +12,7 @@ namespace NCode.Secrets.KeyMaterial;
 /// rents as sensitive, for one operation. A host supplies its own protection by registering an implementation before
 /// <c>AddSecretsLibrary()</c>.
 /// </summary>
+/// <seealso href="/concepts/protected-material/"/>
 // See ADR-1540.
 [PublicAPI]
 public interface ISecretKeyMaterialProtector

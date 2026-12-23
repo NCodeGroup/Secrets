@@ -11,6 +11,7 @@ namespace NCode.Secrets.KeyTypes;
 /// <see cref="System.Security.Cryptography.ECCurve"/> used to generate and name keys. This is the single source of
 /// truth for elliptic curves, shared by key generation and <c>JWK</c> publication.
 /// </summary>
+/// <seealso href="/concepts/key-types/"/>
 // See NCodeGroup/Jose ADR-1068.
 [PublicAPI]
 public sealed class EccCurveSpecification

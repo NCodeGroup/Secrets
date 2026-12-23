@@ -13,6 +13,7 @@ namespace NCode.Secrets.RemoteKeys;
 /// host registers in its place records them only if it does so itself. Code that only needs to know which providers
 /// and rows exist reads <see cref="IRemoteKeyDescriptorCatalog"/> instead.
 /// </summary>
+/// <seealso href="/concepts/remote-keys/"/>
 // See ADR-1568.
 [PublicAPI]
 public interface IRemoteKeyProviderCatalog

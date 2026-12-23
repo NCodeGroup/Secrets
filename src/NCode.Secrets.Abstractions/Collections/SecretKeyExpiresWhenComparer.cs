@@ -12,6 +12,7 @@ namespace NCode.Secrets.Collections;
 /// ascending. If any compared doesn't have a <see cref="KeyMetadata.ExpiresWhen"/> value, then it is treated as
 /// <see cref="DateTimeOffset.MaxValue"/>.
 /// </summary>
+/// <seealso href="/concepts/collections/"/>
 [PublicAPI]
 public sealed class SecretKeyExpiresWhenComparer : IComparer<SecretKey>
 {

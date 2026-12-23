@@ -13,6 +13,7 @@ namespace NCode.Secrets.KeyTypes;
 /// catalog can't be generated, and a key on it has no curve name. Applications extend the set by registering
 /// additional <see cref="EccCurveSpecification"/> services.
 /// </summary>
+/// <seealso href="/concepts/key-types/"/>
 // See NCodeGroup/Jose ADR-1068.
 [PublicAPI]
 public interface IEccCurveCatalog

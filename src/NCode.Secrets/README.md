@@ -182,8 +182,8 @@ The [documentation site](https://secrets.ncode.io/) has a guide for each task:
   storage providers and OpenSSL providers.
 - [What it protects](https://secrets.ncode.io/security/what-it-protects/): what the encryption in memory guards
   against, and what it leaves to your application.
-- [API map](https://secrets.ncode.io/reference/api-map/): every public type of each package, what it does and the
-  page that explains it.
+- [API reference](https://secrets.ncode.io/reference/api/): a page for every public type of each package, from its
+  code and documentation comments, with the page that explains it.
 
 ## Related packages
 

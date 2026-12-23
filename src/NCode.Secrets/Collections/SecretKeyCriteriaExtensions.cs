@@ -9,6 +9,7 @@ namespace NCode.Secrets.Collections;
 /// <summary>
 /// Provides the one rule that decides whether a <see cref="SecretKey"/> meets a <see cref="SecretKeyCriteria"/>.
 /// </summary>
+/// <seealso href="/concepts/collections/"/>
 // See ADR-1595 decision 2.
 [PublicAPI]
 public static class SecretKeyCriteriaExtensions

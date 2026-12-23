@@ -10,6 +10,7 @@ namespace NCode.Secrets.KeyTypes;
 /// Provides lookup over the registered <see cref="ISecretKeyTypeDescriptor"/> instances — the single source of truth
 /// for the key model's key types and their capabilities.
 /// </summary>
+/// <seealso href="/concepts/key-types/"/>
 // See ADR-1560.
 [PublicAPI]
 public interface ISecretKeyTypeCatalog

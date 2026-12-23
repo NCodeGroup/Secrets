@@ -11,6 +11,7 @@ namespace NCode.Secrets.RemoteKeys;
 /// Resolves the provider and the row for a key that a key management service holds, and reads the key's public half
 /// into an <see cref="IRemoteSecretKey"/>.
 /// </summary>
+/// <seealso href="/concepts/remote-keys/"/>
 // See ADR-1578 decision 1.
 [PublicAPI]
 public interface IRemoteKeyResolver

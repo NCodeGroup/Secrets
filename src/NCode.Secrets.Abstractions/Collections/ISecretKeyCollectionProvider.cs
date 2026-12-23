@@ -11,6 +11,7 @@ namespace NCode.Secrets.Collections;
 /// Provides the composition root (i.e. top-level collection) of <see cref="SecretKey"/> instances by aggregating
 /// multiple data sources and providing change notifications.
 /// </summary>
+/// <seealso href="/concepts/collections/"/>
 [PublicAPI]
 public interface ISecretKeyCollectionProvider : ICollectionProvider<SecretKey, ISecretKeyCollection>
 {

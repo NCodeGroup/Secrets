@@ -12,6 +12,7 @@ namespace NCode.Secrets.KeyTypes;
 /// Describes the domain of a short-Weierstrass elliptic curve <c>y² = x³ + ax + b</c> over the prime field of order
 /// <see cref="Prime"/>, and checks whether a point lies on it independently of the platform's cryptography provider.
 /// </summary>
+/// <seealso href="/concepts/key-types/"/>
 // See NCodeGroup/Jose ADR-1068.
 [PublicAPI]
 public sealed class EccCurveDomain

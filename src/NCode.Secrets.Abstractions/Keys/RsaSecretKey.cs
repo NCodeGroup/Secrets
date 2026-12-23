@@ -9,6 +9,7 @@ namespace NCode.Secrets.Keys;
 /// <summary>
 /// Represents an <see cref="AsymmetricSecretKey"/> implementation using <c>RSA</c> cryptographic keys.
 /// </summary>
+/// <seealso href="/concepts/keys/"/>
 [PublicAPI]
 public abstract class RsaSecretKey(
     KeyMetadata metadata,

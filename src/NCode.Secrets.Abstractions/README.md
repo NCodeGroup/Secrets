@@ -73,8 +73,8 @@ The [documentation site](https://secrets.ncode.io/) explains each contract:
 - [Remote keys](https://secrets.ncode.io/concepts/remote-keys/) and
   [Write a remote key provider](https://secrets.ncode.io/guides/write-a-remote-key-provider/): reach a key management
   service of your own.
-- [API map](https://secrets.ncode.io/reference/api-map/): every public type of each package, what it does and the
-  page that explains it.
+- [API reference](https://secrets.ncode.io/reference/api/): a page for every public type of each package, from its
+  code and documentation comments, with the page that explains it.
 
 ## Related packages
 

@@ -8,6 +8,7 @@ namespace NCode.Secrets.RemoteKeys;
 /// <summary>
 /// Identifies the <see cref="RemoteKeyAlgorithm"/> row that applies to a key.
 /// </summary>
+/// <seealso href="/concepts/remote-keys/"/>
 // See ADR-1576.
 [PublicAPI]
 public readonly record struct RemoteKeyAlgorithmSelector

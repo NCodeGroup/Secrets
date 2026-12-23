@@ -15,6 +15,7 @@ namespace NCode.Secrets.KeyMaterial;
 /// <see cref="ISecretKeyTypeDescriptor.PublicKeyImportFormats"/>, so a key type registered by another package can
 /// accept its own format, such as an OpenSSH public key. Names are compared ordinally.
 /// </remarks>
+/// <seealso href="/concepts/key-types/"/>
 // See ADR-1560 and NCodeGroup/Jose ADR-1554.
 [PublicAPI]
 public static class SecretKeyImportFormats

@@ -9,7 +9,7 @@ namespace NCode.Secrets.AwsKms.Facades;
 
 /// <summary>
 /// Provides the default implementation of <see cref="IAwsKmsClientFactory"/>: one
-/// <see cref="AmazonKeyManagementServiceClient"/> for each region, created on first use and shared by every caller.
+/// <c>AmazonKeyManagementServiceClient</c> for each region, created on first use and shared by every caller.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -23,6 +23,7 @@ namespace NCode.Secrets.AwsKms.Facades;
 /// is stored is kept: the others are never stored, so <see cref="Dispose"/> cannot dispose them.
 /// </para>
 /// </remarks>
+/// <seealso href="/guides/use-aws-kms/"/>
 // See ADR-1569 decision 2.
 [PublicAPI]
 public sealed class DefaultAwsKmsClientFactory : IAwsKmsClientFactory, IDisposable

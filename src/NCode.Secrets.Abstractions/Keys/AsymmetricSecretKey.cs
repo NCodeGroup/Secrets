@@ -20,6 +20,7 @@ namespace NCode.Secrets.Keys;
 /// <param name="certificateRawData">The optional DER-encoded certificate of the key, or <see langword="null"/>.</param>
 /// <param name="issuerCertificatesRawData">The DER-encoded certificates of the authorities that issued the key's
 /// certificate, such as an intermediate CA's, or <see langword="null"/> for none.</param>
+/// <seealso href="/concepts/keys/"/>
 [PublicAPI]
 public abstract class AsymmetricSecretKey(
     KeyMetadata metadata,

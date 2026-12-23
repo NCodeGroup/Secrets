@@ -8,6 +8,7 @@ namespace NCode.Secrets.RemoteKeys;
 /// <summary>
 /// Describes the public half of a key for a <see cref="IRemoteKeyProvider"/> to read.
 /// </summary>
+/// <seealso href="/guides/write-a-remote-key-provider/"/>
 // See ADR-1568.
 // See ADR-1576.
 [PublicAPI]

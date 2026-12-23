@@ -4,6 +4,9 @@ name: Documentation site
 # it to GitHub Pages from the default branch. A pull request builds the site and keeps it as an artifact;
 # nothing is deployed for one. The toolchain is pinned by commit: Dependabot moves the pin.
 #
+# With apiReference in docs/site/site.config.json, the same job installs the .NET SDK this repository's global.json
+# names and reads the site's API reference from the projects the key lists.
+#
 # Set up once, as the One-time setup section of NCodeGroup/docs' README.md lists: GitHub Pages, the github-pages
 # environment and the site's address at <name>.ncode.io.
 on:
@@ -27,7 +30,9 @@ jobs:
       contents: read # checks out this repository
       pages: write # reads the site's URL, and creates the deployment
       id-token: write # proves to GitHub Pages where the deployment comes from
-    uses: NCodeGroup/docs/.github/workflows/site.yml@3e431f1e333de8887d0235a91b55a90e1fd85f28 # v0.29.0
+    # v0.34.1 is taken before its three-day cooldown ends on 2026-12-25, as ADR-0009 decision 3 allows: it is the
+    # first release whose API reference passes the layout check. Remove this comment once that day has passed.
+    uses: NCodeGroup/docs/.github/workflows/site.yml@3f589fc6610706727b919d4c935bc83ac4382fc3 # v0.34.1
     with:
       content-path: docs/site
       deploy: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}

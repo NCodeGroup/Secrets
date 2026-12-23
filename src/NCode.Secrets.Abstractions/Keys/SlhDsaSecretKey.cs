@@ -21,6 +21,7 @@ namespace NCode.Secrets.Keys;
 /// <param name="algorithm">The SLH-DSA parameter set (for example <c>SLH-DSA-SHA2-128s</c>).</param>
 /// <param name="publicKey">The raw SLH-DSA public key bytes.</param>
 /// <param name="certificateRawData">The optional DER-encoded certificate bytes, or <see langword="null"/>.</param>
+/// <seealso href="/concepts/keys/"/>
 [PublicAPI]
 public abstract class SlhDsaSecretKey(
     KeyMetadata metadata,

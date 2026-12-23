@@ -10,6 +10,7 @@ namespace NCode.Secrets.Keys;
 /// in its active window, when it signs or encrypts, and whether it has expired, after which it neither verifies nor
 /// decrypts.
 /// </summary>
+/// <seealso href="/concepts/lifecycle/"/>
 // See ADR-1579 decision 2.
 [PublicAPI]
 public static class KeyMetadataExtensions

@@ -11,6 +11,7 @@ namespace NCode.Secrets.AwsKms.Facades;
 /// service through it, a host's own code that reaches the same service can build on it, and a test can replace it so
 /// that nothing calls AWS.
 /// </summary>
+/// <seealso href="/guides/use-aws-kms/"/>
 // See ADR-1569 decision 2.
 [PublicAPI]
 public interface IAwsKmsClientFactory
@@ -22,8 +23,7 @@ public interface IAwsKmsClientFactory
     /// <typeparam name="TResult">The type of the result of the operation.</typeparam>
     /// <param name="region">The system name of the AWS region, such as <c>us-west-2</c>.</param>
     /// <param name="operation">
-    /// The operation to run with the <see cref="IAmazonKeyManagementService"/> that calls the KMS endpoint of the
-    /// region.
+    /// The operation to run with the <c>IAmazonKeyManagementService</c> that calls the KMS endpoint of the region.
     /// </param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The result of the operation.</returns>
@@ -40,8 +40,7 @@ public interface IAwsKmsClientFactory
     /// <typeparam name="TResult">The type of the result of the operation.</typeparam>
     /// <param name="region">The system name of the AWS region, such as <c>us-west-2</c>.</param>
     /// <param name="operation">
-    /// The operation to run with the <see cref="IAmazonKeyManagementService"/> that calls the KMS endpoint of the
-    /// region.
+    /// The operation to run with the <c>IAmazonKeyManagementService</c> that calls the KMS endpoint of the region.
     /// </param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The result of the operation.</returns>

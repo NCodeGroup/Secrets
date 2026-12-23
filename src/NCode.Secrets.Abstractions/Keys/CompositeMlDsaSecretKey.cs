@@ -23,6 +23,7 @@ namespace NCode.Secrets.Keys;
 /// <param name="keySizeBits">The size of the key's <c>ML-DSA</c> public key, in bits.</param>
 /// <param name="publicKey">The raw composite public key bytes.</param>
 /// <param name="certificateRawData">The optional DER-encoded certificate bytes, or <see langword="null"/>.</param>
+/// <seealso href="/concepts/keys/"/>
 [PublicAPI]
 public abstract class CompositeMlDsaSecretKey(
     KeyMetadata metadata,

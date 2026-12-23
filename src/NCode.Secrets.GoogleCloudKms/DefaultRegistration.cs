@@ -16,6 +16,7 @@ namespace NCode.Secrets.GoogleCloudKms;
 /// Provides opt-in extension methods that register the Google Cloud Key Management Service remote key provider on the
 /// secrets-library builder.
 /// </summary>
+/// <seealso href="/guides/use-google-cloud-kms/"/>
 // See NCodeGroup/Jose ADR-1553 and ADR-1569.
 [PublicAPI]
 public static class DefaultRegistration
@@ -38,7 +39,7 @@ public static class DefaultRegistration
         /// </summary>
         /// <param name="configuration">The <see cref="IConfiguration"/> holding the
         /// <c>SecretProtection:RemoteKeyProviders:GoogleCloudKms</c> section.</param>
-        /// <returns>The same <see cref="IServiceBuilder{T}"/> so that calls can be chained.</returns>
+        /// <returns>The same <c>IServiceBuilder&lt;T&gt;</c> so that calls can be chained.</returns>
         [PublicAPI]
         public IServiceBuilder<SecretsLibrary> AddGoogleCloudKmsRemoteKeyProvider(
             IConfiguration configuration
@@ -88,7 +89,7 @@ public static class DefaultRegistration
         /// </summary>
         /// <param name="configuration">The <see cref="IConfiguration"/> that may hold the
         /// <c>SecretProtection:RemoteKeyProviders:GoogleCloudKms</c> section.</param>
-        /// <returns>The same <see cref="IServiceBuilder{T}"/> so that calls can be chained.</returns>
+        /// <returns>The same <c>IServiceBuilder&lt;T&gt;</c> so that calls can be chained.</returns>
         [PublicAPI]
         public IServiceBuilder<SecretsLibrary> AddGoogleCloudKmsRemoteKeyProviderIfConfigured(
             IConfiguration configuration

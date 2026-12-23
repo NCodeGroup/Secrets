@@ -11,6 +11,7 @@ namespace NCode.Secrets.KeyMaterial;
 /// key-type-specific inputs (such as <see cref="Curve"/> for elliptic-curve keys) are set via init-only properties so
 /// the shape can grow without breaking callers.
 /// </summary>
+/// <seealso href="/guides/generate-a-key/"/>
 [PublicAPI]
 [ExcludeFromCodeCoverage]
 public sealed class SecretKeyGenerationParameters

@@ -11,6 +11,7 @@ namespace NCode.Secrets.KeyMaterial;
 /// Describes the key material a <see cref="ISecretKeyTypeDescriptor"/> generated and wrote to its caller's writer. The
 /// instance owns its <see cref="SecretMaterial"/>, and disposing it zeroes that material.
 /// </summary>
+/// <seealso href="/guides/extend-the-model/"/>
 // See ADR-1572.
 [PublicAPI]
 public sealed class GeneratedSecretKeyMaterial : IDisposable
@@ -27,7 +28,7 @@ public sealed class GeneratedSecretKeyMaterial : IDisposable
     public required string SecretEncoding { get; init; }
 
     /// <summary>
-    /// Gets the one-time unprotected key material as base64url text in a <see cref="Secret{T}"/>, which never prints it
+    /// Gets the one-time unprotected key material as base64url text in a <c>Secret&lt;T&gt;</c>, which never prints it
     /// and is zeroed when this instance is disposed, or <c>null</c> when the key has no externally-held material to
     /// reveal. Populated only for symmetric keys; asymmetric private keys are never surfaced.
     /// </summary>

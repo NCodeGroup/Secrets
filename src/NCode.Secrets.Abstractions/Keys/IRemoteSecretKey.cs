@@ -11,6 +11,7 @@ namespace NCode.Secrets.Keys;
 /// service's public half like any other asymmetric key and signs, decrypts, agrees or decapsulates by asking the
 /// service, as its row's kind says.
 /// </summary>
+/// <seealso href="/concepts/remote-keys/"/>
 // See ADR-1575 and ADR-1604.
 [PublicAPI]
 public interface IRemoteSecretKey

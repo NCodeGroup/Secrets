@@ -21,6 +21,7 @@ namespace NCode.Secrets.Keys;
 /// </para>
 /// </remarks>
 /// <seealso href="https://tools.ietf.org/html/rfc7517">RFC 7517 - JSON Web Key (JWK)</seealso>
+/// <seealso href="/concepts/keys/"/>
 [PublicAPI]
 public readonly record struct KeyMetadata
 {

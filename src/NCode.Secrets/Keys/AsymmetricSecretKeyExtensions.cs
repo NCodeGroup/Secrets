@@ -12,6 +12,7 @@ namespace NCode.Secrets.Keys;
 /// Provides extension methods that identify the public half of an <see cref="AsymmetricSecretKey"/> by its
 /// <c>SubjectPublicKeyInfo</c> (SPKI) DER, which holds no private key material.
 /// </summary>
+/// <seealso href="/guides/compare-public-keys/"/>
 // See ADR-1595 decision 4 and ADR-0112 decision 1.
 [PublicAPI]
 public static class AsymmetricSecretKeyExtensions

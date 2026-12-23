@@ -16,6 +16,7 @@ namespace NCode.Secrets.AzureKeyVault;
 /// Provides opt-in extension methods that register the Azure Key Vault remote key provider on the secrets-library
 /// builder.
 /// </summary>
+/// <seealso href="/guides/use-azure-key-vault/"/>
 // See NCodeGroup/Jose ADR-1553.
 [PublicAPI]
 public static class DefaultRegistration
@@ -32,12 +33,11 @@ public static class DefaultRegistration
         /// <see cref="AzureKeyVaultRemoteKeyProviderOptions"/> strictly and is validated when the host starts. Without
         /// a vault URI the provider creates and lists no keys and still reads, signs with, decrypts with and destroys
         /// keys by their identifiers. No client is created before the first key is created, signed with, decrypted with
-        /// or destroyed. Credentials come from <see cref="Azure.Identity.DefaultAzureCredential"/>, never from
-        /// configuration.
+        /// or destroyed. Credentials come from <c>DefaultAzureCredential</c>, never from configuration.
         /// </summary>
         /// <param name="configuration">The <see cref="IConfiguration"/> holding the
         /// <c>SecretProtection:RemoteKeyProviders:AzureKeyVault</c> section.</param>
-        /// <returns>The same <see cref="IServiceBuilder{T}"/> so that calls can be chained.</returns>
+        /// <returns>The same <c>IServiceBuilder&lt;T&gt;</c> so that calls can be chained.</returns>
         [PublicAPI]
         public IServiceBuilder<SecretsLibrary> AddAzureKeyVaultRemoteKeyProvider(
             IConfiguration configuration
@@ -86,7 +86,7 @@ public static class DefaultRegistration
         /// </summary>
         /// <param name="configuration">The <see cref="IConfiguration"/> that may hold the
         /// <c>SecretProtection:RemoteKeyProviders:AzureKeyVault</c> section.</param>
-        /// <returns>The same <see cref="IServiceBuilder{T}"/> so that calls can be chained.</returns>
+        /// <returns>The same <c>IServiceBuilder&lt;T&gt;</c> so that calls can be chained.</returns>
         [PublicAPI]
         public IServiceBuilder<SecretsLibrary> AddAzureKeyVaultRemoteKeyProviderIfConfigured(
             IConfiguration configuration

@@ -10,6 +10,7 @@ namespace NCode.Secrets.RemoteKeys;
 /// key management service creates a key and operates with it. Each kind of row names the operation that the service
 /// performs with the key.
 /// </summary>
+/// <seealso href="/guides/write-a-remote-key-provider/"/>
 // See ADR-1576 and ADR-1604.
 [PublicAPI]
 public abstract record RemoteKeyAlgorithm

@@ -10,6 +10,7 @@ namespace NCode.Secrets.Collections;
 /// <summary>
 /// Factory abstraction for creating <see cref="ISecretKeyCollectionProvider"/> instances.
 /// </summary>
+/// <seealso href="/concepts/collections/"/>
 [PublicAPI]
 public interface ISecretKeyCollectionProviderFactory
 {

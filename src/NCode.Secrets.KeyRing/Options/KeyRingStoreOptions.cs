@@ -9,6 +9,7 @@ namespace NCode.Secrets.KeyRing.Options;
 /// Contains the options for one key store of the key ring remote key provider: a Windows CNG key storage provider or
 /// an OpenSSL provider, such as a TPM's or a hardware security module's.
 /// </summary>
+/// <seealso href="/guides/use-a-key-ring/"/>
 // See ADR-1710 decision 8.
 [PublicAPI]
 public sealed class KeyRingStoreOptions

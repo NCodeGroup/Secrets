@@ -10,10 +10,10 @@ using JetBrains.Annotations;
 namespace NCode.Secrets.AzureKeyVault.Facades;
 
 /// <summary>
-/// Owns the <see cref="DefaultAzureCredential"/> that requests tokens for a Microsoft Entra directory, or for the
-/// deployment's own identity, together with the <see cref="CryptographyClient"/> and <see cref="KeyClient"/> instances
-/// that use it, each of which retries a transient failure up to three times with an exponential back-off, except the
-/// key client that creates keys, which never retries.
+/// Owns the <c>DefaultAzureCredential</c> that requests tokens for a Microsoft Entra directory, or for the deployment's
+/// own identity, together with the <c>CryptographyClient</c> and <c>KeyClient</c> instances that use it, each of which
+/// retries a transient failure up to three times with an exponential back-off, except the key client that creates keys,
+/// which never retries.
 /// </summary>
 /// <remarks>
 /// A client downloads its key on first use and then runs the public-key operations, such as wrapping and verifying,
@@ -22,6 +22,7 @@ namespace NCode.Secrets.AzureKeyVault.Facades;
 /// A client first requests a token on its first call, so creating a client never fails for lack of credentials; the
 /// first call that uses one does.
 /// </remarks>
+/// <seealso href="/guides/use-azure-key-vault/"/>
 // Each client's retry comes from AzureKeyVaultClientOptions.
 // See ADR-1569 decision 2.
 [PublicAPI]
@@ -84,7 +85,7 @@ public sealed class AzureDirectoryClients
     /// a new client for each call with a versionless identifier.
     /// </summary>
     /// <param name="keyId">The identifier of a Key Vault or Managed HSM key, with or without a version.</param>
-    /// <returns>The <see cref="CryptographyClient"/> that performs cryptographic operations with the key.</returns>
+    /// <returns>The <c>CryptographyClient</c> that performs cryptographic operations with the key.</returns>
     public CryptographyClient GetClient(string keyId)
     {
         if (AzureKeyVaultKeyId.IsKeyVersionId(keyId))
@@ -107,7 +108,7 @@ public sealed class AzureDirectoryClients
     /// </summary>
     /// <param name="vaultUri">The URI of a Key Vault or Managed HSM, such as
     /// <c>https://contoso.vault.azure.net</c>.</param>
-    /// <returns>The <see cref="KeyClient"/> that creates, reads and disables the keys of the vault.</returns>
+    /// <returns>The <c>KeyClient</c> that creates, reads and disables the keys of the vault.</returns>
     public KeyClient GetKeyClient(Uri vaultUri) =>
         KeyClients.GetOrAdd(
             vaultUri,
@@ -126,7 +127,7 @@ public sealed class AzureDirectoryClients
     /// </summary>
     /// <param name="vaultUri">The URI of a Key Vault or Managed HSM, such as
     /// <c>https://contoso.vault.azure.net</c>.</param>
-    /// <returns>The <see cref="KeyClient"/> that creates the keys of the vault.</returns>
+    /// <returns>The <c>KeyClient</c> that creates the keys of the vault.</returns>
     public KeyClient GetKeyClientWithoutRetry(Uri vaultUri) =>
         KeyClientsWithoutRetry.GetOrAdd(
             vaultUri,
@@ -147,7 +148,7 @@ public sealed class AzureDirectoryClients
     /// </summary>
     /// <param name="keyId">The identifier of the key, with or without a version.</param>
     /// <param name="credential">The credential that the client requests its tokens with.</param>
-    /// <returns>The <see cref="CryptographyClient"/> for the key.</returns>
+    /// <returns>The <c>CryptographyClient</c> for the key.</returns>
     private static CryptographyClient CreateClient(string keyId, DefaultAzureCredential credential)
     {
         var keyUri = new Uri(keyId);

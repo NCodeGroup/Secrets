@@ -9,7 +9,7 @@ namespace NCode.Secrets.GoogleCloudKms.Facades;
 
 /// <summary>
 /// Provides the default implementation of <see cref="IGoogleCloudKmsClientFactory"/>: one
-/// <see cref="KeyManagementServiceClient"/> for the deployment, created on first use and shared by every caller.
+/// <c>KeyManagementServiceClient</c> for the deployment, created on first use and shared by every caller.
 /// </summary>
 /// <remarks>
 /// The client resolves Application Default Credentials (the file named by the <c>GOOGLE_APPLICATION_CREDENTIALS</c>
@@ -17,6 +17,7 @@ namespace NCode.Secrets.GoogleCloudKms.Facades;
 /// created, so the first call fails when no credentials are found. A failure is not cached, so the next call tries
 /// again.
 /// </remarks>
+/// <seealso href="/guides/use-google-cloud-kms/"/>
 // See ADR-1569.
 [PublicAPI]
 public sealed class DefaultGoogleCloudKmsClientFactory : IGoogleCloudKmsClientFactory
