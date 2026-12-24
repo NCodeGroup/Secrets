@@ -134,6 +134,8 @@ public class SymmetricSecretKeyExtensionsTests : BaseTests
             if (Environment.CurrentManagedThreadId != ThreadId)
                 return;
 
+            // NCode.Buffers documents these instrument names on BufferMetrics but has no constants for them, so a
+            // rename there leaves both counts at zero and fails the tests' assertions.
             if (instrument.Name == "ncode.buffers.secure_pool.rentals")
                 Rentals += (int)value;
             else if (instrument.Name == "ncode.buffers.secure_pool.returns")

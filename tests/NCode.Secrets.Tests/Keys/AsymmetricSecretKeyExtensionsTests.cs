@@ -15,6 +15,8 @@ namespace NCode.Secrets.Tests.Keys;
 // See ADR-1595 decision 4.
 public class AsymmetricSecretKeyExtensionsTests : BaseTests
 {
+    private static byte[] Data { get; } = [1, 2, 3, 4];
+
     #region TryComputeSubjectPublicKeyInfoHash Tests
 
     [Fact]
@@ -437,8 +439,6 @@ public class AsymmetricSecretKeyExtensionsTests : BaseTests
     #endregion
 
     #region Scaffolding
-
-    private static byte[] Data { get; } = [1, 2, 3, 4];
 
     private static X509Certificate2 CreateSelfSignedCertificate(CertificateRequest request)
     {
