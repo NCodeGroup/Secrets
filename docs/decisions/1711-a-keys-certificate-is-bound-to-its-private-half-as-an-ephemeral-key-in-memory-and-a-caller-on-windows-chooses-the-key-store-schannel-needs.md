@@ -15,7 +15,8 @@ every path delete it (#216). These forces shape a shared member:
 
 - **.NET joins them in memory.** `X509Certificate2.CopyWithPrivateKey` returns a new certificate bound to the given
   RSA, ECDSA, ML-DSA, ML-KEM, SLH-DSA or composite ML-DSA key, refuses a key whose public half isn't the certificate's
-  with an `ArgumentException`, and gives the copy an ephemeral key that no file holds.
+  with an `ArgumentException`, and gives the copy an ephemeral key that no file holds. .NET 10's composite ML-DSA
+  overload checks the key and then throws `PlatformNotSupportedException` on every platform.
 - **SChannel refuses an ephemeral key.** On Windows, `SslStream` fails with `0x8009030E` ("No credentials are
   available in the security package") for a certificate whose key is ephemeral, a restriction of the operating system
   and not of .NET
@@ -36,17 +37,17 @@ no certificate or whose certificate holds another public key; and on Windows the
 the key store SChannel needs.**
 
 1. **The member.** An extension member of NCode.Secrets in `NCode.Secrets.Keys`. It exports the key's family object
-   (`ExportRSA`, `ExportECDsa`, `ExportMLDsa`, `ExportMLKem`, `ExportSlhDsa` or `ExportCompositeMLDsa`), copies the
-   certificate with it, and disposes the object and the public certificate it loaded. The caller owns and disposes the
-   returned certificate.
+   (`ExportRSA`, `ExportECDsa`, `ExportMLDsa`, `ExportMLKem` or `ExportSlhDsa`), copies the certificate with it, and
+   disposes the object and the public certificate it loaded. The caller owns and disposes the returned certificate.
 2. **What it refuses.** A key whose `HasPrivateKey` is false, a remote key included, a key with no certificate and a
    key whose certificate holds another public key each throw `InvalidOperationException`; a family it doesn't know
-   throws `NotSupportedException`.
+   throws `NotSupportedException`, and so does a composite ML-DSA key until .NET binds one.
 3. **Ephemeral everywhere.** The member never writes the key to a key store. Its documentation and the site's keys page
    say that SChannel refuses the ephemeral key, so a caller on Windows that presents it over TLS exports the copy to
    PKCS#12, loads it with the storage flags it chooses, and owns that key store's lifetime.
-4. **Tests.** Each family the platform has binds and signs; a loopback `SslStream` handshake authenticates a client
-   with the returned certificate where the platform isn't Windows, and is skipped on Windows with this record's reason.
+4. **Tests.** Each family the platform has binds and signs, or decapsulates for ML-KEM; a loopback `SslStream`
+   handshake authenticates a client with the returned certificate where the platform isn't Windows, and is skipped on
+   Windows with this record's reason.
 
 ## Options considered
 
@@ -64,6 +65,7 @@ the key store SChannel needs.**
 - A caller on Windows still loads the certificate into a key store, as it did before, but from the member's certificate
   instead of a file the caller writes.
 - When Windows accepts an ephemeral key, the Windows note and the test's skip go, and nothing else changes.
+- When .NET binds a composite ML-DSA key to a certificate, the member gains its case and the test binds and signs.
 
 ## References
 

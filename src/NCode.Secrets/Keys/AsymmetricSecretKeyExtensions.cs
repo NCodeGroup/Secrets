@@ -86,7 +86,8 @@ public static class AsymmetricSecretKeyExtensions
         /// <exception cref="ArgumentNullException">The key is <c>null</c>.</exception>
         /// <exception cref="InvalidOperationException">The key holds no private half in this process, has no
         /// certificate, or its certificate holds another public key.</exception>
-        /// <exception cref="NotSupportedException">The key's family has no certificate binding.</exception>
+        /// <exception cref="NotSupportedException">The key's family has no certificate binding, as a composite ML-DSA
+        /// key has none in .NET 10.</exception>
         // See ADR-1711.
         public X509Certificate2 ExportCertificateWithPrivateKey()
         {
@@ -187,11 +188,9 @@ public static class AsymmetricSecretKeyExtensions
                 using var slhDsa = slhDsaSecretKey.ExportSlhDsa();
                 return certificate.CopyWithPrivateKey(slhDsa);
             }
-            case CompositeMlDsaSecretKey compositeMlDsaSecretKey:
-            {
-                using var compositeMlDsa = compositeMlDsaSecretKey.ExportCompositeMLDsa();
-                return certificate.CopyWithPrivateKey(compositeMlDsa);
-            }
+            // .NET 10's CopyWithPrivateKey(CompositeMLDsa) checks the key against the certificate and then throws
+            // PlatformNotSupportedException on every platform, so a composite ML-DSA key has no binding yet.
+            case CompositeMlDsaSecretKey:
             default:
                 throw new NotSupportedException(
                     $"A key of the type '{secretKey.KeyType}' has no certificate binding."
