@@ -88,6 +88,8 @@ public static class AsymmetricSecretKeyExtensions
         /// certificate, or its certificate holds another public key.</exception>
         /// <exception cref="NotSupportedException">The key's family has no certificate binding, as a composite ML-DSA
         /// key has none in .NET 10.</exception>
+        /// <exception cref="PlatformNotSupportedException">The platform can't bind the key's family to a certificate,
+        /// as Windows and macOS bind no ML-KEM or SLH-DSA key.</exception>
         // See ADR-1711.
         public X509Certificate2 ExportCertificateWithPrivateKey()
         {
@@ -153,6 +155,7 @@ public static class AsymmetricSecretKeyExtensions
     /// <returns>The certificate, with the key's private half.</returns>
     /// <exception cref="ArgumentException">The certificate holds another public key.</exception>
     /// <exception cref="NotSupportedException">The key's family has no certificate binding.</exception>
+    /// <exception cref="PlatformNotSupportedException">The platform can't bind the key's family.</exception>
     // .NET 10's post-quantum certificate members are [Experimental] (SYSLIB5006); ADR-1620, ADR-1597 and ADR-1605
     // explain why the key model names them. The suppression spans this method and ends after it.
 #pragma warning disable SYSLIB5006

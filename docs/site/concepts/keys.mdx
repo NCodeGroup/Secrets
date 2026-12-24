@@ -81,7 +81,8 @@ from `AsymmetricSecretKey`, which adds:
 private half, such as the client certificate a TLS connection presents. The private half is an ephemeral key in memory,
 which no file holds; you own and dispose the certificate. It refuses a key that holds no private half, a key with no
 certificate and a key whose certificate holds another public key, and a composite ML-DSA key, which .NET 10 can't bind
-to a certificate. On Windows, SChannel refuses an ephemeral key, so to
+to a certificate. On Windows and macOS, .NET binds no ML-KEM or SLH-DSA key to a certificate, so the member throws
+`PlatformNotSupportedException` there. On Windows, SChannel refuses an ephemeral key, so to
 present it over TLS there, export it to PKCS#12 and load it into the key store you choose, as
 [ADR-1711](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1711-a-keys-certificate-is-bound-to-its-private-half-as-an-ephemeral-key-in-memory-and-a-caller-on-windows-chooses-the-key-store-schannel-needs.md)
 says.
