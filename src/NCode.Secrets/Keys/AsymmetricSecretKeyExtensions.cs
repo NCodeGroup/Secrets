@@ -1,10 +1,8 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Buffers;
 using System.Security.Cryptography;
 using JetBrains.Annotations;
-using NCode.Buffers;
 
 namespace NCode.Secrets.Keys;
 
@@ -42,10 +40,10 @@ public static class AsymmetricSecretKeyExtensions
         {
             ArgumentNullException.ThrowIfNull(secretKey);
 
-            using var subjectPublicKeyInfo = ExportSubjectPublicKeyInfo(secretKey);
+            var subjectPublicKeyInfo = secretKey.ExportSubjectPublicKeyInfo();
             return CryptographicOperations.TryHashData(
                 hashAlgorithm,
-                subjectPublicKeyInfo.WrittenSpan,
+                subjectPublicKeyInfo,
                 destination,
                 out bytesWritten
             );
@@ -63,35 +61,9 @@ public static class AsymmetricSecretKeyExtensions
             ArgumentNullException.ThrowIfNull(secretKey);
             ArgumentNullException.ThrowIfNull(other);
 
-            using var subjectPublicKeyInfo = ExportSubjectPublicKeyInfo(secretKey);
-            using var otherSubjectPublicKeyInfo = ExportSubjectPublicKeyInfo(other);
-            return subjectPublicKeyInfo.WrittenSpan.SequenceEqual(
-                otherSubjectPublicKeyInfo.WrittenSpan
-            );
-        }
-    }
-
-    /// <summary>
-    /// Exports the <c>SubjectPublicKeyInfo</c> DER of <paramref name="secretKey"/> into a rented buffer, which holds no
-    /// secret and which the caller disposes.
-    /// </summary>
-    /// <param name="secretKey">The key whose public half to export.</param>
-    /// <returns>The rented buffer that holds the <c>SubjectPublicKeyInfo</c> DER.</returns>
-    private static ContiguousBufferWriter<byte> ExportSubjectPublicKeyInfo(
-        AsymmetricSecretKey secretKey
-    )
-    {
-        var buffer = BufferFactory.CreateContiguousBufferWriter(isSensitive: false);
-        try
-        {
-            IBufferWriter<byte> writer = buffer;
-            secretKey.ExportSubjectPublicKeyInfo(ref writer);
-            return buffer;
-        }
-        catch
-        {
-            buffer.Dispose();
-            throw;
+            var subjectPublicKeyInfo = secretKey.ExportSubjectPublicKeyInfo();
+            var otherSubjectPublicKeyInfo = other.ExportSubjectPublicKeyInfo();
+            return subjectPublicKeyInfo.AsSpan().SequenceEqual(otherSubjectPublicKeyInfo);
         }
     }
 }
