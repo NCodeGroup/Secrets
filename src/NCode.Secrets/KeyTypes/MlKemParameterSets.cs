@@ -3,6 +3,7 @@
 
 using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
+using JetBrains.Annotations;
 
 namespace NCode.Secrets.KeyTypes;
 
@@ -11,8 +12,10 @@ namespace NCode.Secrets.KeyTypes;
 /// <c>ML-KEM-512</c>, <c>ML-KEM-768</c>, and <c>ML-KEM-1024</c>, each named by its BCL
 /// <see cref="MLKemAlgorithm.Name"/>.
 /// </summary>
+/// <seealso href="/concepts/post-quantum-keys/"/>
 // See ADR-1597.
-internal static class MlKemParameterSets
+[PublicAPI]
+public static class MlKemParameterSets
 {
     /// <summary>
     /// Gets all supported ML-KEM parameter sets.

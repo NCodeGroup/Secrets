@@ -1,1 +1,12 @@
 #nullable enable
+NCode.Secrets.KeyTypes.MlDsaParameterSets
+NCode.Secrets.KeyTypes.MlKemParameterSets
+NCode.Secrets.KeyTypes.SlhDsaParameterSets
+static NCode.Secrets.KeyTypes.MlDsaParameterSets.All.get -> System.Collections.Generic.IReadOnlyList<System.Security.Cryptography.MLDsaAlgorithm!>!
+static NCode.Secrets.KeyTypes.MlDsaParameterSets.TryGetByKeySizeBits(int keySizeBits, out System.Security.Cryptography.MLDsaAlgorithm? algorithm) -> bool
+static NCode.Secrets.KeyTypes.MlDsaParameterSets.TryGetByName(string? name, out System.Security.Cryptography.MLDsaAlgorithm? algorithm) -> bool
+static NCode.Secrets.KeyTypes.MlKemParameterSets.All.get -> System.Collections.Generic.IReadOnlyList<System.Security.Cryptography.MLKemAlgorithm!>!
+static NCode.Secrets.KeyTypes.MlKemParameterSets.TryGetByKeySizeBits(int keySizeBits, out System.Security.Cryptography.MLKemAlgorithm? algorithm) -> bool
+static NCode.Secrets.KeyTypes.MlKemParameterSets.TryGetByName(string? name, out System.Security.Cryptography.MLKemAlgorithm? algorithm) -> bool
+static NCode.Secrets.KeyTypes.SlhDsaParameterSets.All.get -> System.Collections.Generic.IReadOnlyList<System.Security.Cryptography.SlhDsaAlgorithm!>!
+static NCode.Secrets.KeyTypes.SlhDsaParameterSets.TryGetByName(string? name, out System.Security.Cryptography.SlhDsaAlgorithm? algorithm) -> bool
