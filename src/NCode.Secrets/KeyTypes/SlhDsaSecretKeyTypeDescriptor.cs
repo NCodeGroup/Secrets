@@ -272,22 +272,10 @@ internal class SlhDsaSecretKeyTypeDescriptor(
     /// </exception>
     private static byte[] ParsePemPublicKey(string keyMaterial)
     {
-        if (!PemEncoding.TryFind(keyMaterial, out var fields))
-        {
-            throw new ArgumentException("The supplied PEM material is malformed.");
-        }
-
-        var label = keyMaterial.AsSpan()[fields.Label];
-        if (!label.SequenceEqual("PUBLIC KEY"))
-        {
-            throw new ArgumentException(
-                $"Only 'PUBLIC KEY' PEM material may be imported for SLH-DSA keys; got '{label}'."
-            );
-        }
-
+        var subjectPublicKeyInfo = PublicKeyPem.ReadSubjectPublicKeyInfo(keyMaterial);
         try
         {
-            using var key = SlhDsa.ImportFromPem(keyMaterial);
+            using var key = SlhDsa.ImportSubjectPublicKeyInfo(subjectPublicKeyInfo);
             return key.ExportSubjectPublicKeyInfo();
         }
         catch (CryptographicException exception)
