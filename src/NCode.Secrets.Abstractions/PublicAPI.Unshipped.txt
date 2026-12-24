@@ -1,1 +1,5 @@
 #nullable enable
+const NCode.Secrets.KeyMaterial.PublicKeyPem.Label = "PUBLIC KEY" -> string!
+NCode.Secrets.KeyMaterial.PublicKeyPem
+static NCode.Secrets.KeyMaterial.PublicKeyPem.ReadSubjectPublicKeyInfo(string! pem) -> byte[]!
+static NCode.Secrets.KeyMaterial.SecretKeyImportParameters.FromSubjectPublicKeyInfo(System.ReadOnlySpan<byte> subjectPublicKeyInfo) -> NCode.Secrets.KeyMaterial.SecretKeyImportParameters!

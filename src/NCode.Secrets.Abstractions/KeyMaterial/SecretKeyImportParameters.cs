@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Diagnostics.CodeAnalysis;
+using System.Security.Cryptography;
 using JetBrains.Annotations;
 using NCode.Secrets.KeyTypes;
 
@@ -28,4 +29,22 @@ public sealed class SecretKeyImportParameters
     /// certificate).
     /// </summary>
     public required string KeyMaterial { get; init; }
+
+    /// <summary>
+    /// Creates the parameters that import the specified <c>SubjectPublicKeyInfo</c>: a <c>PUBLIC KEY</c> PEM in the
+    /// <see cref="SecretKeyImportFormats.Pem"/> format, which every asymmetric key type imports.
+    /// </summary>
+    /// <param name="subjectPublicKeyInfo">The DER-encoded <c>SubjectPublicKeyInfo</c> of the public key.</param>
+    /// <returns>The parameters that import the public key.</returns>
+    public static SecretKeyImportParameters FromSubjectPublicKeyInfo(
+        ReadOnlySpan<byte> subjectPublicKeyInfo
+    )
+    {
+        var pem = PemEncoding.WriteString(PublicKeyPem.Label, subjectPublicKeyInfo);
+        return new SecretKeyImportParameters
+        {
+            Format = SecretKeyImportFormats.Pem,
+            KeyMaterial = pem,
+        };
+    }
 }
