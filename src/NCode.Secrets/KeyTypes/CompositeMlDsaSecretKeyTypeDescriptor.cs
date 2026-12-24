@@ -87,18 +87,13 @@ internal class CompositeMlDsaSecretKeyTypeDescriptor(
     private static void ExportPkcs8PrivateKey<TWriter>(CompositeMLDsa key, ref TWriter destination)
         where TWriter : IBufferWriter<byte>, allows ref struct
     {
-        var byteCount = Pkcs8ExportBuffer.InitialSize;
-        while (true)
-        {
-            var span = destination.GetSpan(byteCount);
-            if (key.TryExportPkcs8PrivateKey(span, out var bytesWritten))
-            {
-                destination.Advance(bytesWritten);
-                return;
-            }
-
-            byteCount = checked(byteCount * 2);
-        }
+        BufferWriter.WriteWithGrowth(
+            ref destination,
+            key,
+            static (source, span, out written) =>
+                source.TryExportPkcs8PrivateKey(span, out written),
+            Pkcs8ExportBuffer.InitialSize
+        );
     }
 
     /// <summary>
@@ -109,20 +104,18 @@ internal class CompositeMlDsaSecretKeyTypeDescriptor(
     /// <returns>The base64url-encoded <c>SubjectPublicKeyInfo</c> of the key.</returns>
     private static string ExportBase64UrlSubjectPublicKeyInfo(CompositeMLDsa key)
     {
-        var byteCount = SubjectPublicKeyInfoExportBuffer.InitialSize;
-        while (true)
-        {
-            using var _ = BufferFactory.Rent(byteCount, isSensitive: false, out Span<byte> span);
-            if (key.TryExportSubjectPublicKeyInfo(span, out var bytesWritten))
-            {
-                return BinaryTextEncoding.EncodeToString(
-                    span[..bytesWritten],
-                    BinaryTextFormat.Base64UrlStrict
-                );
-            }
-
-            byteCount = checked(byteCount * 2);
-        }
+        using var buffer = BufferFactory.CreateContiguousBufferWriter(isSensitive: false);
+        BufferWriter.WriteWithGrowth(
+            buffer,
+            key,
+            static (source, span, out written) =>
+                source.TryExportSubjectPublicKeyInfo(span, out written),
+            SubjectPublicKeyInfoExportBuffer.InitialSize
+        );
+        return BinaryTextEncoding.EncodeToString(
+            buffer.WrittenSpan,
+            BinaryTextFormat.Base64UrlStrict
+        );
     }
 
     /// <inheritdoc />
