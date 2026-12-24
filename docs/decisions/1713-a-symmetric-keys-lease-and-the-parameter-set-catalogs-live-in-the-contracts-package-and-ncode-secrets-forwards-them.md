@@ -16,13 +16,13 @@ decision 2 says, so a public type of `NCode.Secrets` is out of their reach. Four
   public key's DER may be returned as an array) decision 3 makes `MlDsaParameterSets`, `MlKemParameterSets` and
   `SlhDsaParameterSets` public in `NCode.Secrets`. Each lists closed data, the parameter sets FIPS 203, 204 and 205
   define, through the BCL's algorithm types, and reads nothing but that data: it rents no buffer and holds no key
-  material. NCode.Jose keeps its own copy of the names (NCodeGroup/Jose#508).
+  material. NCode.Jose keeps its own copy of the names ([NCodeGroup/Jose#508](https://github.com/NCodeGroup/Jose/issues/508)).
 - **A symmetric key's lease.** `SymmetricSecretKeyExtensions.RentPrivateKey` writes a `SymmetricSecretKey`'s bytes
   into a sensitive buffer from NCode.Buffers and returns the lease that zeroes them.
   [ADR-1603](1603-the-key-models-helpers-live-in-ncode-secrets-and-every-await-in-its-packages-takes-configureawait-false.md)
   (The key model's helpers live in NCode.Secrets, and every await in its packages takes ConfigureAwait(false))
   decision 2 puts a helper that rents a buffer in `NCode.Secrets`, so NCode.Jose's symmetric algorithms export the
-  key into a buffer they rent themselves (NCodeGroup/Jose#505). The lease composes one member of the contract,
+  key into a buffer they rent themselves ([NCodeGroup/Jose#505](https://github.com/NCodeGroup/Jose/issues/505)). The lease composes one member of the contract,
   `ExportPrivateKey`, with NCode.Buffers, which the contracts package depends on already (ADR-1603 decision 3), and
   the bytes it holds are the ones `ExportPrivateKey` hands any caller.
 - **Shipped API.** NCode.Secrets 1.12.0 ships the four types, and
@@ -49,9 +49,10 @@ it.**
    an algorithm's sizes or composes two keys, stays in `NCode.Secrets`.
 3. **NCode.Secrets forwards each moved type.** Its `AssemblyInfo.cs` holds an `[assembly: TypeForwardedTo]` for
    each, so code compiled against `NCode.Secrets` 1.12.0 or earlier finds the types in the contracts package. Its
-   `PublicAPI.Unshipped.txt` lists each moved member with the analyzer's suffix
-   `(forwarded, contained in NCode.Secrets.Abstractions)` and marks its shipped line `*REMOVED*`, which records a
-   move, not a removal. A type that moves out of `NCode.Secrets` later takes the same forward.
+   `PublicAPI.Shipped.txt` lists each moved member with the analyzer's suffix
+   `(forwarded, contained in NCode.Secrets.Abstractions)`, which records a move, not a removal: the change that
+   releases the move runs `Update-PublicApi.ps1 -Release`, which folds the `*REMOVED*` lines and the forwarded lines
+   into that file, and the contracts package's `PublicAPI.Shipped.txt` lists the moved members. A type that moves out of `NCode.Secrets` later takes the same forward.
 
 ## Options considered
 
@@ -84,5 +85,5 @@ it.**
 - `src/NCode.Secrets/AssemblyInfo.cs` — the forwards
 - [Type forwarding in the common language runtime](https://learn.microsoft.com/dotnet/standard/assembly/type-forwarding),
   Microsoft Learn, read on 2026-12-24
-- [#228](https://github.com/NCodeGroup/Secrets/issues/228), this decision, and NCodeGroup/Jose#505 and #508, which
+- [#228](https://github.com/NCodeGroup/Secrets/issues/228), this decision, and [NCodeGroup/Jose#505](https://github.com/NCodeGroup/Jose/issues/505) and [#508](https://github.com/NCodeGroup/Jose/issues/508), which
   need it
