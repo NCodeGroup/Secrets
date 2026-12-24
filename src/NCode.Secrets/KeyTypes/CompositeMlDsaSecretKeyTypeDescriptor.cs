@@ -267,24 +267,7 @@ internal class CompositeMlDsaSecretKeyTypeDescriptor(
         CompositeMLDsaAlgorithm Algorithm
     ) ParsePemPublicKey(string keyMaterial)
     {
-        if (!PemEncoding.TryFind(keyMaterial, out var fields))
-        {
-            throw new ArgumentException("The supplied PEM material is malformed.");
-        }
-
-        var label = keyMaterial.AsSpan()[fields.Label];
-        if (!label.SequenceEqual("PUBLIC KEY"))
-        {
-            throw new ArgumentException(
-                $"Only 'PUBLIC KEY' PEM material may be imported for composite ML-DSA keys; got '{label}'."
-            );
-        }
-
-        var base64 = keyMaterial.AsSpan()[fields.Base64Data];
-        var subjectPublicKeyInfo = BinaryTextEncoding.DecodeToArray(
-            base64,
-            BinaryTextFormat.Base64
-        );
+        var subjectPublicKeyInfo = PublicKeyPem.ReadSubjectPublicKeyInfo(keyMaterial);
         try
         {
             var algorithm = CompositeMlDsaAlgorithms.ReadSubjectPublicKeyInfo(subjectPublicKeyInfo);
