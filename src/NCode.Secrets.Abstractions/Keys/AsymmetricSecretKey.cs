@@ -7,6 +7,7 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using JetBrains.Annotations;
 using NCode.Buffers;
+using NCode.Secrets.KeyMaterial;
 
 namespace NCode.Secrets.Keys;
 
@@ -67,6 +68,15 @@ public abstract class AsymmetricSecretKey(
     /// </summary>
     public ReadOnlyMemory<byte>? CertificateRawData { get; } = certificateRawData;
 
+    /// <summary>
+    /// Gets the DER-encoded certificate chain of this key: <see cref="CertificateRawData"/> first, then
+    /// <see cref="IssuerCertificatesRawData"/> in order, as a TLS <c>Certificate</c> message (RFC 8446 §4.4.2) or a
+    /// JOSE <c>x5c</c> header (RFC 7515 §4.1.6) lists them. Empty when the key has no certificate. They are public; no
+    /// private key material is included.
+    /// </summary>
+    public IReadOnlyList<ReadOnlyMemory<byte>> CertificateChainRawData { get; } =
+        certificateRawData is { } leaf ? [leaf, .. issuerCertificatesRawData ?? []] : [];
+
     /// <inheritdoc />
     public override KeyMetadata Metadata { get; } = metadata;
 
@@ -109,6 +119,38 @@ public abstract class AsymmetricSecretKey(
             : null;
 
     /// <summary>
+    /// Computes the hash of <see cref="CertificateRawData"/> into <paramref name="destination"/>, such as the SHA-256
+    /// certificate thumbprint of a JOSE <c>x5t#S256</c> header (RFC 7515 §4.1.8), without loading the certificate.
+    /// </summary>
+    /// <param name="hashAlgorithm">The hash algorithm, such as <see cref="HashAlgorithmName.SHA256"/>.</param>
+    /// <param name="destination">The buffer to write the hash to.</param>
+    /// <param name="bytesWritten">When this method returns <see langword="true"/>, the number of bytes written;
+    /// otherwise, zero.</param>
+    /// <returns>
+    /// <see langword="true"/> when <paramref name="destination"/> is large enough for the hash; otherwise,
+    /// <see langword="false"/>.
+    /// </returns>
+    /// <exception cref="InvalidOperationException">The key has no certificate.</exception>
+    /// <exception cref="ArgumentException">The hash algorithm's name is empty.</exception>
+    /// <exception cref="CryptographicException">The hash algorithm is not supported.</exception>
+    public bool TryComputeCertificateHash(
+        HashAlgorithmName hashAlgorithm,
+        Span<byte> destination,
+        out int bytesWritten
+    )
+    {
+        if (!HasCertificate)
+            throw new InvalidOperationException("The key has no certificate to hash.");
+
+        return CryptographicOperations.TryHashData(
+            hashAlgorithm,
+            CertificateRawData.Value.Span,
+            destination,
+            out bytesWritten
+        );
+    }
+
+    /// <summary>
     /// Writes the <b>public</b> half of this asymmetric key as <c>SubjectPublicKeyInfo</c> (SPKI) DER to
     /// <paramref name="destination"/>. This is the universal public-key-material primitive for every asymmetric family:
     /// classical keys backed by an <see cref="AsymmetricAlgorithm"/> (RSA/ECC) and families whose keys are <b>not</b>
@@ -125,10 +167,67 @@ public abstract class AsymmetricSecretKey(
     /// </summary>
     public virtual string ExportSubjectPublicKeyInfoPem()
     {
-        using var buffer = BufferFactory.CreateContiguousBufferWriter(isSensitive: false);
-        IBufferWriter<byte> writer = buffer;
-        ExportSubjectPublicKeyInfo(ref writer);
-        return PemEncoding.WriteString("PUBLIC KEY", buffer.WrittenSpan);
+        using var buffer = RentSubjectPublicKeyInfo();
+        return PemEncoding.WriteString(PublicKeyPem.Label, buffer.WrittenSpan);
+    }
+
+    /// <summary>
+    /// Exports the <b>public</b> half of this asymmetric key as <c>SubjectPublicKeyInfo</c> (SPKI) DER. No private key
+    /// material is included.
+    /// </summary>
+    /// <returns>The SPKI DER bytes.</returns>
+    public byte[] ExportSubjectPublicKeyInfo()
+    {
+        using var buffer = RentSubjectPublicKeyInfo();
+        return buffer.WrittenSpan.ToArray();
+    }
+
+    /// <summary>
+    /// Attempts to export the <b>public</b> half of this asymmetric key as <c>SubjectPublicKeyInfo</c> (SPKI) DER into
+    /// <paramref name="destination"/>. No private key material is included.
+    /// </summary>
+    /// <param name="destination">The buffer to write the SPKI DER bytes to.</param>
+    /// <param name="bytesWritten">When this method returns <see langword="true"/>, the number of bytes written;
+    /// otherwise, zero.</param>
+    /// <returns>
+    /// <see langword="true"/> when <paramref name="destination"/> is large enough for the SPKI DER; otherwise,
+    /// <see langword="false"/>.
+    /// </returns>
+    // A key family may write its SPKI through a writer that asks for more room than the DER takes, so the export goes
+    // through a rented buffer and is copied: writing into destination itself would refuse a destination that fits.
+    public bool TryExportSubjectPublicKeyInfo(Span<byte> destination, out int bytesWritten)
+    {
+        using var buffer = RentSubjectPublicKeyInfo();
+        var subjectPublicKeyInfo = buffer.WrittenSpan;
+        if (!subjectPublicKeyInfo.TryCopyTo(destination))
+        {
+            bytesWritten = 0;
+            return false;
+        }
+
+        bytesWritten = subjectPublicKeyInfo.Length;
+        return true;
+    }
+
+    /// <summary>
+    /// Exports the <c>SubjectPublicKeyInfo</c> (SPKI) DER of this key into a rented buffer, which holds no secret and
+    /// which the caller disposes.
+    /// </summary>
+    /// <returns>The rented buffer that holds the SPKI DER bytes.</returns>
+    private ContiguousBufferWriter<byte> RentSubjectPublicKeyInfo()
+    {
+        var buffer = BufferFactory.CreateContiguousBufferWriter(isSensitive: false);
+        try
+        {
+            IBufferWriter<byte> writer = buffer;
+            ExportSubjectPublicKeyInfo(ref writer);
+            return buffer;
+        }
+        catch
+        {
+            buffer.Dispose();
+            throw;
+        }
     }
 
     /// <summary>
@@ -145,10 +244,8 @@ public abstract class AsymmetricSecretKey(
         where TWriter : IBufferWriter<byte>, allows ref struct =>
         WriteSubjectPublicKeyInfo(
             algorithm,
-            static (source, span) =>
-                source.TryExportSubjectPublicKeyInfo(span, out var bytesWritten)
-                    ? bytesWritten
-                    : null,
+            static (source, span, out written) =>
+                source.TryExportSubjectPublicKeyInfo(span, out written),
             ref destination
         );
 
@@ -159,27 +256,19 @@ public abstract class AsymmetricSecretKey(
     /// <typeparam name="TKey">The type of the key whose public key is exported.</typeparam>
     /// <typeparam name="TWriter">The type of the buffer writer that receives the SPKI DER bytes.</typeparam>
     /// <param name="key">The key whose public key is exported.</param>
-    /// <param name="tryExport">The function that exports the SPKI DER of the key into a span and returns the number of
-    /// bytes it wrote, or <see langword="null"/> when the span is too small.</param>
+    /// <param name="tryExport">The function that exports the SPKI DER of the key into a span and returns whether the
+    /// span was large enough, with the number of bytes it wrote.</param>
     /// <param name="destination">The destination buffer writer that receives the SPKI DER bytes.</param>
     private protected static void WriteSubjectPublicKeyInfo<TKey, TWriter>(
         TKey key,
-        Func<TKey, Span<byte>, int?> tryExport,
+        TryWriteFunc<TKey> tryExport,
         ref TWriter destination
     )
-        where TWriter : IBufferWriter<byte>, allows ref struct
-    {
-        var sizeHint = SubjectPublicKeyInfoInitialSizeHint;
-        while (true)
-        {
-            var span = destination.GetSpan(sizeHint);
-            if (tryExport(key, span) is { } bytesWritten)
-            {
-                destination.Advance(bytesWritten);
-                return;
-            }
-
-            sizeHint = checked(sizeHint * 2);
-        }
-    }
+        where TWriter : IBufferWriter<byte>, allows ref struct =>
+        BufferWriter.WriteWithGrowth(
+            ref destination,
+            key,
+            tryExport,
+            SubjectPublicKeyInfoInitialSizeHint
+        );
 }

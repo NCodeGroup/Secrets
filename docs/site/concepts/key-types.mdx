@@ -46,6 +46,11 @@ Two public abstract bases make a descriptor shorter to write:
 
 `ISecretKeyFactory` is a low-level way to make the built-in families, and the descriptor is the seam to extend.
 
+A descriptor that derives from neither reads a `PUBLIC KEY` PEM with `PublicKeyPem.ReadSubjectPublicKeyInfo`, which
+returns the `SubjectPublicKeyInfo` or writes it into a buffer writer and refuses any other label with an
+`ArgumentException`, as every built-in descriptor does, and `SecretKeyImportParameters.FromSubjectPublicKeyInfo` makes
+the import parameters of a `SubjectPublicKeyInfo`. Both are in `NCode.Secrets.KeyMaterial`.
+
 ## How stored material says how to read it
 
 A key has two facts that one name can't carry. Its type says what the key is, and its encoding says how its bytes

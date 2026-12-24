@@ -3,6 +3,7 @@
 
 using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
+using JetBrains.Annotations;
 
 namespace NCode.Secrets.KeyTypes;
 
@@ -11,7 +12,9 @@ namespace NCode.Secrets.KeyTypes;
 /// <c>ML-DSA-44</c>, <c>ML-DSA-65</c>, and <c>ML-DSA-87</c>. The JOSE / JWK <c>alg</c> identifier is the BCL
 /// <see cref="MLDsaAlgorithm.Name"/>.
 /// </summary>
-internal static class MlDsaParameterSets
+/// <seealso href="/concepts/post-quantum-keys/"/>
+[PublicAPI]
+public static class MlDsaParameterSets
 {
     /// <summary>
     /// Gets all supported ML-DSA parameter sets.

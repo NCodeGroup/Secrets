@@ -3,6 +3,7 @@
 
 using System.Buffers;
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using JetBrains.Annotations;
 using NCode.Buffers;
 
@@ -10,7 +11,8 @@ namespace NCode.Secrets.Keys;
 
 /// <summary>
 /// Provides extension methods that identify the public half of an <see cref="AsymmetricSecretKey"/> by its
-/// <c>SubjectPublicKeyInfo</c> (SPKI) DER, which holds no private key material.
+/// <c>SubjectPublicKeyInfo</c> (SPKI) DER, which holds no private key material, and that bind the key's private half to
+/// its certificate.
 /// </summary>
 /// <seealso href="/guides/compare-public-keys/"/>
 // See ADR-1595 decision 4 and ADR-0112 decision 1.
@@ -42,7 +44,7 @@ public static class AsymmetricSecretKeyExtensions
         {
             ArgumentNullException.ThrowIfNull(secretKey);
 
-            using var subjectPublicKeyInfo = ExportSubjectPublicKeyInfo(secretKey);
+            using var subjectPublicKeyInfo = RentSubjectPublicKeyInfo(secretKey);
             return CryptographicOperations.TryHashData(
                 hashAlgorithm,
                 subjectPublicKeyInfo.WrittenSpan,
@@ -63,11 +65,58 @@ public static class AsymmetricSecretKeyExtensions
             ArgumentNullException.ThrowIfNull(secretKey);
             ArgumentNullException.ThrowIfNull(other);
 
-            using var subjectPublicKeyInfo = ExportSubjectPublicKeyInfo(secretKey);
-            using var otherSubjectPublicKeyInfo = ExportSubjectPublicKeyInfo(other);
+            using var subjectPublicKeyInfo = RentSubjectPublicKeyInfo(secretKey);
+            using var otherSubjectPublicKeyInfo = RentSubjectPublicKeyInfo(other);
             return subjectPublicKeyInfo.WrittenSpan.SequenceEqual(
                 otherSubjectPublicKeyInfo.WrittenSpan
             );
+        }
+
+        /// <summary>
+        /// Loads the key's certificate bound to the key's private half, such as the client certificate of a TLS
+        /// connection that an <see cref="System.Net.Security.SslStream"/> or an <c>HttpClientHandler</c> presents. The
+        /// private half is an ephemeral key in memory: no file holds it at any point. The caller owns, and disposes,
+        /// the returned certificate.
+        /// </summary>
+        /// <remarks>
+        /// On Windows, SChannel refuses an ephemeral key for TLS; a caller there loads the certificate into a key
+        /// store of its choosing.
+        /// </remarks>
+        /// <returns>The certificate, with the key's private half.</returns>
+        /// <exception cref="ArgumentNullException">The key is <c>null</c>.</exception>
+        /// <exception cref="InvalidOperationException">The key holds no private half in this process, has no
+        /// certificate, or its certificate holds another public key.</exception>
+        /// <exception cref="NotSupportedException">The key's family has no certificate binding, as a composite ML-DSA
+        /// key has none in .NET 10.</exception>
+        /// <exception cref="PlatformNotSupportedException">The platform can't bind the key's family to a certificate,
+        /// as Windows and macOS bind no ML-KEM or SLH-DSA key.</exception>
+        // See ADR-1711.
+        public X509Certificate2 ExportCertificateWithPrivateKey()
+        {
+            ArgumentNullException.ThrowIfNull(secretKey);
+
+            if (!secretKey.HasPrivateKey)
+                throw new InvalidOperationException(
+                    "The key holds no private half in this process to bind to its certificate."
+                );
+
+            using var certificate = secretKey.ExportCertificate()
+                ?? throw new InvalidOperationException(
+                    "The key has no certificate to bind its private half to."
+                );
+
+            try
+            {
+                return CopyWithPrivateKey(certificate, secretKey);
+            }
+            catch (ArgumentException exception)
+            {
+                // CopyWithPrivateKey refuses a key whose public half isn't the certificate's.
+                throw new InvalidOperationException(
+                    "The key's certificate holds another public key.",
+                    exception
+                );
+            }
         }
     }
 
@@ -77,7 +126,9 @@ public static class AsymmetricSecretKeyExtensions
     /// </summary>
     /// <param name="secretKey">The key whose public half to export.</param>
     /// <returns>The rented buffer that holds the <c>SubjectPublicKeyInfo</c> DER.</returns>
-    private static ContiguousBufferWriter<byte> ExportSubjectPublicKeyInfo(
+    // The hash and the comparison read the DER only during the call, so they rent it rather than take the array that
+    // ExportSubjectPublicKeyInfo() allocates for a caller that keeps it (ADR-0112 decision 2).
+    private static ContiguousBufferWriter<byte> RentSubjectPublicKeyInfo(
         AsymmetricSecretKey secretKey
     )
     {
@@ -94,4 +145,60 @@ public static class AsymmetricSecretKeyExtensions
             throw;
         }
     }
+
+    /// <summary>
+    /// Copies <paramref name="certificate"/> with the private half of <paramref name="secretKey"/>, in the .NET type of
+    /// the key's family.
+    /// </summary>
+    /// <param name="certificate">The key's certificate.</param>
+    /// <param name="secretKey">The key, which holds its private half.</param>
+    /// <returns>The certificate, with the key's private half.</returns>
+    /// <exception cref="ArgumentException">The certificate holds another public key.</exception>
+    /// <exception cref="NotSupportedException">The key's family has no certificate binding.</exception>
+    /// <exception cref="PlatformNotSupportedException">The platform can't bind the key's family.</exception>
+    // .NET 10's post-quantum certificate members are [Experimental] (SYSLIB5006); ADR-1620, ADR-1597 and ADR-1605
+    // explain why the key model names them. The suppression spans this method and ends after it.
+#pragma warning disable SYSLIB5006
+    private static X509Certificate2 CopyWithPrivateKey(
+        X509Certificate2 certificate,
+        AsymmetricSecretKey secretKey
+    )
+    {
+        switch (secretKey)
+        {
+            case RsaSecretKey rsaSecretKey:
+            {
+                using var rsa = rsaSecretKey.ExportRSA();
+                return certificate.CopyWithPrivateKey(rsa);
+            }
+            case EccSecretKey eccSecretKey:
+            {
+                using var ecdsa = eccSecretKey.ExportECDsa();
+                return certificate.CopyWithPrivateKey(ecdsa);
+            }
+            case AkpSecretKey akpSecretKey:
+            {
+                using var mlDsa = akpSecretKey.ExportMLDsa();
+                return certificate.CopyWithPrivateKey(mlDsa);
+            }
+            case MlKemSecretKey mlKemSecretKey:
+            {
+                using var mlKem = mlKemSecretKey.ExportMLKem();
+                return certificate.CopyWithPrivateKey(mlKem);
+            }
+            case SlhDsaSecretKey slhDsaSecretKey:
+            {
+                using var slhDsa = slhDsaSecretKey.ExportSlhDsa();
+                return certificate.CopyWithPrivateKey(slhDsa);
+            }
+            // .NET 10's CopyWithPrivateKey(CompositeMLDsa) checks the key against the certificate and then throws
+            // PlatformNotSupportedException on every platform, so a composite ML-DSA key has no binding yet.
+            case CompositeMlDsaSecretKey:
+            default:
+                throw new NotSupportedException(
+                    $"A key of the type '{secretKey.KeyType}' has no certificate binding."
+                );
+        }
+    }
+#pragma warning restore SYSLIB5006
 }

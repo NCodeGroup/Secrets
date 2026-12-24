@@ -39,6 +39,35 @@ public class DefaultSecretKeyMaterialProtectorTests
         return plaintext;
     }
 
+    #region Constructor Tests
+
+    [Fact]
+    public void Constructor_Always_TakesTheKeyFromTheRandomNumberGenerator()
+    {
+        using var protector = new DefaultSecretKeyMaterialProtector(
+            new FixedRandomNumberGenerator()
+        );
+
+        var key = protector.Key.Reveal().ToArray();
+
+        Assert.Equal(32, key.Length);
+        Assert.All(key, value => Assert.Equal(FixedRandomNumberGenerator.Value, value));
+    }
+
+    [Fact]
+    public void Constructor_WhenTheRandomNumberGeneratorThrows_Throws()
+    {
+        var generator = new ThrowingRandomNumberGenerator();
+
+        var exception = Assert.Throws<CryptographicException>(() =>
+            new DefaultSecretKeyMaterialProtector(generator)
+        );
+
+        Assert.Equal(ThrowingRandomNumberGenerator.Message, exception.Message);
+    }
+
+    #endregion
+
     #region Protect Tests
 
     [Fact]
@@ -262,6 +291,18 @@ public class DefaultSecretKeyMaterialProtectorTests
         var text = protector.ToString();
 
         Assert.Equal(typeof(DefaultSecretKeyMaterialProtector).ToString(), text);
+    }
+
+    #endregion
+
+    #region Scaffolding
+
+    // Throws from every fill, so a test can show the constructor lets the failure through.
+    private sealed class ThrowingRandomNumberGenerator : IRandomNumberGenerator
+    {
+        public const string Message = "The random number generator failed.";
+
+        public void Fill(Span<byte> data) => throw new CryptographicException(Message);
     }
 
     #endregion

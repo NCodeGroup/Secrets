@@ -637,7 +637,7 @@ public sealed class CompositeMlDsaSecretKeyTests : IAsyncDisposable
         );
 
         Assert.Contains(
-            "Only 'PUBLIC KEY' PEM material may be imported for composite ML-DSA keys; got 'PRIVATE KEY'.",
+            "Only 'PUBLIC KEY' PEM material may be imported; got 'PRIVATE KEY'.",
             exception.Message
         );
     }

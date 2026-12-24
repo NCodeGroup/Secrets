@@ -93,18 +93,13 @@ internal class MlKemSecretKeyTypeDescriptor(
     private static void ExportPkcs8PrivateKey<TWriter>(MLKem key, ref TWriter destination)
         where TWriter : IBufferWriter<byte>, allows ref struct
     {
-        var byteCount = Pkcs8ExportBuffer.InitialSize;
-        while (true)
-        {
-            var span = destination.GetSpan(byteCount);
-            if (key.TryExportPkcs8PrivateKey(span, out var bytesWritten))
-            {
-                destination.Advance(bytesWritten);
-                return;
-            }
-
-            byteCount = checked(byteCount * 2);
-        }
+        BufferWriter.WriteWithGrowth(
+            ref destination,
+            key,
+            static (source, span, out written) =>
+                source.TryExportPkcs8PrivateKey(span, out written),
+            Pkcs8ExportBuffer.InitialSize
+        );
     }
 #pragma warning restore SYSLIB5006
 
@@ -117,20 +112,18 @@ internal class MlKemSecretKeyTypeDescriptor(
     /// <returns>The base64url-encoded <c>SubjectPublicKeyInfo</c> of the key.</returns>
     private static string ExportBase64UrlSubjectPublicKeyInfo(MLKem key)
     {
-        var byteCount = SubjectPublicKeyInfoExportBuffer.InitialSize;
-        while (true)
-        {
-            using var _ = BufferFactory.Rent(byteCount, isSensitive: false, out Span<byte> span);
-            if (key.TryExportSubjectPublicKeyInfo(span, out var bytesWritten))
-            {
-                return BinaryTextEncoding.EncodeToString(
-                    span[..bytesWritten],
-                    BinaryTextFormat.Base64UrlStrict
-                );
-            }
-
-            byteCount = checked(byteCount * 2);
-        }
+        using var buffer = BufferFactory.CreateContiguousBufferWriter(isSensitive: false);
+        BufferWriter.WriteWithGrowth(
+            buffer,
+            key,
+            static (source, span, out written) =>
+                source.TryExportSubjectPublicKeyInfo(span, out written),
+            SubjectPublicKeyInfoExportBuffer.InitialSize
+        );
+        return BinaryTextEncoding.EncodeToString(
+            buffer.WrittenSpan,
+            BinaryTextFormat.Base64UrlStrict
+        );
     }
 #pragma warning restore SYSLIB5006
 
@@ -152,9 +145,7 @@ internal class MlKemSecretKeyTypeDescriptor(
         };
 
         using var key = MLKem.ImportSubjectPublicKeyInfo(subjectPublicKeyInfo);
-        var span = keyMaterial.GetSpan(subjectPublicKeyInfo.Length);
-        subjectPublicKeyInfo.CopyTo(span);
-        keyMaterial.Advance(subjectPublicKeyInfo.Length);
+        BufferWriter.Write(ref keyMaterial, subjectPublicKeyInfo);
         return new ImportedSecretKeyMaterial
         {
             KeySizeBits = key.Algorithm.EncapsulationKeySizeInBytes * 8,
@@ -216,11 +207,9 @@ internal class MlKemSecretKeyTypeDescriptor(
             return null;
         }
 
-        var subjectPublicKeyInfo = BufferFactory.CreateArrayBufferWriter();
-        mlKem.ExportSubjectPublicKeyInfo(ref subjectPublicKeyInfo);
         return new ExportedPublicKey
         {
-            SubjectPublicKeyInfo = subjectPublicKeyInfo.WrittenMemory,
+            SubjectPublicKeyInfo = mlKem.ExportSubjectPublicKeyInfo(),
             Pem = mlKem.ExportSubjectPublicKeyInfoPem(),
         };
     }
@@ -293,22 +282,10 @@ internal class MlKemSecretKeyTypeDescriptor(
     /// </exception>
     private static byte[] ParsePemPublicKey(string keyMaterial)
     {
-        if (!PemEncoding.TryFind(keyMaterial, out var fields))
-        {
-            throw new ArgumentException("The supplied PEM material is malformed.");
-        }
-
-        var label = keyMaterial.AsSpan()[fields.Label];
-        if (!label.SequenceEqual("PUBLIC KEY"))
-        {
-            throw new ArgumentException(
-                $"Only 'PUBLIC KEY' PEM material may be imported for ML-KEM keys; got '{label}'."
-            );
-        }
-
+        var subjectPublicKeyInfo = PublicKeyPem.ReadSubjectPublicKeyInfo(keyMaterial);
         try
         {
-            using var key = MLKem.ImportFromPem(keyMaterial);
+            using var key = MLKem.ImportSubjectPublicKeyInfo(subjectPublicKeyInfo);
             return key.ExportSubjectPublicKeyInfo();
         }
         catch (CryptographicException exception)

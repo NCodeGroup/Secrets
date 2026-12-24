@@ -21,6 +21,7 @@ abstract NCode.Secrets.Keys.SlhDsaSecretKey.ExportSlhDsa() -> System.Security.Cr
 abstract NCode.Secrets.Keys.SymmetricSecretKey.ExportPrivateKey<TWriter>(ref TWriter destination) -> void
 abstract NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm.<Clone>$() -> NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm!
 abstract NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm.Use.get -> string!
+const NCode.Secrets.KeyMaterial.PublicKeyPem.Label = "PUBLIC KEY" -> string!
 const NCode.Secrets.KeyMaterial.SecretKeyImportFormats.Certificate = "certificate" -> string!
 const NCode.Secrets.KeyMaterial.SecretKeyImportFormats.Pem = "pem" -> string!
 const NCode.Secrets.Keys.AkpSecretKey.TypeName = "akp" -> string!
@@ -159,6 +160,7 @@ NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector.GetPlaintextLength(int pro
 NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector.GetProtectedLength(int plaintextLength) -> int
 NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector.Protect(System.ReadOnlySpan<byte> plaintext, System.Span<byte> destination) -> int
 NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector.Unprotect(System.ReadOnlySpan<byte> protectedData, System.Span<byte> destination) -> int
+NCode.Secrets.KeyMaterial.PublicKeyPem
 NCode.Secrets.KeyMaterial.SecretKeyGenerationParameters
 NCode.Secrets.KeyMaterial.SecretKeyGenerationParameters.Curve.get -> string?
 NCode.Secrets.KeyMaterial.SecretKeyGenerationParameters.Curve.init -> void
@@ -181,11 +183,15 @@ NCode.Secrets.Keys.AkpSecretKey.ExportPublicKey<TWriter>(ref TWriter destination
 NCode.Secrets.Keys.AkpSecretKey.RawPublicKey.get -> System.ReadOnlyMemory<byte>
 NCode.Secrets.Keys.AsymmetricSecretKey
 NCode.Secrets.Keys.AsymmetricSecretKey.AsymmetricSecretKey(NCode.Secrets.Keys.KeyMetadata metadata, int keySizeBits, System.ReadOnlyMemory<byte>? certificateRawData, System.Collections.Generic.IReadOnlyList<System.ReadOnlyMemory<byte>>? issuerCertificatesRawData = null) -> void
+NCode.Secrets.Keys.AsymmetricSecretKey.CertificateChainRawData.get -> System.Collections.Generic.IReadOnlyList<System.ReadOnlyMemory<byte>>!
 NCode.Secrets.Keys.AsymmetricSecretKey.CertificateRawData.get -> System.ReadOnlyMemory<byte>?
 NCode.Secrets.Keys.AsymmetricSecretKey.ExportCertificate() -> System.Security.Cryptography.X509Certificates.X509Certificate2?
 NCode.Secrets.Keys.AsymmetricSecretKey.ExportIssuerCertificates() -> System.Security.Cryptography.X509Certificates.X509Certificate2Collection!
+NCode.Secrets.Keys.AsymmetricSecretKey.ExportSubjectPublicKeyInfo() -> byte[]!
 NCode.Secrets.Keys.AsymmetricSecretKey.HasCertificate.get -> bool
 NCode.Secrets.Keys.AsymmetricSecretKey.IssuerCertificatesRawData.get -> System.Collections.Generic.IReadOnlyList<System.ReadOnlyMemory<byte>>!
+NCode.Secrets.Keys.AsymmetricSecretKey.TryComputeCertificateHash(System.Security.Cryptography.HashAlgorithmName hashAlgorithm, System.Span<byte> destination, out int bytesWritten) -> bool
+NCode.Secrets.Keys.AsymmetricSecretKey.TryExportSubjectPublicKeyInfo(System.Span<byte> destination, out int bytesWritten) -> bool
 NCode.Secrets.Keys.CompositeMlDsaSecretKey
 NCode.Secrets.Keys.CompositeMlDsaSecretKey.Algorithm.get -> System.Security.Cryptography.CompositeMLDsaAlgorithm!
 NCode.Secrets.Keys.CompositeMlDsaSecretKey.AlgorithmName.get -> string!
@@ -524,6 +530,9 @@ override sealed NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm.Equals(NCode.Sec
 static NCode.Secrets.Collections.SecretKeyCriteria.operator !=(NCode.Secrets.Collections.SecretKeyCriteria left, NCode.Secrets.Collections.SecretKeyCriteria right) -> bool
 static NCode.Secrets.Collections.SecretKeyCriteria.operator ==(NCode.Secrets.Collections.SecretKeyCriteria left, NCode.Secrets.Collections.SecretKeyCriteria right) -> bool
 static NCode.Secrets.Collections.SecretKeyExpiresWhenComparer.Singleton.get -> NCode.Secrets.Collections.SecretKeyExpiresWhenComparer!
+static NCode.Secrets.KeyMaterial.PublicKeyPem.ReadSubjectPublicKeyInfo(string! pem) -> byte[]!
+static NCode.Secrets.KeyMaterial.PublicKeyPem.ReadSubjectPublicKeyInfo<TWriter>(string! pem, ref TWriter destination) -> void
+static NCode.Secrets.KeyMaterial.SecretKeyImportParameters.FromSubjectPublicKeyInfo(System.ReadOnlySpan<byte> subjectPublicKeyInfo) -> NCode.Secrets.KeyMaterial.SecretKeyImportParameters!
 static NCode.Secrets.Keys.KeyLifecycle.IsActive(System.DateTimeOffset? activatesWhen, System.DateTimeOffset? retiresWhen, System.DateTimeOffset? expiresWhen, System.DateTimeOffset now) -> bool
 static NCode.Secrets.Keys.KeyLifecycle.IsExpired(System.DateTimeOffset? expiresWhen, System.DateTimeOffset now) -> bool
 static NCode.Secrets.Keys.KeyMetadata.operator !=(NCode.Secrets.Keys.KeyMetadata left, NCode.Secrets.Keys.KeyMetadata right) -> bool

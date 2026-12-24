@@ -87,18 +87,13 @@ internal class CompositeMlDsaSecretKeyTypeDescriptor(
     private static void ExportPkcs8PrivateKey<TWriter>(CompositeMLDsa key, ref TWriter destination)
         where TWriter : IBufferWriter<byte>, allows ref struct
     {
-        var byteCount = Pkcs8ExportBuffer.InitialSize;
-        while (true)
-        {
-            var span = destination.GetSpan(byteCount);
-            if (key.TryExportPkcs8PrivateKey(span, out var bytesWritten))
-            {
-                destination.Advance(bytesWritten);
-                return;
-            }
-
-            byteCount = checked(byteCount * 2);
-        }
+        BufferWriter.WriteWithGrowth(
+            ref destination,
+            key,
+            static (source, span, out written) =>
+                source.TryExportPkcs8PrivateKey(span, out written),
+            Pkcs8ExportBuffer.InitialSize
+        );
     }
 
     /// <summary>
@@ -109,20 +104,18 @@ internal class CompositeMlDsaSecretKeyTypeDescriptor(
     /// <returns>The base64url-encoded <c>SubjectPublicKeyInfo</c> of the key.</returns>
     private static string ExportBase64UrlSubjectPublicKeyInfo(CompositeMLDsa key)
     {
-        var byteCount = SubjectPublicKeyInfoExportBuffer.InitialSize;
-        while (true)
-        {
-            using var _ = BufferFactory.Rent(byteCount, isSensitive: false, out Span<byte> span);
-            if (key.TryExportSubjectPublicKeyInfo(span, out var bytesWritten))
-            {
-                return BinaryTextEncoding.EncodeToString(
-                    span[..bytesWritten],
-                    BinaryTextFormat.Base64UrlStrict
-                );
-            }
-
-            byteCount = checked(byteCount * 2);
-        }
+        using var buffer = BufferFactory.CreateContiguousBufferWriter(isSensitive: false);
+        BufferWriter.WriteWithGrowth(
+            buffer,
+            key,
+            static (source, span, out written) =>
+                source.TryExportSubjectPublicKeyInfo(span, out written),
+            SubjectPublicKeyInfoExportBuffer.InitialSize
+        );
+        return BinaryTextEncoding.EncodeToString(
+            buffer.WrittenSpan,
+            BinaryTextFormat.Base64UrlStrict
+        );
     }
 
     /// <inheritdoc />
@@ -141,9 +134,7 @@ internal class CompositeMlDsaSecretKeyTypeDescriptor(
             ),
         };
 
-        var span = keyMaterial.GetSpan(subjectPublicKeyInfo.Length);
-        subjectPublicKeyInfo.CopyTo(span);
-        keyMaterial.Advance(subjectPublicKeyInfo.Length);
+        BufferWriter.Write(ref keyMaterial, subjectPublicKeyInfo);
         return new ImportedSecretKeyMaterial
         {
             KeySizeBits = CompositeMlDsaAlgorithms.GetKeySizeBits(algorithm),
@@ -208,11 +199,9 @@ internal class CompositeMlDsaSecretKeyTypeDescriptor(
             return null;
         }
 
-        var subjectPublicKeyInfo = BufferFactory.CreateArrayBufferWriter();
-        compositeMlDsa.ExportSubjectPublicKeyInfo(ref subjectPublicKeyInfo);
         return new ExportedPublicKey
         {
-            SubjectPublicKeyInfo = subjectPublicKeyInfo.WrittenMemory,
+            SubjectPublicKeyInfo = compositeMlDsa.ExportSubjectPublicKeyInfo(),
             Pem = compositeMlDsa.ExportSubjectPublicKeyInfoPem(),
         };
     }
@@ -278,24 +267,7 @@ internal class CompositeMlDsaSecretKeyTypeDescriptor(
         CompositeMLDsaAlgorithm Algorithm
     ) ParsePemPublicKey(string keyMaterial)
     {
-        if (!PemEncoding.TryFind(keyMaterial, out var fields))
-        {
-            throw new ArgumentException("The supplied PEM material is malformed.");
-        }
-
-        var label = keyMaterial.AsSpan()[fields.Label];
-        if (!label.SequenceEqual("PUBLIC KEY"))
-        {
-            throw new ArgumentException(
-                $"Only 'PUBLIC KEY' PEM material may be imported for composite ML-DSA keys; got '{label}'."
-            );
-        }
-
-        var base64 = keyMaterial.AsSpan()[fields.Base64Data];
-        var subjectPublicKeyInfo = BinaryTextEncoding.DecodeToArray(
-            base64,
-            BinaryTextFormat.Base64
-        );
+        var subjectPublicKeyInfo = PublicKeyPem.ReadSubjectPublicKeyInfo(keyMaterial);
         try
         {
             var algorithm = CompositeMlDsaAlgorithms.ReadSubjectPublicKeyInfo(subjectPublicKeyInfo);

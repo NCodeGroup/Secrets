@@ -85,24 +85,20 @@ public abstract class SecretKeyTypeDescriptor : ISecretKeyTypeDescriptor
     )
         where TWriter : IBufferWriter<byte>, allows ref struct
     {
-        var byteCount = Pkcs8ExportBuffer.InitialSize;
-        while (true)
+        BufferWriter.WriteWithGrowth(
+            ref keyMaterial,
+            algorithm,
+            static (source, span, out written) =>
+                source.TryExportPkcs8PrivateKey(span, out written),
+            Pkcs8ExportBuffer.InitialSize
+        );
+        return new GeneratedSecretKeyMaterial
         {
-            var span = keyMaterial.GetSpan(byteCount);
-            if (algorithm.TryExportPkcs8PrivateKey(span, out var bytesWritten))
-            {
-                keyMaterial.Advance(bytesWritten);
-                return new GeneratedSecretKeyMaterial
-                {
-                    KeySizeBits = algorithm.KeySize,
-                    SecretEncoding = SecretEncodings.Pkcs8,
-                    SecretMaterial = null,
-                    PublicKey = ExportBase64UrlSubjectPublicKeyInfo(algorithm),
-                };
-            }
-
-            byteCount = checked(byteCount * 2);
-        }
+            KeySizeBits = algorithm.KeySize,
+            SecretEncoding = SecretEncodings.Pkcs8,
+            SecretMaterial = null,
+            PublicKey = ExportBase64UrlSubjectPublicKeyInfo(algorithm),
+        };
     }
 
     /// <summary>
@@ -113,20 +109,18 @@ public abstract class SecretKeyTypeDescriptor : ISecretKeyTypeDescriptor
     /// <returns>The base64url-encoded <c>SubjectPublicKeyInfo</c> of the algorithm.</returns>
     private static string ExportBase64UrlSubjectPublicKeyInfo(AsymmetricAlgorithm algorithm)
     {
-        var byteCount = 1024;
-        while (true)
-        {
-            using var _ = BufferFactory.Rent(byteCount, isSensitive: false, out Span<byte> span);
-            if (algorithm.TryExportSubjectPublicKeyInfo(span, out var bytesWritten))
-            {
-                return BinaryTextEncoding.EncodeToString(
-                    span[..bytesWritten],
-                    BinaryTextFormat.Base64UrlStrict
-                );
-            }
-
-            byteCount = checked(byteCount * 2);
-        }
+        using var buffer = BufferFactory.CreateContiguousBufferWriter(isSensitive: false);
+        BufferWriter.WriteWithGrowth(
+            buffer,
+            algorithm,
+            static (source, span, out written) =>
+                source.TryExportSubjectPublicKeyInfo(span, out written),
+            SubjectPublicKeyInfoExportBuffer.InitialSize
+        );
+        return BinaryTextEncoding.EncodeToString(
+            buffer.WrittenSpan,
+            BinaryTextFormat.Base64UrlStrict
+        );
     }
 
     /// <summary>

@@ -3,6 +3,7 @@
 
 using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
+using JetBrains.Annotations;
 
 namespace NCode.Secrets.KeyTypes;
 
@@ -17,8 +18,10 @@ namespace NCode.Secrets.KeyTypes;
 /// <c>SLH-DSA-SHA2-128s</c>). Four parameter sets share each public-key size, so a parameter set is found by its name
 /// alone.
 /// </summary>
+/// <seealso href="/concepts/post-quantum-keys/"/>
 // See ADR-1597.
-internal static class SlhDsaParameterSets
+[PublicAPI]
+public static class SlhDsaParameterSets
 {
     /// <summary>
     /// Gets all supported SLH-DSA parameter sets.

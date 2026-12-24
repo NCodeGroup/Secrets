@@ -706,7 +706,7 @@ public sealed class SlhDsaSecretKeyTests : IAsyncDisposable
         );
 
         Assert.Contains(
-            "Only 'PUBLIC KEY' PEM material may be imported for SLH-DSA keys; got 'PRIVATE KEY'.",
+            "Only 'PUBLIC KEY' PEM material may be imported; got 'PRIVATE KEY'.",
             exception.Message
         );
     }

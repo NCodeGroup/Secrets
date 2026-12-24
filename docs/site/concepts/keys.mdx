@@ -58,8 +58,9 @@ RSA key, to encrypt with, and no export returns one of them. The object an expor
 material in plaintext for as long as it is alive, so dispose it as soon as the operation is done: an object you keep
 across operations saves the import's cost and keeps that copy, outside the in-memory protection, until you dispose it.
 A symmetric key writes its private bytes, in plaintext, into the buffer writer you pass to `ExportPrivateKey`, so clear
-that writer's buffer when the operation is done. [What it protects](/security/what-it-protects/) says what that leaves
-open.
+that writer's buffer when the operation is done. `RentPrivateKey(out key)` does that for you: it returns a lease whose
+sensitive buffer holds the bytes until you dispose it, which zeroes them.
+[What it protects](/security/what-it-protects/) says what that leaves open.
 
 ## Asymmetric keys
 
@@ -67,9 +68,24 @@ open.
 from `AsymmetricSecretKey`, which adds:
 
 - `HasPrivateKey`: whether the key holds its private half.
-- `ExportSubjectPublicKeyInfoPem()`: the public half as a `SubjectPublicKeyInfo` PEM, for a key of any kind.
+- `ExportSubjectPublicKeyInfoPem()`: the public half as a `SubjectPublicKeyInfo` PEM, for a key of any kind, and
+  `ExportSubjectPublicKeyInfo()` and `TryExportSubjectPublicKeyInfo(destination, out bytesWritten)`: the same as DER.
 - `HasCertificate` and `ExportCertificate()`: whether an X.509 certificate came with the key, and that certificate.
 - `ExportIssuerCertificates()`: the certificates of the issuers that came with the key, from a chain.
+- `CertificateChainRawData`: the key's certificate and then its issuers' certificates, as DER, in the order a TLS
+  handshake or an `x5c` header lists them, and empty for a key with no certificate.
+- `TryComputeCertificateHash(hashAlgorithm, destination, out bytesWritten)`: the hash of the certificate's DER, such as
+  an `x5t#S256` thumbprint, without loading the certificate.
+
+`ExportCertificateWithPrivateKey()`, an extension in `NCode.Secrets.Keys`, returns the key's certificate bound to its
+private half, such as the client certificate a TLS connection presents. The private half is an ephemeral key in memory,
+which no file holds; you own and dispose the certificate. It refuses a key that holds no private half, a key with no
+certificate and a key whose certificate holds another public key, and a composite ML-DSA key, which .NET 10 can't bind
+to a certificate. On Windows and macOS, .NET binds no ML-KEM or SLH-DSA key to a certificate, so the member throws
+`PlatformNotSupportedException` there. On Windows, SChannel refuses an ephemeral key, so to
+present it over TLS there, export it to PKCS#12 and load it into the key store you choose, as
+[ADR-1711](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1711-a-keys-certificate-is-bound-to-its-private-half-as-an-ephemeral-key-in-memory-and-a-caller-on-windows-chooses-the-key-store-schannel-needs.md)
+says.
 
 A key made from a public half alone has `HasPrivateKey` false. It verifies, and an RSA one also encrypts; it never
 signs or decrypts.

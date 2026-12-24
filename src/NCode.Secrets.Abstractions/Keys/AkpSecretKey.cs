@@ -4,6 +4,7 @@
 using System.Buffers;
 using System.Security.Cryptography;
 using JetBrains.Annotations;
+using NCode.Buffers;
 
 namespace NCode.Secrets.Keys;
 
@@ -99,10 +100,7 @@ public abstract class AkpSecretKey : AsymmetricSecretKey
     public void ExportPublicKey<TWriter>(ref TWriter destination)
         where TWriter : IBufferWriter<byte>, allows ref struct
     {
-        var source = RawPublicKey.Span;
-        var span = destination.GetSpan(source.Length);
-        source.CopyTo(span);
-        destination.Advance(source.Length);
+        BufferWriter.Write(ref destination, RawPublicKey.Span);
     }
 
     /// <summary>
@@ -144,10 +142,8 @@ public abstract class AkpSecretKey : AsymmetricSecretKey
         using var key = MLDsa.ImportMLDsaPublicKey(Algorithm, RawPublicKey.Span);
         WriteSubjectPublicKeyInfo(
             key,
-            static (source, span) =>
-                source.TryExportSubjectPublicKeyInfo(span, out var bytesWritten)
-                    ? bytesWritten
-                    : null,
+            static (source, span, out written) =>
+                source.TryExportSubjectPublicKeyInfo(span, out written),
             ref destination
         );
     }

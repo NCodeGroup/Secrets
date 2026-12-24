@@ -22,7 +22,9 @@
        did (ADR-1593); Dependabot moves their versions with the other packages. NCode.Registration is the registration
        builder AddSecretsLibrary() returns. -->
   <ItemGroup>
-    <PackageVersion Include="NCode.Buffers" Version="5.8.0" />
+    <!-- Cooldown exception (ADR-0009 item 3): 5.10.0, published 2026-12-24, carries the buffer writer growth helpers
+         and the secure pool's lease that the packages use; remove this comment once the version is three days old. -->
+    <PackageVersion Include="NCode.Buffers" Version="5.10.0" />
     <PackageVersion Include="NCode.LiveCollections" Version="5.2.0" />
     <PackageVersion Include="NCode.LiveCollections.Abstractions" Version="5.2.0" />
     <PackageVersion Include="NCode.Registration" Version="1.0.0" />
