@@ -109,9 +109,9 @@ public abstract class AsymmetricSecretKeyTypeDescriptor(ISecretKeyFactory secret
         if (label.SequenceEqual("CERTIFICATE"))
             return ImportCertificate(keyMaterial, ref destination);
 
-        if (!label.SequenceEqual("PUBLIC KEY"))
+        if (!label.SequenceEqual(PublicKeyPem.Label))
             throw new ArgumentException(
-                $"Only 'PUBLIC KEY' or 'CERTIFICATE' PEM material may be imported; got '{label}'.",
+                $"Only '{PublicKeyPem.Label}' or 'CERTIFICATE' PEM material may be imported; got '{label}'.",
                 nameof(keyMaterial)
             );
 
