@@ -1094,10 +1094,10 @@ internal class GoogleCloudKmsRemoteKeyProvider(
             );
         }
 
-        byte[] decoded;
+        var writer = subjectPublicKeyInfo;
         try
         {
-            decoded = PublicKeyPem.ReadSubjectPublicKeyInfo(pem);
+            PublicKeyPem.ReadSubjectPublicKeyInfo(pem, ref writer);
         }
         catch (ArgumentException exception)
         {
@@ -1106,8 +1106,6 @@ internal class GoogleCloudKmsRemoteKeyProvider(
                 exception
             );
         }
-
-        subjectPublicKeyInfo.Write(decoded);
     }
 
     /// <summary>

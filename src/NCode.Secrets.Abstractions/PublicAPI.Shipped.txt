@@ -531,6 +531,7 @@ static NCode.Secrets.Collections.SecretKeyCriteria.operator !=(NCode.Secrets.Col
 static NCode.Secrets.Collections.SecretKeyCriteria.operator ==(NCode.Secrets.Collections.SecretKeyCriteria left, NCode.Secrets.Collections.SecretKeyCriteria right) -> bool
 static NCode.Secrets.Collections.SecretKeyExpiresWhenComparer.Singleton.get -> NCode.Secrets.Collections.SecretKeyExpiresWhenComparer!
 static NCode.Secrets.KeyMaterial.PublicKeyPem.ReadSubjectPublicKeyInfo(string! pem) -> byte[]!
+static NCode.Secrets.KeyMaterial.PublicKeyPem.ReadSubjectPublicKeyInfo<TWriter>(string! pem, ref TWriter destination) -> void
 static NCode.Secrets.KeyMaterial.SecretKeyImportParameters.FromSubjectPublicKeyInfo(System.ReadOnlySpan<byte> subjectPublicKeyInfo) -> NCode.Secrets.KeyMaterial.SecretKeyImportParameters!
 static NCode.Secrets.Keys.KeyLifecycle.IsActive(System.DateTimeOffset? activatesWhen, System.DateTimeOffset? retiresWhen, System.DateTimeOffset? expiresWhen, System.DateTimeOffset now) -> bool
 static NCode.Secrets.Keys.KeyLifecycle.IsExpired(System.DateTimeOffset? expiresWhen, System.DateTimeOffset now) -> bool

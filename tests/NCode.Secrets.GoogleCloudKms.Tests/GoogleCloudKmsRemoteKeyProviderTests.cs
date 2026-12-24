@@ -957,7 +957,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
         SetupReadOfAnEnabledVersion(CreatePublicKey(versionName, pem: pem));
         var provider = CreateProvider();
 
-        await Assert.ThrowsAsync<CryptographicException>(() =>
+        var exception = await Assert.ThrowsAsync<CryptographicException>(() =>
             ReadPublicKeyAsync(
                     provider,
                     CreatePublicKeyRequest(Es256, versionName),
@@ -965,6 +965,12 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
                 )
                 .AsTask()
         );
+
+        Assert.Equal(
+            $"Google Cloud KMS key version '{versionName}' reported a public key that is not a PEM-encoded SubjectPublicKeyInfo.",
+            exception.Message
+        );
+        Assert.IsType<ArgumentException>(exception.InnerException);
     }
 
     [Fact]
