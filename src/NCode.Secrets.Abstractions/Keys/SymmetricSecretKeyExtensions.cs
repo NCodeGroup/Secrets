@@ -10,7 +10,7 @@ namespace NCode.Secrets.Keys;
 /// Provides extension methods that lease the bytes of a <see cref="SymmetricSecretKey"/>.
 /// </summary>
 /// <seealso href="/concepts/keys/"/>
-// See ADR-1603 decision 2.
+// See ADR-1713 decision 2.
 [PublicAPI]
 public static class SymmetricSecretKeyExtensions
 {
