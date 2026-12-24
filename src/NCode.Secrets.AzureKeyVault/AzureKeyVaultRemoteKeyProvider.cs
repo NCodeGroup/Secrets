@@ -9,6 +9,7 @@ using Azure;
 using Azure.Security.KeyVault.Keys;
 using Azure.Security.KeyVault.Keys.Cryptography;
 using Microsoft.Extensions.Options;
+using NCode.Buffers;
 using NCode.Secrets.AzureKeyVault.Facades;
 using NCode.Secrets.AzureKeyVault.Options;
 using NCode.Secrets.RemoteKeys;
@@ -90,8 +91,7 @@ internal class AzureKeyVaultRemoteKeyProvider(
     /// <summary>
     /// The number of bytes a <c>SubjectPublicKeyInfo</c> export first asks the writer for before it doubles the request.
     /// </summary>
-    // The key model's keys write their SubjectPublicKeyInfo with the same loop and size (AsymmetricSecretKey); this
-    // assembly can't reach that helper, which isn't public.
+    // The key model's keys start their SubjectPublicKeyInfo export at the same size (AsymmetricSecretKey).
     private const int SubjectPublicKeyInfoInitialSizeHint = 512;
 
     /// <summary>
@@ -985,17 +985,12 @@ internal class AzureKeyVaultRemoteKeyProvider(
         IBufferWriter<byte> destination
     )
     {
-        var sizeHint = SubjectPublicKeyInfoInitialSizeHint;
-        while (true)
-        {
-            var span = destination.GetSpan(sizeHint);
-            if (algorithm.TryExportSubjectPublicKeyInfo(span, out var bytesWritten))
-            {
-                destination.Advance(bytesWritten);
-                return;
-            }
-
-            sizeHint = checked(sizeHint * 2);
-        }
+        BufferWriter.WriteWithGrowth(
+            destination,
+            algorithm,
+            static (source, span, out written) =>
+                source.TryExportSubjectPublicKeyInfo(span, out written),
+            SubjectPublicKeyInfoInitialSizeHint
+        );
     }
 }
