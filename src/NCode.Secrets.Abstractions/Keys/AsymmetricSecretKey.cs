@@ -68,6 +68,15 @@ public abstract class AsymmetricSecretKey(
     /// </summary>
     public ReadOnlyMemory<byte>? CertificateRawData { get; } = certificateRawData;
 
+    /// <summary>
+    /// Gets the DER-encoded certificate chain of this key: <see cref="CertificateRawData"/> first, then
+    /// <see cref="IssuerCertificatesRawData"/> in order, as a TLS <c>Certificate</c> message (RFC 8446 §4.4.2) or a
+    /// JOSE <c>x5c</c> header (RFC 7515 §4.1.6) lists them. Empty when the key has no certificate. They are public; no
+    /// private key material is included.
+    /// </summary>
+    public IReadOnlyList<ReadOnlyMemory<byte>> CertificateChainRawData { get; } =
+        certificateRawData is { } leaf ? [leaf, .. issuerCertificatesRawData ?? []] : [];
+
     /// <inheritdoc />
     public override KeyMetadata Metadata { get; } = metadata;
 
@@ -108,6 +117,38 @@ public abstract class AsymmetricSecretKey(
         HasCertificate
             ? X509CertificateLoader.LoadCertificate(CertificateRawData.Value.Span)
             : null;
+
+    /// <summary>
+    /// Computes the hash of <see cref="CertificateRawData"/> into <paramref name="destination"/>, such as the SHA-256
+    /// certificate thumbprint of a JOSE <c>x5t#S256</c> header (RFC 7515 §4.1.8), without loading the certificate.
+    /// </summary>
+    /// <param name="hashAlgorithm">The hash algorithm, such as <see cref="HashAlgorithmName.SHA256"/>.</param>
+    /// <param name="destination">The buffer to write the hash to.</param>
+    /// <param name="bytesWritten">When this method returns <see langword="true"/>, the number of bytes written;
+    /// otherwise, zero.</param>
+    /// <returns>
+    /// <see langword="true"/> when <paramref name="destination"/> is large enough for the hash; otherwise,
+    /// <see langword="false"/>.
+    /// </returns>
+    /// <exception cref="InvalidOperationException">The key has no certificate.</exception>
+    /// <exception cref="ArgumentException">The hash algorithm's name is empty.</exception>
+    /// <exception cref="CryptographicException">The hash algorithm is not supported.</exception>
+    public bool TryComputeCertificateHash(
+        HashAlgorithmName hashAlgorithm,
+        Span<byte> destination,
+        out int bytesWritten
+    )
+    {
+        if (!HasCertificate)
+            throw new InvalidOperationException("The key has no certificate to hash.");
+
+        return CryptographicOperations.TryHashData(
+            hashAlgorithm,
+            CertificateRawData.Value.Span,
+            destination,
+            out bytesWritten
+        );
+    }
 
     /// <summary>
     /// Writes the <b>public</b> half of this asymmetric key as <c>SubjectPublicKeyInfo</c> (SPKI) DER to
