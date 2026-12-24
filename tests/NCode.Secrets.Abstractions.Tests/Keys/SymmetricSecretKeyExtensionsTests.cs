@@ -3,13 +3,11 @@
 
 using System.Diagnostics.Metrics;
 using NCode.Buffers;
-using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
-using NCode.Secrets.KeyTypes;
 
 namespace NCode.Secrets.Tests.Keys;
 
-public class SymmetricSecretKeyExtensionsTests : BaseTests
+public class SymmetricSecretKeyExtensionsTests
 {
     private static byte[] KeyBytes { get; } = [.. Enumerable.Range(1, 32).Select(i => (byte)i)];
 
@@ -18,7 +16,7 @@ public class SymmetricSecretKeyExtensionsTests : BaseTests
     [Fact]
     public void RentPrivateKey_Always_RentsTheKeysBytes()
     {
-        var key = CreateFactory().CreateSymmetric(new KeyMetadata(), KeyBytes);
+        var key = new FixedSymmetricSecretKey(KeyBytes);
 
         using var lease = key.RentPrivateKey(out var bytes);
 
@@ -29,7 +27,7 @@ public class SymmetricSecretKeyExtensionsTests : BaseTests
     [Fact]
     public void RentPrivateKey_WhenTheLeaseIsDisposed_ReturnsTheBufferToTheSecurePool()
     {
-        var key = CreateFactory().CreateSymmetric(new KeyMetadata(), KeyBytes);
+        var key = new FixedSymmetricSecretKey(KeyBytes);
         using var recorder = new SecurePoolRecorder();
 
         var lease = key.RentPrivateKey(out _);
@@ -75,8 +73,16 @@ public class SymmetricSecretKeyExtensionsTests : BaseTests
 
     #region Scaffolding
 
-    private DefaultSecretKeyFactory CreateFactory() =>
-        new(SecretKeyMaterialProtector, new DefaultEccCurveCatalog([]));
+    // A key whose export writes the bytes it holds.
+    private sealed class FixedSymmetricSecretKey(byte[] keyBytes) : SymmetricSecretKey
+    {
+        public override KeyMetadata Metadata => default;
+
+        public override int KeySizeBits => keyBytes.Length * 8;
+
+        public override void ExportPrivateKey<TWriter>(ref TWriter destination) =>
+            BufferWriter.Write(ref destination, keyBytes);
+    }
 
     // A key whose export writes its bytes and then fails, so the lease must be returned on the failure path.
     private sealed class ThrowingSymmetricSecretKey : SymmetricSecretKey
