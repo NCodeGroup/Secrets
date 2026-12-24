@@ -46,7 +46,8 @@ page names each side, so you know what to add around it.
   keep native key objects that hold only public material, to verify with and, for an RSA key, to encrypt with, and no
   export returns one of them; they hold no private copy.
 - **The bytes a symmetric key exports.** `ExportPrivateKey` writes the key's plaintext bytes into the buffer writer the
-  caller passes, so that buffer holds them until the caller clears it.
+  caller passes, so that buffer holds them until the caller clears it. `RentPrivateKey` writes them into a sensitive
+  lease instead, which zeroes them when it is disposed.
 - **A password or key the host keeps in a `string`.** A `string` prints in full and can't be cleared, so a password
   that comes from one, or a key held as one, is outside what the library protects.
 - **Key storage.** The library stores no key. Where the key files, the configuration and the service credentials live,

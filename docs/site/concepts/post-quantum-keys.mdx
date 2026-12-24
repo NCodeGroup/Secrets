@@ -49,6 +49,10 @@ adds that U.S. federal high-value systems move their key establishment by 2030 a
   ([NIST's post-quantum FAQ](https://csrc.nist.gov/projects/post-quantum-cryptography/faqs)). The library protects
   each key's private material in memory with AES-256-GCM.
 
+`MlDsaParameterSets`, `MlKemParameterSets` and `SlhDsaParameterSets`, in `NCode.Secrets.KeyTypes`, list each
+algorithm's parameter sets: `All` in order, `TryGetByName` by the name a key takes, and, for ML-DSA and ML-KEM,
+`TryGetByKeySizeBits` by the size of the public key in bits.
+
 [Generate a key](/guides/generate-a-key/) generates each one, and
 [Move to post-quantum keys](/guides/move-to-post-quantum-keys/) moves a signing key from RSA or an elliptic curve to
 ML-DSA.
