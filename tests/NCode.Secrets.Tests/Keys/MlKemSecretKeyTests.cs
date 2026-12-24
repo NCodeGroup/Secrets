@@ -762,7 +762,7 @@ public sealed class MlKemSecretKeyTests : IAsyncDisposable
         );
 
         Assert.Contains(
-            "Only 'PUBLIC KEY' PEM material may be imported for ML-KEM keys; got 'PRIVATE KEY'.",
+            "Only 'PUBLIC KEY' PEM material may be imported; got 'PRIVATE KEY'.",
             exception.Message
         );
     }
