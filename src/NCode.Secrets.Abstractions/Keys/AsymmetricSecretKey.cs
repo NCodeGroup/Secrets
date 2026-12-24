@@ -7,6 +7,7 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using JetBrains.Annotations;
 using NCode.Buffers;
+using NCode.Secrets.KeyMaterial;
 
 namespace NCode.Secrets.Keys;
 
@@ -125,10 +126,65 @@ public abstract class AsymmetricSecretKey(
     /// </summary>
     public virtual string ExportSubjectPublicKeyInfoPem()
     {
-        using var buffer = BufferFactory.CreateContiguousBufferWriter(isSensitive: false);
-        IBufferWriter<byte> writer = buffer;
-        ExportSubjectPublicKeyInfo(ref writer);
-        return PemEncoding.WriteString("PUBLIC KEY", buffer.WrittenSpan);
+        using var buffer = RentSubjectPublicKeyInfo();
+        return PemEncoding.WriteString(PublicKeyPem.Label, buffer.WrittenSpan);
+    }
+
+    /// <summary>
+    /// Exports the <b>public</b> half of this asymmetric key as <c>SubjectPublicKeyInfo</c> (SPKI) DER. No private key
+    /// material is included.
+    /// </summary>
+    /// <returns>The SPKI DER bytes.</returns>
+    public byte[] ExportSubjectPublicKeyInfo()
+    {
+        using var buffer = RentSubjectPublicKeyInfo();
+        return buffer.WrittenSpan.ToArray();
+    }
+
+    /// <summary>
+    /// Attempts to export the <b>public</b> half of this asymmetric key as <c>SubjectPublicKeyInfo</c> (SPKI) DER into
+    /// <paramref name="destination"/>. No private key material is included.
+    /// </summary>
+    /// <param name="destination">The buffer to write the SPKI DER bytes to.</param>
+    /// <param name="bytesWritten">When this method returns <see langword="true"/>, the number of bytes written;
+    /// otherwise, zero.</param>
+    /// <returns>
+    /// <see langword="true"/> when <paramref name="destination"/> is large enough for the SPKI DER; otherwise,
+    /// <see langword="false"/>.
+    /// </returns>
+    public bool TryExportSubjectPublicKeyInfo(Span<byte> destination, out int bytesWritten)
+    {
+        using var buffer = RentSubjectPublicKeyInfo();
+        var subjectPublicKeyInfo = buffer.WrittenSpan;
+        if (!subjectPublicKeyInfo.TryCopyTo(destination))
+        {
+            bytesWritten = 0;
+            return false;
+        }
+
+        bytesWritten = subjectPublicKeyInfo.Length;
+        return true;
+    }
+
+    /// <summary>
+    /// Exports the <c>SubjectPublicKeyInfo</c> (SPKI) DER of this key into a rented buffer, which holds no secret and
+    /// which the caller disposes.
+    /// </summary>
+    /// <returns>The rented buffer that holds the SPKI DER bytes.</returns>
+    private ContiguousBufferWriter<byte> RentSubjectPublicKeyInfo()
+    {
+        var buffer = BufferFactory.CreateContiguousBufferWriter(isSensitive: false);
+        try
+        {
+            IBufferWriter<byte> writer = buffer;
+            ExportSubjectPublicKeyInfo(ref writer);
+            return buffer;
+        }
+        catch
+        {
+            buffer.Dispose();
+            throw;
+        }
     }
 
     /// <summary>

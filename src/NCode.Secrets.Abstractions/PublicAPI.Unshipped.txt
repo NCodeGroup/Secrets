@@ -1,5 +1,7 @@
 #nullable enable
 const NCode.Secrets.KeyMaterial.PublicKeyPem.Label = "PUBLIC KEY" -> string!
 NCode.Secrets.KeyMaterial.PublicKeyPem
+NCode.Secrets.Keys.AsymmetricSecretKey.ExportSubjectPublicKeyInfo() -> byte[]!
+NCode.Secrets.Keys.AsymmetricSecretKey.TryExportSubjectPublicKeyInfo(System.Span<byte> destination, out int bytesWritten) -> bool
 static NCode.Secrets.KeyMaterial.PublicKeyPem.ReadSubjectPublicKeyInfo(string! pem) -> byte[]!
 static NCode.Secrets.KeyMaterial.SecretKeyImportParameters.FromSubjectPublicKeyInfo(System.ReadOnlySpan<byte> subjectPublicKeyInfo) -> NCode.Secrets.KeyMaterial.SecretKeyImportParameters!
