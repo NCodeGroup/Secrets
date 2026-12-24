@@ -145,10 +145,8 @@ public abstract class AsymmetricSecretKey(
         where TWriter : IBufferWriter<byte>, allows ref struct =>
         WriteSubjectPublicKeyInfo(
             algorithm,
-            static (source, span) =>
-                source.TryExportSubjectPublicKeyInfo(span, out var bytesWritten)
-                    ? bytesWritten
-                    : null,
+            static (source, span, out written) =>
+                source.TryExportSubjectPublicKeyInfo(span, out written),
             ref destination
         );
 
@@ -159,27 +157,19 @@ public abstract class AsymmetricSecretKey(
     /// <typeparam name="TKey">The type of the key whose public key is exported.</typeparam>
     /// <typeparam name="TWriter">The type of the buffer writer that receives the SPKI DER bytes.</typeparam>
     /// <param name="key">The key whose public key is exported.</param>
-    /// <param name="tryExport">The function that exports the SPKI DER of the key into a span and returns the number of
-    /// bytes it wrote, or <see langword="null"/> when the span is too small.</param>
+    /// <param name="tryExport">The function that exports the SPKI DER of the key into a span and returns whether the
+    /// span was large enough, with the number of bytes it wrote.</param>
     /// <param name="destination">The destination buffer writer that receives the SPKI DER bytes.</param>
     private protected static void WriteSubjectPublicKeyInfo<TKey, TWriter>(
         TKey key,
-        Func<TKey, Span<byte>, int?> tryExport,
+        TryWriteFunc<TKey> tryExport,
         ref TWriter destination
     )
-        where TWriter : IBufferWriter<byte>, allows ref struct
-    {
-        var sizeHint = SubjectPublicKeyInfoInitialSizeHint;
-        while (true)
-        {
-            var span = destination.GetSpan(sizeHint);
-            if (tryExport(key, span) is { } bytesWritten)
-            {
-                destination.Advance(bytesWritten);
-                return;
-            }
-
-            sizeHint = checked(sizeHint * 2);
-        }
-    }
+        where TWriter : IBufferWriter<byte>, allows ref struct =>
+        BufferWriter.WriteWithGrowth(
+            ref destination,
+            key,
+            tryExport,
+            SubjectPublicKeyInfoInitialSizeHint
+        );
 }
