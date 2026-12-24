@@ -64,7 +64,7 @@
        oldest SDK global.json admits, so every build loads them; their tests compile snippets with it. -->
   <ItemGroup>
     <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.13.0" />
-    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.13.0" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.9.0" />
   </ItemGroup>
 
   <!-- The fuzz harness under tests/NCode.Secrets.Fuzz: SharpFuzz runs its targets under libFuzzer, and the sharpfuzz
