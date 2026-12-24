@@ -76,11 +76,17 @@ NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.extension(NCode.S
 NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.extension(NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector!).UnprotectPkcs8PrivateKey<T>(System.ReadOnlySpan<byte> protectedPkcs8PrivateKey, System.Func<T!>! algorithmFactory) -> T!
 NCode.Secrets.Keys.AsymmetricSecretKeyExtensions
 NCode.Secrets.Keys.AsymmetricSecretKeyExtensions.extension(NCode.Secrets.Keys.AsymmetricSecretKey!)
+NCode.Secrets.Keys.AsymmetricSecretKeyExtensions.extension(NCode.Secrets.Keys.AsymmetricSecretKey!).ExportCertificateWithPrivateKey() -> System.Security.Cryptography.X509Certificates.X509Certificate2!
 NCode.Secrets.Keys.AsymmetricSecretKeyExtensions.extension(NCode.Secrets.Keys.AsymmetricSecretKey!).HasSamePublicKey(NCode.Secrets.Keys.AsymmetricSecretKey! other) -> bool
 NCode.Secrets.Keys.AsymmetricSecretKeyExtensions.extension(NCode.Secrets.Keys.AsymmetricSecretKey!).TryComputeSubjectPublicKeyInfoHash(System.Security.Cryptography.HashAlgorithmName hashAlgorithm, System.Span<byte> destination, out int bytesWritten) -> bool
+NCode.Secrets.Keys.SymmetricSecretKeyExtensions
+NCode.Secrets.Keys.SymmetricSecretKeyExtensions.extension(NCode.Secrets.Keys.SymmetricSecretKey!)
+NCode.Secrets.Keys.SymmetricSecretKeyExtensions.extension(NCode.Secrets.Keys.SymmetricSecretKey!).RentPrivateKey(out System.ReadOnlySpan<byte> key) -> System.IDisposable!
 NCode.Secrets.KeyTypes.AsymmetricSecretKeyTypeDescriptor
 NCode.Secrets.KeyTypes.AsymmetricSecretKeyTypeDescriptor.AsymmetricSecretKeyTypeDescriptor(NCode.Secrets.KeyMaterial.ISecretKeyFactory! secretKeyFactory) -> void
 NCode.Secrets.KeyTypes.AsymmetricSecretKeyTypeDescriptor.SecretKeyFactory.get -> NCode.Secrets.KeyMaterial.ISecretKeyFactory!
+NCode.Secrets.KeyTypes.MlDsaParameterSets
+NCode.Secrets.KeyTypes.MlKemParameterSets
 NCode.Secrets.KeyTypes.SecretKeyGenerationExtensions
 NCode.Secrets.KeyTypes.SecretKeyGenerationExtensions.extension(NCode.Secrets.KeyTypes.ISecretKeyTypeDescriptor!)
 NCode.Secrets.KeyTypes.SecretKeyGenerationExtensions.extension(NCode.Secrets.KeyTypes.ISecretKeyTypeDescriptor!).GenerateKey(NCode.Secrets.Keys.KeyMetadata metadata, NCode.Secrets.KeyMaterial.SecretKeyGenerationParameters! parameters) -> NCode.Secrets.Keys.SecretKey!
@@ -93,6 +99,7 @@ NCode.Secrets.KeyTypes.SecretKeyTypeDescriptor.SecretKeyTypeDescriptor() -> void
 NCode.Secrets.KeyTypes.SecretKeyTypeDescriptorExtensions
 NCode.Secrets.KeyTypes.SecretKeyTypeDescriptorExtensions.extension(NCode.Secrets.KeyTypes.ISecretKeyTypeDescriptor!)
 NCode.Secrets.KeyTypes.SecretKeyTypeDescriptorExtensions.extension(NCode.Secrets.KeyTypes.ISecretKeyTypeDescriptor!).ImportPublicKey(NCode.Secrets.Keys.KeyMetadata metadata, NCode.Secrets.KeyMaterial.SecretKeyImportParameters! parameters) -> NCode.Secrets.Keys.SecretKey!
+NCode.Secrets.KeyTypes.SlhDsaParameterSets
 NCode.Secrets.SecretsTelemetry
 override NCode.Secrets.KeyTypes.AsymmetricSecretKeyTypeDescriptor.DeserializeKeyMaterial(NCode.Secrets.Keys.KeyMetadata metadata, string! secretEncoding, System.ReadOnlySpan<byte> keyMaterial) -> NCode.Secrets.Keys.SecretKey!
 override NCode.Secrets.KeyTypes.AsymmetricSecretKeyTypeDescriptor.ExportPublicKey(NCode.Secrets.Keys.SecretKey! secretKey) -> NCode.Secrets.KeyMaterial.ExportedPublicKey?
@@ -112,13 +119,23 @@ static NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.Protect(th
 static NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.RentUnprotected(this NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector! protector, System.ReadOnlySpan<byte> protectedData, out System.ReadOnlySpan<byte> plaintext) -> System.IDisposable!
 static NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.Unprotect<TWriter>(this NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector! protector, System.ReadOnlySpan<byte> protectedData, ref TWriter destination) -> void
 static NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.UnprotectPkcs8PrivateKey<T>(this NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector! protector, System.ReadOnlySpan<byte> protectedPkcs8PrivateKey, System.Func<T!>! algorithmFactory) -> T!
+static NCode.Secrets.Keys.AsymmetricSecretKeyExtensions.ExportCertificateWithPrivateKey(this NCode.Secrets.Keys.AsymmetricSecretKey! secretKey) -> System.Security.Cryptography.X509Certificates.X509Certificate2!
 static NCode.Secrets.Keys.AsymmetricSecretKeyExtensions.HasSamePublicKey(this NCode.Secrets.Keys.AsymmetricSecretKey! secretKey, NCode.Secrets.Keys.AsymmetricSecretKey! other) -> bool
 static NCode.Secrets.Keys.AsymmetricSecretKeyExtensions.TryComputeSubjectPublicKeyInfoHash(this NCode.Secrets.Keys.AsymmetricSecretKey! secretKey, System.Security.Cryptography.HashAlgorithmName hashAlgorithm, System.Span<byte> destination, out int bytesWritten) -> bool
+static NCode.Secrets.Keys.SymmetricSecretKeyExtensions.RentPrivateKey(this NCode.Secrets.Keys.SymmetricSecretKey! secretKey, out System.ReadOnlySpan<byte> key) -> System.IDisposable!
+static NCode.Secrets.KeyTypes.MlDsaParameterSets.All.get -> System.Collections.Generic.IReadOnlyList<System.Security.Cryptography.MLDsaAlgorithm!>!
+static NCode.Secrets.KeyTypes.MlDsaParameterSets.TryGetByKeySizeBits(int keySizeBits, out System.Security.Cryptography.MLDsaAlgorithm? algorithm) -> bool
+static NCode.Secrets.KeyTypes.MlDsaParameterSets.TryGetByName(string? name, out System.Security.Cryptography.MLDsaAlgorithm? algorithm) -> bool
+static NCode.Secrets.KeyTypes.MlKemParameterSets.All.get -> System.Collections.Generic.IReadOnlyList<System.Security.Cryptography.MLKemAlgorithm!>!
+static NCode.Secrets.KeyTypes.MlKemParameterSets.TryGetByKeySizeBits(int keySizeBits, out System.Security.Cryptography.MLKemAlgorithm? algorithm) -> bool
+static NCode.Secrets.KeyTypes.MlKemParameterSets.TryGetByName(string? name, out System.Security.Cryptography.MLKemAlgorithm? algorithm) -> bool
 static NCode.Secrets.KeyTypes.SecretKeyGenerationExtensions.GenerateKey(this NCode.Secrets.KeyTypes.ISecretKeyTypeDescriptor! descriptor, NCode.Secrets.Keys.KeyMetadata metadata, NCode.Secrets.KeyMaterial.SecretKeyGenerationParameters! parameters) -> NCode.Secrets.Keys.SecretKey!
 static NCode.Secrets.KeyTypes.SecretKeyTypeCatalogExtensions.GenerateKey(this NCode.Secrets.KeyTypes.ISecretKeyTypeCatalog! catalog, string! keyType, NCode.Secrets.Keys.KeyMetadata metadata, NCode.Secrets.KeyMaterial.SecretKeyGenerationParameters! parameters) -> NCode.Secrets.Keys.SecretKey!
 static NCode.Secrets.KeyTypes.SecretKeyTypeDescriptor.ExportPkcs8<TWriter>(System.Security.Cryptography.AsymmetricAlgorithm! algorithm, ref TWriter keyMaterial) -> NCode.Secrets.KeyMaterial.GeneratedSecretKeyMaterial!
 static NCode.Secrets.KeyTypes.SecretKeyTypeDescriptor.RejectCurveIfPresent(NCode.Secrets.KeyMaterial.SecretKeyGenerationParameters! parameters) -> string?
 static NCode.Secrets.KeyTypes.SecretKeyTypeDescriptorExtensions.ImportPublicKey(this NCode.Secrets.KeyTypes.ISecretKeyTypeDescriptor! descriptor, NCode.Secrets.Keys.KeyMetadata metadata, NCode.Secrets.KeyMaterial.SecretKeyImportParameters! parameters) -> NCode.Secrets.Keys.SecretKey!
+static NCode.Secrets.KeyTypes.SlhDsaParameterSets.All.get -> System.Collections.Generic.IReadOnlyList<System.Security.Cryptography.SlhDsaAlgorithm!>!
+static NCode.Secrets.KeyTypes.SlhDsaParameterSets.TryGetByName(string? name, out System.Security.Cryptography.SlhDsaAlgorithm? algorithm) -> bool
 virtual NCode.Secrets.KeyTypes.SecretKeyTypeDescriptor.ExportPublicKey(NCode.Secrets.Keys.SecretKey! secretKey) -> NCode.Secrets.KeyMaterial.ExportedPublicKey?
 virtual NCode.Secrets.KeyTypes.SecretKeyTypeDescriptor.ImportPublicKeyMaterial<TWriter>(NCode.Secrets.KeyMaterial.SecretKeyImportParameters! parameters, ref TWriter keyMaterial) -> NCode.Secrets.KeyMaterial.ImportedSecretKeyMaterial!
 virtual NCode.Secrets.KeyTypes.SecretKeyTypeDescriptor.PublicKeyImportFormats.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
