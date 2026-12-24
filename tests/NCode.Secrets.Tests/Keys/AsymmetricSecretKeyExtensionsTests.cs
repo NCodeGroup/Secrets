@@ -229,7 +229,10 @@ public class AsymmetricSecretKeyExtensionsTests : BaseTests
         );
         var key = CreateFactory().CreateSlhDsa(new KeyMetadata(), slhDsa, certificate);
 
-        using var exported = key.ExportCertificateWithPrivateKey();
+        using var exported = ExportCertificateWithPrivateKeyOrSkip(
+            key,
+            PostQuantumSkipReasons.SlhDsaCertificateBindingMissing
+        );
 
         Assert.True(exported.HasPrivateKey);
         using var privateKey = exported.GetSlhDsaPrivateKey();
@@ -277,7 +280,10 @@ public class AsymmetricSecretKeyExtensionsTests : BaseTests
         using var certificate = CreateIssuedCertificate(new PublicKey(mlKem), issuerKey);
         var key = CreateFactory().CreateMlKem(new KeyMetadata(), mlKem, certificate);
 
-        using var exported = key.ExportCertificateWithPrivateKey();
+        using var exported = ExportCertificateWithPrivateKeyOrSkip(
+            key,
+            PostQuantumSkipReasons.MLKemCertificateBindingMissing
+        );
 
         Assert.True(exported.HasPrivateKey);
         using var privateKey = exported.GetMLKemPrivateKey();
@@ -461,6 +467,26 @@ public class AsymmetricSecretKeyExtensionsTests : BaseTests
         var generator = X509SignatureGenerator.CreateForECDsa(issuerKey);
         var notBefore = DateTimeOffset.UtcNow.AddMinutes(-5);
         return request.Create(issuer, generator, notBefore, notBefore.AddHours(1), [1]);
+    }
+
+    // Binds key's certificate to its private half, or skips the test where the platform can't bind the key's family:
+    // .NET binds an ML-KEM or SLH-DSA key only with OpenSSL, and throws PlatformNotSupportedException on Windows and
+    // macOS (ADR-1711). On Linux the platform is OpenSSL, so the exception there fails the test.
+    private static X509Certificate2 ExportCertificateWithPrivateKeyOrSkip(
+        AsymmetricSecretKey key,
+        string reason
+    )
+    {
+        try
+        {
+            return key.ExportCertificateWithPrivateKey();
+        }
+        catch (PlatformNotSupportedException) when (!OperatingSystem.IsLinux())
+        {
+            // Assert.Skip throws; the throw after it only tells the compiler that no value is returned here.
+            Assert.Skip(reason);
+            throw;
+        }
     }
 
     // A key of a family that ExportCertificateWithPrivateKey doesn't know: it says it holds a private half and has a

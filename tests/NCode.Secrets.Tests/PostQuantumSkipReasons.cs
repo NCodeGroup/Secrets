@@ -16,6 +16,12 @@ internal static class PostQuantumSkipReasons
     public const string SlhDsaMissing =
         "Needs SLH-DSA, which the platform's cryptography lacks: OpenSSL 3.5 or later has it, and Windows has none.";
 
+    public const string MLKemCertificateBindingMissing =
+        "Needs the platform to bind an ML-KEM key to a certificate, which X509Certificate2.CopyWithPrivateKey refuses with PlatformNotSupportedException: OpenSSL binds one, and Windows and macOS bind none.";
+
+    public const string SlhDsaCertificateBindingMissing =
+        "Needs the platform to bind an SLH-DSA key to a certificate, which X509Certificate2.CopyWithPrivateKey refuses with PlatformNotSupportedException: OpenSSL binds one, and Windows and macOS bind none.";
+
     public const string MLDsaExternalMuMissing =
         "Needs ML-DSA to sign an external message representative μ, which the platform's cryptography can't: Windows signs none.";
 
