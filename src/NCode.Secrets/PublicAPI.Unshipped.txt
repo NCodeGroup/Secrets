@@ -1,7 +1,11 @@
 #nullable enable
+NCode.Secrets.Keys.SymmetricSecretKeyExtensions
+NCode.Secrets.Keys.SymmetricSecretKeyExtensions.extension(NCode.Secrets.Keys.SymmetricSecretKey!)
+NCode.Secrets.Keys.SymmetricSecretKeyExtensions.extension(NCode.Secrets.Keys.SymmetricSecretKey!).RentPrivateKey(out System.ReadOnlySpan<byte> key) -> System.IDisposable!
 NCode.Secrets.KeyTypes.MlDsaParameterSets
 NCode.Secrets.KeyTypes.MlKemParameterSets
 NCode.Secrets.KeyTypes.SlhDsaParameterSets
+static NCode.Secrets.Keys.SymmetricSecretKeyExtensions.RentPrivateKey(this NCode.Secrets.Keys.SymmetricSecretKey! secretKey, out System.ReadOnlySpan<byte> key) -> System.IDisposable!
 static NCode.Secrets.KeyTypes.MlDsaParameterSets.All.get -> System.Collections.Generic.IReadOnlyList<System.Security.Cryptography.MLDsaAlgorithm!>!
 static NCode.Secrets.KeyTypes.MlDsaParameterSets.TryGetByKeySizeBits(int keySizeBits, out System.Security.Cryptography.MLDsaAlgorithm? algorithm) -> bool
 static NCode.Secrets.KeyTypes.MlDsaParameterSets.TryGetByName(string? name, out System.Security.Cryptography.MLDsaAlgorithm? algorithm) -> bool
