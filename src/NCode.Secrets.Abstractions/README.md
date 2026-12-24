@@ -43,7 +43,8 @@ if (keys.TryGetByKeyId("signing-2027", out var key) && key is EccSecretKey eccKe
 - **Keys.** `SecretKey`, the base of every key, with its id, use, algorithm and the dates it activates, retires and
   expires, and its kinds: `SymmetricSecretKey`, `RsaSecretKey` and `EccSecretKey`, and the post-quantum
   `AkpSecretKey` (ML-DSA), `SlhDsaSecretKey` (SLH-DSA), `CompositeMlDsaSecretKey` (composite ML-DSA) and
-  `MlKemSecretKey` (ML-KEM).
+  `MlKemSecretKey` (ML-KEM). `RentPrivateKey` leases a symmetric key's bytes in a sensitive buffer that disposing the
+  lease zeroes.
 - **Collections.** `ISecretKeyCollection`, which finds a key by its id, and `ISecretKeyCollectionProvider`, which
   gives the application's current collection of keys.
 - **Creating keys.** `ISecretKeyFactory`, which creates a key from a .NET key such as an `RSA`, `ECDsa` or `MLDsa`,
@@ -51,8 +52,9 @@ if (keys.TryGetByKeyId("signing-2027", out var key) && key is EccSecretKey eccKe
 - **Private material in memory.** `ISecretKeyMaterialProtector`, which keeps a key's private material encrypted in
   memory.
 - **Key types.** `ISecretKeyTypeCatalog` and `ISecretKeyTypeDescriptor`, which describe each type of key,
-  `IEccCurveCatalog`, which lists the supported elliptic curves, and `SecretKeyTypes` and `SecretKeyUses`, the names
-  of the key types and uses.
+  `IEccCurveCatalog`, which lists the supported elliptic curves, `MlDsaParameterSets`, `MlKemParameterSets` and
+  `SlhDsaParameterSets`, which list the post-quantum parameter sets, and `SecretKeyTypes` and `SecretKeyUses`, the
+  names of the key types and uses.
 - **Keys in a key management service.** `IRemoteSecretKey`, a key whose private half a service holds,
   `IRemoteKeyResolver`, which finds a provider's row for an algorithm and reads a key the service holds, and
   `IRemoteKeyProvider` and `IRemoteKeyDescriptorSource`, which a provider for a service of your own implements.

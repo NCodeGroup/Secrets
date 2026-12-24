@@ -1,6 +1,6 @@
 # 1712. The key model's public-key format reader lives with its contracts, its parameter-set catalogs are public, and a public key's DER may be returned as an array
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1713)
 - **Date:** 2026-12-24
 - **Deciders:** NCode Group
 - **Amends:** 1603
@@ -91,8 +91,8 @@ that reads or exports a public key's DER may return a `byte[]` beside a span or 
 ## References
 
 - `src/NCode.Secrets.Abstractions/KeyMaterial/PublicKeyPem.cs` — the reader
-- `src/NCode.Secrets/KeyTypes/MlDsaParameterSets.cs`, `MlKemParameterSets.cs` and `SlhDsaParameterSets.cs` — the
-  catalogs
+- `src/NCode.Secrets.Abstractions/KeyTypes/MlDsaParameterSets.cs`, `MlKemParameterSets.cs` and
+  `SlhDsaParameterSets.cs` — the catalogs
 - [ADR-1595](1595-every-asymmetric-key-says-whether-it-holds-its-private-half-and-a-collections-current-key-is-the-active-match-that-activated-last.md):
   Every asymmetric key says whether it holds its private half, and a collection's current key is the active match that
   activated last — where the SPKI hash lives

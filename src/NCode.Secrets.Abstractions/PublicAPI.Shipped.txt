@@ -244,6 +244,9 @@ NCode.Secrets.Keys.SlhDsaSecretKey.RawPublicKey.get -> System.ReadOnlyMemory<byt
 NCode.Secrets.Keys.SlhDsaSecretKey.SlhDsaSecretKey(NCode.Secrets.Keys.KeyMetadata metadata, System.Security.Cryptography.SlhDsaAlgorithm! algorithm, System.ReadOnlyMemory<byte> publicKey, System.ReadOnlyMemory<byte>? certificateRawData) -> void
 NCode.Secrets.Keys.SymmetricSecretKey
 NCode.Secrets.Keys.SymmetricSecretKey.SymmetricSecretKey() -> void
+NCode.Secrets.Keys.SymmetricSecretKeyExtensions
+NCode.Secrets.Keys.SymmetricSecretKeyExtensions.extension(NCode.Secrets.Keys.SymmetricSecretKey!)
+NCode.Secrets.Keys.SymmetricSecretKeyExtensions.extension(NCode.Secrets.Keys.SymmetricSecretKey!).RentPrivateKey(out System.ReadOnlySpan<byte> key) -> System.IDisposable!
 NCode.Secrets.KeyTypes.EccCurveDomain
 NCode.Secrets.KeyTypes.EccCurveDomain.A.get -> System.Numerics.BigInteger
 NCode.Secrets.KeyTypes.EccCurveDomain.A.init -> void
@@ -285,6 +288,9 @@ NCode.Secrets.KeyTypes.ISecretKeyTypeDescriptor.KeyType.get -> string!
 NCode.Secrets.KeyTypes.ISecretKeyTypeDescriptor.PublicKeyImportFormats.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
 NCode.Secrets.KeyTypes.ISecretKeyTypeDescriptor.SupportsPublicKeyExport.get -> bool
 NCode.Secrets.KeyTypes.ISecretKeyTypeDescriptor.ValidateGeneration(NCode.Secrets.KeyMaterial.SecretKeyGenerationParameters! parameters) -> string?
+NCode.Secrets.KeyTypes.MlDsaParameterSets
+NCode.Secrets.KeyTypes.MlKemParameterSets
+NCode.Secrets.KeyTypes.SlhDsaParameterSets
 NCode.Secrets.RemoteKeys.IRemoteKeyDescriptorCatalog
 NCode.Secrets.RemoteKeys.IRemoteKeyDescriptorCatalog.Algorithms.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm!>!
 NCode.Secrets.RemoteKeys.IRemoteKeyDescriptorCatalog.Providers.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.RemoteKeys.RemoteKeyProviderDescriptor!>!
@@ -540,12 +546,21 @@ static NCode.Secrets.Keys.KeyMetadata.operator ==(NCode.Secrets.Keys.KeyMetadata
 static NCode.Secrets.Keys.KeyMetadataExtensions.IsActive(this NCode.Secrets.Keys.KeyMetadata metadata, System.DateTimeOffset now) -> bool
 static NCode.Secrets.Keys.KeyMetadataExtensions.IsExpired(this NCode.Secrets.Keys.KeyMetadata metadata, System.DateTimeOffset now) -> bool
 static NCode.Secrets.Keys.SecretKey.QuoteOrNull(string? value) -> string!
+static NCode.Secrets.Keys.SymmetricSecretKeyExtensions.RentPrivateKey(this NCode.Secrets.Keys.SymmetricSecretKey! secretKey, out System.ReadOnlySpan<byte> key) -> System.IDisposable!
 static NCode.Secrets.KeyTypes.EccCurveDomain.FromCurve(System.Security.Cryptography.ECCurve curve) -> NCode.Secrets.KeyTypes.EccCurveDomain!
 static NCode.Secrets.KeyTypes.EccCurveDomain.FromHex(string! prime, string! a, string! b) -> NCode.Secrets.KeyTypes.EccCurveDomain!
 static NCode.Secrets.KeyTypes.EccCurveSpecification.IsSameNamedCurve(System.Security.Cryptography.ECCurve left, System.Security.Cryptography.ECCurve right) -> bool
 static NCode.Secrets.KeyTypes.EccCurveSpecification.P256.get -> NCode.Secrets.KeyTypes.EccCurveSpecification!
 static NCode.Secrets.KeyTypes.EccCurveSpecification.P384.get -> NCode.Secrets.KeyTypes.EccCurveSpecification!
 static NCode.Secrets.KeyTypes.EccCurveSpecification.P521.get -> NCode.Secrets.KeyTypes.EccCurveSpecification!
+static NCode.Secrets.KeyTypes.MlDsaParameterSets.All.get -> System.Collections.Generic.IReadOnlyList<System.Security.Cryptography.MLDsaAlgorithm!>!
+static NCode.Secrets.KeyTypes.MlDsaParameterSets.TryGetByKeySizeBits(int keySizeBits, out System.Security.Cryptography.MLDsaAlgorithm? algorithm) -> bool
+static NCode.Secrets.KeyTypes.MlDsaParameterSets.TryGetByName(string? name, out System.Security.Cryptography.MLDsaAlgorithm? algorithm) -> bool
+static NCode.Secrets.KeyTypes.MlKemParameterSets.All.get -> System.Collections.Generic.IReadOnlyList<System.Security.Cryptography.MLKemAlgorithm!>!
+static NCode.Secrets.KeyTypes.MlKemParameterSets.TryGetByKeySizeBits(int keySizeBits, out System.Security.Cryptography.MLKemAlgorithm? algorithm) -> bool
+static NCode.Secrets.KeyTypes.MlKemParameterSets.TryGetByName(string? name, out System.Security.Cryptography.MLKemAlgorithm? algorithm) -> bool
+static NCode.Secrets.KeyTypes.SlhDsaParameterSets.All.get -> System.Collections.Generic.IReadOnlyList<System.Security.Cryptography.SlhDsaAlgorithm!>!
+static NCode.Secrets.KeyTypes.SlhDsaParameterSets.TryGetByName(string? name, out System.Security.Cryptography.SlhDsaAlgorithm? algorithm) -> bool
 static NCode.Secrets.RemoteKeys.RemoteDecryptionAlgorithm.operator !=(NCode.Secrets.RemoteKeys.RemoteDecryptionAlgorithm? left, NCode.Secrets.RemoteKeys.RemoteDecryptionAlgorithm? right) -> bool
 static NCode.Secrets.RemoteKeys.RemoteDecryptionAlgorithm.operator ==(NCode.Secrets.RemoteKeys.RemoteDecryptionAlgorithm? left, NCode.Secrets.RemoteKeys.RemoteDecryptionAlgorithm? right) -> bool
 static NCode.Secrets.RemoteKeys.RemoteKeyAgreementAlgorithm.operator !=(NCode.Secrets.RemoteKeys.RemoteKeyAgreementAlgorithm? left, NCode.Secrets.RemoteKeys.RemoteKeyAgreementAlgorithm? right) -> bool
