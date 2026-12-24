@@ -463,20 +463,15 @@ internal class DefaultSecretKeyFactory(
         AsymmetricAlgorithm asymmetricAlgorithm
     )
     {
-        var byteCount = SecureMemoryPool<byte>.PageSize;
-        while (true)
-        {
-            using var _ = BufferFactory.Rent(byteCount, isSensitive: true, out Span<byte> span);
-
-            if (asymmetricAlgorithm.TryExportPkcs8PrivateKey(span, out var bytesWritten))
-            {
-                var pkcs8PrivateKey = span[..bytesWritten];
-
-                return Protector.Protect(pkcs8PrivateKey);
-            }
-
-            byteCount = checked(byteCount * 2);
-        }
+        using var buffer = BufferFactory.CreateContiguousBufferWriter(isSensitive: true);
+        BufferWriter.WriteWithGrowth(
+            buffer,
+            asymmetricAlgorithm,
+            static (source, span, out written) =>
+                source.TryExportPkcs8PrivateKey(span, out written),
+            SecureMemoryPool<byte>.PageSize
+        );
+        return Protector.Protect(buffer.WrittenSpan);
     }
 
     /// <summary>
@@ -1133,20 +1128,15 @@ internal class DefaultSecretKeyFactory(
     /// <returns>The <c>PKCS#8</c> private key, as the <see cref="Protector"/> protected it.</returns>
     private ReadOnlyMemory<byte> ExportProtectedPkcs8PrivateKey(MLDsa key)
     {
-        var byteCount = SecureMemoryPool<byte>.PageSize;
-        while (true)
-        {
-            using var _ = BufferFactory.Rent(byteCount, isSensitive: true, out Span<byte> span);
-
-            if (key.TryExportPkcs8PrivateKey(span, out var bytesWritten))
-            {
-                var pkcs8PrivateKey = span[..bytesWritten];
-
-                return Protector.Protect(pkcs8PrivateKey);
-            }
-
-            byteCount = checked(byteCount * 2);
-        }
+        using var buffer = BufferFactory.CreateContiguousBufferWriter(isSensitive: true);
+        BufferWriter.WriteWithGrowth(
+            buffer,
+            key,
+            static (source, span, out written) =>
+                source.TryExportPkcs8PrivateKey(span, out written),
+            SecureMemoryPool<byte>.PageSize
+        );
+        return Protector.Protect(buffer.WrittenSpan);
     }
 
 #pragma warning restore SYSLIB5006
@@ -1663,20 +1653,15 @@ internal class DefaultSecretKeyFactory(
     /// <returns>The <c>PKCS#8</c> private key, protected in memory.</returns>
     private ReadOnlyMemory<byte> ExportProtectedPkcs8PrivateKey(MLKem key)
     {
-        var byteCount = SecureMemoryPool<byte>.PageSize;
-        while (true)
-        {
-            using var _ = BufferFactory.Rent(byteCount, isSensitive: true, out Span<byte> span);
-
-            if (key.TryExportPkcs8PrivateKey(span, out var bytesWritten))
-            {
-                var pkcs8PrivateKey = span[..bytesWritten];
-
-                return Protector.Protect(pkcs8PrivateKey);
-            }
-
-            byteCount = checked(byteCount * 2);
-        }
+        using var buffer = BufferFactory.CreateContiguousBufferWriter(isSensitive: true);
+        BufferWriter.WriteWithGrowth(
+            buffer,
+            key,
+            static (source, span, out written) =>
+                source.TryExportPkcs8PrivateKey(span, out written),
+            SecureMemoryPool<byte>.PageSize
+        );
+        return Protector.Protect(buffer.WrittenSpan);
     }
 
 #pragma warning restore SYSLIB5006
@@ -1880,20 +1865,15 @@ internal class DefaultSecretKeyFactory(
     /// <returns>The <c>PKCS#8</c> private key, protected in memory.</returns>
     private ReadOnlyMemory<byte> ExportProtectedPkcs8PrivateKey(SlhDsa key)
     {
-        var byteCount = SecureMemoryPool<byte>.PageSize;
-        while (true)
-        {
-            using var _ = BufferFactory.Rent(byteCount, isSensitive: true, out Span<byte> span);
-
-            if (key.TryExportPkcs8PrivateKey(span, out var bytesWritten))
-            {
-                var pkcs8PrivateKey = span[..bytesWritten];
-
-                return Protector.Protect(pkcs8PrivateKey);
-            }
-
-            byteCount = checked(byteCount * 2);
-        }
+        using var buffer = BufferFactory.CreateContiguousBufferWriter(isSensitive: true);
+        BufferWriter.WriteWithGrowth(
+            buffer,
+            key,
+            static (source, span, out written) =>
+                source.TryExportPkcs8PrivateKey(span, out written),
+            SecureMemoryPool<byte>.PageSize
+        );
+        return Protector.Protect(buffer.WrittenSpan);
     }
 
 #pragma warning restore SYSLIB5006
@@ -2080,20 +2060,15 @@ internal class DefaultSecretKeyFactory(
     /// <returns>The <c>PKCS#8</c> private key, protected in memory.</returns>
     private ReadOnlyMemory<byte> ExportProtectedPkcs8PrivateKey(CompositeMLDsa key)
     {
-        var byteCount = SecureMemoryPool<byte>.PageSize;
-        while (true)
-        {
-            using var _ = BufferFactory.Rent(byteCount, isSensitive: true, out Span<byte> span);
-
-            if (key.TryExportPkcs8PrivateKey(span, out var bytesWritten))
-            {
-                var pkcs8PrivateKey = span[..bytesWritten];
-
-                return Protector.Protect(pkcs8PrivateKey);
-            }
-
-            byteCount = checked(byteCount * 2);
-        }
+        using var buffer = BufferFactory.CreateContiguousBufferWriter(isSensitive: true);
+        BufferWriter.WriteWithGrowth(
+            buffer,
+            key,
+            static (source, span, out written) =>
+                source.TryExportPkcs8PrivateKey(span, out written),
+            SecureMemoryPool<byte>.PageSize
+        );
+        return Protector.Protect(buffer.WrittenSpan);
     }
 
 #pragma warning restore SYSLIB5006
