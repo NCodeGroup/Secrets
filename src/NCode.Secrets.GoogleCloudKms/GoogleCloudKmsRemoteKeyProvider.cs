@@ -17,6 +17,7 @@ using Microsoft.Extensions.Options;
 using NCode.Buffers;
 using NCode.Secrets.GoogleCloudKms.Facades;
 using NCode.Secrets.GoogleCloudKms.Options;
+using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.RemoteKeys;
 using FieldMask = Google.Protobuf.WellKnownTypes.FieldMask;
 
@@ -1041,7 +1042,7 @@ internal class GoogleCloudKmsRemoteKeyProvider(
     /// </exception>
     /// <exception cref="CryptographicException">
     /// Thrown when the key version has another algorithm, or the service reports a public key that is not a
-    /// PEM-encoded <c>SubjectPublicKeyInfo</c> in valid base64 text.
+    /// PEM-encoded <c>SubjectPublicKeyInfo</c>.
     /// </exception>
     private async ValueTask ReadPublicKeyAsync(
         string versionName,
@@ -1093,34 +1094,20 @@ internal class GoogleCloudKmsRemoteKeyProvider(
             );
         }
 
-        if (
-            !PemEncoding.TryFind(pem, out var fields)
-            || !pem.AsSpan(fields.Label).SequenceEqual("PUBLIC KEY")
-        )
-        {
-            throw new CryptographicException(
-                $"Google Cloud KMS key version '{versionName}' reported a public key that is not a PEM-encoded SubjectPublicKeyInfo."
-            );
-        }
-
-        var base64 = pem.AsSpan(fields.Base64Data);
+        byte[] decoded;
         try
         {
-            using var _ = BinaryTextEncoding.RentDecoded(
-                base64,
-                BinaryTextFormat.Base64,
-                isSensitive: false,
-                out Span<byte> decoded
-            );
-            subjectPublicKeyInfo.Write(decoded);
+            decoded = PublicKeyPem.ReadSubjectPublicKeyInfo(pem);
         }
-        catch (FormatException exception)
+        catch (ArgumentException exception)
         {
             throw new CryptographicException(
-                $"Google Cloud KMS key version '{versionName}' reported a public key that is not valid base64 text.",
+                $"Google Cloud KMS key version '{versionName}' reported a public key that is not a PEM-encoded SubjectPublicKeyInfo.",
                 exception
             );
         }
+
+        subjectPublicKeyInfo.Write(decoded);
     }
 
     /// <summary>
