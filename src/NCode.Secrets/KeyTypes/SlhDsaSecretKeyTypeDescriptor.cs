@@ -149,9 +149,7 @@ internal class SlhDsaSecretKeyTypeDescriptor(
         };
 
         using var key = SlhDsa.ImportSubjectPublicKeyInfo(subjectPublicKeyInfo);
-        var span = keyMaterial.GetSpan(subjectPublicKeyInfo.Length);
-        subjectPublicKeyInfo.CopyTo(span);
-        keyMaterial.Advance(subjectPublicKeyInfo.Length);
+        BufferWriter.Write(ref keyMaterial, subjectPublicKeyInfo);
         return new ImportedSecretKeyMaterial
         {
             KeySizeBits = key.Algorithm.PublicKeySizeInBytes * 8,

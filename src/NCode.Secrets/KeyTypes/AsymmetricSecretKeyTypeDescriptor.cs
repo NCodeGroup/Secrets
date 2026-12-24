@@ -146,7 +146,7 @@ public abstract class AsymmetricSecretKeyTypeDescriptor(ISecretKeyFactory secret
             );
 
         var certificateDer = certificate.Export(X509ContentType.Cert);
-        Write(certificateDer, ref destination);
+        BufferWriter.Write(ref destination, certificateDer);
         return new ImportedSecretKeyMaterial
         {
             KeySizeBits = keySizeBits,
@@ -170,26 +170,12 @@ public abstract class AsymmetricSecretKeyTypeDescriptor(ISecretKeyFactory secret
     )
         where TWriter : IBufferWriter<byte>, allows ref struct
     {
-        Write(subjectPublicKeyInfo, ref destination);
+        BufferWriter.Write(ref destination, subjectPublicKeyInfo);
         return new ImportedSecretKeyMaterial
         {
             KeySizeBits = keySizeBits,
             SecretEncoding = SecretEncodings.Spki,
         };
-    }
-
-    /// <summary>
-    /// Writes the source bytes to the destination and advances the writer by the number of bytes written.
-    /// </summary>
-    /// <typeparam name="TWriter">The type of the buffer writer that receives the bytes.</typeparam>
-    /// <param name="source">The bytes to write.</param>
-    /// <param name="destination">The writer that receives the bytes.</param>
-    private static void Write<TWriter>(ReadOnlySpan<byte> source, ref TWriter destination)
-        where TWriter : IBufferWriter<byte>, allows ref struct
-    {
-        var span = destination.GetSpan(source.Length);
-        source.CopyTo(span);
-        destination.Advance(source.Length);
     }
 
     /// <summary>

@@ -141,9 +141,7 @@ internal class CompositeMlDsaSecretKeyTypeDescriptor(
             ),
         };
 
-        var span = keyMaterial.GetSpan(subjectPublicKeyInfo.Length);
-        subjectPublicKeyInfo.CopyTo(span);
-        keyMaterial.Advance(subjectPublicKeyInfo.Length);
+        BufferWriter.Write(ref keyMaterial, subjectPublicKeyInfo);
         return new ImportedSecretKeyMaterial
         {
             KeySizeBits = CompositeMlDsaAlgorithms.GetKeySizeBits(algorithm),

@@ -152,9 +152,7 @@ internal class MlKemSecretKeyTypeDescriptor(
         };
 
         using var key = MLKem.ImportSubjectPublicKeyInfo(subjectPublicKeyInfo);
-        var span = keyMaterial.GetSpan(subjectPublicKeyInfo.Length);
-        subjectPublicKeyInfo.CopyTo(span);
-        keyMaterial.Advance(subjectPublicKeyInfo.Length);
+        BufferWriter.Write(ref keyMaterial, subjectPublicKeyInfo);
         return new ImportedSecretKeyMaterial
         {
             KeySizeBits = key.Algorithm.EncapsulationKeySizeInBytes * 8,

@@ -60,10 +60,7 @@ internal sealed class RemoteAkpSecretKey : AkpSecretKey, IRemoteSecretKey
     /// <inheritdoc />
     public override void ExportSubjectPublicKeyInfo<TWriter>(ref TWriter destination)
     {
-        var source = SubjectPublicKeyInfo.Span;
-        var span = destination.GetSpan(source.Length);
-        source.CopyTo(span);
-        destination.Advance(source.Length);
+        BufferWriter.Write(ref destination, SubjectPublicKeyInfo.Span);
     }
 
     /// <inheritdoc />

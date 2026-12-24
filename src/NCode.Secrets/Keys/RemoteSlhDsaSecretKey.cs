@@ -3,6 +3,7 @@
 
 using System.Security.Cryptography;
 using System.Text;
+using NCode.Buffers;
 using NCode.Secrets.RemoteKeys;
 
 namespace NCode.Secrets.Keys;
@@ -64,10 +65,7 @@ internal sealed class RemoteSlhDsaSecretKey : SlhDsaSecretKey, IRemoteSecretKey
     /// <inheritdoc />
     public override void ExportSubjectPublicKeyInfo<TWriter>(ref TWriter destination)
     {
-        var source = SubjectPublicKeyInfo.Span;
-        var span = destination.GetSpan(source.Length);
-        source.CopyTo(span);
-        destination.Advance(source.Length);
+        BufferWriter.Write(ref destination, SubjectPublicKeyInfo.Span);
     }
 
     /// <inheritdoc />
