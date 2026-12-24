@@ -201,11 +201,9 @@ internal class SlhDsaSecretKeyTypeDescriptor(
             return null;
         }
 
-        var subjectPublicKeyInfo = BufferFactory.CreateArrayBufferWriter();
-        slhDsa.ExportSubjectPublicKeyInfo(ref subjectPublicKeyInfo);
         return new ExportedPublicKey
         {
-            SubjectPublicKeyInfo = subjectPublicKeyInfo.WrittenMemory,
+            SubjectPublicKeyInfo = slhDsa.ExportSubjectPublicKeyInfo(),
             Pem = slhDsa.ExportSubjectPublicKeyInfoPem(),
         };
     }

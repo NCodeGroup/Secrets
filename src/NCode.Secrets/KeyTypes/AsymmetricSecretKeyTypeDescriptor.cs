@@ -73,11 +73,9 @@ public abstract class AsymmetricSecretKeyTypeDescriptor(ISecretKeyFactory secret
         if (secretKey is not AsymmetricSecretKey asymmetricSecretKey)
             return null;
 
-        var subjectPublicKeyInfo = BufferFactory.CreateArrayBufferWriter();
-        asymmetricSecretKey.ExportSubjectPublicKeyInfo(ref subjectPublicKeyInfo);
         return new ExportedPublicKey
         {
-            SubjectPublicKeyInfo = subjectPublicKeyInfo.WrittenMemory,
+            SubjectPublicKeyInfo = asymmetricSecretKey.ExportSubjectPublicKeyInfo(),
             Pem = asymmetricSecretKey.ExportSubjectPublicKeyInfoPem(),
         };
     }

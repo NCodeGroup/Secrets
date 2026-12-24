@@ -207,11 +207,9 @@ internal class MlKemSecretKeyTypeDescriptor(
             return null;
         }
 
-        var subjectPublicKeyInfo = BufferFactory.CreateArrayBufferWriter();
-        mlKem.ExportSubjectPublicKeyInfo(ref subjectPublicKeyInfo);
         return new ExportedPublicKey
         {
-            SubjectPublicKeyInfo = subjectPublicKeyInfo.WrittenMemory,
+            SubjectPublicKeyInfo = mlKem.ExportSubjectPublicKeyInfo(),
             Pem = mlKem.ExportSubjectPublicKeyInfoPem(),
         };
     }

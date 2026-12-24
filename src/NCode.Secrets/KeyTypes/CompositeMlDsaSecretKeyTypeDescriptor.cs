@@ -199,11 +199,9 @@ internal class CompositeMlDsaSecretKeyTypeDescriptor(
             return null;
         }
 
-        var subjectPublicKeyInfo = BufferFactory.CreateArrayBufferWriter();
-        compositeMlDsa.ExportSubjectPublicKeyInfo(ref subjectPublicKeyInfo);
         return new ExportedPublicKey
         {
-            SubjectPublicKeyInfo = subjectPublicKeyInfo.WrittenMemory,
+            SubjectPublicKeyInfo = compositeMlDsa.ExportSubjectPublicKeyInfo(),
             Pem = compositeMlDsa.ExportSubjectPublicKeyInfoPem(),
         };
     }
