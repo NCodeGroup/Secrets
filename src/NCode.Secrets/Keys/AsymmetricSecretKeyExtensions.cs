@@ -1,9 +1,11 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Buffers;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using JetBrains.Annotations;
+using NCode.Buffers;
 
 namespace NCode.Secrets.Keys;
 
@@ -42,10 +44,10 @@ public static class AsymmetricSecretKeyExtensions
         {
             ArgumentNullException.ThrowIfNull(secretKey);
 
-            var subjectPublicKeyInfo = secretKey.ExportSubjectPublicKeyInfo();
+            using var subjectPublicKeyInfo = RentSubjectPublicKeyInfo(secretKey);
             return CryptographicOperations.TryHashData(
                 hashAlgorithm,
-                subjectPublicKeyInfo,
+                subjectPublicKeyInfo.WrittenSpan,
                 destination,
                 out bytesWritten
             );
@@ -63,9 +65,11 @@ public static class AsymmetricSecretKeyExtensions
             ArgumentNullException.ThrowIfNull(secretKey);
             ArgumentNullException.ThrowIfNull(other);
 
-            var subjectPublicKeyInfo = secretKey.ExportSubjectPublicKeyInfo();
-            var otherSubjectPublicKeyInfo = other.ExportSubjectPublicKeyInfo();
-            return subjectPublicKeyInfo.AsSpan().SequenceEqual(otherSubjectPublicKeyInfo);
+            using var subjectPublicKeyInfo = RentSubjectPublicKeyInfo(secretKey);
+            using var otherSubjectPublicKeyInfo = RentSubjectPublicKeyInfo(other);
+            return subjectPublicKeyInfo.WrittenSpan.SequenceEqual(
+                otherSubjectPublicKeyInfo.WrittenSpan
+            );
         }
 
         /// <summary>
@@ -76,7 +80,7 @@ public static class AsymmetricSecretKeyExtensions
         /// </summary>
         /// <remarks>
         /// On Windows, SChannel refuses an ephemeral key for TLS; a caller there loads the certificate into a key
-        /// store of its choosing, as ADR-1711 says.
+        /// store of its choosing.
         /// </remarks>
         /// <returns>The certificate, with the key's private half.</returns>
         /// <exception cref="ArgumentNullException">The key is <c>null</c>.</exception>
@@ -110,6 +114,32 @@ public static class AsymmetricSecretKeyExtensions
                     exception
                 );
             }
+        }
+    }
+
+    /// <summary>
+    /// Exports the <c>SubjectPublicKeyInfo</c> DER of <paramref name="secretKey"/> into a rented buffer, which holds no
+    /// secret and which the caller disposes.
+    /// </summary>
+    /// <param name="secretKey">The key whose public half to export.</param>
+    /// <returns>The rented buffer that holds the <c>SubjectPublicKeyInfo</c> DER.</returns>
+    // The hash and the comparison read the DER only during the call, so they rent it rather than take the array that
+    // ExportSubjectPublicKeyInfo() allocates for a caller that keeps it (ADR-0112 decision 2).
+    private static ContiguousBufferWriter<byte> RentSubjectPublicKeyInfo(
+        AsymmetricSecretKey secretKey
+    )
+    {
+        var buffer = BufferFactory.CreateContiguousBufferWriter(isSensitive: false);
+        try
+        {
+            IBufferWriter<byte> writer = buffer;
+            secretKey.ExportSubjectPublicKeyInfo(ref writer);
+            return buffer;
+        }
+        catch
+        {
+            buffer.Dispose();
+            throw;
         }
     }
 

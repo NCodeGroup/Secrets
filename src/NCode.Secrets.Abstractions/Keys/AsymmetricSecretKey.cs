@@ -193,6 +193,8 @@ public abstract class AsymmetricSecretKey(
     /// <see langword="true"/> when <paramref name="destination"/> is large enough for the SPKI DER; otherwise,
     /// <see langword="false"/>.
     /// </returns>
+    // A key family may write its SPKI through a writer that asks for more room than the DER takes, so the export goes
+    // through a rented buffer and is copied: writing into destination itself would refuse a destination that fits.
     public bool TryExportSubjectPublicKeyInfo(Span<byte> destination, out int bytesWritten)
     {
         using var buffer = RentSubjectPublicKeyInfo();
