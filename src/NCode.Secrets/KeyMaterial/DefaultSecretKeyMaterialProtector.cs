@@ -59,9 +59,12 @@ internal sealed class DefaultSecretKeyMaterialProtector : ISecretKeyMaterialProt
     public DefaultSecretKeyMaterialProtector(IRandomNumberGenerator randomNumberGenerator)
     {
         Generator = randomNumberGenerator;
-        using var lease = BufferFactory.Rent(KeySizeBytes, isSensitive: true, out Span<byte> key);
-        Generator.Fill(key);
-        Key = Secret.Create<byte>(key);
+        // The generator fills the secret's own pinned buffer, so no other buffer ever holds the key.
+        Key = Secret.Create<byte, IRandomNumberGenerator>(
+            KeySizeBytes,
+            randomNumberGenerator,
+            static (key, generator) => generator.Fill(key)
+        );
     }
 
     /// <inheritdoc />
