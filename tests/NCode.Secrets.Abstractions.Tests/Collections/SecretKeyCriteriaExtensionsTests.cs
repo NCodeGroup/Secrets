@@ -1,34 +1,16 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Security.Cryptography;
 using NCode.Secrets.Collections;
-using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
-using NCode.Secrets.KeyTypes;
 using NCode.Secrets.RemoteKeys;
 using NCode.Secrets.Tests.Keys;
 
 namespace NCode.Secrets.Tests.Collections;
 
-// See ADR-1595 decision 2.
-public class SecretKeyCriteriaExtensionsTests : BaseTests
+// See ADR-1595 decision 2 and ADR-1721 decision 1.
+public class SecretKeyCriteriaExtensionsTests
 {
-    private static byte[] KeyBytes { get; } =
-    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
-
-    private static RemoteSigningAlgorithm RsaRow { get; } =
-        new()
-        {
-            Provider = RemoteKeyProviderNames.AwsKms,
-            Algorithm = "PS256",
-            SecretType = "rsa",
-            KeySizeBits = 2048,
-            KeySpec = "RSA_2048",
-            SigningAlgorithm = "RSASSA_PSS_SHA_256",
-            DigestAlgorithm = HashAlgorithmName.SHA256,
-        };
-
     #region Matches Tests
 
     [Fact]
@@ -144,9 +126,7 @@ public class SecretKeyCriteriaExtensionsTests : BaseTests
     [Fact]
     public void Matches_WhenPrivateKeyIsRequiredOfAPublicKey_DoesNotMatch()
     {
-        using var rsa = RSA.Create(2048);
-        var factory = CreateFactory();
-        var key = factory.CreateRsaPublicKey(new KeyMetadata(), rsa);
+        var key = new StubAsymmetricSecretKey(new KeyMetadata(), hasPrivateKey: false);
 
         var matches = key.Matches(new SecretKeyCriteria { RequirePrivateKey = true });
 
@@ -156,9 +136,7 @@ public class SecretKeyCriteriaExtensionsTests : BaseTests
     [Fact]
     public void Matches_WhenPrivateKeyIsRequiredOfAKeyThatHoldsIt_Matches()
     {
-        using var rsa = RSA.Create(2048);
-        var factory = CreateFactory();
-        var key = factory.CreateRsa(new KeyMetadata(), rsa);
+        var key = new StubAsymmetricSecretKey(new KeyMetadata(), hasPrivateKey: true);
 
         var matches = key.Matches(new SecretKeyCriteria { RequirePrivateKey = true });
 
@@ -168,15 +146,7 @@ public class SecretKeyCriteriaExtensionsTests : BaseTests
     [Fact]
     public void Matches_WhenPrivateKeyIsRequiredOfARemoteKey_Matches()
     {
-        using var rsa = RSA.Create(2048);
-        var subjectPublicKeyInfo = rsa.ExportSubjectPublicKeyInfo();
-        var binding = new RemoteKeyBinding
-        {
-            Provider = CreateStrictMock<IRemoteKeyProvider>().Object,
-            Reference = new RemoteKeyReference(RemoteKeyProviderNames.AwsKms, "key-1"),
-            Algorithm = RsaRow,
-        };
-        var key = new RemoteRsaSecretKey(new KeyMetadata(), 2048, subjectPublicKeyInfo, binding);
+        var key = new StubRemoteSecretKey(new KeyMetadata());
 
         var matches = key.Matches(new SecretKeyCriteria { RequirePrivateKey = true });
 
@@ -207,13 +177,72 @@ public class SecretKeyCriteriaExtensionsTests : BaseTests
 
     #region Scaffolding
 
-    private DefaultSecretKeyFactory CreateFactory() =>
-        new(SecretKeyMaterialProtector, new DefaultEccCurveCatalog([]));
+    private static StubSymmetricSecretKey CreateSymmetric(KeyMetadata metadata) => new(metadata);
 
-    private SymmetricSecretKey CreateSymmetric(KeyMetadata metadata)
+    // A symmetric key whose material no test reads.
+    private sealed class StubSymmetricSecretKey(KeyMetadata metadata) : SymmetricSecretKey
     {
-        var factory = CreateFactory();
-        return factory.CreateSymmetric(metadata, KeyBytes);
+        public override KeyMetadata Metadata { get; } = metadata;
+
+        public override int KeySizeBits => 128;
+
+        public override void ExportPrivateKey<TWriter>(ref TWriter destination) =>
+            throw new NotSupportedException();
+    }
+
+    // An asymmetric key that holds its private half or only its public half, whose material no test reads.
+    private sealed class StubAsymmetricSecretKey(KeyMetadata metadata, bool hasPrivateKey)
+        : AsymmetricSecretKey(metadata, 2048, certificateRawData: null)
+    {
+        public override string KeyType => SecretKeyTypes.Rsa;
+
+        public override bool HasPrivateKey { get; } = hasPrivateKey;
+
+        public override void ExportSubjectPublicKeyInfo<TWriter>(ref TWriter destination) =>
+            throw new NotSupportedException();
+    }
+
+    // A key whose private half a key management service holds, so it holds no private half in this process.
+    private sealed class StubRemoteSecretKey(KeyMetadata metadata)
+        : AsymmetricSecretKey(metadata, 2048, certificateRawData: null),
+            IRemoteSecretKey
+    {
+        public override string KeyType => SecretKeyTypes.Rsa;
+
+        public override bool HasPrivateKey => false;
+
+        public RemoteKeyBinding Binding => throw new NotSupportedException();
+
+        public override void ExportSubjectPublicKeyInfo<TWriter>(ref TWriter destination) =>
+            throw new NotSupportedException();
+
+        public ValueTask<int> SignAsync(
+            string algorithm,
+            ReadOnlyMemory<byte> signingInput,
+            Memory<byte> signature,
+            CancellationToken cancellationToken
+        ) => throw new NotSupportedException();
+
+        public ValueTask<int> DecryptAsync(
+            string algorithm,
+            ReadOnlyMemory<byte> ciphertext,
+            Memory<byte> plaintext,
+            CancellationToken cancellationToken
+        ) => throw new NotSupportedException();
+
+        public ValueTask<int> DeriveSharedSecretAsync(
+            string algorithm,
+            ReadOnlyMemory<byte> peerSubjectPublicKeyInfo,
+            Memory<byte> sharedSecret,
+            CancellationToken cancellationToken
+        ) => throw new NotSupportedException();
+
+        public ValueTask<int> DecapsulateAsync(
+            string algorithm,
+            ReadOnlyMemory<byte> ciphertext,
+            Memory<byte> sharedSecret,
+            CancellationToken cancellationToken
+        ) => throw new NotSupportedException();
     }
 
     #endregion
