@@ -8,8 +8,9 @@ sidebar:
 
 A consumer of keys chooses among them: the key that signs now, the keys that verify, the key that a `kid` names. A
 collection holds the keys, and one set of criteria and filters chooses, so every consumer applies the same rule. This
-page names the collections, the criteria and the filters. The `NCode.Secrets.Abstractions` package holds them all,
-so a library that references only the contracts chooses keys by the same rule as every host.
+page names the collections, the criteria and the filters. The `NCode.Secrets.Abstractions` package holds the
+collection contracts, the criteria and the selection rules, so a library that references only the contracts chooses
+keys by the same rule as every host.
 
 ## Collections
 
