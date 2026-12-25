@@ -86,8 +86,8 @@ matches in their active window, the current key is the one that activated last.*
 
 - `src/NCode.Secrets.Abstractions/Keys/AsymmetricSecretKey.cs` — `HasPrivateKey`
 - `src/NCode.Secrets.Abstractions/Collections/SecretKeyCriteria.cs` — the criteria
-- `src/NCode.Secrets/Collections/SecretKeyCriteriaExtensions.cs` — the matching rule
-- `src/NCode.Secrets/Collections/SecretKeyCollectionExtensions.cs` — the filters and the current key
+- `src/NCode.Secrets.Abstractions/Collections/SecretKeyCriteriaExtensions.cs` — the matching rule
+- `src/NCode.Secrets.Abstractions/Collections/SecretKeyCollectionExtensions.cs` — the filters and the current key
 - `src/NCode.Secrets/Keys/AsymmetricSecretKeyExtensions.cs` — the public half's hash and comparison
 - `src/NCode.Secrets/KeyTypes/SecretKeyGenerationExtensions.cs` and `SecretKeyTypeCatalogExtensions.cs` — one-call
   generation
