@@ -1,6 +1,6 @@
 # 1595. Every asymmetric key says whether it holds its private half, and a collection's current key is the active match that activated last
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1721)
 - **Date:** 2026-12-11
 - **Deciders:** NCode Group
 
