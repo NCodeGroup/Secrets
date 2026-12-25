@@ -12,7 +12,7 @@ namespace NCode.Secrets.Collections;
 /// <see cref="ISecretKeyCollection"/>, by <see cref="SecretKeyCriteria"/> and by each key's lifecycle at an instant.
 /// </summary>
 /// <seealso href="/concepts/collections/"/>
-// See ADR-1595 decision 3 and ADR-1579.
+// See ADR-1595 decision 3, ADR-1579 and ADR-1721 decision 1.
 [PublicAPI]
 public static class SecretKeyCollectionExtensions
 {
