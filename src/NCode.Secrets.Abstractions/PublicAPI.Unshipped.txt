@@ -1,1 +1,11 @@
 #nullable enable
+NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions
+NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.extension(NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector!)
+NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.extension(NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector!).Protect(System.ReadOnlySpan<byte> plaintext) -> System.ReadOnlyMemory<byte>
+NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.extension(NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector!).RentUnprotected(System.ReadOnlySpan<byte> protectedData, out System.ReadOnlySpan<byte> plaintext) -> System.IDisposable!
+NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.extension(NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector!).Unprotect<TWriter>(System.ReadOnlySpan<byte> protectedData, ref TWriter destination) -> void
+NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.extension(NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector!).UnprotectPkcs8PrivateKey<T>(System.ReadOnlySpan<byte> protectedPkcs8PrivateKey, System.Func<T!>! algorithmFactory) -> T!
+static NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.Protect(this NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector! protector, System.ReadOnlySpan<byte> plaintext) -> System.ReadOnlyMemory<byte>
+static NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.RentUnprotected(this NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector! protector, System.ReadOnlySpan<byte> protectedData, out System.ReadOnlySpan<byte> plaintext) -> System.IDisposable!
+static NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.Unprotect<TWriter>(this NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector! protector, System.ReadOnlySpan<byte> protectedData, ref TWriter destination) -> void
+static NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.UnprotectPkcs8PrivateKey<T>(this NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector! protector, System.ReadOnlySpan<byte> protectedPkcs8PrivateKey, System.Func<T!>! algorithmFactory) -> T!

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Runtime.CompilerServices;
+using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 using NCode.Secrets.KeyTypes;
 
@@ -14,3 +15,6 @@ using NCode.Secrets.KeyTypes;
 [assembly: TypeForwardedTo(typeof(MlDsaParameterSets))]
 [assembly: TypeForwardedTo(typeof(MlKemParameterSets))]
 [assembly: TypeForwardedTo(typeof(SlhDsaParameterSets))]
+
+// See ADR-1719 decision 1: the protector's helpers live in NCode.Secrets.Abstractions too.
+[assembly: TypeForwardedTo(typeof(SecretKeyMaterialProtectorExtensions))]
