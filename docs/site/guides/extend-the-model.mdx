@@ -18,7 +18,10 @@ The sample adds the key type `otp-seed`, the 160-bit seed of a one-time password
 `SymmetricSecretKey`, names its own `KeyType` and holds only the protected form of its seed. `OtpSeedKeyTypeDescriptor`
 derives from `SecretKeyTypeDescriptor`, which takes no dependencies. It checks the parameters of a key to generate,
 generates the seed and reads stored material back into a key, which it protects through the registered
-`ISecretKeyMaterialProtector`, so the seed stays encrypted in memory as the material of every built-in key does.
+`ISecretKeyMaterialProtector`, so the seed stays encrypted in memory as the material of every built-in key does. The
+`Protect` and `Unprotect` calls it makes come from `SecretKeyMaterialProtectorExtensions` in
+`NCode.Secrets.Abstractions`, so a key type in a library that references only the contracts package makes them
+too.
 
 ```cs snippet=SiteOtpSeedKey
 ```

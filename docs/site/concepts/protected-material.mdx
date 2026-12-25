@@ -33,6 +33,18 @@ supplies, so protecting a key allocates no plaintext array. Its members are:
 A key is protected once, when it is created or loaded, and unprotected into a rented, sensitive buffer each time it is
 used.
 
+`SecretKeyMaterialProtectorExtensions`, in the same namespace and in the same package, `NCode.Secrets.Abstractions`,
+composes the seam with those buffers, so a key type in any library protects and unprotects its material the way the
+built-in key types do:
+
+- `Protect(ReadOnlySpan<byte> plaintext)`: returns the protected form, which is not secret, as array-backed memory.
+- `RentUnprotected(ReadOnlySpan<byte> protectedData, out ReadOnlySpan<byte> plaintext)`: unprotects the data into a
+  rented, sensitive buffer and returns the lease whose disposal zeroes it.
+- `Unprotect<TWriter>(ReadOnlySpan<byte> protectedData, ref TWriter destination)`: unprotects the data into the
+  caller's writer.
+- `UnprotectPkcs8PrivateKey<T>(ReadOnlySpan<byte> protectedPkcs8PrivateKey, Func<T> algorithmFactory)`: imports a
+  PKCS#8 private key from its protected form into a new algorithm instance.
+
 ## The default
 
 `AddSecretsLibrary()` registers a default protector in `NCode.Secrets`. It encrypts with AES-256-GCM:
