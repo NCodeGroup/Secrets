@@ -58,6 +58,12 @@ NCode.Secrets.Collections.ISecretKeyCollectionProviderFactory
 NCode.Secrets.Collections.ISecretKeyCollectionProviderFactory.Create(NCode.LiveCollections.ICollectionDataSource<NCode.Secrets.Keys.SecretKey!>! dataSource, bool owns) -> NCode.Secrets.Collections.ISecretKeyCollectionProvider!
 NCode.Secrets.Collections.ISecretKeyCollectionProviderFactory.Create(System.Collections.Generic.IEnumerable<NCode.LiveCollections.ICollectionDataSource<NCode.Secrets.Keys.SecretKey!>!>! dataSources, bool owns) -> NCode.Secrets.Collections.ISecretKeyCollectionProvider!
 NCode.Secrets.Collections.ISecretKeyCollectionProviderFactory.CreateStatic(System.Collections.Generic.IEnumerable<NCode.Secrets.Keys.SecretKey!>! secretKeys) -> NCode.Secrets.Collections.ISecretKeyCollectionProvider!
+NCode.Secrets.Collections.SecretKeyCollectionExtensions
+NCode.Secrets.Collections.SecretKeyCollectionExtensions.extension(System.Collections.Generic.IEnumerable<NCode.Secrets.Keys.SecretKey!>!)
+NCode.Secrets.Collections.SecretKeyCollectionExtensions.extension(System.Collections.Generic.IEnumerable<NCode.Secrets.Keys.SecretKey!>!).GetActive(NCode.Secrets.Collections.SecretKeyCriteria criteria, System.DateTimeOffset now) -> System.Collections.Generic.IReadOnlyList<NCode.Secrets.Keys.SecretKey!>!
+NCode.Secrets.Collections.SecretKeyCollectionExtensions.extension(System.Collections.Generic.IEnumerable<NCode.Secrets.Keys.SecretKey!>!).GetValid(NCode.Secrets.Collections.SecretKeyCriteria criteria, System.DateTimeOffset now) -> System.Collections.Generic.IReadOnlyList<NCode.Secrets.Keys.SecretKey!>!
+NCode.Secrets.Collections.SecretKeyCollectionExtensions.extension(System.Collections.Generic.IEnumerable<NCode.Secrets.Keys.SecretKey!>!).Match(NCode.Secrets.Collections.SecretKeyCriteria criteria) -> System.Collections.Generic.IReadOnlyList<NCode.Secrets.Keys.SecretKey!>!
+NCode.Secrets.Collections.SecretKeyCollectionExtensions.extension(System.Collections.Generic.IEnumerable<NCode.Secrets.Keys.SecretKey!>!).TryGetCurrent(NCode.Secrets.Collections.SecretKeyCriteria criteria, System.DateTimeOffset now, out NCode.Secrets.Keys.SecretKey? secretKey) -> bool
 NCode.Secrets.Collections.SecretKeyCriteria
 NCode.Secrets.Collections.SecretKeyCriteria.Algorithm.get -> string?
 NCode.Secrets.Collections.SecretKeyCriteria.Algorithm.init -> void
@@ -71,6 +77,9 @@ NCode.Secrets.Collections.SecretKeyCriteria.RequirePrivateKey.init -> void
 NCode.Secrets.Collections.SecretKeyCriteria.SecretKeyCriteria() -> void
 NCode.Secrets.Collections.SecretKeyCriteria.Use.get -> string?
 NCode.Secrets.Collections.SecretKeyCriteria.Use.init -> void
+NCode.Secrets.Collections.SecretKeyCriteriaExtensions
+NCode.Secrets.Collections.SecretKeyCriteriaExtensions.extension(NCode.Secrets.Keys.SecretKey!)
+NCode.Secrets.Collections.SecretKeyCriteriaExtensions.extension(NCode.Secrets.Keys.SecretKey!).Matches(NCode.Secrets.Collections.SecretKeyCriteria criteria) -> bool
 NCode.Secrets.Collections.SecretKeyExpiresWhenComparer
 NCode.Secrets.Collections.SecretKeyExpiresWhenComparer.Compare(NCode.Secrets.Keys.SecretKey? x, NCode.Secrets.Keys.SecretKey? y) -> int
 NCode.Secrets.Collections.SecretKeyExpiresWhenComparer.SecretKeyExpiresWhenComparer() -> void
@@ -539,8 +548,13 @@ override sealed NCode.Secrets.RemoteKeys.RemoteDecryptionAlgorithm.Equals(NCode.
 override sealed NCode.Secrets.RemoteKeys.RemoteKeyAgreementAlgorithm.Equals(NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm? other) -> bool
 override sealed NCode.Secrets.RemoteKeys.RemoteKeyEncapsulationAlgorithm.Equals(NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm? other) -> bool
 override sealed NCode.Secrets.RemoteKeys.RemoteSigningAlgorithm.Equals(NCode.Secrets.RemoteKeys.RemoteKeyAlgorithm? other) -> bool
+static NCode.Secrets.Collections.SecretKeyCollectionExtensions.GetActive(this System.Collections.Generic.IEnumerable<NCode.Secrets.Keys.SecretKey!>! secretKeys, NCode.Secrets.Collections.SecretKeyCriteria criteria, System.DateTimeOffset now) -> System.Collections.Generic.IReadOnlyList<NCode.Secrets.Keys.SecretKey!>!
+static NCode.Secrets.Collections.SecretKeyCollectionExtensions.GetValid(this System.Collections.Generic.IEnumerable<NCode.Secrets.Keys.SecretKey!>! secretKeys, NCode.Secrets.Collections.SecretKeyCriteria criteria, System.DateTimeOffset now) -> System.Collections.Generic.IReadOnlyList<NCode.Secrets.Keys.SecretKey!>!
+static NCode.Secrets.Collections.SecretKeyCollectionExtensions.Match(this System.Collections.Generic.IEnumerable<NCode.Secrets.Keys.SecretKey!>! secretKeys, NCode.Secrets.Collections.SecretKeyCriteria criteria) -> System.Collections.Generic.IReadOnlyList<NCode.Secrets.Keys.SecretKey!>!
+static NCode.Secrets.Collections.SecretKeyCollectionExtensions.TryGetCurrent(this System.Collections.Generic.IEnumerable<NCode.Secrets.Keys.SecretKey!>! secretKeys, NCode.Secrets.Collections.SecretKeyCriteria criteria, System.DateTimeOffset now, out NCode.Secrets.Keys.SecretKey? secretKey) -> bool
 static NCode.Secrets.Collections.SecretKeyCriteria.operator !=(NCode.Secrets.Collections.SecretKeyCriteria left, NCode.Secrets.Collections.SecretKeyCriteria right) -> bool
 static NCode.Secrets.Collections.SecretKeyCriteria.operator ==(NCode.Secrets.Collections.SecretKeyCriteria left, NCode.Secrets.Collections.SecretKeyCriteria right) -> bool
+static NCode.Secrets.Collections.SecretKeyCriteriaExtensions.Matches(this NCode.Secrets.Keys.SecretKey! secretKey, NCode.Secrets.Collections.SecretKeyCriteria criteria) -> bool
 static NCode.Secrets.Collections.SecretKeyExpiresWhenComparer.Singleton.get -> NCode.Secrets.Collections.SecretKeyExpiresWhenComparer!
 static NCode.Secrets.KeyMaterial.PublicKeyPem.ReadSubjectPublicKeyInfo(string! pem) -> byte[]!
 static NCode.Secrets.KeyMaterial.PublicKeyPem.ReadSubjectPublicKeyInfo<TWriter>(string! pem, ref TWriter destination) -> void

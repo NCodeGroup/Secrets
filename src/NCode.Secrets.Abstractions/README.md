@@ -46,7 +46,9 @@ if (keys.TryGetByKeyId("signing-2027", out var key) && key is EccSecretKey eccKe
   `MlKemSecretKey` (ML-KEM). `RentPrivateKey` leases a symmetric key's bytes in a sensitive buffer that disposing the
   lease zeroes.
 - **Collections.** `ISecretKeyCollection`, which finds a key by its id, and `ISecretKeyCollectionProvider`, which
-  gives the application's current collection of keys.
+  gives the application's current collection of keys. `SecretKeyCriteria` and the rules that choose keys by it:
+  `Matches` judges one key, `Match`, `GetActive` and `GetValid` filter a sequence of keys, and `TryGetCurrent`
+  picks the key that signs now.
 - **Creating keys.** `ISecretKeyFactory`, which creates a key from a .NET key such as an `RSA`, `ECDsa` or `MLDsa`,
   from PEM, from a certificate or from a public key, and the parameters that generate or import a key.
 - **Private material in memory.** `ISecretKeyMaterialProtector`, which keeps a key's private material encrypted in

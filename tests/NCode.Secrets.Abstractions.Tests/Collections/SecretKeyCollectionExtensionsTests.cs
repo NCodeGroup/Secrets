@@ -2,14 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using NCode.Secrets.Collections;
-using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
-using NCode.Secrets.KeyTypes;
+using NCode.Secrets.Tests.Keys;
 
 namespace NCode.Secrets.Tests.Collections;
 
-// See ADR-1595 decisions 2 and 3.
-public class SecretKeyCollectionExtensionsTests : BaseTests
+// See ADR-1595 decisions 2 and 3, and ADR-1721 decision 1.
+public class SecretKeyCollectionExtensionsTests
 {
     private static DateTimeOffset Now { get; } = new(2027, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
@@ -18,9 +17,6 @@ public class SecretKeyCollectionExtensionsTests : BaseTests
     private static DateTimeOffset Yesterday { get; } = Now.AddDays(-1);
 
     private static DateTimeOffset LastMonth { get; } = Now.AddDays(-30);
-
-    private static byte[] KeyBytes { get; } =
-    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
 
     #region Match Tests
 
@@ -198,14 +194,7 @@ public class SecretKeyCollectionExtensionsTests : BaseTests
 
     #region Scaffolding
 
-    private SymmetricSecretKey CreateKey(KeyMetadata metadata)
-    {
-        var factory = new DefaultSecretKeyFactory(
-            SecretKeyMaterialProtector,
-            new DefaultEccCurveCatalog([])
-        );
-        return factory.CreateSymmetric(metadata, KeyBytes);
-    }
+    private static TestSecretKey CreateKey(KeyMetadata metadata) => new(metadata);
 
     #endregion
 }
