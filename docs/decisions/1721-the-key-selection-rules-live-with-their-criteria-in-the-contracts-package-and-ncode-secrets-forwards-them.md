@@ -60,7 +60,9 @@ match that activated last.
    rule of ADR-1595 decision 2 and the filters and current key of its decision 3, stays as it is.
 2. **NCode.Secrets forwards both.** Its `AssemblyInfo.cs` holds an `[assembly: TypeForwardedTo]` for each class,
    and its public API files record the move, as ADR-1713 decision 3 says, so code compiled against an
-   `NCode.Secrets` that declares them finds them in the contracts package.
+   `NCode.Secrets` that declares them finds them in the contracts package, which is what a type forward is for
+   ([Type forwarding in the common language runtime](https://learn.microsoft.com/dotnet/standard/assembly/type-forwarding)).
+   [#241](https://github.com/NCodeGroup/Secrets/issues/241) moves the classes and adds the forwards.
 3. **ADR-1595's other helpers stay in `NCode.Secrets`.** `AsymmetricSecretKeyExtensions`, which hashes and compares
    keys' public halves, and `SecretKeyGenerationExtensions` and `SecretKeyTypeCatalogExtensions`, which generate key
    material into a sensitive buffer, are helpers that ADR-1603 decision 2 keeps there.
