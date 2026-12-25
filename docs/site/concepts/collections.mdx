@@ -8,7 +8,8 @@ sidebar:
 
 A consumer of keys chooses among them: the key that signs now, the keys that verify, the key that a `kid` names. A
 collection holds the keys, and one set of criteria and filters chooses, so every consumer applies the same rule. This
-page names the collections, the criteria and the filters.
+page names the collections, the criteria and the filters. The `NCode.Secrets.Abstractions` package holds them all,
+so a library that references only the contracts chooses keys by the same rule as every host.
 
 ## Collections
 
@@ -55,4 +56,5 @@ every host, without waiting for its predecessor to retire.
 
 - [Active and validity windows](/concepts/lifecycle/)
 - [The key model](/concepts/keys/)
+- [ADR-1721](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1721-the-key-selection-rules-live-with-their-criteria-in-the-contracts-package-and-ncode-secrets-forwards-them.md)
 - [ADR-1595](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1595-every-asymmetric-key-says-whether-it-holds-its-private-half-and-a-collections-current-key-is-the-active-match-that-activated-last.md)
