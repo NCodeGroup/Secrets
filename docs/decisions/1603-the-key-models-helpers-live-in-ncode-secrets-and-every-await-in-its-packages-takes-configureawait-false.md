@@ -1,6 +1,6 @@
 # 1603. The key model's helpers live in NCode.Secrets, and every await in its packages takes ConfigureAwait(false)
 
-- **Status:** Accepted (amended by 1712 and 1713)
+- **Status:** Accepted (amended by 1712, 1713 and 1719)
 - **Date:** 2026-12-11
 - **Deciders:** NCode Group
 - **Supersedes:** project-template ADR-0133, in part: its rule that an abstractions package holds no helper logic, for
@@ -109,8 +109,9 @@ every `await` under `src/` takes `ConfigureAwait(false)`, which CA2007 enforces.
 
 ## References
 
-- `src/NCode.Secrets/KeyMaterial/SecretKeyMaterialProtectorExtensions.cs`, `SecretKeyExtensions.cs` and
-  `KeySizesUtility.cs`, and `src/NCode.Secrets/KeyTypes/SecretKeyTypeDescriptorExtensions.cs` — the helpers
+- `src/NCode.Secrets.Abstractions/KeyMaterial/SecretKeyMaterialProtectorExtensions.cs`,
+  `src/NCode.Secrets/KeyMaterial/SecretKeyExtensions.cs` and `KeySizesUtility.cs`, and
+  `src/NCode.Secrets/KeyTypes/SecretKeyTypeDescriptorExtensions.cs` — the helpers
 - `.editorconfig` — CA2007 for `src/**/*.cs`
 - [ConfigureAwait FAQ](https://devblogs.microsoft.com/dotnet/configureawait-faq/), Microsoft .NET Blog, read on
   2026-12-11
