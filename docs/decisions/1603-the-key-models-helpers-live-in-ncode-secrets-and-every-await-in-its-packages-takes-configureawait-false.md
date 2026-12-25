@@ -1,6 +1,6 @@
 # 1603. The key model's helpers live in NCode.Secrets, and every await in its packages takes ConfigureAwait(false)
 
-- **Status:** Accepted (amended by 1712, 1713 and 1719)
+- **Status:** Accepted (amended by 1712, 1713, 1719 and 1721)
 - **Date:** 2026-12-11
 - **Deciders:** NCode Group
 - **Supersedes:** project-template ADR-0133, in part: its rule that an abstractions package holds no helper logic, for
