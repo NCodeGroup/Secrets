@@ -19,7 +19,9 @@ public class SecretKeyExtensionsTests
     {
         var key = new TestSecretKey(new KeyMetadata(), keySizeBits: 256);
 
+#pragma warning disable CS0618 // Validate is obsolete (ADR-1719); these tests cover it until it is removed.
         var result = key.Validate<TestSecretKey>(LegalSizes);
+#pragma warning restore CS0618
 
         Assert.Same(key, result);
     }
@@ -29,9 +31,11 @@ public class SecretKeyExtensionsTests
     {
         SecretKey key = new TestSecretKey(new KeyMetadata(), keySizeBits: 256);
 
+#pragma warning disable CS0618 // Validate is obsolete (ADR-1719); these tests cover it until it is removed.
         var exception = Assert.Throws<ArgumentException>(() =>
             key.Validate<OtherSecretKey>(LegalSizes)
         );
+#pragma warning restore CS0618
 
         Assert.Equal("secretKey", exception.ParamName);
     }
@@ -41,9 +45,11 @@ public class SecretKeyExtensionsTests
     {
         var key = new TestSecretKey(new KeyMetadata(), keySizeBits: 128);
 
+#pragma warning disable CS0618 // Validate is obsolete (ADR-1719); these tests cover it until it is removed.
         var exception = Assert.Throws<ArgumentException>(() =>
             key.Validate<TestSecretKey>(LegalSizes)
         );
+#pragma warning restore CS0618
 
         Assert.Equal("secretKey", exception.ParamName);
     }
@@ -53,9 +59,11 @@ public class SecretKeyExtensionsTests
     {
         SecretKey secretKey = null!;
 
+#pragma warning disable CS0618 // Validate is obsolete (ADR-1719); these tests cover it until it is removed.
         var exception = Assert.Throws<ArgumentNullException>(() =>
             secretKey.Validate<TestSecretKey>(LegalSizes)
         );
+#pragma warning restore CS0618
 
         Assert.Equal("secretKey", exception.ParamName);
     }

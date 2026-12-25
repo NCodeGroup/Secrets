@@ -12,6 +12,7 @@ namespace NCode.Secrets.KeyMaterial;
 /// </summary>
 /// <seealso href="/concepts/keys/"/>
 // See ADR-1603 decision 2.
+// See ADR-1719 decision 2.
 [PublicAPI]
 public static class SecretKeyExtensions
 {
@@ -23,6 +24,9 @@ public static class SecretKeyExtensions
         /// <param name="legalKeyBitSizes">Contains a collection of valid key sizes.</param>
         /// <typeparam name="T">The expected type of the secret key.</typeparam>
         /// <returns>The secret key as the expected type.</returns>
+        [Obsolete(
+            "Check a key's type and size with the key check of the algorithm library that declares the algorithm's sizes. The next major version of NCode.Secrets removes this member."
+        )]
         public T Validate<T>(IEnumerable<KeySizes> legalKeyBitSizes)
             where T : SecretKey
         {
