@@ -94,8 +94,8 @@ operations keeps its plaintext copy alive for as long as it holds it, outside th
 - [ADR-1668](1668-key-material-access-protection-and-lookup-are-benchmarked-in-a-project-nothing-runs-against-a-committed-baseline.md):
   Key material access, protection and lookup are benchmarked in a project nothing runs, against a committed baseline
   — the benchmarks and their baseline
-- `src/NCode.Secrets/KeyMaterial/SecretKeyMaterialProtectorExtensions.cs` — `UnprotectPkcs8PrivateKey`, the import an
-  RSA or elliptic-curve key's export makes
+- `src/NCode.Secrets.Abstractions/KeyMaterial/SecretKeyMaterialProtectorExtensions.cs` — `UnprotectPkcs8PrivateKey`,
+  the import an RSA or elliptic-curve key's export makes
 - `src/NCode.Secrets/Keys/DefaultRsaSecretKey.cs` and `src/NCode.Secrets/Keys/DefaultEccSecretKey.cs` — the exports of
   a private RSA and elliptic-curve key
 - `benchmarks/NCode.Secrets.Benchmarks/Baseline/NCode.Secrets.Benchmarks.KeyMaterialBenchmarks-report-github.md`
