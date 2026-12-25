@@ -1,6 +1,6 @@
 # 1713. A symmetric key's lease and the parameter-set catalogs live in the contracts package, and NCode.Secrets forwards them
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1719)
 - **Date:** 2026-12-24
 - **Deciders:** NCode Group
 - **Amends:** 1603, 1712

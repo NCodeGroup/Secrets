@@ -174,6 +174,12 @@ NCode.Secrets.KeyMaterial.SecretKeyImportParameters.Format.init -> void
 NCode.Secrets.KeyMaterial.SecretKeyImportParameters.KeyMaterial.get -> string!
 NCode.Secrets.KeyMaterial.SecretKeyImportParameters.KeyMaterial.init -> void
 NCode.Secrets.KeyMaterial.SecretKeyImportParameters.SecretKeyImportParameters() -> void
+NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions
+NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.extension(NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector!)
+NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.extension(NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector!).Protect(System.ReadOnlySpan<byte> plaintext) -> System.ReadOnlyMemory<byte>
+NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.extension(NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector!).RentUnprotected(System.ReadOnlySpan<byte> protectedData, out System.ReadOnlySpan<byte> plaintext) -> System.IDisposable!
+NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.extension(NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector!).Unprotect<TWriter>(System.ReadOnlySpan<byte> protectedData, ref TWriter destination) -> void
+NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.extension(NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector!).UnprotectPkcs8PrivateKey<T>(System.ReadOnlySpan<byte> protectedPkcs8PrivateKey, System.Func<T!>! algorithmFactory) -> T!
 NCode.Secrets.Keys.AkpSecretKey
 NCode.Secrets.Keys.AkpSecretKey.AkpSecretKey(NCode.Secrets.Keys.KeyMetadata metadata, System.Security.Cryptography.MLDsaAlgorithm! algorithm, System.ReadOnlyMemory<byte> publicKey, System.ReadOnlyMemory<byte>? certificateRawData, System.Collections.Generic.IReadOnlyList<System.ReadOnlyMemory<byte>>? issuerCertificatesRawData) -> void
 NCode.Secrets.Keys.AkpSecretKey.AkpSecretKey(NCode.Secrets.Keys.KeyMetadata metadata, System.Security.Cryptography.MLDsaAlgorithm! algorithm, System.ReadOnlyMemory<byte> publicKey, System.ReadOnlyMemory<byte>? certificateRawData) -> void
@@ -539,6 +545,10 @@ static NCode.Secrets.Collections.SecretKeyExpiresWhenComparer.Singleton.get -> N
 static NCode.Secrets.KeyMaterial.PublicKeyPem.ReadSubjectPublicKeyInfo(string! pem) -> byte[]!
 static NCode.Secrets.KeyMaterial.PublicKeyPem.ReadSubjectPublicKeyInfo<TWriter>(string! pem, ref TWriter destination) -> void
 static NCode.Secrets.KeyMaterial.SecretKeyImportParameters.FromSubjectPublicKeyInfo(System.ReadOnlySpan<byte> subjectPublicKeyInfo) -> NCode.Secrets.KeyMaterial.SecretKeyImportParameters!
+static NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.Protect(this NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector! protector, System.ReadOnlySpan<byte> plaintext) -> System.ReadOnlyMemory<byte>
+static NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.RentUnprotected(this NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector! protector, System.ReadOnlySpan<byte> protectedData, out System.ReadOnlySpan<byte> plaintext) -> System.IDisposable!
+static NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.Unprotect<TWriter>(this NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector! protector, System.ReadOnlySpan<byte> protectedData, ref TWriter destination) -> void
+static NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.UnprotectPkcs8PrivateKey<T>(this NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector! protector, System.ReadOnlySpan<byte> protectedPkcs8PrivateKey, System.Func<T!>! algorithmFactory) -> T!
 static NCode.Secrets.Keys.KeyLifecycle.IsActive(System.DateTimeOffset? activatesWhen, System.DateTimeOffset? retiresWhen, System.DateTimeOffset? expiresWhen, System.DateTimeOffset now) -> bool
 static NCode.Secrets.Keys.KeyLifecycle.IsExpired(System.DateTimeOffset? expiresWhen, System.DateTimeOffset now) -> bool
 static NCode.Secrets.Keys.KeyMetadata.operator !=(NCode.Secrets.Keys.KeyMetadata left, NCode.Secrets.Keys.KeyMetadata right) -> bool

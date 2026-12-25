@@ -15,7 +15,9 @@ public class KeySizesUtilityTests
     {
         var legalSize = new KeySizes(minSize: 256, maxSize: 256, skipSize: 0);
 
+#pragma warning disable CS0618 // KeySizesUtility is obsolete (ADR-1719); these tests cover it until it is removed.
         Assert.True(KeySizesUtility.IsLegalSize(legalSize, 256));
+#pragma warning restore CS0618
     }
 
     [Fact]
@@ -23,7 +25,9 @@ public class KeySizesUtilityTests
     {
         var legalSize = new KeySizes(minSize: 256, maxSize: 256, skipSize: 0);
 
+#pragma warning disable CS0618 // KeySizesUtility is obsolete (ADR-1719); these tests cover it until it is removed.
         Assert.False(KeySizesUtility.IsLegalSize(legalSize, 128));
+#pragma warning restore CS0618
     }
 
     [Theory]
@@ -37,7 +41,9 @@ public class KeySizesUtilityTests
     {
         var legalSize = new KeySizes(minSize: 1024, maxSize: 4096, skipSize: 1024);
 
+#pragma warning disable CS0618 // KeySizesUtility is obsolete (ADR-1719); these tests cover it until it is removed.
         Assert.Equal(expected, KeySizesUtility.IsLegalSize(legalSize, size));
+#pragma warning restore CS0618
     }
 
     #endregion
@@ -53,7 +59,9 @@ public class KeySizesUtilityTests
             new KeySizes(minSize: 256, maxSize: 256, skipSize: 0),
         };
 
+#pragma warning disable CS0618 // KeySizesUtility is obsolete (ADR-1719); these tests cover it until it is removed.
         Assert.True(KeySizesUtility.IsLegalSize(legalSizes, 256));
+#pragma warning restore CS0618
     }
 
     [Fact]
@@ -65,7 +73,9 @@ public class KeySizesUtilityTests
             new KeySizes(minSize: 256, maxSize: 256, skipSize: 0),
         };
 
+#pragma warning disable CS0618 // KeySizesUtility is obsolete (ADR-1719); these tests cover it until it is removed.
         Assert.False(KeySizesUtility.IsLegalSize(legalSizes, 512));
+#pragma warning restore CS0618
     }
 
     #endregion

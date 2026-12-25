@@ -15,6 +15,22 @@ public class SecretKeyMaterialProtectorExtensionsTests : BaseTests
 
     private static byte[] CreatePlaintext() => RandomNumberGenerator.GetBytes(PlaintextLength);
 
+    #region Type Forward Tests
+
+    // See ADR-1719 decision 1.
+    [Fact]
+    public void Type_Always_LivesInTheContractsPackageAndNCodeSecretsForwardsIt()
+    {
+        var type = typeof(SecretKeyMaterialProtectorExtensions);
+
+        var forwardedTypes = typeof(DefaultSecretKeyMaterialProtector).Assembly.GetForwardedTypes();
+
+        Assert.Equal("NCode.Secrets.Abstractions", type.Assembly.GetName().Name);
+        Assert.Contains(type, forwardedTypes);
+    }
+
+    #endregion
+
     private byte[] ProtectToArray(byte[] plaintext)
     {
         var protectedData = SecretKeyMaterialProtector.Protect(plaintext);

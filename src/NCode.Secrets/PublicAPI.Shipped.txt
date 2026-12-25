@@ -68,12 +68,12 @@ NCode.Secrets.KeyMaterial.KeySizesUtility
 NCode.Secrets.KeyMaterial.SecretKeyExtensions
 NCode.Secrets.KeyMaterial.SecretKeyExtensions.extension(NCode.Secrets.Keys.SecretKey!)
 NCode.Secrets.KeyMaterial.SecretKeyExtensions.extension(NCode.Secrets.Keys.SecretKey!).Validate<T>(System.Collections.Generic.IEnumerable<System.Security.Cryptography.KeySizes!>! legalKeyBitSizes) -> T!
-NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions
-NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.extension(NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector!)
-NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.extension(NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector!).Protect(System.ReadOnlySpan<byte> plaintext) -> System.ReadOnlyMemory<byte>
-NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.extension(NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector!).RentUnprotected(System.ReadOnlySpan<byte> protectedData, out System.ReadOnlySpan<byte> plaintext) -> System.IDisposable!
-NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.extension(NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector!).Unprotect<TWriter>(System.ReadOnlySpan<byte> protectedData, ref TWriter destination) -> void
-NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.extension(NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector!).UnprotectPkcs8PrivateKey<T>(System.ReadOnlySpan<byte> protectedPkcs8PrivateKey, System.Func<T!>! algorithmFactory) -> T!
+NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions (forwarded, contained in NCode.Secrets.Abstractions)
+NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.extension(NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector!) (forwarded, contained in NCode.Secrets.Abstractions)
+NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.extension(NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector!).Protect(System.ReadOnlySpan<byte> plaintext) -> System.ReadOnlyMemory<byte> (forwarded, contained in NCode.Secrets.Abstractions)
+NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.extension(NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector!).RentUnprotected(System.ReadOnlySpan<byte> protectedData, out System.ReadOnlySpan<byte> plaintext) -> System.IDisposable! (forwarded, contained in NCode.Secrets.Abstractions)
+NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.extension(NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector!).Unprotect<TWriter>(System.ReadOnlySpan<byte> protectedData, ref TWriter destination) -> void (forwarded, contained in NCode.Secrets.Abstractions)
+NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.extension(NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector!).UnprotectPkcs8PrivateKey<T>(System.ReadOnlySpan<byte> protectedPkcs8PrivateKey, System.Func<T!>! algorithmFactory) -> T! (forwarded, contained in NCode.Secrets.Abstractions)
 NCode.Secrets.Keys.AsymmetricSecretKeyExtensions
 NCode.Secrets.Keys.AsymmetricSecretKeyExtensions.extension(NCode.Secrets.Keys.AsymmetricSecretKey!)
 NCode.Secrets.Keys.AsymmetricSecretKeyExtensions.extension(NCode.Secrets.Keys.AsymmetricSecretKey!).ExportCertificateWithPrivateKey() -> System.Security.Cryptography.X509Certificates.X509Certificate2!
@@ -115,10 +115,10 @@ static NCode.Secrets.DefaultRegistration.AddSecretsLibrary(this Microsoft.Extens
 static NCode.Secrets.KeyMaterial.KeySizesUtility.IsLegalSize(System.Collections.Generic.IEnumerable<System.Security.Cryptography.KeySizes!>! legalSizes, int size) -> bool
 static NCode.Secrets.KeyMaterial.KeySizesUtility.IsLegalSize(System.Security.Cryptography.KeySizes! legalSize, int size) -> bool
 static NCode.Secrets.KeyMaterial.SecretKeyExtensions.Validate<T>(this NCode.Secrets.Keys.SecretKey! secretKey, System.Collections.Generic.IEnumerable<System.Security.Cryptography.KeySizes!>! legalKeyBitSizes) -> T!
-static NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.Protect(this NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector! protector, System.ReadOnlySpan<byte> plaintext) -> System.ReadOnlyMemory<byte>
-static NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.RentUnprotected(this NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector! protector, System.ReadOnlySpan<byte> protectedData, out System.ReadOnlySpan<byte> plaintext) -> System.IDisposable!
-static NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.Unprotect<TWriter>(this NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector! protector, System.ReadOnlySpan<byte> protectedData, ref TWriter destination) -> void
-static NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.UnprotectPkcs8PrivateKey<T>(this NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector! protector, System.ReadOnlySpan<byte> protectedPkcs8PrivateKey, System.Func<T!>! algorithmFactory) -> T!
+static NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.Protect(this NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector! protector, System.ReadOnlySpan<byte> plaintext) -> System.ReadOnlyMemory<byte> (forwarded, contained in NCode.Secrets.Abstractions)
+static NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.RentUnprotected(this NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector! protector, System.ReadOnlySpan<byte> protectedData, out System.ReadOnlySpan<byte> plaintext) -> System.IDisposable! (forwarded, contained in NCode.Secrets.Abstractions)
+static NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.Unprotect<TWriter>(this NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector! protector, System.ReadOnlySpan<byte> protectedData, ref TWriter destination) -> void (forwarded, contained in NCode.Secrets.Abstractions)
+static NCode.Secrets.KeyMaterial.SecretKeyMaterialProtectorExtensions.UnprotectPkcs8PrivateKey<T>(this NCode.Secrets.KeyMaterial.ISecretKeyMaterialProtector! protector, System.ReadOnlySpan<byte> protectedPkcs8PrivateKey, System.Func<T!>! algorithmFactory) -> T! (forwarded, contained in NCode.Secrets.Abstractions)
 static NCode.Secrets.Keys.AsymmetricSecretKeyExtensions.ExportCertificateWithPrivateKey(this NCode.Secrets.Keys.AsymmetricSecretKey! secretKey) -> System.Security.Cryptography.X509Certificates.X509Certificate2!
 static NCode.Secrets.Keys.AsymmetricSecretKeyExtensions.HasSamePublicKey(this NCode.Secrets.Keys.AsymmetricSecretKey! secretKey, NCode.Secrets.Keys.AsymmetricSecretKey! other) -> bool
 static NCode.Secrets.Keys.AsymmetricSecretKeyExtensions.TryComputeSubjectPublicKeyInfoHash(this NCode.Secrets.Keys.AsymmetricSecretKey! secretKey, System.Security.Cryptography.HashAlgorithmName hashAlgorithm, System.Span<byte> destination, out int bytesWritten) -> bool

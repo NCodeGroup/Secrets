@@ -14,7 +14,7 @@ namespace NCode.Secrets.KeyMaterial;
 /// </summary>
 /// <seealso href="/guides/extend-the-model/"/>
 // See ADR-1540.
-// See ADR-1603 decision 2.
+// See ADR-1719 decision 1.
 [PublicAPI]
 public static class SecretKeyMaterialProtectorExtensions
 {

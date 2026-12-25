@@ -50,7 +50,8 @@ if (keys.TryGetByKeyId("signing-2027", out var key) && key is EccSecretKey eccKe
 - **Creating keys.** `ISecretKeyFactory`, which creates a key from a .NET key such as an `RSA`, `ECDsa` or `MLDsa`,
   from PEM, from a certificate or from a public key, and the parameters that generate or import a key.
 - **Private material in memory.** `ISecretKeyMaterialProtector`, which keeps a key's private material encrypted in
-  memory.
+  memory, and `SecretKeyMaterialProtectorExtensions`, which protects a key's material, unprotects it into a
+  sensitive buffer that is zeroed after use and imports a PKCS#8 private key from its protected form.
 - **Key types.** `ISecretKeyTypeCatalog` and `ISecretKeyTypeDescriptor`, which describe each type of key,
   `IEccCurveCatalog`, which lists the supported elliptic curves, `MlDsaParameterSets`, `MlKemParameterSets` and
   `SlhDsaParameterSets`, which list the post-quantum parameter sets, and `SecretKeyTypes` and `SecretKeyUses`, the
