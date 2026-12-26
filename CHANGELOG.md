@@ -6,6 +6,121 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.15.0] - 2026-12-25
+
+### Changed
+
+- Package validation compares each package with the published 1.14.0 package.
+- [ADR-1721](docs/decisions/1721-the-key-selection-rules-live-with-their-criteria-in-the-contracts-package-and-ncode-secrets-forwards-them.md)
+  records that `SecretKeyCriteriaExtensions` and `SecretKeyCollectionExtensions`, the key selection rules `Matches`,
+  `Match`, `GetActive`, `GetValid` and `TryGetCurrent`, belong in the `NCode.Secrets.Abstractions` package beside
+  `SecretKeyCriteria`, with `NCode.Secrets` forwarding them, so a library that references only the contracts can
+  choose keys; a later release moves them
+  ([#241](https://github.com/NCodeGroup/Secrets/issues/241)).
+  ([#236](https://github.com/NCodeGroup/Secrets/issues/236), [ADR-1721](docs/decisions/1721-the-key-selection-rules-live-with-their-criteria-in-the-contracts-package-and-ncode-secrets-forwards-them.md))
+- `SecretKeyCriteriaExtensions` and `SecretKeyCollectionExtensions`, the key selection rules `Matches`, `Match`,
+  `GetActive`, `GetValid` and `TryGetCurrent`, live in the `NCode.Secrets.Abstractions` package beside
+  `SecretKeyCriteria`, in the namespace they had, so a library that references only the contracts chooses keys by
+  the rule every host shares; `NCode.Secrets` forwards both, so code built against an earlier version keeps working.
+  ([#241](https://github.com/NCodeGroup/Secrets/issues/241), [ADR-1721](docs/decisions/1721-the-key-selection-rules-live-with-their-criteria-in-the-contracts-package-and-ncode-secrets-forwards-them.md))
+
+## [1.14.0] - 2026-12-25
+
+### Changed
+
+- Package validation compares each package with the published 1.13.0 package.
+- `SecretKeyMaterialProtectorExtensions`, which protects, unprotects and imports a key's material through
+  `ISecretKeyMaterialProtector`, lives in the `NCode.Secrets.Abstractions` package, in the namespace it had, so a
+  key type in a library that references only the contracts can call it; `NCode.Secrets` forwards it, so code built
+  against an earlier version keeps working.
+  ([#235](https://github.com/NCodeGroup/Secrets/issues/235), [ADR-1719](docs/decisions/1719-the-key-material-protectors-helpers-live-with-the-protector-and-the-algorithm-size-checks-are-obsolete.md))
+
+### Deprecated
+
+- `SecretKeyExtensions.Validate<T>` and `KeySizesUtility`, which check a key against an algorithm's sizes, are
+  obsolete: check a key with the algorithm library that declares its sizes. The next major version removes them.
+  ([#235](https://github.com/NCodeGroup/Secrets/issues/235), [ADR-1719](docs/decisions/1719-the-key-material-protectors-helpers-live-with-the-protector-and-the-algorithm-size-checks-are-obsolete.md))
+
+## [1.13.0] - 2026-12-24
+
+### Changed
+
+- Package validation compares each package with the published 1.12.0 package.
+- `AGENTS.md` says how a Linux machine without Chrome gets the browser and the system libraries that the docs site's
+  check needs: `pnpm run browser --with-deps`, once, in the NCodeGroup/docs toolchain's clone.
+  ([#206](https://github.com/NCodeGroup/Secrets/issues/206))
+- `RentPrivateKey` and the parameter-set catalogs `MlDsaParameterSets`, `MlKemParameterSets` and
+  `SlhDsaParameterSets` live in the `NCode.Secrets.Abstractions` package, in the namespaces they had, so a library
+  that references only the contracts can call them; `NCode.Secrets` forwards each to it, so code built against an
+  earlier version keeps working.
+  ([#228](https://github.com/NCodeGroup/Secrets/issues/228), [ADR-1713](docs/decisions/1713-a-symmetric-keys-lease-and-the-parameter-set-catalogs-live-in-the-contracts-package-and-ncode-secrets-forwards-them.md))
+
+## [1.12.0] - 2026-12-24
+
+### Added
+
+- `MlDsaParameterSets`, `MlKemParameterSets` and `SlhDsaParameterSets` are public: each lists its algorithm's parameter
+  sets and finds one by name, and the ML-DSA and ML-KEM ones by public key size.
+  ([#220](https://github.com/NCodeGroup/Secrets/issues/220), [ADR-1712](docs/decisions/1712-the-key-models-public-key-format-reader-lives-with-its-contracts-its-parameter-set-catalogs-are-public-and-a-public-key-der-may-be-returned-as-an-array.md))
+- `PublicKeyPem.ReadSubjectPublicKeyInfo` reads a `PUBLIC KEY` PEM into an array or a buffer writer,
+  `SecretKeyImportParameters.FromSubjectPublicKeyInfo` makes the import parameters of a `SubjectPublicKeyInfo`, and
+  `AsymmetricSecretKey.ExportSubjectPublicKeyInfo()` and `TryExportSubjectPublicKeyInfo` export a key's public half as
+  DER. ([#219](https://github.com/NCodeGroup/Secrets/issues/219), [ADR-1712](docs/decisions/1712-the-key-models-public-key-format-reader-lives-with-its-contracts-its-parameter-set-catalogs-are-public-and-a-public-key-der-may-be-returned-as-an-array.md))
+- `AsymmetricSecretKey.CertificateChainRawData` lists a key's certificate and its issuers' certificates, and
+  `TryComputeCertificateHash` hashes its certificate without loading it.
+  ([#218](https://github.com/NCodeGroup/Secrets/issues/218))
+- `RentPrivateKey` leases a symmetric key's bytes in a sensitive buffer that disposing the lease zeroes.
+  ([#217](https://github.com/NCodeGroup/Secrets/issues/217))
+- `ExportCertificateWithPrivateKey` returns an RSA, elliptic-curve, ML-DSA, ML-KEM or SLH-DSA key's certificate bound
+  to its private half as an ephemeral key that no file holds, such as a TLS client certificate; on Windows, SChannel
+  refuses an ephemeral key, so a caller there loads the certificate into the key store it chooses. .NET 10 can't bind
+  a composite ML-DSA key, so it refuses one, and on Windows and macOS it can't bind an ML-KEM or SLH-DSA key, so the
+  member throws `PlatformNotSupportedException` there.
+  ([#216](https://github.com/NCodeGroup/Secrets/issues/216), [ADR-1711](docs/decisions/1711-a-keys-certificate-is-bound-to-its-private-half-as-an-ephemeral-key-in-memory-and-a-caller-on-windows-chooses-the-key-store-schannel-needs.md))
+
+### Changed
+
+- Package validation compares each package with the published 1.11.1 package.
+- The ML-KEM, SLH-DSA and composite ML-DSA key types refuse a PEM whose label isn't `PUBLIC KEY` with the message of
+  `PublicKeyPem.ReadSubjectPublicKeyInfo`, "Only 'PUBLIC KEY' PEM material may be imported; got '<label>'.", and name
+  its `pem` parameter; the RSA, elliptic-curve and ML-DSA key types, which also take a `CERTIFICATE` PEM, keep their
+  message. ([#219](https://github.com/NCodeGroup/Secrets/issues/219))
+- The per-process key that protects key material in memory is generated straight into its secret's pinned buffer, so no
+  other buffer ever holds it. ([#222](https://github.com/NCodeGroup/Secrets/issues/222))
+- The packages depend on NCode.Buffers 5.10.0, whose buffer writer helpers write every growing export.
+  ([#221](https://github.com/NCodeGroup/Secrets/issues/221))
+
+## [1.11.1] - 2026-12-23
+
+### Changed
+
+- Package validation compares each package with the published 1.11.0 package.
+- `AGENTS.md` says that a template update's plan folds published changelog entries with
+  `.template/Publish-Release.ps1 -Fold` in a step of its own and that no other plan folds, now that `-Fold -WhatIf`
+  lists no 0.x release. ([#204](https://github.com/NCodeGroup/Secrets/issues/204))
+- `AGENTS.md` says that the line that selects Node 26 from nvs before the gate or the docs site's checks works only on
+  Windows, and when a Linux shell can leave it out. ([#201](https://github.com/NCodeGroup/Secrets/issues/201))
+- The documentation site's API reference has a page for each namespace and public type of every package, generated
+  from the code and its documentation comments by the NCodeGroup/docs toolchain v0.37.1, browsed as a tree of
+  namespaces and types, and each type's page links the guide that explains it. ([#181](https://github.com/NCodeGroup/Secrets/issues/181))
+
+### Removed
+
+- The documentation site's hand-written API map and the gate's check of it, `build/check-api-map.mjs`: the generated
+  API reference covers every public type. ([#181](https://github.com/NCodeGroup/Secrets/issues/181))
+
+## [1.11.0] - 2026-12-22
+
+### Changed
+
+- `docs/api-compatibility.md` says how to prove the package validation comparison with a local pack, and how a
+  restore recovers from `NU1102` right after nuget.org publishes the baseline version.
+  ([NCodeGroup/project-template#1628](https://github.com/NCodeGroup/project-template/issues/1628))
+- Package validation compares each package with the published 1.10.2 package.
+- The `NCode.Secrets` package's description, the repository README's header and the documentation site's description
+  and home page name a TPM and a hardware security module beside AWS KMS, Azure Key Vault and Google Cloud KMS.
+  ([#196](https://github.com/NCodeGroup/Secrets/issues/196))
+
 ## [1.10.2] - 2026-12-22
 
 ### Changed
@@ -728,7 +843,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   public half. ([#5](https://github.com/NCodeGroup/Secrets/issues/5),
   [ADR-1575](docs/decisions/1575-a-remote-key-is-an-rsa-or-ecc-key-that-holds-its-public-half-acts-only-as-its-rows-kind-and-has-every-result-checked-locally.md))
 
-[unreleased]: https://github.com/NCodeGroup/Secrets/compare/v1.10.2...HEAD
+[unreleased]: https://github.com/NCodeGroup/Secrets/compare/v1.15.0...HEAD
+[1.15.0]: https://github.com/NCodeGroup/Secrets/compare/v1.14.0...v1.15.0
+[1.14.0]: https://github.com/NCodeGroup/Secrets/compare/v1.13.0...v1.14.0
+[1.13.0]: https://github.com/NCodeGroup/Secrets/compare/v1.12.0...v1.13.0
+[1.12.0]: https://github.com/NCodeGroup/Secrets/compare/v1.11.1...v1.12.0
+[1.11.1]: https://github.com/NCodeGroup/Secrets/compare/v1.11.0...v1.11.1
+[1.11.0]: https://github.com/NCodeGroup/Secrets/compare/v1.10.2...v1.11.0
 [1.10.2]: https://github.com/NCodeGroup/Secrets/compare/v1.10.1...v1.10.2
 [1.10.1]: https://github.com/NCodeGroup/Secrets/compare/v1.10.0...v1.10.1
 [1.10.0]: https://github.com/NCodeGroup/Secrets/compare/v1.9.0...v1.10.0
