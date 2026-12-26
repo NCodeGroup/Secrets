@@ -1,6 +1,6 @@
 # 1579. A key signs and encrypts only in its active window, and verifies and decrypts only in its validity window
 
-- **Status:** Accepted (amended by NCodeGroup/Jose ADR-1587)
+- **Status:** Accepted (amended by NCodeGroup/Jose ADR-1587 and ADR-1722)
 - **Date:** 2026-12-06
 - **Deciders:** NCode Group
 
@@ -44,6 +44,10 @@ window. `KeyLifecycle` is the one rule that judges both.**
    fit. It tries the preferred algorithms in order and, for each, the keys in the caller's order, and takes the first
    key that fits, so a caller that prefers one active key over another orders them itself, and a successor takes over
    as the clock passes its activation, with no coordination between hosts.
+   [NCodeGroup/Jose ADR-1722](https://github.com/NCodeGroup/Jose/blob/v1.6.2/docs/decisions/1722-the-credential-selector-takes-the-current-key-the-algorithm-accepts-and-signs-only-with-a-key-that-holds-its-private-half.md)
+   amends the first key that fits: for each preferred algorithm, the selector takes the current key of the active
+   keys that match and that the algorithm accepts, the one that activated last, whatever order the caller gives
+   them in, and it signs only with a key that holds its private half.
 4. **The validity window is judged where a key verifies or decrypts.** The JWT validator (`DefaultJwtValidator`)
    never tries a key expired beyond the clock skew of its validation parameters, the tolerance the token's own
    lifetime gets: a token signed by, or encrypted to, such a key is refused, a signed one as a key not found
