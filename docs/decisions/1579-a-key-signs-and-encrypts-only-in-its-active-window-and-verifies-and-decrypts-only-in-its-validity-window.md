@@ -1,6 +1,6 @@
 # 1579. A key signs and encrypts only in its active window, and verifies and decrypts only in its validity window
 
-- **Status:** Accepted (amended by NCodeGroup/Jose ADR-1587)
+- **Status:** Accepted (amended by NCodeGroup/Jose ADR-1587 and ADR-1722)
 - **Date:** 2026-12-06
 - **Deciders:** NCode Group
 
@@ -41,9 +41,12 @@ window. `KeyLifecycle` is the one rule that judges both.**
 3. **The active window is judged where a key is selected.** `DefaultCredentialSelector`, the `ICredentialSelector` of
    `NCode.Jose`, signs and encrypts only with a key whose `IsActive` holds at its `TimeProvider`'s time: a key
    published ahead of its activation, a retired key and an expired key are never selected, whatever algorithm they
-   fit. It tries the preferred algorithms in order and, for each, the keys in the caller's order, and takes the first
-   key that fits, so a caller that prefers one active key over another orders them itself, and a successor takes over
-   as the clock passes its activation, with no coordination between hosts.
+   fit. It tries the preferred algorithms in order and, for each, takes the current key of the active keys that match
+   and that the algorithm accepts, the one that activated last, whatever order the caller gives them in, and it signs
+   only with a key that holds its private half, so a successor takes over as the clock passes its activation, with no
+   coordination between hosts. This is the rule of
+   [NCodeGroup/Jose ADR-1722](https://github.com/NCodeGroup/Jose/blob/v1.6.2/docs/decisions/1722-the-credential-selector-takes-the-current-key-the-algorithm-accepts-and-signs-only-with-a-key-that-holds-its-private-half.md),
+   which replaces the first key in the caller's order that this decision took.
 4. **The validity window is judged where a key verifies or decrypts.** The JWT validator (`DefaultJwtValidator`)
    never tries a key expired beyond the clock skew of its validation parameters, the tolerance the token's own
    lifetime gets: a token signed by, or encrypted to, such a key is refused, a signed one as a key not found
@@ -66,7 +69,8 @@ window. `KeyLifecycle` is the one rule that judges both.**
 
 - A rollover is data, a successor's activation and its predecessor's retirement, and every host hands over as its
   clock passes the instant.
-- A host that gives the selector its own keys orders them, such as latest expiry first.
+- A host that gives the selector its own keys needn't order them: the selector signs with the key that activated last,
+  and a host that wants an older key to keep signing gives it a `RetiresWhen`.
 - A retired key verifies until it expires, and an expired one never does beyond the clock skew.
 - Smell: a comparison of `ActivatesWhen`, `RetiresWhen` or `ExpiresWhen` outside `KeyLifecycle`, or a signing path
   that selects a key without `IsActive`.
