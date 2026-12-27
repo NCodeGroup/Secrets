@@ -10,7 +10,8 @@ namespace NCode.Secrets.Fuzz;
 
 /// <summary>
 /// Provides the target of the checks a remote key makes on what a key management service returns for an ECDSA
-/// P-256 signature in DER, which the key converts to IEEE P1363, an RSA decryption and an ML-KEM-768 decapsulation.
+/// P-256 signature in DER, which the key converts to IEEE P1363, an RSA decryption and an ML-KEM-768 decapsulation, and
+/// of the clearing of a decryption's or decapsulation's buffer when the key refuses the result.
 /// </summary>
 // See ADR-1724 decisions 1 and 2. The input's first byte picks the operation, its next four bytes are the length the
 // provider reports, little-endian, and the rest is the result it writes.
@@ -120,26 +121,26 @@ internal static class RemoteResultTarget
                         default
                     ),
                     EcdsaSignatureLength,
-                    EcdsaSignatureLength
+                    EcdsaSignatureLength,
+                    secret: null
                 );
                 break;
             case RsaDecryptOperation:
+                var plaintext = new byte[RsaModulusLength];
                 Attempt(
-                    RsaKey.DecryptAsync(RsaAlgorithm, Input, new byte[RsaModulusLength], default),
+                    RsaKey.DecryptAsync(RsaAlgorithm, Input, plaintext, default),
                     0,
-                    RsaModulusLength
+                    RsaModulusLength,
+                    plaintext
                 );
                 break;
             case MlKemDecapsulateOperation when MlKemKey is not null:
+                var sharedSecret = new byte[MlKemSharedSecretLength];
                 Attempt(
-                    MlKemKey.DecapsulateAsync(
-                        MlKemAlgorithm,
-                        Input,
-                        new byte[MlKemSharedSecretLength],
-                        default
-                    ),
+                    MlKemKey.DecapsulateAsync(MlKemAlgorithm, Input, sharedSecret, default),
                     MlKemSharedSecretLength,
-                    MlKemSharedSecretLength
+                    MlKemSharedSecretLength,
+                    sharedSecret
                 );
                 break;
         }
@@ -147,14 +148,17 @@ internal static class RemoteResultTarget
 
     /// <summary>
     /// Reads the length an operation returns, ignoring the failures <see cref="IRemoteKeyProvider"/> documents for a
-    /// result a key refuses, and checks it.
+    /// result a key refuses once the operation's secret buffer is clear, and checks it.
     /// </summary>
     /// <param name="operation">The operation, which its provider completed at once.</param>
     /// <param name="minimum">The least length the operation may return.</param>
     /// <param name="maximum">The greatest length the operation may return: its buffer's length.</param>
-    /// <exception cref="FuzzInvariantException">The operation hasn't completed, or it returned a length outside
-    /// <paramref name="minimum"/> to <paramref name="maximum"/>.</exception>
-    private static void Attempt(ValueTask<int> operation, int minimum, int maximum)
+    /// <param name="secret">The buffer of a decryption or decapsulation, which a refused result leaves clear, or
+    /// <see langword="null"/> for a signature, which is no secret.</param>
+    /// <exception cref="FuzzInvariantException">The operation hasn't completed, it returned a length outside
+    /// <paramref name="minimum"/> to <paramref name="maximum"/>, or the key refused the result and left a byte of
+    /// <paramref name="secret"/> set.</exception>
+    private static void Attempt(ValueTask<int> operation, int minimum, int maximum, byte[]? secret)
     {
         if (!operation.IsCompleted)
             throw new FuzzInvariantException("The operation didn't complete at once.");
@@ -169,7 +173,12 @@ internal static class RemoteResultTarget
         }
         catch (Exception exception) when (exception is CryptographicException or IOException)
         {
-            // The key refused the result, as IRemoteKeyProvider documents: no finding.
+            // The key refused the result, as IRemoteKeyProvider documents: no finding, once the secret's buffer is
+            // clear, as IRemoteSecretKey documents.
+            if (secret is not null && secret.AsSpan().ContainsAnyExcept((byte)0))
+                throw new FuzzInvariantException(
+                    "The key refused the result and left the provider's bytes in the buffer."
+                );
             return;
         }
 
