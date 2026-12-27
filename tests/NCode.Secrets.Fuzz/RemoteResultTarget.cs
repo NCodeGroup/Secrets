@@ -37,14 +37,45 @@ internal static class RemoteResultTarget
     public const int HeaderLength = 5;
 
     /// <summary>
+    /// The length of an ML-KEM-768 shared secret, which the decapsulation must return.
+    /// </summary>
+    public const int MlKemSharedSecretLength = 32;
+
+    /// <summary>
+    /// The JOSE algorithm of the P-256 key that signs.
+    /// </summary>
+    private const string EcdsaAlgorithm = "ES256";
+
+    /// <summary>
+    /// The JOSE algorithm of the RSA key that decrypts.
+    /// </summary>
+    private const string RsaAlgorithm = "RSA-OAEP-256";
+
+    /// <summary>
+    /// The parameter set of the ML-KEM key that decapsulates, which is also its algorithm.
+    /// </summary>
+    private const string MlKemAlgorithm = "ML-KEM-768";
+
+    /// <summary>
+    /// The length of a P-256 signature in IEEE P1363, which the signature must have.
+    /// </summary>
+    private const int EcdsaSignatureLength = 64;
+
+    /// <summary>
+    /// The length of the 2048-bit RSA key's modulus, the most a decryption may return.
+    /// </summary>
+    private const int RsaModulusLength = 256;
+
+    /// <summary>
     /// Gets the provider every key is bound to.
     /// </summary>
     private static FuzzResultProvider KeyProvider { get; } = new();
 
     /// <summary>
-    /// Gets the data each operation sends: the signing input, the ciphertext or the encapsulation.
+    /// Gets the data each operation sends: the signing input, the ciphertext or the encapsulation, which the seed
+    /// corpus signs too.
     /// </summary>
-    private static byte[] Data { get; } = "fuzz remote result"u8.ToArray();
+    public static ReadOnlyMemory<byte> Data { get; } = "fuzz remote result"u8.ToArray();
 
     /// <summary>
     /// Gets the P-256 key that signs, whose provider returns DER signatures.
@@ -75,16 +106,34 @@ internal static class RemoteResultTarget
         switch (input[0] % 3)
         {
             case EcdsaSignOperation:
-                Attempt(EcdsaKey.SignAsync("ES256", Data, new byte[64], default), 64, 64);
+                Attempt(
+                    EcdsaKey.SignAsync(
+                        EcdsaAlgorithm,
+                        Data,
+                        new byte[EcdsaSignatureLength],
+                        default
+                    ),
+                    EcdsaSignatureLength,
+                    EcdsaSignatureLength
+                );
                 break;
             case RsaDecryptOperation:
-                Attempt(RsaKey.DecryptAsync("RSA-OAEP-256", Data, new byte[256], default), 0, 256);
+                Attempt(
+                    RsaKey.DecryptAsync(RsaAlgorithm, Data, new byte[RsaModulusLength], default),
+                    0,
+                    RsaModulusLength
+                );
                 break;
             case MlKemDecapsulateOperation when MlKemKey is not null:
                 Attempt(
-                    MlKemKey.DecapsulateAsync("ML-KEM-768", Data, new byte[32], default),
-                    32,
-                    32
+                    MlKemKey.DecapsulateAsync(
+                        MlKemAlgorithm,
+                        Data,
+                        new byte[MlKemSharedSecretLength],
+                        default
+                    ),
+                    MlKemSharedSecretLength,
+                    MlKemSharedSecretLength
                 );
                 break;
         }
@@ -114,6 +163,7 @@ internal static class RemoteResultTarget
         }
         catch (Exception exception) when (exception is CryptographicException or IOException)
         {
+            // The key refused the result, as IRemoteKeyProvider documents: no finding.
             return;
         }
 
@@ -133,7 +183,7 @@ internal static class RemoteResultTarget
         var row = new RemoteSigningAlgorithm
         {
             Provider = FuzzResultProvider.ProviderName,
-            Algorithm = "ES256",
+            Algorithm = EcdsaAlgorithm,
             SecretType = SecretKeyTypes.Ecc,
             KeySizeBits = 256,
             Curve = "P-256",
@@ -157,7 +207,7 @@ internal static class RemoteResultTarget
         var row = new RemoteDecryptionAlgorithm
         {
             Provider = FuzzResultProvider.ProviderName,
-            Algorithm = "RSA-OAEP-256",
+            Algorithm = RsaAlgorithm,
             SecretType = SecretKeyTypes.Rsa,
             KeySizeBits = 2048,
             KeySpec = "RSA_2048",
@@ -184,10 +234,10 @@ internal static class RemoteResultTarget
         var row = new RemoteKeyEncapsulationAlgorithm
         {
             Provider = FuzzResultProvider.ProviderName,
-            Algorithm = "ML-KEM-768",
+            Algorithm = MlKemAlgorithm,
             SecretType = SecretKeyTypes.MlKem,
             KeySizeBits = 9472,
-            Curve = "ML-KEM-768",
+            Curve = MlKemAlgorithm,
             KeySpec = "ML_KEM_768",
             KeyEncapsulationAlgorithm = "ML_KEM",
         };

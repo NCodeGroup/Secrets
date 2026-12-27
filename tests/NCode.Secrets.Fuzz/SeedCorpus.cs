@@ -280,13 +280,15 @@ internal static class SeedCorpus
     /// <param name="ecdsa">The elliptic-curve key, which signs the DER ECDSA signature.</param>
     private static void WriteRemoteResults(string folder, ECDsa ecdsa)
     {
-        var data = "fuzz remote result"u8.ToArray();
         var der = ecdsa.SignData(
-            data,
+            RemoteResultTarget.Data.Span,
             HashAlgorithmName.SHA256,
             DSASignatureFormat.Rfc3279DerSequence
         );
-        byte[] secret = [.. Enumerable.Range(0, 32).Select(x => (byte)x)];
+        byte[] secret =
+        [
+            .. Enumerable.Range(0, RemoteResultTarget.MlKemSharedSecretLength).Select(x => (byte)x),
+        ];
         WriteRemoteResult(folder, "ecdsa-sign", RemoteResultTarget.EcdsaSignOperation, der);
         WriteRemoteResult(folder, "rsa-decrypt", RemoteResultTarget.RsaDecryptOperation, secret);
         WriteRemoteResult(
