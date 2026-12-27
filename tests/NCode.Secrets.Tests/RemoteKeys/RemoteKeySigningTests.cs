@@ -12,6 +12,9 @@ public class RemoteKeySigningTests : BaseTests
 {
     private const string KeyId = "key-1";
 
+    private const string RefusedBufferNotCleared =
+        "The refused signature's buffer still holds the provider's bytes.";
+
     private static byte[] SigningInput { get; } = "signing input"u8.ToArray();
 
     private Mock<IRemoteKeyProvider> Provider { get; }
@@ -285,6 +288,78 @@ public class RemoteKeySigningTests : BaseTests
                 CancellationToken.None
             )
         );
+    }
+
+    [Fact]
+    public async Task SignAsync_WhenTheProviderReportsMoreBytesThanTheBuffer_ClearsTheWholeBuffer()
+    {
+        var algorithm = CreateRsaRow(HashAlgorithmName.SHA256);
+        Provider
+            .Setup(x =>
+                x.SignAsync(
+                    It.IsAny<RemoteSignatureRequest>(),
+                    It.IsAny<Memory<byte>>(),
+                    CancellationToken.None
+                )
+            )
+            .Returns(
+                (RemoteSignatureRequest _, Memory<byte> destination, CancellationToken _) =>
+                {
+                    destination.Span.Fill(0xA5);
+                    return ValueTask.FromResult(destination.Length + 1);
+                }
+            )
+            .Verifiable();
+        var binding = CreateBinding(algorithm);
+        var signature = new byte[8];
+
+        await Assert.ThrowsAsync<CryptographicException>(async () =>
+            await RemoteKeySigning.SignAsync(
+                binding,
+                SigningInput,
+                signature,
+                CancellationToken.None
+            )
+        );
+
+        Assert.True(signature.All(b => b == 0), RefusedBufferNotCleared);
+    }
+
+    [Fact]
+    public async Task SignAsync_WhenDerSignatureIsLongerThanItsBuffer_ClearsTheWholeBuffer()
+    {
+        var algorithm = CreateEcdsaRow();
+        Memory<byte> received = default;
+        Provider
+            .Setup(x =>
+                x.SignAsync(
+                    It.IsAny<RemoteSignatureRequest>(),
+                    It.IsAny<Memory<byte>>(),
+                    CancellationToken.None
+                )
+            )
+            .Returns(
+                (RemoteSignatureRequest _, Memory<byte> destination, CancellationToken _) =>
+                {
+                    received = destination;
+                    destination.Span.Fill(0xA5);
+                    return ValueTask.FromResult(destination.Length + 1);
+                }
+            )
+            .Verifiable();
+        var binding = CreateBinding(algorithm);
+
+        await Assert.ThrowsAsync<CryptographicException>(async () =>
+            await RemoteKeySigning.SignAsync(
+                binding,
+                SigningInput,
+                new byte[64],
+                CancellationToken.None
+            )
+        );
+
+        Assert.False(received.IsEmpty);
+        Assert.True(received.ToArray().All(b => b == 0), RefusedBufferNotCleared);
     }
 
     [Fact]

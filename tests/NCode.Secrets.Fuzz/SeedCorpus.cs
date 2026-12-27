@@ -243,9 +243,9 @@ internal static class SeedCorpus
             ]
         );
         WriteFile(folder, "configuration", "pkcs12", [ConfigurationTarget.Pkcs12Source, .. pfx]);
-        WriteRemoteConfiguration(folder, "remote-ecc", "ecc", "256", "P-256", "ES256");
-        WriteRemoteConfiguration(folder, "remote-rsa", "rsa", "2048", string.Empty, "RS256");
-        WriteRemoteConfiguration(folder, "remote-ecc-refused", "ecc", "384", "P-384", "ES384");
+        WriteRemoteConfiguration(folder, "remote-ecc", ["ecc", "256", "P-256", "ES256"]);
+        WriteRemoteConfiguration(folder, "remote-rsa", ["rsa", "2048", string.Empty, "RS256"]);
+        WriteRemoteConfiguration(folder, "remote-ecc-refused", ["ecc", "384", "P-384", "ES384"]);
     }
 
     /// <summary>
@@ -254,21 +254,12 @@ internal static class SeedCorpus
     /// </summary>
     /// <param name="folder">The seed corpus's folder.</param>
     /// <param name="name">The file's name.</param>
-    /// <param name="keyType">The key type.</param>
-    /// <param name="keySizeBits">The key size in bits.</param>
-    /// <param name="curve">The curve, or an empty string for none.</param>
-    /// <param name="algorithm">The entry's algorithm, which chooses the provider's row.</param>
-    private static void WriteRemoteConfiguration(
-        string folder,
-        string name,
-        string keyType,
-        string keySizeBits,
-        string curve,
-        string algorithm
-    )
+    /// <param name="settings">The row settings in the order the target reads them: the key type, the key size in bits,
+    /// the curve or an empty string for none, and the entry's algorithm, which chooses the provider's row.</param>
+    private static void WriteRemoteConfiguration(string folder, string name, string[] settings)
     {
         var reference = $"{ConfigurationRemoteKeyProvider.ProviderName}:{FuzzImport.KeyId}";
-        string[] lines = [reference, keyType, keySizeBits, curve, algorithm];
+        string[] lines = [reference, .. settings];
         var text = SecureEncoding.UTF8.GetBytes(string.Join('\n', lines));
         WriteFile(folder, "configuration", name, [ConfigurationTarget.RemoteSource, .. text]);
     }
