@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <RunSettings>
+  <!-- The coverage.runsettings of tests/NCode.Secrets.Tests, tests/NCode.Secrets.Abstractions.Tests and
+       tests/NCode.Secrets.KeyRing.Tests hold the same settings: change them together. -->
   <DataCollectionRunSettings>
     <DataCollectors>
       <DataCollector friendlyName="Code Coverage">
