@@ -67,6 +67,7 @@ internal static class SeedCorpus
         WriteCertificates(folder, rsa, ecdsa);
         WriteSymmetric(folder);
         WriteConfiguration(folder, kinds[1]);
+        WriteRemoteReferences(folder);
     }
 
     // .NET 10's SLH-DSA and composite ML-DSA members are [Experimental] (SYSLIB5006); this only exports keys through
@@ -240,6 +241,33 @@ internal static class SeedCorpus
             ]
         );
         WriteFile(folder, "configuration", "pkcs12", [ConfigurationTarget.Pkcs12Source, .. pfx]);
+    }
+
+    /// <summary>
+    /// Writes a remote key reference of each provider package's form to the remote-reference target's folder.
+    /// </summary>
+    /// <param name="folder">The seed corpus's folder.</param>
+    private static void WriteRemoteReferences(string folder)
+    {
+        WriteFile(
+            folder,
+            "remote-reference",
+            "aws-kms.txt",
+            "aws-kms:arn:aws:kms:us-west-2:111122223333:key/1234abcd-12ab-34cd-56ef-1234567890ab"
+        );
+        WriteFile(
+            folder,
+            "remote-reference",
+            "azure-key-vault.txt",
+            "azure-key-vault:https://fuzz.vault.azure.net/keys/signing"
+        );
+        WriteFile(
+            folder,
+            "remote-reference",
+            "google-cloud-kms.txt",
+            "google-cloud-kms:projects/fuzz/locations/global/keyRings/fuzz/cryptoKeys/signing"
+        );
+        WriteFile(folder, "remote-reference", "key-ring.txt", "key-ring:tpm/signing-2026");
     }
 
     /// <summary>
