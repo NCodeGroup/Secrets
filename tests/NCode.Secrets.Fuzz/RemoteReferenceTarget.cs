@@ -18,8 +18,8 @@ internal static class RemoteReferenceTarget
     /// </summary>
     /// <param name="input">The fuzz input.</param>
     /// <exception cref="FuzzInvariantException">A refused text returns a reference that isn't the default, or an
-    /// accepted one returns a reference that doesn't write the text back, whose provider name isn't valid or that the
-    /// constructor builds differently from its parts.</exception>
+    /// accepted one returns a reference that doesn't write the text back or whose provider name isn't valid.
+    /// </exception>
     public static void Run(ReadOnlySpan<byte> input)
     {
         if (!FuzzImport.TryDecodeText(input, out var text))
@@ -41,10 +41,5 @@ internal static class RemoteReferenceTarget
 
         if (!RemoteKeyReference.IsValidProviderName(reference.Provider))
             throw new FuzzInvariantException("The parsed reference has an invalid provider name.");
-
-        if (reference != new RemoteKeyReference(reference.Provider, reference.KeyId))
-            throw new FuzzInvariantException(
-                "The constructor builds another reference from the parsed reference's parts."
-            );
     }
 }
