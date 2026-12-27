@@ -42,7 +42,8 @@ public interface IRemoteSecretKey
     /// </summary>
     /// <param name="algorithm">The JOSE <c>alg</c> value of the key management algorithm.</param>
     /// <param name="ciphertext">The data to decrypt.</param>
-    /// <param name="plaintext">The buffer that receives the plaintext.</param>
+    /// <param name="plaintext">The buffer that receives the plaintext. When the key refuses the result the service
+    /// returns, it clears the whole buffer.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The number of bytes written to <paramref name="plaintext"/>.</returns>
     // See ADR-1575.
@@ -60,7 +61,8 @@ public interface IRemoteSecretKey
     /// <param name="algorithm">The JOSE <c>alg</c> value of the key management algorithm.</param>
     /// <param name="peerSubjectPublicKeyInfo">The DER-encoded <c>SubjectPublicKeyInfo</c> of the peer's public
     /// key.</param>
-    /// <param name="sharedSecret">The buffer that receives the shared secret.</param>
+    /// <param name="sharedSecret">The buffer that receives the shared secret. When the key refuses the result the
+    /// service returns, it clears the whole buffer.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The number of bytes written to <paramref name="sharedSecret"/>.</returns>
     // See ADR-1575.
@@ -80,7 +82,8 @@ public interface IRemoteSecretKey
     /// <param name="algorithm">The algorithm of the key's row, the name of its parameter set, such as
     /// <c>ML-KEM-768</c>.</param>
     /// <param name="ciphertext">The ciphertext to decapsulate.</param>
-    /// <param name="sharedSecret">The buffer that receives the shared secret.</param>
+    /// <param name="sharedSecret">The buffer that receives the shared secret. When the key refuses the result the
+    /// service returns, it clears the whole buffer.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The number of bytes written to <paramref name="sharedSecret"/>.</returns>
     // See ADR-1604 decision 6.

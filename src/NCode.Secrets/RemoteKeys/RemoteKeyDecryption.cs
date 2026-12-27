@@ -59,7 +59,7 @@ internal static class RemoteKeyDecryption
                     var written = await binding
                         .Provider.DecryptAsync(request, plaintext, token)
                         .ConfigureAwait(false);
-                    return RemoteKeyResultLength.Check(written, plaintext.Length, "plaintext");
+                    return RemoteKeyResultLength.Check(written, plaintext.Span, "plaintext");
                 },
                 cancellationToken
             )
@@ -110,11 +110,7 @@ internal static class RemoteKeyDecryption
                     var written = await binding
                         .Provider.DeriveSharedSecretAsync(request, sharedSecret, token)
                         .ConfigureAwait(false);
-                    return RemoteKeyResultLength.Check(
-                        written,
-                        sharedSecret.Length,
-                        "shared secret"
-                    );
+                    return RemoteKeyResultLength.Check(written, sharedSecret.Span, "shared secret");
                 },
                 cancellationToken
             )
@@ -168,13 +164,13 @@ internal static class RemoteKeyDecryption
                         .ConfigureAwait(false);
                     written = RemoteKeyResultLength.Check(
                         written,
-                        sharedSecret.Length,
+                        sharedSecret.Span,
                         "shared secret"
                     );
                     if (written == SharedSecretSizeBytes)
                         return written;
 
-                    CryptographicOperations.ZeroMemory(sharedSecret.Span[..written]);
+                    CryptographicOperations.ZeroMemory(sharedSecret.Span);
                     throw new IOException(
                         $"The provider reported a shared secret of {written} bytes, and a decapsulation makes {SharedSecretSizeBytes}."
                     );

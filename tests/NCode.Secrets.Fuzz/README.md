@@ -23,8 +23,8 @@ changes the harness.
 | `remote` | A SubjectPublicKeyInfo that a key management service returns, through `CreateRsaRemote`, `CreateEccRemote`, `CreateAkpRemote`, `CreateMlKemRemote` and `CreateSlhDsaRemote`, each with a fixed binding of its kind |
 | `public-key-pem` | `PUBLIC KEY` PEM text through both overloads of `PublicKeyPem.ReadSubjectPublicKeyInfo`, which read the same bytes or both refuse it |
 | `remote-reference` | A remote key reference through `RemoteKeyReference.TryParse`, which writes an accepted text back and returns the default for a refused one |
-| `remote-result` | What a key management service returns for a remote key's ECDSA signature, RSA decryption or ML-KEM decapsulation: the first byte picks the operation, the next four the length the provider reports, little-endian, and the rest the result |
-| `configuration` | A key the configuration loader reads from a symmetric key, a PEM file or a PKCS#12 file as a host starts |
+| `remote-result` | What a key management service returns for a remote key's ECDSA signature, RSA decryption or ML-KEM decapsulation: the first byte picks the operation, the next four the length the provider reports, little-endian, and the rest the result; a decryption or decapsulation the key refuses leaves its buffer clear |
+| `configuration` | A key the configuration loader reads as a host starts, from a symmetric key, a PEM file or a PKCS#12 file, or from a remote key entry whose reference, key type, key size, curve and algorithm the input holds, one to a line, through a provider that reaches no service |
 | `rsa`, `ecc`, `ml-dsa`, `slh-dsa`, `ml-kem`, `composite-ml-dsa` | That kind's PKCS#8, encrypted PKCS#8, SubjectPublicKeyInfo and PEM imports |
 | `symmetric` | Symmetric material, the symmetric key type's stored material and a password |
 

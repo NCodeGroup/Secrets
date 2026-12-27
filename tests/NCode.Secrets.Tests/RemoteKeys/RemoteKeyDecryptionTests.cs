@@ -12,6 +12,9 @@ public class RemoteKeyDecryptionTests : BaseTests
 {
     private const string KeyId = "key-1";
 
+    private const string RefusedBufferNotCleared =
+        "The refused result's buffer still holds the provider's bytes.";
+
     private static byte[] Ciphertext { get; } = [1, 2, 3, 4];
 
     private static byte[] PeerPublicKey { get; } = [5, 6, 7, 8];
@@ -147,6 +150,39 @@ public class RemoteKeyDecryptionTests : BaseTests
                 CancellationToken.None
             )
         );
+    }
+
+    [Fact]
+    public async Task DecryptAsync_WhenProviderReportsMoreThanTheBuffer_ClearsTheWholeBuffer()
+    {
+        Provider
+            .Setup(x =>
+                x.DecryptAsync(
+                    It.IsAny<RemoteDecryptionRequest>(),
+                    It.IsAny<Memory<byte>>(),
+                    CancellationToken.None
+                )
+            )
+            .Returns(
+                (RemoteDecryptionRequest _, Memory<byte> destination, CancellationToken _) =>
+                {
+                    destination.Span.Fill(0xA5);
+                    return ValueTask.FromResult(destination.Length + 1);
+                }
+            )
+            .Verifiable();
+        var plaintext = new byte[8];
+
+        await Assert.ThrowsAsync<CryptographicException>(async () =>
+            await RemoteKeyDecryption.DecryptAsync(
+                CreateBinding(DecryptionRow),
+                Ciphertext,
+                plaintext,
+                CancellationToken.None
+            )
+        );
+
+        Assert.True(plaintext.All(b => b == 0), RefusedBufferNotCleared);
     }
 
     [Fact]
@@ -301,6 +337,39 @@ public class RemoteKeyDecryptionTests : BaseTests
                 CancellationToken.None
             )
         );
+    }
+
+    [Fact]
+    public async Task DeriveSharedSecretAsync_WhenProviderReportsANegativeLength_ClearsTheWholeBuffer()
+    {
+        Provider
+            .Setup(x =>
+                x.DeriveSharedSecretAsync(
+                    It.IsAny<RemoteKeyAgreementRequest>(),
+                    It.IsAny<Memory<byte>>(),
+                    CancellationToken.None
+                )
+            )
+            .Returns(
+                (RemoteKeyAgreementRequest _, Memory<byte> destination, CancellationToken _) =>
+                {
+                    destination.Span.Fill(0xA5);
+                    return ValueTask.FromResult(-1);
+                }
+            )
+            .Verifiable();
+        var sharedSecret = new byte[6];
+
+        await Assert.ThrowsAsync<CryptographicException>(async () =>
+            await RemoteKeyDecryption.DeriveSharedSecretAsync(
+                CreateBinding(AgreementRow),
+                PeerPublicKey,
+                sharedSecret,
+                CancellationToken.None
+            )
+        );
+
+        Assert.True(sharedSecret.All(b => b == 0), RefusedBufferNotCleared);
     }
 
     [Fact]
@@ -496,6 +565,72 @@ public class RemoteKeyDecryptionTests : BaseTests
         );
 
         Assert.All(sharedSecret, b => Assert.Equal(0, b));
+    }
+
+    [Fact]
+    public async Task DecapsulateAsync_WhenProviderReportsAnotherLength_ClearsTheWholeBuffer()
+    {
+        Provider
+            .Setup(x =>
+                x.DecapsulateAsync(
+                    It.IsAny<RemoteDecapsulationRequest>(),
+                    It.IsAny<Memory<byte>>(),
+                    CancellationToken.None
+                )
+            )
+            .Returns(
+                (RemoteDecapsulationRequest _, Memory<byte> destination, CancellationToken _) =>
+                {
+                    destination.Span.Fill(0xA5);
+                    return ValueTask.FromResult(31);
+                }
+            )
+            .Verifiable();
+        var sharedSecret = new byte[40];
+
+        await Assert.ThrowsAsync<IOException>(async () =>
+            await RemoteKeyDecryption.DecapsulateAsync(
+                CreateBinding(EncapsulationRow),
+                Ciphertext,
+                sharedSecret,
+                CancellationToken.None
+            )
+        );
+
+        Assert.True(sharedSecret.All(b => b == 0), RefusedBufferNotCleared);
+    }
+
+    [Fact]
+    public async Task DecapsulateAsync_WhenProviderReportsMoreThanTheBuffer_ClearsTheWholeBuffer()
+    {
+        Provider
+            .Setup(x =>
+                x.DecapsulateAsync(
+                    It.IsAny<RemoteDecapsulationRequest>(),
+                    It.IsAny<Memory<byte>>(),
+                    CancellationToken.None
+                )
+            )
+            .Returns(
+                (RemoteDecapsulationRequest _, Memory<byte> destination, CancellationToken _) =>
+                {
+                    destination.Span.Fill(0xA5);
+                    return ValueTask.FromResult(destination.Length + 1);
+                }
+            )
+            .Verifiable();
+        var sharedSecret = new byte[40];
+
+        await Assert.ThrowsAsync<CryptographicException>(async () =>
+            await RemoteKeyDecryption.DecapsulateAsync(
+                CreateBinding(EncapsulationRow),
+                Ciphertext,
+                sharedSecret,
+                CancellationToken.None
+            )
+        );
+
+        Assert.True(sharedSecret.All(b => b == 0), RefusedBufferNotCleared);
     }
 
     [Fact]
