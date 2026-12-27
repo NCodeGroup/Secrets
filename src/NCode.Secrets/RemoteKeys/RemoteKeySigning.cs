@@ -138,7 +138,7 @@ internal static class RemoteKeySigning
             var written = await binding
                 .Provider.SignAsync(request, signature, cancellationToken)
                 .ConfigureAwait(false);
-            return RemoteKeyResultLength.Check(written, signature.Length, SignatureName);
+            return RemoteKeyResultLength.Check(written, signature.Span, SignatureName);
         }
 
         var fieldSizeBytes = (algorithm.KeySizeBits + 7) / 8;
@@ -152,7 +152,7 @@ internal static class RemoteKeySigning
         var derWritten = await binding
             .Provider.SignAsync(request, der, cancellationToken)
             .ConfigureAwait(false);
-        derWritten = RemoteKeyResultLength.Check(derWritten, der.Length, SignatureName);
+        derWritten = RemoteKeyResultLength.Check(derWritten, der.Span, SignatureName);
 
         return EcdsaSignatureConverter.ConvertDerToIeeeP1363(
             der.Span[..derWritten],
