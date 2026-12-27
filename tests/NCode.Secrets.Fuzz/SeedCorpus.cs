@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using NCode.Buffers;
@@ -67,6 +68,8 @@ internal static class SeedCorpus
         WriteCertificates(folder, rsa, ecdsa);
         WriteSymmetric(folder);
         WriteConfiguration(folder, kinds[1]);
+        WriteRemoteReferences(folder);
+        WriteRemoteResults(folder, ecdsa);
     }
 
     // .NET 10's SLH-DSA and composite ML-DSA members are [Experimental] (SYSLIB5006); this only exports keys through
@@ -147,9 +150,9 @@ internal static class SeedCorpus
 #pragma warning restore SYSLIB5006
 
     /// <summary>
-    /// Writes one key kind's seeds to its own target's folder and to the pkcs8, pem and spki targets' folders, and
-    /// its SubjectPublicKeyInfo to the remote target's folder unless it is a composite ML-DSA key, which the key
-    /// factory has no remote import for.
+    /// Writes one key kind's seeds to its own target's folder and to the pkcs8, pem, spki and public-key-pem targets'
+    /// folders, and its SubjectPublicKeyInfo to the remote target's folder unless it is a composite ML-DSA key, which
+    /// the key factory has no remote import for.
     /// </summary>
     /// <param name="folder">The seed corpus's folder.</param>
     /// <param name="kind">The key kind's generated key.</param>
@@ -166,6 +169,7 @@ internal static class SeedCorpus
         WriteFile(folder, "pem", $"{kind.Kind}-encrypted.pem", kind.EncryptedPem);
         WriteFile(folder, "spki", $"{kind.Kind}.der", kind.Spki);
         WriteFile(folder, "spki", $"{kind.Kind}.pem", kind.PublicPem);
+        WriteFile(folder, "public-key-pem", $"{kind.Kind}.pem", kind.PublicPem);
         if (!string.Equals(kind.Kind, "composite-ml-dsa", StringComparison.Ordinal))
             WriteFile(folder, "remote", $"{kind.Kind}.der", kind.Spki);
     }
@@ -239,6 +243,77 @@ internal static class SeedCorpus
             ]
         );
         WriteFile(folder, "configuration", "pkcs12", [ConfigurationTarget.Pkcs12Source, .. pfx]);
+    }
+
+    /// <summary>
+    /// Writes a remote key reference of each provider package's form to the remote-reference target's folder.
+    /// </summary>
+    /// <param name="folder">The seed corpus's folder.</param>
+    private static void WriteRemoteReferences(string folder)
+    {
+        WriteFile(
+            folder,
+            "remote-reference",
+            "aws-kms.txt",
+            "aws-kms:arn:aws:kms:us-west-2:111122223333:key/1234abcd-12ab-34cd-56ef-1234567890ab"
+        );
+        WriteFile(
+            folder,
+            "remote-reference",
+            "azure-key-vault.txt",
+            "azure-key-vault:https://fuzz.vault.azure.net/keys/signing"
+        );
+        WriteFile(
+            folder,
+            "remote-reference",
+            "google-cloud-kms.txt",
+            "google-cloud-kms:projects/fuzz/locations/global/keyRings/fuzz/cryptoKeys/signing"
+        );
+        WriteFile(folder, "remote-reference", "key-ring.txt", "key-ring:tpm/signing-2026");
+    }
+
+    /// <summary>
+    /// Writes a well-formed result of each operation to the remote-result target's folder: the operation byte, the
+    /// result's length, little-endian, and the result.
+    /// </summary>
+    /// <param name="folder">The seed corpus's folder.</param>
+    /// <param name="ecdsa">The elliptic-curve key, which signs the DER ECDSA signature.</param>
+    private static void WriteRemoteResults(string folder, ECDsa ecdsa)
+    {
+        var der = ecdsa.SignData(
+            RemoteResultTarget.Data,
+            HashAlgorithmName.SHA256,
+            DSASignatureFormat.Rfc3279DerSequence
+        );
+        byte[] secret =
+        [
+            .. Enumerable.Range(0, RemoteResultTarget.MlKemSharedSecretLength).Select(x => (byte)x),
+        ];
+        WriteRemoteResult(folder, "ecdsa-sign", RemoteResultTarget.EcdsaSignOperation, der);
+        WriteRemoteResult(folder, "rsa-decrypt", RemoteResultTarget.RsaDecryptOperation, secret);
+        WriteRemoteResult(
+            folder,
+            "ml-kem-decapsulate",
+            RemoteResultTarget.MlKemDecapsulateOperation,
+            secret
+        );
+    }
+
+    /// <summary>
+    /// Writes one input of the remote-result target: the operation byte, the result's length, little-endian, and the
+    /// result.
+    /// </summary>
+    /// <param name="folder">The seed corpus's folder.</param>
+    /// <param name="name">The file's name.</param>
+    /// <param name="operation">The operation byte.</param>
+    /// <param name="result">The result the provider returns.</param>
+    private static void WriteRemoteResult(string folder, string name, byte operation, byte[] result)
+    {
+        var seed = new byte[RemoteResultTarget.HeaderLength + result.Length];
+        seed[0] = operation;
+        BinaryPrimitives.WriteInt32LittleEndian(seed.AsSpan(1), result.Length);
+        result.CopyTo(seed, RemoteResultTarget.HeaderLength);
+        WriteFile(folder, "remote-result", name, seed);
     }
 
     /// <summary>

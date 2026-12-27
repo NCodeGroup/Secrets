@@ -1,6 +1,6 @@
 # 1667. Key material imports are fuzzed with SharpFuzz and libFuzzer, and only a documented failure refuses an input
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1724)
 - **Date:** 2026-12-14
 - **Deciders:** NCode Group
 

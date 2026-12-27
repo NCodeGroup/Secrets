@@ -49,7 +49,10 @@ jobs:
           - pem
           - pkcs12
           - pkcs8
+          - public-key-pem
           - remote
+          - remote-reference
+          - remote-result
           - rsa
           - slh-dsa
           - spki

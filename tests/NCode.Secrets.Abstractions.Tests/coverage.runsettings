@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RunSettings>
+  <!-- The coverage.runsettings of tests/NCode.Secrets.Tests, tests/NCode.Secrets.Abstractions.Tests and
+       tests/NCode.Secrets.KeyRing.Tests hold the same settings: change them together. -->
+  <DataCollectionRunSettings>
+    <DataCollectors>
+      <DataCollector friendlyName="Code Coverage">
+        <Configuration>
+          <Format>cobertura</Format>
+          <CodeCoverage>
+            <ModulePaths>
+              <Exclude>
+                <!-- The property tests' libraries are not the product: FsCheck and its FSharp.Core carry symbols, so
+                     the collector would count their lines against the minimums. -->
+                <ModulePath>.*FsCheck.*\.dll$</ModulePath>
+                <ModulePath>.*FSharp\.Core\.dll$</ModulePath>
+              </Exclude>
+            </ModulePaths>
+          </CodeCoverage>
+        </Configuration>
+      </DataCollector>
+    </DataCollectors>
+  </DataCollectionRunSettings>
+</RunSettings>
