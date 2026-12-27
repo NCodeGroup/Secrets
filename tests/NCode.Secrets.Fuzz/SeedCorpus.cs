@@ -243,6 +243,34 @@ internal static class SeedCorpus
             ]
         );
         WriteFile(folder, "configuration", "pkcs12", [ConfigurationTarget.Pkcs12Source, .. pfx]);
+        WriteRemoteConfiguration(folder, "remote-ecc", "ecc", "256", "P-256", "ES256");
+        WriteRemoteConfiguration(folder, "remote-rsa", "rsa", "2048", string.Empty, "RS256");
+        WriteRemoteConfiguration(folder, "remote-ecc-refused", "ecc", "384", "P-384", "ES384");
+    }
+
+    /// <summary>
+    /// Writes an input of the configuration target's remote source: a reference to the key <c>fuzz-key</c> of the
+    /// configuration target's provider, then the row settings, one to a line.
+    /// </summary>
+    /// <param name="folder">The seed corpus's folder.</param>
+    /// <param name="name">The file's name.</param>
+    /// <param name="keyType">The key type.</param>
+    /// <param name="keySizeBits">The key size in bits.</param>
+    /// <param name="curve">The curve, or an empty string for none.</param>
+    /// <param name="algorithm">The entry's algorithm, which chooses the provider's row.</param>
+    private static void WriteRemoteConfiguration(
+        string folder,
+        string name,
+        string keyType,
+        string keySizeBits,
+        string curve,
+        string algorithm
+    )
+    {
+        var reference = $"{ConfigurationRemoteKeyProvider.ProviderName}:{FuzzImport.KeyId}";
+        string[] lines = [reference, keyType, keySizeBits, curve, algorithm];
+        var text = SecureEncoding.UTF8.GetBytes(string.Join('\n', lines));
+        WriteFile(folder, "configuration", name, [ConfigurationTarget.RemoteSource, .. text]);
     }
 
     /// <summary>
