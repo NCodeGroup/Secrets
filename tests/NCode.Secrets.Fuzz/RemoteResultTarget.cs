@@ -1,0 +1,213 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using System.Buffers.Binary;
+using System.Security.Cryptography;
+using NCode.Secrets.Keys;
+using NCode.Secrets.RemoteKeys;
+
+namespace NCode.Secrets.Fuzz;
+
+/// <summary>
+/// Provides the target of the checks a remote key makes on what a key management service returns for an ECDSA
+/// P-256 signature in DER, which the key converts to IEEE P1363, an RSA decryption and an ML-KEM-768 decapsulation.
+/// </summary>
+// See ADR-1724 decisions 1 and 2. The input's first byte picks the operation, its next four bytes are the length the
+// provider reports, little-endian, and the rest is the result it writes.
+internal static class RemoteResultTarget
+{
+    /// <summary>
+    /// The operation byte of an ECDSA signature.
+    /// </summary>
+    public const byte EcdsaSignOperation = 0;
+
+    /// <summary>
+    /// The operation byte of an RSA decryption.
+    /// </summary>
+    public const byte RsaDecryptOperation = 1;
+
+    /// <summary>
+    /// The operation byte of an ML-KEM decapsulation, which the target skips where the platform lacks ML-KEM.
+    /// </summary>
+    public const byte MlKemDecapsulateOperation = 2;
+
+    /// <summary>
+    /// The number of bytes before the result: the operation byte and the reported length.
+    /// </summary>
+    public const int HeaderLength = 5;
+
+    /// <summary>
+    /// Gets the provider every key is bound to.
+    /// </summary>
+    private static FuzzResultProvider KeyProvider { get; } = new();
+
+    /// <summary>
+    /// Gets the data each operation sends: the signing input, the ciphertext or the encapsulation.
+    /// </summary>
+    private static byte[] Data { get; } = "fuzz remote result"u8.ToArray();
+
+    /// <summary>
+    /// Gets the P-256 key that signs, whose provider returns DER signatures.
+    /// </summary>
+    private static IRemoteSecretKey EcdsaKey { get; } = CreateEcdsaKey();
+
+    /// <summary>
+    /// Gets the 2048-bit RSA key that decrypts.
+    /// </summary>
+    private static IRemoteSecretKey RsaKey { get; } = CreateRsaKey();
+
+    /// <summary>
+    /// Gets the ML-KEM-768 key that decapsulates, or <see langword="null"/> where the platform lacks ML-KEM.
+    /// </summary>
+    private static IRemoteSecretKey? MlKemKey { get; } = CreateMlKemKey();
+
+    /// <summary>
+    /// Runs the operation the input's first byte picks, answered with the input's reported length and result.
+    /// </summary>
+    /// <param name="input">The fuzz input.</param>
+    public static void Run(ReadOnlySpan<byte> input)
+    {
+        if (input.Length < HeaderLength)
+            return;
+
+        KeyProvider.ReportedLength = BinaryPrimitives.ReadInt32LittleEndian(input[1..HeaderLength]);
+        KeyProvider.Result = input[HeaderLength..].ToArray();
+        switch (input[0] % 3)
+        {
+            case EcdsaSignOperation:
+                Attempt(EcdsaKey.SignAsync("ES256", Data, new byte[64], default), 64, 64);
+                break;
+            case RsaDecryptOperation:
+                Attempt(RsaKey.DecryptAsync("RSA-OAEP-256", Data, new byte[256], default), 0, 256);
+                break;
+            case MlKemDecapsulateOperation when MlKemKey is not null:
+                Attempt(
+                    MlKemKey.DecapsulateAsync("ML-KEM-768", Data, new byte[32], default),
+                    32,
+                    32
+                );
+                break;
+        }
+    }
+
+    /// <summary>
+    /// Reads the length an operation returns, ignoring the failures <see cref="IRemoteKeyProvider"/> documents for a
+    /// result a key refuses, and checks it.
+    /// </summary>
+    /// <param name="operation">The operation, which its provider completed at once.</param>
+    /// <param name="minimum">The least length the operation may return.</param>
+    /// <param name="maximum">The greatest length the operation may return: its buffer's length.</param>
+    /// <exception cref="FuzzInvariantException">The operation hasn't completed, or it returned a length outside
+    /// <paramref name="minimum"/> to <paramref name="maximum"/>.</exception>
+    private static void Attempt(ValueTask<int> operation, int minimum, int maximum)
+    {
+        if (!operation.IsCompleted)
+            throw new FuzzInvariantException("The operation didn't complete at once.");
+
+        int written;
+        try
+        {
+            // The operation has completed, so reading its result never blocks.
+#pragma warning disable RS0030
+            written = operation.GetAwaiter().GetResult();
+#pragma warning restore RS0030
+        }
+        catch (Exception exception) when (exception is CryptographicException or IOException)
+        {
+            return;
+        }
+
+        if (written < minimum || written > maximum)
+            throw new FuzzInvariantException(
+                $"The operation returned {written} bytes, outside {minimum} to {maximum}."
+            );
+    }
+
+    /// <summary>
+    /// Creates the remote P-256 key that signs.
+    /// </summary>
+    /// <returns>The key.</returns>
+    private static IRemoteSecretKey CreateEcdsaKey()
+    {
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var row = new RemoteSigningAlgorithm
+        {
+            Provider = FuzzResultProvider.ProviderName,
+            Algorithm = "ES256",
+            SecretType = SecretKeyTypes.Ecc,
+            KeySizeBits = 256,
+            Curve = "P-256",
+            KeySpec = "ECC_NIST_P256",
+            SigningAlgorithm = "ECDSA_SHA_256",
+            DigestAlgorithm = HashAlgorithmName.SHA256,
+            IsDerEncodedSignature = true,
+        };
+        var spki = ecdsa.ExportSubjectPublicKeyInfo();
+        return (IRemoteSecretKey)
+            FuzzImport.KeyFactory.CreateEccRemote(FuzzImport.Metadata, spki, CreateBinding(row));
+    }
+
+    /// <summary>
+    /// Creates the remote 2048-bit RSA key that decrypts.
+    /// </summary>
+    /// <returns>The key.</returns>
+    private static IRemoteSecretKey CreateRsaKey()
+    {
+        using var rsa = RSA.Create(2048);
+        var row = new RemoteDecryptionAlgorithm
+        {
+            Provider = FuzzResultProvider.ProviderName,
+            Algorithm = "RSA-OAEP-256",
+            SecretType = SecretKeyTypes.Rsa,
+            KeySizeBits = 2048,
+            KeySpec = "RSA_2048",
+            EncryptionAlgorithm = "RSAES_OAEP_SHA_256",
+        };
+        var spki = rsa.ExportSubjectPublicKeyInfo();
+        return (IRemoteSecretKey)
+            FuzzImport.KeyFactory.CreateRsaRemote(FuzzImport.Metadata, spki, CreateBinding(row));
+    }
+
+    // ML-KEM's SubjectPublicKeyInfo export is [Experimental] (SYSLIB5006) in .NET 10; RFC 9935 fixes its encoding.
+    // See ADR-1597.
+#pragma warning disable SYSLIB5006
+    /// <summary>
+    /// Creates the remote ML-KEM-768 key that decapsulates, where the platform has ML-KEM.
+    /// </summary>
+    /// <returns>The key, or <see langword="null"/> where the platform lacks ML-KEM.</returns>
+    private static IRemoteSecretKey? CreateMlKemKey()
+    {
+        if (!MLKem.IsSupported)
+            return null;
+
+        using var key = MLKem.GenerateKey(MLKemAlgorithm.MLKem768);
+        var row = new RemoteKeyEncapsulationAlgorithm
+        {
+            Provider = FuzzResultProvider.ProviderName,
+            Algorithm = "ML-KEM-768",
+            SecretType = SecretKeyTypes.MlKem,
+            KeySizeBits = 9472,
+            Curve = "ML-KEM-768",
+            KeySpec = "ML_KEM_768",
+            KeyEncapsulationAlgorithm = "ML_KEM",
+        };
+        var spki = key.ExportSubjectPublicKeyInfo();
+        return (IRemoteSecretKey)
+            FuzzImport.KeyFactory.CreateMlKemRemote(FuzzImport.Metadata, spki, CreateBinding(row));
+    }
+#pragma warning restore SYSLIB5006
+
+    /// <summary>
+    /// Binds a key to <see cref="FuzzResultProvider"/>, under the reference <c>fuzz-result:fuzz-key</c>, and to a
+    /// mapping row.
+    /// </summary>
+    /// <param name="row">The mapping row.</param>
+    /// <returns>The binding.</returns>
+    private static RemoteKeyBinding CreateBinding(RemoteKeyAlgorithm row) =>
+        new()
+        {
+            Provider = KeyProvider,
+            Reference = new RemoteKeyReference(FuzzResultProvider.ProviderName, FuzzImport.KeyId),
+            Algorithm = row,
+        };
+}

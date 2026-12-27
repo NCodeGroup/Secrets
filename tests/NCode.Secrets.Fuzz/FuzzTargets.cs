@@ -31,6 +31,7 @@ internal static class FuzzTargets
             ["public-key-pem"] = PublicKeyPemTarget.Run,
             ["remote"] = RemoteTarget.Run,
             ["remote-reference"] = RemoteReferenceTarget.Run,
+            ["remote-result"] = RemoteResultTarget.Run,
             ["rsa"] = KeyKindTargets.Rsa,
             ["slh-dsa"] = KeyKindTargets.SlhDsa,
             ["spki"] = FormatTargets.Spki,

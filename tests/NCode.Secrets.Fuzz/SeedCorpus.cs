@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using NCode.Buffers;
@@ -68,6 +69,7 @@ internal static class SeedCorpus
         WriteSymmetric(folder);
         WriteConfiguration(folder, kinds[1]);
         WriteRemoteReferences(folder);
+        WriteRemoteResults(folder, ecdsa);
     }
 
     // .NET 10's SLH-DSA and composite ML-DSA members are [Experimental] (SYSLIB5006); this only exports keys through
@@ -268,6 +270,48 @@ internal static class SeedCorpus
             "google-cloud-kms:projects/fuzz/locations/global/keyRings/fuzz/cryptoKeys/signing"
         );
         WriteFile(folder, "remote-reference", "key-ring.txt", "key-ring:tpm/signing-2026");
+    }
+
+    /// <summary>
+    /// Writes a well-formed result of each operation to the remote-result target's folder: the operation byte, the
+    /// result's length, little-endian, and the result.
+    /// </summary>
+    /// <param name="folder">The seed corpus's folder.</param>
+    /// <param name="ecdsa">The elliptic-curve key, which signs the DER ECDSA signature.</param>
+    private static void WriteRemoteResults(string folder, ECDsa ecdsa)
+    {
+        var data = "fuzz remote result"u8.ToArray();
+        var der = ecdsa.SignData(
+            data,
+            HashAlgorithmName.SHA256,
+            DSASignatureFormat.Rfc3279DerSequence
+        );
+        byte[] secret = [.. Enumerable.Range(0, 32).Select(x => (byte)x)];
+        WriteRemoteResult(folder, "ecdsa-sign", RemoteResultTarget.EcdsaSignOperation, der);
+        WriteRemoteResult(folder, "rsa-decrypt", RemoteResultTarget.RsaDecryptOperation, secret);
+        WriteRemoteResult(
+            folder,
+            "ml-kem-decapsulate",
+            RemoteResultTarget.MlKemDecapsulateOperation,
+            secret
+        );
+    }
+
+    /// <summary>
+    /// Writes one input of the remote-result target: the operation byte, the result's length, little-endian, and the
+    /// result.
+    /// </summary>
+    /// <param name="folder">The seed corpus's folder.</param>
+    /// <param name="name">The file's name.</param>
+    /// <param name="operation">The operation byte.</param>
+    /// <param name="result">The result the provider returns.</param>
+    private static void WriteRemoteResult(string folder, string name, byte operation, byte[] result)
+    {
+        var seed = new byte[RemoteResultTarget.HeaderLength + result.Length];
+        seed[0] = operation;
+        BinaryPrimitives.WriteInt32LittleEndian(seed.AsSpan(1), result.Length);
+        result.CopyTo(seed, RemoteResultTarget.HeaderLength);
+        WriteFile(folder, "remote-result", name, seed);
     }
 
     /// <summary>
