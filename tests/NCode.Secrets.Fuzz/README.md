@@ -1,11 +1,15 @@
 # NCode.Secrets.Fuzz
 
-The fuzz harness of the code that reads untrusted key material
-([ADR-1667](../../docs/decisions/1667-key-material-imports-are-fuzzed-with-sharpfuzz-and-libfuzzer-and-only-a-documented-failure-refuses-an-input.md)).
+The fuzz harness of the code that reads untrusted key material, remote key references and the results a key
+management service returns
+([ADR-1667](../../docs/decisions/1667-key-material-imports-are-fuzzed-with-sharpfuzz-and-libfuzzer-and-only-a-documented-failure-refuses-an-input.md),
+[ADR-1724](../../docs/decisions/1724-the-public-key-pem-reader-remote-key-references-and-service-results-are-fuzzed-and-a-target-checks-what-it-accepts.md)).
 Each target feeds libFuzzer's inputs to one entry point and lets through only an exception that the entry point's
 documentation doesn't name, so a malformed input that throws another exception, hangs or allocates without bound
-fails the run. Nothing packs it, and no test runs it: [fuzz.yml](../../.github/workflows/fuzz.yml) runs every target
-each day, and on a pull request that changes the harness.
+fails the run. A target also checks what its entry point returns for an input it accepts, and throws
+`FuzzInvariantException` when the answer breaks a rule of the entry point's documentation. Nothing packs it, and no
+test runs it: [fuzz.yml](../../.github/workflows/fuzz.yml) runs every target each day, and on a pull request that
+changes the harness.
 
 ## Targets
 
@@ -17,6 +21,9 @@ each day, and on a pull request that changes the harness.
 | `certificate` | A certificate through each asymmetric key type, as stored DER and as PEM or base64 text |
 | `pkcs12` | PKCS#12 through `CreatePkcs12` |
 | `remote` | A SubjectPublicKeyInfo that a key management service returns, through `CreateRsaRemote`, `CreateEccRemote`, `CreateAkpRemote`, `CreateMlKemRemote` and `CreateSlhDsaRemote`, each with a fixed binding of its kind |
+| `public-key-pem` | `PUBLIC KEY` PEM text through both overloads of `PublicKeyPem.ReadSubjectPublicKeyInfo`, which read the same bytes or both refuse it |
+| `remote-reference` | A remote key reference through `RemoteKeyReference.TryParse`, which writes an accepted text back and returns the default for a refused one |
+| `remote-result` | What a key management service returns for a remote key's ECDSA signature, RSA decryption or ML-KEM decapsulation: the first byte picks the operation, the next four the length the provider reports, little-endian, and the rest the result |
 | `configuration` | A key the configuration loader reads from a symmetric key, a PEM file or a PKCS#12 file as a host starts |
 | `rsa`, `ecc`, `ml-dsa`, `slh-dsa`, `ml-kem`, `composite-ml-dsa` | That kind's PKCS#8, encrypted PKCS#8, SubjectPublicKeyInfo and PEM imports |
 | `symmetric` | Symmetric material, the symmetric key type's stored material and a password |
