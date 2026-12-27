@@ -73,9 +73,15 @@ internal static class RemoteResultTarget
 
     /// <summary>
     /// Gets the data each operation sends: the signing input, the ciphertext or the encapsulation, which the seed
-    /// corpus signs too.
+    /// corpus signs too. It reads no static field, so the seed corpus's use of it doesn't run this type's initializer,
+    /// which builds keys through the instrumented library before the fuzzer has set up its tracing.
     /// </summary>
-    public static ReadOnlyMemory<byte> Data { get; } = "fuzz remote result"u8.ToArray();
+    public static ReadOnlySpan<byte> Data => "fuzz remote result"u8;
+
+    /// <summary>
+    /// Gets <see cref="Data"/> as the memory the operations take.
+    /// </summary>
+    private static ReadOnlyMemory<byte> Input { get; } = Data.ToArray();
 
     /// <summary>
     /// Gets the P-256 key that signs, whose provider returns DER signatures.
@@ -109,7 +115,7 @@ internal static class RemoteResultTarget
                 Attempt(
                     EcdsaKey.SignAsync(
                         EcdsaAlgorithm,
-                        Data,
+                        Input,
                         new byte[EcdsaSignatureLength],
                         default
                     ),
@@ -119,7 +125,7 @@ internal static class RemoteResultTarget
                 break;
             case RsaDecryptOperation:
                 Attempt(
-                    RsaKey.DecryptAsync(RsaAlgorithm, Data, new byte[RsaModulusLength], default),
+                    RsaKey.DecryptAsync(RsaAlgorithm, Input, new byte[RsaModulusLength], default),
                     0,
                     RsaModulusLength
                 );
@@ -128,7 +134,7 @@ internal static class RemoteResultTarget
                 Attempt(
                     MlKemKey.DecapsulateAsync(
                         MlKemAlgorithm,
-                        Data,
+                        Input,
                         new byte[MlKemSharedSecretLength],
                         default
                     ),

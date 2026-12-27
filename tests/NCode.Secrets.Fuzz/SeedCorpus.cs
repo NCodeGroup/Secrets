@@ -281,7 +281,7 @@ internal static class SeedCorpus
     private static void WriteRemoteResults(string folder, ECDsa ecdsa)
     {
         var der = ecdsa.SignData(
-            RemoteResultTarget.Data.Span,
+            RemoteResultTarget.Data,
             HashAlgorithmName.SHA256,
             DSASignatureFormat.Rfc3279DerSequence
         );
