@@ -6,6 +6,37 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.15.1] - 2026-12-27
+
+### Changed
+
+- Package validation compares each package with the published 1.15.0 package.
+- [ADR-1579](docs/decisions/1579-a-key-signs-and-encrypts-only-in-its-active-window-and-verifies-and-decrypts-only-in-its-validity-window.md)
+  names NCodeGroup/Jose ADR-1722 as an amendment on its status line and in the decision index, and its decision 3
+  points to that record's rule: for each preferred algorithm, the credential selector takes the current key, the
+  active key that activated last, of the keys the algorithm accepts, and signs only with a key that holds its
+  private half. ([#245](https://github.com/NCodeGroup/Secrets/issues/245))
+- Updated the project template from v0.234.0 to v0.238.0: its planning, review and landing commands and decision
+  records, the `Code review pin` workflow that the merge gate requires, and the `publish.yml` comment on prerelease tags
+  ([project-template v0.238.0](https://github.com/NCodeGroup/project-template/releases/tag/v0.238.0)).
+- The fuzz harness also fuzzes the `PUBLIC KEY` PEM reader, the remote key reference parser and the checks a remote
+  key makes on what a key management service returns, and fails an input whose answer breaks a rule of the entry
+  point's documentation; FsCheck property tests of the reference parser and of the key ring's key identifier run in
+  every build.
+  ([ADR-1724](docs/decisions/1724-the-public-key-pem-reader-remote-key-references-and-service-results-are-fuzzed-and-a-target-checks-what-it-accepts.md))
+- The fuzz harness's `configuration` target also loads a remote key entry whose reference, key type, key size, curve
+  and algorithm the input holds, through a provider that reaches no service, so the configuration loader's remote key
+  path is fuzzed as its PEM and PKCS#12 sources are. ([#251](https://github.com/NCodeGroup/Secrets/issues/251))
+
+### Security
+
+- When a remote key refuses what its provider returns for a decryption, a key agreement or a decapsulation, such as a
+  length that doesn't fit the buffer or a shared secret of another length than 32 bytes, it clears the caller's whole
+  buffer, so a plaintext or shared secret the provider wrote doesn't outlive the refusal; the fuzz harness's
+  `remote-result` target checks it. A signature length that doesn't fit its buffer clears that buffer too, the
+  caller's or the one that holds an ECDSA signature's DER encoding.
+  ([#250](https://github.com/NCodeGroup/Secrets/issues/250))
+
 ## [1.15.0] - 2026-12-25
 
 ### Changed
@@ -843,7 +874,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   public half. ([#5](https://github.com/NCodeGroup/Secrets/issues/5),
   [ADR-1575](docs/decisions/1575-a-remote-key-is-an-rsa-or-ecc-key-that-holds-its-public-half-acts-only-as-its-rows-kind-and-has-every-result-checked-locally.md))
 
-[unreleased]: https://github.com/NCodeGroup/Secrets/compare/v1.15.0...HEAD
+[unreleased]: https://github.com/NCodeGroup/Secrets/compare/v1.15.1...HEAD
+[1.15.1]: https://github.com/NCodeGroup/Secrets/compare/v1.15.0...v1.15.1
 [1.15.0]: https://github.com/NCodeGroup/Secrets/compare/v1.14.0...v1.15.0
 [1.14.0]: https://github.com/NCodeGroup/Secrets/compare/v1.13.0...v1.14.0
 [1.13.0]: https://github.com/NCodeGroup/Secrets/compare/v1.12.0...v1.13.0
