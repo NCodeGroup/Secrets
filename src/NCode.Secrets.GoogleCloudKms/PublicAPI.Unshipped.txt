@@ -12,3 +12,5 @@
 *REMOVED*static NCode.Secrets.GoogleCloudKms.GoogleCloudKmsKeyName.IsCryptoKeyName(string? value) -> bool
 *REMOVED*static NCode.Secrets.GoogleCloudKms.GoogleCloudKmsKeyName.IsCryptoKeyVersionName(string? value) -> bool
 *REMOVED*static NCode.Secrets.GoogleCloudKms.GoogleCloudKmsKeyName.IsKeyRingName(string? value) -> bool
+NCode.Secrets.GoogleCloudKms.DefaultRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!).AddGoogleCloudKmsRemoteKeyWrapper() -> NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!
+static NCode.Secrets.GoogleCloudKms.DefaultRegistration.AddGoogleCloudKmsRemoteKeyWrapper(this NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>! builder) -> NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!

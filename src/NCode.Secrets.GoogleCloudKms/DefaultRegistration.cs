@@ -82,6 +82,37 @@ public static class DefaultRegistration
         }
 
         /// <summary>
+        /// Registers the Google Cloud Key Management Service <see cref="IRemoteKeyWrapper"/>, which wraps and unwraps
+        /// keys with a symmetric crypto key that the request names, and binds the request's context to the wrapped key
+        /// as additional authenticated data. It needs no configuration, as every request names its key, and no client
+        /// is created before the first wrap or unwrap. A host that only signs doesn't call it. Credentials come from
+        /// Application Default Credentials, which impersonate the service account that a request's access names.
+        /// </summary>
+        /// <returns>The same <c>IServiceBuilder&lt;T&gt;</c> so that calls can be chained.</returns>
+        /// <seealso href="/guides/wrap-a-key/"/>
+        // See ADR-1745 decision 7.
+        [PublicAPI]
+        public IServiceBuilder<SecretsLibrary> AddGoogleCloudKmsRemoteKeyWrapper()
+        {
+            ArgumentNullException.ThrowIfNull(builder);
+
+            var serviceCollection = builder.ServiceCollection;
+
+            serviceCollection.TryAddSingleton(TimeProvider.System);
+            serviceCollection.TryAddSingleton<
+                IGoogleCloudKmsClientFactory,
+                DefaultGoogleCloudKmsClientFactory
+            >();
+
+            serviceCollection.TryAddEnumerableSingleton<
+                IRemoteKeyWrapper,
+                GoogleCloudKmsRemoteKeyWrapper
+            >();
+
+            return builder;
+        }
+
+        /// <summary>
         /// Registers the Google Cloud Key Management Service <see cref="IRemoteKeyService"/> and its
         /// <see cref="IRemoteKeyDescriptorSource"/> as <c>AddGoogleCloudKmsRemoteKeyProvider</c> does, but only when
         /// the <c>SecretProtection:RemoteKeyProviders:GoogleCloudKms</c> section exists. A section without a key ring
