@@ -214,6 +214,50 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
             )
             .Verifiable();
 
+    // The factory runs the operation of the provider with the key client mock, as it runs it with the client of the
+    // vault for the directory of the access.
+    private void SetupAccessKeyClient<TResult>(string vaultUri, RemoteKeyAccess access) =>
+        ClientFactory
+            .Setup(x =>
+                x.ExecuteKeyClientAsync(
+                    new Uri(vaultUri),
+                    access,
+                    It.IsAny<Func<KeyClient, CancellationToken, ValueTask<TResult>>>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .Returns(
+                (
+                    Uri _,
+                    RemoteKeyAccess _,
+                    Func<KeyClient, CancellationToken, ValueTask<TResult>> operation,
+                    CancellationToken token
+                ) => operation(KeyClient.Object, token)
+            )
+            .Verifiable();
+
+    // The factory runs the operation of the provider with the cryptography client mock, as it runs it with the client
+    // of the key for the directory of the access.
+    private void SetupAccessCryptographyClient<TResult>(string keyId, RemoteKeyAccess access) =>
+        ClientFactory
+            .Setup(x =>
+                x.ExecuteAsync(
+                    keyId,
+                    access,
+                    It.IsAny<Func<CryptographyClient, CancellationToken, ValueTask<TResult>>>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .Returns(
+                (
+                    string _,
+                    RemoteKeyAccess _,
+                    Func<CryptographyClient, CancellationToken, ValueTask<TResult>> operation,
+                    CancellationToken token
+                ) => operation(CryptographyClient.Object, token)
+            )
+            .Verifiable();
+
     private void SetupCreateRsaKey(KeyVaultKey key, Action<CreateRsaKeyOptions> capture) =>
         KeyClient
             .Setup(x =>
@@ -833,14 +877,39 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
     }
 
     [Fact]
-    public async Task GetPublicKeyAsync_WithAnAccess_ThrowsArgumentException()
+    public async Task GetPublicKeyAsync_WithAnAccess_UsesTheClientOfTheAccess()
+    {
+        using var rsa = RSA.Create(2048);
+        var access = CreateAccess();
+        SetupAccessKeyClient<Response<KeyVaultKey>>(VaultUri, access);
+        SetupGetKey(CreateKey(KeyVersionId, new JsonWebKey(rsa, false, SigningOperations)));
+        IRemotePublicKeyReader reader = CreateProvider();
+        var writer = new ArrayBufferWriter<byte>();
+        var request = new RemotePublicKeyRequest
+        {
+            KeyId = KeyVersionId,
+            Algorithm = Rs256,
+            Access = access,
+        };
+
+        await reader.GetPublicKeyAsync(request, writer, CancellationToken.None);
+
+        Assert.Equal(rsa.ExportSubjectPublicKeyInfo(), writer.WrittenSpan.ToArray());
+    }
+
+    [Fact]
+    public async Task GetPublicKeyAsync_WithAnAccessWhoseIdentityIsNotADirectory_ThrowsArgumentException()
     {
         IRemotePublicKeyReader reader = CreateProvider();
         var request = new RemotePublicKeyRequest
         {
             KeyId = KeyVersionId,
             Algorithm = Rs256,
-            Access = CreateAccess(),
+            Access = new RemoteKeyAccess
+            {
+                Identity = "not a directory",
+                SessionName = "session-1",
+            },
         };
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
@@ -851,7 +920,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
             )
         );
         Assert.Equal("request", exception.ParamName);
-        Assert.Contains("no access", exception.Message);
+        Assert.Contains("Microsoft Entra directory", exception.Message);
     }
 
     #endregion
@@ -1023,22 +1092,25 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
     }
 
     [Fact]
-    public async Task SignAsync_WithAnAccess_ThrowsArgumentException()
+    public async Task SignAsync_WithAnAccess_UsesTheClientOfTheAccess()
     {
+        var signature = RandomNumberGenerator.GetBytes(384);
+        var access = CreateAccess();
+        SetupAccessCryptographyClient<SignResult>(KeyVersionId, access);
+        SetupSign(CryptographyModelFactory.SignResult(KeyVersionId, signature, Rs256Algorithm));
         IRemoteKeySigner signer = CreateProvider();
+        var buffer = new byte[512];
         var request = new RemoteSignatureRequest
         {
             KeyId = KeyVersionId,
             Algorithm = Rs256,
             Data = new byte[32],
-            Access = CreateAccess(),
+            Access = access,
         };
 
-        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
-            await signer.SignAsync(request, new byte[512], CancellationToken.None)
-        );
-        Assert.Equal("request", exception.ParamName);
-        Assert.Contains("no access", exception.Message);
+        var written = await signer.SignAsync(request, buffer, CancellationToken.None);
+
+        Assert.Equal(signature, buffer[..written]);
     }
 
     #endregion
@@ -1224,22 +1296,28 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
     }
 
     [Fact]
-    public async Task DecryptAsync_WithAnAccess_ThrowsArgumentException()
+    public async Task DecryptAsync_WithAnAccess_UsesTheClientOfTheAccess()
     {
+        var contentKey = RandomNumberGenerator.GetBytes(32);
+        var expected = contentKey.ToArray();
+        var access = CreateAccess();
+        SetupAccessCryptographyClient<UnwrapResult>(KeyVersionId, access);
+        SetupUnwrapKey(
+            CryptographyModelFactory.UnwrapResult(KeyVersionId, contentKey, RsaOaep256Algorithm)
+        );
         IRemoteKeyDecryptor decryptor = CreateProvider();
+        var buffer = new byte[64];
         var request = new RemoteDecryptionRequest
         {
             KeyId = KeyVersionId,
             Algorithm = RsaOaep256,
             Ciphertext = new byte[384],
-            Access = CreateAccess(),
+            Access = access,
         };
 
-        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
-            await decryptor.DecryptAsync(request, new byte[32], CancellationToken.None)
-        );
-        Assert.Equal("request", exception.ParamName);
-        Assert.Contains("no access", exception.Message);
+        var written = await decryptor.DecryptAsync(request, buffer, CancellationToken.None);
+
+        Assert.Equal(expected, buffer[..written]);
     }
 
     #endregion

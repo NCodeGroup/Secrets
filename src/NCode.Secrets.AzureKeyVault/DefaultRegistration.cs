@@ -60,6 +60,7 @@ public static class DefaultRegistration
                 AzureKeyVaultRemoteKeyProviderOptionsValidator
             >();
 
+            serviceCollection.TryAddSingleton(TimeProvider.System);
             serviceCollection.TryAddSingleton<
                 IAzureKeyVaultClientFactory,
                 DefaultAzureKeyVaultClientFactory

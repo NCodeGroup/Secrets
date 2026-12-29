@@ -4,6 +4,7 @@
 using Azure.Security.KeyVault.Keys;
 using Azure.Security.KeyVault.Keys.Cryptography;
 using NCode.Secrets.AzureKeyVault.Facades;
+using NCode.Secrets.RemoteKeys;
 using Xunit;
 
 namespace NCode.Secrets.AzureKeyVault.Tests.Facades;
@@ -18,7 +19,14 @@ public class DefaultAzureKeyVaultClientFactoryTests
 
     private static Uri OtherVaultUri { get; } = new("https://fabrikam.vault.azure.net");
 
-    private static DefaultAzureKeyVaultClientFactory CreateFactory() => new();
+    private const string Directory = "contoso.onmicrosoft.com";
+
+    private const string OtherDirectory = "00000000-0000-0000-0000-000000000001";
+
+    private static DefaultAzureKeyVaultClientFactory CreateFactory() => new(TimeProvider.System);
+
+    private static RemoteKeyAccess CreateAccess(string identity = Directory) =>
+        new() { Identity = identity, SessionName = "session-1" };
 
     // The client that the operation receives, which the factory hands out for the key.
     private static async ValueTask<CryptographyClient> GetClientAsync(
@@ -255,6 +263,159 @@ public class DefaultAzureKeyVaultClientFactoryTests
         );
 
         Assert.Equal("operation", exception.ParamName);
+    }
+
+    #endregion
+
+    #region ExecuteAsync With An Access Tests
+
+    private static async ValueTask<CryptographyClient> GetAccessClientAsync(
+        DefaultAzureKeyVaultClientFactory factory,
+        RemoteKeyAccess access,
+        CancellationToken cancellationToken
+    ) =>
+        await factory.ExecuteAsync(
+            KeyVersionId,
+            access,
+            (client, _) => ValueTask.FromResult(client),
+            cancellationToken
+        );
+
+    [Fact]
+    public async Task ExecuteAsyncWithAnAccess_SameDirectory_RunsOperationsWithTheSameClient()
+    {
+        using var factory = CreateFactory();
+
+        var first = await GetAccessClientAsync(factory, CreateAccess(), CancellationToken.None);
+        var second = await GetAccessClientAsync(factory, CreateAccess(), CancellationToken.None);
+
+        Assert.Same(first, second);
+    }
+
+    [Fact]
+    public async Task ExecuteAsyncWithAnAccess_OtherDirectoryOrNoAccess_RunsOperationsWithOtherClients()
+    {
+        using var factory = CreateFactory();
+
+        var first = await GetAccessClientAsync(factory, CreateAccess(), CancellationToken.None);
+        var other = await GetAccessClientAsync(
+            factory,
+            CreateAccess(OtherDirectory),
+            CancellationToken.None
+        );
+        var own = await GetClientAsync(factory, KeyVersionId, CancellationToken.None);
+
+        Assert.NotSame(first, other);
+        Assert.NotSame(first, own);
+    }
+
+    [Fact]
+    public async Task ExecuteAsyncWithAnAccess_FailedFirstCall_CreatesNewClients()
+    {
+        using var factory = CreateFactory();
+        CryptographyClient? failed = null;
+
+        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await factory.ExecuteAsync<int>(
+                KeyVersionId,
+                CreateAccess(),
+                (client, _) =>
+                {
+                    failed = client;
+                    throw new InvalidOperationException("Unreachable directory.");
+                },
+                CancellationToken.None
+            )
+        );
+        var second = await GetAccessClientAsync(factory, CreateAccess(), CancellationToken.None);
+
+        Assert.NotNull(failed);
+        Assert.NotSame(failed, second);
+    }
+
+    [Fact]
+    public async Task ExecuteAsyncWithAnAccess_NullArguments_Throw()
+    {
+        using var factory = CreateFactory();
+
+        var accessException = await Assert.ThrowsAsync<ArgumentNullException>(() =>
+            factory
+                .ExecuteAsync(
+                    KeyVersionId,
+                    null!,
+                    (_, _) => ValueTask.FromResult(0),
+                    CancellationToken.None
+                )
+                .AsTask()
+        );
+        var operationException = await Assert.ThrowsAsync<ArgumentNullException>(() =>
+            factory
+                .ExecuteAsync<int>(KeyVersionId, CreateAccess(), null!, CancellationToken.None)
+                .AsTask()
+        );
+
+        Assert.Equal("access", accessException.ParamName);
+        Assert.Equal("operation", operationException.ParamName);
+    }
+
+    [Fact]
+    public async Task ExecuteKeyClientAsyncWithAnAccess_SameDirectory_RunsOperationsWithTheSameClient()
+    {
+        using var factory = CreateFactory();
+
+        var first = await factory.ExecuteKeyClientAsync(
+            VaultUri,
+            CreateAccess(),
+            (client, _) => ValueTask.FromResult(client),
+            CancellationToken.None
+        );
+        var second = await factory.ExecuteKeyClientAsync(
+            VaultUri,
+            CreateAccess(),
+            (client, _) => ValueTask.FromResult(client),
+            CancellationToken.None
+        );
+        var own = await GetKeyClientAsync(factory, VaultUri, CancellationToken.None);
+
+        Assert.Same(first, second);
+        Assert.NotSame(first, own);
+        Assert.Equal(VaultUri, first.VaultUri);
+    }
+
+    [Fact]
+    public async Task ExecuteKeyClientAsyncWithAnAccess_NullArguments_Throw()
+    {
+        using var factory = CreateFactory();
+
+        var vaultException = await Assert.ThrowsAsync<ArgumentNullException>(() =>
+            factory
+                .ExecuteKeyClientAsync(
+                    null!,
+                    CreateAccess(),
+                    (_, _) => ValueTask.FromResult(0),
+                    CancellationToken.None
+                )
+                .AsTask()
+        );
+        var accessException = await Assert.ThrowsAsync<ArgumentNullException>(() =>
+            factory
+                .ExecuteKeyClientAsync(
+                    VaultUri,
+                    null!,
+                    (_, _) => ValueTask.FromResult(0),
+                    CancellationToken.None
+                )
+                .AsTask()
+        );
+        var operationException = await Assert.ThrowsAsync<ArgumentNullException>(() =>
+            factory
+                .ExecuteKeyClientAsync<int>(VaultUri, CreateAccess(), null!, CancellationToken.None)
+                .AsTask()
+        );
+
+        Assert.Equal("vaultUri", vaultException.ParamName);
+        Assert.Equal("access", accessException.ParamName);
+        Assert.Equal("operation", operationException.ParamName);
     }
 
     #endregion
