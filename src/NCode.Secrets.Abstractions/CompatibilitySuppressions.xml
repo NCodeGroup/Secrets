@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- https://learn.microsoft.com/dotnet/fundamentals/package-validation/diagnostic-ids -->
+<Suppressions
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+>
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:NCode.Secrets.RemoteKeys.IRemoteKeyProvider</Target>
+    <Left>lib/net10.0/NCode.Secrets.Abstractions.dll</Left>
+    <Right>lib/net10.0/NCode.Secrets.Abstractions.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:NCode.Secrets.RemoteKeys.IRemoteKeyProviderCatalog</Target>
+    <Left>lib/net10.0/NCode.Secrets.Abstractions.dll</Left>
+    <Right>lib/net10.0/NCode.Secrets.Abstractions.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:NCode.Secrets.RemoteKeys.RemoteKeyBinding.get_Provider</Target>
+    <Left>lib/net10.0/NCode.Secrets.Abstractions.dll</Left>
+    <Right>lib/net10.0/NCode.Secrets.Abstractions.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:NCode.Secrets.RemoteKeys.RemoteKeyBinding.set_Provider(NCode.Secrets.RemoteKeys.IRemoteKeyProvider)</Target>
+    <Left>lib/net10.0/NCode.Secrets.Abstractions.dll</Left>
+    <Right>lib/net10.0/NCode.Secrets.Abstractions.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:NCode.Secrets.RemoteKeys.RemoteKeyResolution.get_Provider</Target>
+    <Left>lib/net10.0/NCode.Secrets.Abstractions.dll</Left>
+    <Right>lib/net10.0/NCode.Secrets.Abstractions.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:NCode.Secrets.RemoteKeys.RemoteKeyResolution.set_Provider(NCode.Secrets.RemoteKeys.IRemoteKeyProvider)</Target>
+    <Left>lib/net10.0/NCode.Secrets.Abstractions.dll</Left>
+    <Right>lib/net10.0/NCode.Secrets.Abstractions.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+</Suppressions>
