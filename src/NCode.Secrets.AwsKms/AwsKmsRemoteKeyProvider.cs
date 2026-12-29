@@ -2,9 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Buffers;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
+using System.Text.RegularExpressions;
 using Amazon.KeyManagementService;
 using Amazon.KeyManagementService.Model;
 using Microsoft.Extensions.Options;
@@ -40,11 +42,51 @@ namespace NCode.Secrets.AwsKms;
 /// </remarks>
 // See ADR-1576 and ADR-1604.
 // See ADR-1577.
-internal class AwsKmsRemoteKeyProvider(
+internal partial class AwsKmsRemoteKeyProvider(
     IAwsKmsClientFactory clientFactory,
     IOptions<AwsKmsRemoteKeyProviderOptions> options
-) : IRemoteKeyProvider
+)
+    : IRemoteKeyProvider,
+        IRemotePublicKeyReader,
+        IRemoteKeySigner,
+        IRemoteKeyDecryptor,
+        IRemoteKeyAgreement,
+        IRemoteKeyDecapsulator,
+        IRemoteKeyManager
 {
+    /// <summary>
+    /// Gets the regular expression that the ARN of an IAM role must match: the partition, the 12-digit account, and
+    /// then <c>role/</c> and the role's optional path and name.
+    /// </summary>
+    /// <returns>The generated <see cref="Regex"/> for the ARN of an IAM role.</returns>
+    [GeneratedRegex(@"^arn:aws(-[a-z-]+)?:iam::[0-9]{12}:role/[A-Za-z0-9+=,.@_/-]+\z")]
+    private static partial Regex IamRoleArnPattern();
+
+    /// <summary>
+    /// The message of the <see cref="ArgumentException"/> for a request that carries an access, which the service
+    /// can't take on yet.
+    /// </summary>
+    private const string NoAccessMessage = "The AWS KMS service takes on no access yet.";
+
+    /// <summary>
+    /// The message that says an identity is not the ARN of an IAM role.
+    /// </summary>
+    private const string NotIamRoleArnMessage = "The identity is not the ARN of an IAM role.";
+
+    /// <summary>
+    /// Throws when a request carries an access, which the service can't take on yet.
+    /// </summary>
+    /// <param name="access">The access of the request.</param>
+    /// <param name="paramName">The name of the request's parameter.</param>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="access"/> isn't <see langword="null"/>.</exception>
+    private static void ThrowIfAccess(RemoteKeyAccess? access, string paramName)
+    {
+        if (access is not null)
+        {
+            throw new ArgumentException(NoAccessMessage, paramName);
+        }
+    }
+
     /// <summary>
     /// The name of the tag that carries the identifier of the owner of a key.
     /// </summary>
@@ -125,6 +167,51 @@ internal class AwsKmsRemoteKeyProvider(
 
     /// <inheritdoc />
     public string Name => RemoteKeyProviderNames.AwsKms;
+
+    /// <inheritdoc />
+    public bool TryValidateKeyId(string keyId, [NotNullWhen(false)] out string? failure)
+    {
+        ArgumentNullException.ThrowIfNull(keyId);
+
+        if (AwsKmsKeyArn.IsValid(keyId))
+        {
+            failure = null;
+            return true;
+        }
+
+        failure = NotKeyArnMessage;
+        return false;
+    }
+
+    /// <inheritdoc />
+    public bool TryValidateIdentity(string identity, [NotNullWhen(false)] out string? failure)
+    {
+        ArgumentNullException.ThrowIfNull(identity);
+
+        if (IamRoleArnPattern().IsMatch(identity))
+        {
+            failure = null;
+            return true;
+        }
+
+        failure = NotIamRoleArnMessage;
+        return false;
+    }
+
+    /// <inheritdoc />
+    public bool TryGetLocation(string keyId, [NotNullWhen(true)] out string? location)
+    {
+        ArgumentNullException.ThrowIfNull(keyId);
+
+        if (AwsKmsKeyArn.IsValid(keyId))
+        {
+            location = AwsKmsKeyArn.GetRegion(keyId);
+            return true;
+        }
+
+        location = null;
+        return false;
+    }
 
     /// <inheritdoc />
     /// <exception cref="InvalidOperationException">
@@ -223,6 +310,7 @@ internal class AwsKmsRemoteKeyProvider(
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(subjectPublicKeyInfo);
+        ThrowIfAccess(request.Access, nameof(request));
 
         var keyId = request.KeyId;
         if (!AwsKmsKeyArn.IsValid(keyId))
@@ -324,6 +412,7 @@ internal class AwsKmsRemoteKeyProvider(
     )
     {
         ArgumentNullException.ThrowIfNull(request);
+        ThrowIfAccess(request.Access, nameof(request));
 
         var keyId = request.KeyId;
         if (!AwsKmsKeyArn.IsValid(keyId))
@@ -413,6 +502,7 @@ internal class AwsKmsRemoteKeyProvider(
     )
     {
         ArgumentNullException.ThrowIfNull(request);
+        ThrowIfAccess(request.Access, nameof(request));
 
         var keyId = request.KeyId;
         if (!AwsKmsKeyArn.IsValid(keyId))
@@ -505,6 +595,7 @@ internal class AwsKmsRemoteKeyProvider(
     )
     {
         ArgumentNullException.ThrowIfNull(request);
+        ThrowIfAccess(request.Access, nameof(request));
 
         var keyId = request.KeyId;
         if (!AwsKmsKeyArn.IsValid(keyId))
@@ -605,6 +696,7 @@ internal class AwsKmsRemoteKeyProvider(
     )
     {
         ArgumentNullException.ThrowIfNull(request);
+        ThrowIfAccess(request.Access, nameof(request));
 
         var keyId = request.KeyId;
         if (!AwsKmsKeyArn.IsValid(keyId))

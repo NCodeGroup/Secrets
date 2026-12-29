@@ -2394,6 +2394,233 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
 
     #endregion
 
+    #region TryValidateKeyId Tests
+
+    [Fact]
+    public void TryValidateKeyId_KeyArn_ReturnsTrue()
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var result = service.TryValidateKeyId(KeyArn, out var failure);
+
+        Assert.True(result);
+        Assert.Null(failure);
+    }
+
+    [Fact]
+    public void TryValidateKeyId_NotAnArn_ReturnsFalseWithoutTheValue()
+    {
+        IRemoteKeyService service = CreateProvider();
+        const string keyId = "not-an-arn-secret-value";
+
+        var result = service.TryValidateKeyId(keyId, out var failure);
+
+        Assert.False(result);
+        Assert.NotNull(failure);
+        Assert.DoesNotContain(keyId, failure);
+    }
+
+    [Fact]
+    public void TryValidateKeyId_NullKeyId_Throws()
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            service.TryValidateKeyId(null!, out _)
+        );
+        Assert.Equal("keyId", exception.ParamName);
+    }
+
+    #endregion
+
+    #region TryValidateIdentity Tests
+
+    [Theory]
+    [InlineData("arn:aws:iam::111122223333:role/my-role")]
+    [InlineData("arn:aws:iam::111122223333:role/path/to/my-role")]
+    [InlineData("arn:aws-cn:iam::111122223333:role/my_role+=,.@-")]
+    public void TryValidateIdentity_RoleArn_ReturnsTrue(string identity)
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var result = service.TryValidateIdentity(identity, out var failure);
+
+        Assert.True(result);
+        Assert.Null(failure);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("arn:aws:iam::111122223333:user/my-user")]
+    [InlineData("arn:aws:iam::1111:role/my-role")]
+    [InlineData("arn:aws:iam::111122223333:role/")]
+    [InlineData("arn:azure:iam::111122223333:role/my-role")]
+    [InlineData("arn:aws:iam::111122223333:role/my-role\n")]
+    public void TryValidateIdentity_NotARoleArn_ReturnsFalseWithoutTheValue(string identity)
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var result = service.TryValidateIdentity(identity, out var failure);
+
+        Assert.False(result);
+        Assert.Equal("The identity is not the ARN of an IAM role.", failure);
+        if (identity.Length > 0)
+        {
+            Assert.DoesNotContain(identity, failure);
+        }
+    }
+
+    [Fact]
+    public void TryValidateIdentity_NullIdentity_Throws()
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            service.TryValidateIdentity(null!, out _)
+        );
+        Assert.Equal("identity", exception.ParamName);
+    }
+
+    #endregion
+
+    #region TryGetLocation Tests
+
+    [Fact]
+    public void TryGetLocation_KeyArn_ReturnsTheRegion()
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var result = service.TryGetLocation(OtherRegionKeyArn, out var location);
+
+        Assert.True(result);
+        Assert.Equal("eu-central-1", location);
+    }
+
+    [Fact]
+    public void TryGetLocation_NotAnArn_ReturnsFalse()
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var result = service.TryGetLocation("not-an-arn", out var location);
+
+        Assert.False(result);
+        Assert.Null(location);
+    }
+
+    [Fact]
+    public void TryGetLocation_NullKeyId_Throws()
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            service.TryGetLocation(null!, out _)
+        );
+        Assert.Equal("keyId", exception.ParamName);
+    }
+
+    #endregion
+
+    #region Access Tests
+
+    private static RemoteKeyAccess CreateAccess() =>
+        new() { Identity = "arn:aws:iam::111122223333:role/my-role", SessionName = "session-1" };
+
+    [Fact]
+    public async Task GetPublicKeyAsync_WithAnAccess_ThrowsArgumentException()
+    {
+        IRemotePublicKeyReader reader = CreateProvider();
+        var request = new RemotePublicKeyRequest
+        {
+            KeyId = KeyArn,
+            Algorithm = Rs256,
+            Access = CreateAccess(),
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await reader.GetPublicKeyAsync(
+                request,
+                new ArrayBufferWriter<byte>(),
+                CancellationToken.None
+            )
+        );
+        Assert.Equal("request", exception.ParamName);
+        Assert.Contains("no access", exception.Message);
+    }
+
+    [Fact]
+    public async Task SignAsync_WithAnAccess_ThrowsArgumentException()
+    {
+        IRemoteKeySigner signer = CreateProvider();
+        var request = new RemoteSignatureRequest
+        {
+            KeyId = KeyArn,
+            Algorithm = Rs256,
+            Data = new byte[32],
+            Access = CreateAccess(),
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await signer.SignAsync(request, new byte[512], CancellationToken.None)
+        );
+        Assert.Equal("request", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task DecryptAsync_WithAnAccess_ThrowsArgumentException()
+    {
+        IRemoteKeyDecryptor decryptor = CreateProvider();
+        var request = new RemoteDecryptionRequest
+        {
+            KeyId = KeyArn,
+            Algorithm = RsaOaep256,
+            Ciphertext = new byte[256],
+            Access = CreateAccess(),
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await decryptor.DecryptAsync(request, new byte[32], CancellationToken.None)
+        );
+        Assert.Equal("request", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task DeriveSharedSecretAsync_WithAnAccess_ThrowsArgumentException()
+    {
+        IRemoteKeyAgreement agreement = CreateProvider();
+        var request = new RemoteKeyAgreementRequest
+        {
+            KeyId = KeyArn,
+            Algorithm = EcdhEs,
+            PeerSubjectPublicKeyInfo = new byte[91],
+            Access = CreateAccess(),
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await agreement.DeriveSharedSecretAsync(request, new byte[32], CancellationToken.None)
+        );
+        Assert.Equal("request", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task DecapsulateAsync_WithAnAccess_ThrowsArgumentException()
+    {
+        IRemoteKeyDecapsulator decapsulator = CreateProvider();
+        var request = new RemoteDecapsulationRequest
+        {
+            KeyId = KeyArn,
+            Algorithm = MlKem768,
+            Ciphertext = new byte[1088],
+            Access = CreateAccess(),
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await decapsulator.DecapsulateAsync(request, new byte[32], CancellationToken.None)
+        );
+        Assert.Equal("request", exception.ParamName);
+    }
+
+    #endregion
+
     #region Name Tests
 
     [Fact]

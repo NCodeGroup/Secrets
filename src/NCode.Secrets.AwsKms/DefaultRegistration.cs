@@ -69,6 +69,11 @@ public static class DefaultRegistration
             >();
 
             serviceCollection.TryAddEnumerableSingleton<
+                IRemoteKeyService,
+                AwsKmsRemoteKeyProvider
+            >();
+
+            serviceCollection.TryAddEnumerableSingleton<
                 IRemoteKeyDescriptorSource,
                 AwsKmsRemoteKeyDescriptors
             >();
