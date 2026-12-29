@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Buffers;
+using System.Globalization;
 using System.Net;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
@@ -54,6 +55,12 @@ internal class AzureKeyVaultRemoteKeyProvider(
     /// The suffix of the name of a software-protected key.
     /// </summary>
     internal const string SoftwareSuffix = "-s";
+
+    /// <summary>
+    /// The number of names that the provider tries for a group's next key before it gives up: the group's key and the
+    /// keys that follow it once each holds the most versions or is deleted.
+    /// </summary>
+    private const int MaxKeyGenerations = 100;
 
     /// <summary>
     /// The name of the tag that carries the identifier of the owner of a key.
@@ -146,10 +153,48 @@ internal class AzureKeyVaultRemoteKeyProvider(
 
         var vaultUri = new Uri(providerOptions.VaultUri);
         var hardwareProtected = providerOptions.HardwareProtected;
-        var name = request.GroupName + (hardwareProtected ? HardwareSuffix : SoftwareSuffix);
-        var createOptions = CreateKeyOptions(request, name, hardwareProtected, tagPrefix);
-        var key = await CreateKeyAsync(vaultUri, createOptions, cancellationToken)
-            .ConfigureAwait(false);
+        var baseName = request.GroupName + (hardwareProtected ? HardwareSuffix : SoftwareSuffix);
+        var maxKeyVersions = providerOptions.MaxKeyVersions;
+
+        // The options are built once before any call, so a request that the vault cannot hold is refused first.
+        _ = CreateKeyOptions(request, baseName, hardwareProtected, tagPrefix);
+
+        // See ADR-1733 decision 2.
+        KeyVaultKey? key = null;
+        for (var generation = 1; key is null; generation++)
+        {
+            if (generation > MaxKeyGenerations)
+            {
+                throw new InvalidOperationException(
+                    $"Azure Key Vault holds no free key name for the group '{request.GroupName}' among its first {MaxKeyGenerations} names."
+                );
+            }
+
+            var name = GetKeyName(baseName, generation);
+            var count = await CountKeyVersionsAsync(
+                    vaultUri,
+                    name,
+                    maxKeyVersions,
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
+            if (count >= maxKeyVersions)
+            {
+                continue;
+            }
+
+            var createOptions = CreateKeyOptions(request, name, hardwareProtected, tagPrefix);
+            try
+            {
+                key = await CreateKeyAsync(vaultUri, createOptions, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            catch (RequestFailedException exception)
+                when (exception.Status == (int)HttpStatusCode.Conflict)
+            {
+                // A deleted key that the vault still keeps holds the name.
+            }
+        }
 
         var keyId = key.Id?.AbsoluteUri;
         if (!AzureKeyVaultKeyId.IsKeyVersionId(keyId))
@@ -831,6 +876,59 @@ internal class AzureKeyVaultRemoteKeyProvider(
         options.Tags[GetTagKey(tagPrefix, AlgorithmTagName)] = request.Algorithm.Algorithm;
         options.Tags[GetTagKey(tagPrefix, GroupTagName)] = request.GroupName;
         options.Tags[GetTagKey(tagPrefix, DeploymentTagName)] = request.Deployment;
+    }
+
+    /// <summary>
+    /// Gets the name of a group's key of a generation: <paramref name="baseName"/> for the first, then such as
+    /// <c>group-1-h-2</c>.
+    /// </summary>
+    private static string GetKeyName(string baseName, int generation) =>
+        generation == 1
+            ? baseName
+            : string.Create(CultureInfo.InvariantCulture, $"{baseName}-{generation}");
+
+    /// <summary>
+    /// Counts a key's versions up to <paramref name="bound"/>; a key that is missing or can't be listed counts none.
+    /// </summary>
+    private async ValueTask<int> CountKeyVersionsAsync(
+        Uri vaultUri,
+        string name,
+        int bound,
+        CancellationToken cancellationToken
+    )
+    {
+        try
+        {
+            return await ClientFactory
+                .ExecuteKeyClientAsync(
+                    vaultUri,
+                    async (client, token) =>
+                    {
+                        var count = 0;
+                        await foreach (
+                            var _ in client
+                                .GetPropertiesOfKeyVersionsAsync(name, token)
+                                .ConfigureAwait(false)
+                        )
+                        {
+                            if (++count >= bound)
+                            {
+                                break;
+                            }
+                        }
+
+                        return count;
+                    },
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
+        }
+        catch (RequestFailedException exception)
+            when (exception.Status is (int)HttpStatusCode.NotFound or (int)HttpStatusCode.Forbidden)
+        {
+            // The key does not exist, or the identity may not list its versions.
+            return 0;
+        }
     }
 
     /// <summary>
