@@ -494,7 +494,12 @@ internal class AzureKeyVaultRemoteKeyProvider(
             when (exception.Status == (int)HttpStatusCode.NotFound)
         {
             // The key version is already deleted.
+            return;
         }
+
+        var name = new KeyVaultKeyIdentifier(keyUri).Name;
+        await DeleteKeyWithoutEnabledVersionAsync(vaultUri, name, cancellationToken)
+            .ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -860,6 +865,95 @@ internal class AzureKeyVaultRemoteKeyProvider(
         options.Tags[GetTagKey(tagPrefix, GroupTagName)] = request.GroupName;
         options.Tags[GetTagKey(tagPrefix, DeploymentTagName)] = request.Deployment;
     }
+
+    /// <summary>
+    /// Deletes a Key Vault key, recoverably under the vault's soft delete, when it has versions, none of them is
+    /// enabled, and each one's recovery level is recoverable. A key the identity may not list or delete is left as it is.
+    /// </summary>
+    // See ADR-1733 decision 1.
+    private async ValueTask DeleteKeyWithoutEnabledVersionAsync(
+        Uri vaultUri,
+        string name,
+        CancellationToken cancellationToken
+    )
+    {
+        bool deletable;
+        try
+        {
+            deletable = await ClientFactory
+                .ExecuteKeyClientAsync(
+                    vaultUri,
+                    async (client, token) =>
+                    {
+                        var any = false;
+                        await foreach (
+                            var properties in client
+                                .GetPropertiesOfKeyVersionsAsync(name, token)
+                                .ConfigureAwait(false)
+                        )
+                        {
+                            // A version whose state is unknown counts as enabled, and a vault without soft delete
+                            // would delete the key for good.
+                            if (
+                                properties.Enabled != false
+                                || !IsRecoverable(properties.RecoveryLevel)
+                            )
+                            {
+                                return false;
+                            }
+
+                            any = true;
+                        }
+
+                        return any;
+                    },
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
+        }
+        catch (RequestFailedException exception)
+            when (exception.Status is (int)HttpStatusCode.NotFound or (int)HttpStatusCode.Forbidden)
+        {
+            // The key is already deleted, or the identity may not list its versions.
+            return;
+        }
+
+        if (!deletable)
+        {
+            return;
+        }
+
+        try
+        {
+            await ClientFactory
+                .ExecuteKeyClientAsync(
+                    vaultUri,
+                    (client, token) =>
+                    {
+                        var deleteTask = client.StartDeleteKeyAsync(name, token);
+                        return new ValueTask<DeleteKeyOperation>(deleteTask);
+                    },
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
+        }
+        catch (RequestFailedException exception)
+            when (exception.Status
+                    is (int)HttpStatusCode.NotFound
+                        or (int)HttpStatusCode.Forbidden
+                        or (int)HttpStatusCode.Conflict
+            )
+        {
+            // The key is already deleted, the identity may not delete it, or another call is deleting it.
+        }
+    }
+
+    /// <summary>
+    /// Gets whether a recovery level, such as <c>Recoverable+Purgeable</c> but not <c>Purgeable</c>, is recoverable.
+    /// </summary>
+    private static bool IsRecoverable(string? recoveryLevel) =>
+        recoveryLevel is not null
+        && recoveryLevel.Contains("Recoverable", StringComparison.Ordinal);
 
     /// <summary>
     /// Creates an RSA key, or a new version of one, in the vault with the client that never retries, because a retried

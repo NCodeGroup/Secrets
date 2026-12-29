@@ -1135,12 +1135,35 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         setup.ReturnsAsync(CreateResponse(CreateKey(KeyVersionId, null))).Verifiable();
     }
 
+    private static KeyProperties CreateVersion(
+        string name = "ncode-key",
+        bool enabled = false,
+        string? recoveryLevel = "Recoverable+Purgeable"
+    )
+    {
+        var properties = KeyModelFactory.KeyProperties(
+            new Uri($"{VaultUri}/keys/{name}/{Version}"),
+            new Uri(VaultUri),
+            name,
+            Version,
+            false,
+            CreatedOn,
+            null,
+            recoveryLevel
+        );
+
+        properties.Enabled = enabled;
+        return properties;
+    }
+
     [Fact]
     public async Task DestroyKeyAsync_DisablesTheVersionInTheVaultOfTheKey()
     {
         KeyProperties? sent = null;
         SetupKeyClient<Response<KeyVaultKey>>(VaultUri);
         SetupUpdateKeyProperties(captured => sent = captured);
+        SetupKeyClient<bool>(VaultUri);
+        SetupGetPropertiesOfKeyVersions("ncode-key", CreateVersion(), CreateVersion(enabled: true));
         var provider = CreateProvider(vaultUri: "https://other.vault.azure.net");
 
         await provider.DestroyKeyAsync(KeyVersionId, CancellationToken.None);
