@@ -159,8 +159,8 @@ internal class AzureKeyVaultRemoteKeyProvider(
         var baseName = request.GroupName + (hardwareProtected ? HardwareSuffix : SoftwareSuffix);
         var maxKeyVersions = providerOptions.MaxKeyVersions;
 
-        // The options are built once before any call, so a request that the vault cannot hold is refused first.
-        _ = CreateKeyOptions(request, baseName, hardwareProtected, tagPrefix);
+        // Refuse a secret type that Key Vault does not hold before any call.
+        _ = BuildKeyOptions(request, baseName, hardwareProtected, tagPrefix);
 
         // See ADR-1733 decision 2.
         KeyVaultKey? key = null;
@@ -186,10 +186,10 @@ internal class AzureKeyVaultRemoteKeyProvider(
                 continue;
             }
 
-            var createOptions = CreateKeyOptions(request, name, hardwareProtected, tagPrefix);
+            var createOptions = BuildKeyOptions(request, name, hardwareProtected, tagPrefix);
             try
             {
-                key = await CreateKeyAsync(vaultUri, createOptions, cancellationToken)
+                key = await CreateKeyVersionAsync(vaultUri, createOptions, cancellationToken)
                     .ConfigureAwait(false);
             }
             catch (RequestFailedException exception)
@@ -885,6 +885,9 @@ internal class AzureKeyVaultRemoteKeyProvider(
     /// Gets the name of a group's key of a generation: <paramref name="baseName"/> for the first, then such as
     /// <c>group-1-h-2</c>.
     /// </summary>
+    /// <param name="baseName">The name of the group's first key.</param>
+    /// <param name="generation">The generation of the key, from 1.</param>
+    /// <returns>The name of the key of the generation.</returns>
     private static string GetKeyName(string baseName, int generation) =>
         generation == 1
             ? baseName
@@ -893,6 +896,13 @@ internal class AzureKeyVaultRemoteKeyProvider(
     /// <summary>
     /// Counts a key's versions up to <paramref name="bound"/>; a key that is missing or can't be listed counts none.
     /// </summary>
+    /// <param name="vaultUri">The URI of the vault.</param>
+    /// <param name="name">The name of the key.</param>
+    /// <param name="bound">The count at which to stop listing.</param>
+    /// <param name="cancellationToken">The token that cancels the call.</param>
+    /// <returns>
+    /// The number of versions, which stops at <paramref name="bound"/>; a 403 or a 404 from the vault counts 0.
+    /// </returns>
     private async ValueTask<int> CountKeyVersionsAsync(
         Uri vaultUri,
         string name,
@@ -937,8 +947,13 @@ internal class AzureKeyVaultRemoteKeyProvider(
     /// <summary>
     /// Creates the options of a key of the request's secret type under a name.
     /// </summary>
+    /// <param name="request">The key to create.</param>
+    /// <param name="name">The name of the key.</param>
+    /// <param name="hardwareProtected">Whether the key is hardware protected.</param>
+    /// <param name="tagPrefix">The configured tag prefix.</param>
+    /// <returns>The options of an RSA or an ECC key under <paramref name="name"/>.</returns>
     /// <exception cref="ArgumentException">Thrown when Key Vault holds no key of the request's secret type.</exception>
-    private static CreateKeyOptions CreateKeyOptions(
+    private static CreateKeyOptions BuildKeyOptions(
         RemoteKeyCreationRequest request,
         string name,
         bool hardwareProtected,
@@ -955,9 +970,13 @@ internal class AzureKeyVaultRemoteKeyProvider(
         };
 
     /// <summary>
-    /// Creates an RSA or an ECC key, or a new version of one, from the options <see cref="CreateKeyOptions"/> built.
+    /// Creates an RSA or an ECC key, or a new version of one, from the options <see cref="BuildKeyOptions"/> built.
     /// </summary>
-    private ValueTask<KeyVaultKey> CreateKeyAsync(
+    /// <param name="vaultUri">The URI of the vault.</param>
+    /// <param name="createOptions">The options <see cref="BuildKeyOptions"/> built.</param>
+    /// <param name="cancellationToken">The token that cancels the call.</param>
+    /// <returns>The created key.</returns>
+    private ValueTask<KeyVaultKey> CreateKeyVersionAsync(
         Uri vaultUri,
         CreateKeyOptions createOptions,
         CancellationToken cancellationToken
@@ -984,6 +1003,9 @@ internal class AzureKeyVaultRemoteKeyProvider(
     /// Deletes a Key Vault key, recoverably under the vault's soft delete, when it has versions, none of them is
     /// enabled, and each one's recovery level is recoverable. A key the identity may not list or delete is left as it is.
     /// </summary>
+    /// <param name="vaultUri">The URI of the vault.</param>
+    /// <param name="name">The name of the key.</param>
+    /// <param name="cancellationToken">The token that cancels the call.</param>
     // See ADR-1733 decision 1.
     private async ValueTask DeleteKeyWithoutEnabledVersionAsync(
         Uri vaultUri,
@@ -1065,6 +1087,8 @@ internal class AzureKeyVaultRemoteKeyProvider(
     /// <summary>
     /// Gets whether a recovery level, such as <c>Recoverable+Purgeable</c> but not <c>Purgeable</c>, is recoverable.
     /// </summary>
+    /// <param name="recoveryLevel">The recovery level of a key version, or <see langword="null"/>.</param>
+    /// <returns><see langword="true"/> when the key may be deleted, and <see langword="false"/> otherwise.</returns>
     private static bool IsRecoverable(string? recoveryLevel) =>
         recoveryLevel is not null
         && recoveryLevel.Contains("Recoverable", StringComparison.Ordinal);

@@ -38,6 +38,9 @@ creates a group's next key under a fresh name once the group's key holds `MaxKey
    finds every name's keys. This amends ADR-1576 decision 3.
 3. **Permissions.** Creating a key also needs `list`, and destroying one `list` and `delete`; without them the provider
    works as before. No call purges a key. This amends ADR-1576 decision 5.
+4. **Failures.** `DestroyKeyAsync` throws a listing or deletion failure other than 403, 404 or 409 after its disable
+   succeeded. A group key already past the default bound of 25 versions moves to a fresh name on the next creation,
+   which a host delays by raising `MaxKeyVersions`.
 
 ## Options considered
 

@@ -492,7 +492,30 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
     }
 
     [Fact]
-    public async Task CreateKeyAsync_VersionListingForbidden_CreatesUnderTheGroupName()
+    public async Task CreateKeyAsync_KeyBelowTheMostVersions_CreatesUnderTheGroupName()
+    {
+        using var rsa = RSA.Create(2048);
+        var request = CreateCreationRequest(Rs256);
+        var keyId = GetKeyVersionId(request, "-h");
+        CreateRsaKeyOptions? sent = null;
+        SetupKeyClient<int>(VaultUri);
+        SetupGetPropertiesOfKeyVersions("group-1-h", CreateVersion("group-1-h", enabled: true));
+        SetupKeyClientWithoutRetry<Response<KeyVaultKey>>(VaultUri);
+        SetupCreateRsaKey(CreateKey(keyId, new JsonWebKey(rsa, false, null)), captured =>
+            sent = captured
+        );
+        var provider = CreateProvider(maxKeyVersions: 2);
+
+        var result = await provider.CreateKeyAsync(request, CancellationToken.None);
+
+        Assert.Equal(keyId, result.KeyId);
+        Assert.Equal("group-1-h", Assert.IsType<CreateRsaKeyOptions>(sent).Name);
+    }
+
+    [Theory]
+    [InlineData(403)]
+    [InlineData(404)]
+    public async Task CreateKeyAsync_VersionListingRefused_CreatesUnderTheGroupName(int status)
     {
         using var rsa = RSA.Create(2048);
         var request = CreateCreationRequest(Rs256);
@@ -503,7 +526,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
             .Setup(x =>
                 x.GetPropertiesOfKeyVersionsAsync("group-1-h", It.IsAny<CancellationToken>())
             )
-            .Throws(new RequestFailedException(403, "Forbidden."))
+            .Throws(new RequestFailedException(status, "Refused."))
             .Verifiable();
         SetupKeyClientWithoutRetry<Response<KeyVaultKey>>(VaultUri);
         SetupCreateRsaKey(CreateKey(keyId, new JsonWebKey(rsa, false, null)), captured =>
@@ -1256,7 +1279,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
 
     private static KeyProperties CreateVersion(
         string name = "ncode-key",
-        bool enabled = false,
+        bool? enabled = false,
         string? recoveryLevel = "Recoverable+Purgeable"
     )
     {
@@ -1320,6 +1343,40 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         var provider = CreateProvider();
 
         await provider.DestroyKeyAsync(KeyVersionId, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task DestroyKeyAsync_VersionStateUnknown_KeepsTheKey()
+    {
+        SetupKeyClient<Response<KeyVaultKey>>(VaultUri);
+        SetupUpdateKeyProperties();
+        SetupKeyClient<bool>(VaultUri);
+        SetupGetPropertiesOfKeyVersions("ncode-key", CreateVersion(enabled: null));
+        var provider = CreateProvider();
+
+        await provider.DestroyKeyAsync(KeyVersionId, CancellationToken.None);
+
+        KeyClient.Verify(
+            x => x.StartDeleteKeyAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()),
+            Times.Never()
+        );
+    }
+
+    [Fact]
+    public async Task DestroyKeyAsync_NoVersionListed_KeepsTheKey()
+    {
+        SetupKeyClient<Response<KeyVaultKey>>(VaultUri);
+        SetupUpdateKeyProperties();
+        SetupKeyClient<bool>(VaultUri);
+        SetupGetPropertiesOfKeyVersions("ncode-key");
+        var provider = CreateProvider();
+
+        await provider.DestroyKeyAsync(KeyVersionId, CancellationToken.None);
+
+        KeyClient.Verify(
+            x => x.StartDeleteKeyAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()),
+            Times.Never()
+        );
     }
 
     [Theory]
