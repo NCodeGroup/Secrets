@@ -57,7 +57,7 @@ public class RemoteSlhDsaSecretKeyTests : BaseTests
             {
                 Services = new RemoteKeyServices
                 {
-                    Name = RemoteKeyProviderNames.AwsKms,
+                    Name = RemoteKeyProviderNames.GoogleCloudKms,
                     PublicKeyReader = Provider.Object,
                     Signer = Signer.Object,
                 },
