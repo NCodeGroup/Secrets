@@ -1,6 +1,6 @@
 # 1569. Each key management service has a remote-key provider package whose client is its public seam
 
-- **Status:** Accepted (amended by NCodeGroup/Jose ADR-1592)
+- **Status:** Accepted (amended by NCodeGroup/Jose ADR-1592 and ADR-1746)
 - **Date:** 2026-12-05
 - **Deciders:** NCode Group
 

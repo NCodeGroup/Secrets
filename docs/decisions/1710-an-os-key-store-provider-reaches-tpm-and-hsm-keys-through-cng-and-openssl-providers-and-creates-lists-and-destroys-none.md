@@ -1,6 +1,6 @@
 # 1710. An OS key store provider reaches TPM and HSM keys through CNG and OpenSSL providers, and creates, lists and destroys none
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1746)
 - **Date:** 2026-12-21
 - **Deciders:** NCode Group
 - **Amends:** 1568
