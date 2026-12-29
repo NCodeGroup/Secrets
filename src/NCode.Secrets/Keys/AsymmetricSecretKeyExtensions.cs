@@ -173,6 +173,15 @@ public static class AsymmetricSecretKeyExtensions
             }
             case EccSecretKey eccSecretKey:
             {
+                // .NET reads a certificate whose key usage is key agreement alone only as an ECDH key: it has no
+                // ECDSA public key, and CopyWithPrivateKey(ECDsa) refuses it (#265).
+                using var ecdsaPublicKey = certificate.GetECDsaPublicKey();
+                if (ecdsaPublicKey is null)
+                {
+                    using var ecDiffieHellman = eccSecretKey.ExportECDiffieHellman();
+                    return certificate.CopyWithPrivateKey(ecDiffieHellman);
+                }
+
                 using var ecdsa = eccSecretKey.ExportECDsa();
                 return certificate.CopyWithPrivateKey(ecdsa);
             }
