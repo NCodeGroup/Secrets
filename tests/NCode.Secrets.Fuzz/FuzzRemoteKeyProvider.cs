@@ -32,20 +32,12 @@ internal sealed class FuzzRemoteKeyProvider : IRemotePublicKeyReader
         FuzzKeyIds.TryValidate(keyId, out failure);
 
     /// <inheritdoc />
-    public bool TryValidateIdentity(string identity, [NotNullWhen(false)] out string? failure)
-    {
-        ArgumentNullException.ThrowIfNull(identity);
-        failure = "The fuzz service takes on no identity.";
-        return false;
-    }
+    public bool TryValidateIdentity(string identity, [NotNullWhen(false)] out string? failure) =>
+        FuzzKeyIds.TryValidateIdentity(identity, out failure);
 
     /// <inheritdoc />
-    public bool TryGetLocation(string keyId, [NotNullWhen(true)] out string? location)
-    {
-        ArgumentNullException.ThrowIfNull(keyId);
-        location = null;
-        return false;
-    }
+    public bool TryGetLocation(string keyId, [NotNullWhen(true)] out string? location) =>
+        FuzzKeyIds.TryGetLocation(keyId, out location);
 
     /// <inheritdoc />
     /// <exception cref="InvalidOperationException">Always; the fuzz harness never reads a public key.</exception>
