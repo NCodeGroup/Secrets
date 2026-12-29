@@ -140,8 +140,8 @@ public class DefaultRemoteKeyResolverTests : BaseTests
         return ecdsa.ExportSubjectPublicKeyInfo();
     }
 
-    private RemoteKeyServices CreateServices() =>
-        new() { Name = RemoteKeyProviderNames.AwsKms, PublicKeyReader = Provider.Object };
+    private RemoteKeyServices CreateServices(string name) =>
+        new() { Name = name, PublicKeyReader = Provider.Object };
 
     private RemoteKeyBinding CreateBinding(
         RemoteKeyAlgorithm row,
@@ -149,7 +149,7 @@ public class DefaultRemoteKeyResolverTests : BaseTests
     ) =>
         new()
         {
-            Services = CreateServices(),
+            Services = CreateServices(RemoteKeyProviderNames.AwsKms),
             Access = access,
             Reference = new RemoteKeyReference(RemoteKeyProviderNames.AwsKms, KeyId),
             Algorithm = row,
@@ -159,7 +159,7 @@ public class DefaultRemoteKeyResolverTests : BaseTests
     private RemoteKeyBinding CreateTelemetryBinding(RemoteKeyAlgorithm row) =>
         new()
         {
-            Services = CreateServices(),
+            Services = CreateServices("resolver-telemetry-kms"),
             Reference = new RemoteKeyReference("resolver-telemetry-kms", KeyId),
             Algorithm = row,
         };
