@@ -39,13 +39,19 @@ public class RemoteRsaSecretKeyTests : BaseTests
             EncryptionAlgorithm = "RSAES_OAEP_SHA_256",
         };
 
-    private Mock<IRemoteKeyProvider> Provider { get; }
+    private Mock<IRemotePublicKeyReader> Provider { get; }
+
+    private Mock<IRemoteKeySigner> Signer { get; }
+
+    private Mock<IRemoteKeyDecryptor> Decryptor { get; }
 
     private RSA LocalKey { get; } = RSA.Create(2048);
 
     public RemoteRsaSecretKeyTests()
     {
-        Provider = CreateStrictMock<IRemoteKeyProvider>();
+        Provider = CreateStrictMock<IRemotePublicKeyReader>();
+        Signer = Provider.As<IRemoteKeySigner>();
+        Decryptor = Provider.As<IRemoteKeyDecryptor>();
     }
 
     protected override void Dispose(bool disposing)
@@ -65,7 +71,13 @@ public class RemoteRsaSecretKeyTests : BaseTests
             LocalKey.ExportSubjectPublicKeyInfo(),
             new RemoteKeyBinding
             {
-                Provider = Provider.Object,
+                Services = new RemoteKeyServices
+                {
+                    Name = RemoteKeyProviderNames.AwsKms,
+                    PublicKeyReader = Provider.Object,
+                    Signer = Signer.Object,
+                    Decryptor = Decryptor.Object,
+                },
                 Reference = new RemoteKeyReference(RemoteKeyProviderNames.AwsKms, KeyId),
                 Algorithm = row,
             }
@@ -195,7 +207,7 @@ public class RemoteRsaSecretKeyTests : BaseTests
     public async Task SignAsync_WhenAlgorithmIsTheRows_SignsThroughTheProvider()
     {
         var digest = SHA256.HashData(SigningInput);
-        Provider
+        Signer
             .Setup(x =>
                 x.SignAsync(
                     It.Is<RemoteSignatureRequest>(r =>
@@ -260,7 +272,7 @@ public class RemoteRsaSecretKeyTests : BaseTests
     {
         byte[] ciphertext = [1, 2, 3, 4];
         byte[] providerPlaintext = [9, 8, 7];
-        Provider
+        Decryptor
             .Setup(x =>
                 x.DecryptAsync(
                     It.Is<RemoteDecryptionRequest>(r =>

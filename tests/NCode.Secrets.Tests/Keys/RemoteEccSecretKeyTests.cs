@@ -41,13 +41,19 @@ public class RemoteEccSecretKeyTests : BaseTests
             KeyAgreementAlgorithm = "ECDH",
         };
 
-    private Mock<IRemoteKeyProvider> Provider { get; }
+    private Mock<IRemotePublicKeyReader> Provider { get; }
+
+    private Mock<IRemoteKeySigner> Signer { get; }
+
+    private Mock<IRemoteKeyAgreement> KeyAgreement { get; }
 
     private ECDsa LocalKey { get; } = ECDsa.Create(ECCurve.NamedCurves.nistP256);
 
     public RemoteEccSecretKeyTests()
     {
-        Provider = CreateStrictMock<IRemoteKeyProvider>();
+        Provider = CreateStrictMock<IRemotePublicKeyReader>();
+        Signer = Provider.As<IRemoteKeySigner>();
+        KeyAgreement = Provider.As<IRemoteKeyAgreement>();
     }
 
     protected override void Dispose(bool disposing)
@@ -68,7 +74,13 @@ public class RemoteEccSecretKeyTests : BaseTests
             LocalKey.ExportSubjectPublicKeyInfo(),
             new RemoteKeyBinding
             {
-                Provider = Provider.Object,
+                Services = new RemoteKeyServices
+                {
+                    Name = RemoteKeyProviderNames.AwsKms,
+                    PublicKeyReader = Provider.Object,
+                    Signer = Signer.Object,
+                    KeyAgreement = KeyAgreement.Object,
+                },
                 Reference = new RemoteKeyReference(RemoteKeyProviderNames.AwsKms, KeyId),
                 Algorithm = row,
             }
@@ -159,7 +171,7 @@ public class RemoteEccSecretKeyTests : BaseTests
     public async Task SignAsync_WhenAlgorithmIsTheRows_SignsThroughTheProvider()
     {
         var digest = SHA256.HashData(SigningInput);
-        Provider
+        Signer
             .Setup(x =>
                 x.SignAsync(
                     It.Is<RemoteSignatureRequest>(r =>
@@ -220,7 +232,7 @@ public class RemoteEccSecretKeyTests : BaseTests
     {
         byte[] peerPublicKey = [5, 6, 7, 8];
         byte[] providerSecret = [4, 3, 2, 1];
-        Provider
+        KeyAgreement
             .Setup(x =>
                 x.DeriveSharedSecretAsync(
                     It.Is<RemoteKeyAgreementRequest>(r =>

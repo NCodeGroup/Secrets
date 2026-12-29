@@ -1,7 +1,6 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using Moq;
 using NCode.Secrets.RemoteKeys;
 
 namespace NCode.Secrets.Tests.RemoteKeys;
@@ -19,25 +18,26 @@ public class RemoteKeyResolutionTests : BaseTests
             SigningAlgorithm = "RSASSA_PKCS1_V1_5_SHA_256",
         };
 
-    private Mock<IRemoteKeyProvider> CreateProvider()
-    {
-        var provider = CreateStrictMock<IRemoteKeyProvider>();
-        provider.Setup(x => x.Name).Returns(RemoteKeyProviderNames.AwsKms).Verifiable();
-        return provider;
-    }
+    private RemoteKeyServices CreateServices() =>
+        new()
+        {
+            Name = RemoteKeyProviderNames.AwsKms,
+            PublicKeyReader = CreateStrictMock<IRemotePublicKeyReader>().Object,
+        };
 
     #region Bind Tests
 
     [Fact]
-    public void Bind_WithAKeyId_BindsTheProviderReferenceAndRow()
+    public void Bind_WithAKeyId_BindsTheServicesReferenceAndRow()
     {
-        var provider = CreateProvider();
+        var services = CreateServices();
         var row = CreateSigningRow();
-        var resolution = new RemoteKeyResolution { Provider = provider.Object, Algorithm = row };
+        var resolution = new RemoteKeyResolution { Services = services, Algorithm = row };
 
         var binding = resolution.Bind("key-1");
 
-        Assert.Same(provider.Object, binding.Provider);
+        Assert.Same(services, binding.Services);
+        Assert.Null(binding.Access);
         Assert.Equal(
             new RemoteKeyReference(RemoteKeyProviderNames.AwsKms, "key-1"),
             binding.Reference
@@ -48,10 +48,9 @@ public class RemoteKeyResolutionTests : BaseTests
     [Fact]
     public void Bind_WithAnEmptyKeyId_Throws()
     {
-        var provider = CreateProvider();
         var resolution = new RemoteKeyResolution
         {
-            Provider = provider.Object,
+            Services = CreateServices(),
             Algorithm = CreateSigningRow(),
         };
 

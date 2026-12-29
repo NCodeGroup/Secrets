@@ -31,7 +31,9 @@ public class RemoteSlhDsaSecretKeyTests : BaseTests
             IsExternalMu = false,
         };
 
-    private Mock<IRemoteKeyProvider> Provider { get; }
+    private Mock<IRemotePublicKeyReader> Provider { get; }
+
+    private Mock<IRemoteKeySigner> Signer { get; }
 
     private byte[] PublicKey { get; } = RandomNumberGenerator.GetBytes(32);
 
@@ -39,7 +41,8 @@ public class RemoteSlhDsaSecretKeyTests : BaseTests
 
     public RemoteSlhDsaSecretKeyTests()
     {
-        Provider = CreateStrictMock<IRemoteKeyProvider>();
+        Provider = CreateStrictMock<IRemotePublicKeyReader>();
+        Signer = Provider.As<IRemoteKeySigner>();
     }
 
     private RemoteSlhDsaSecretKey CreateKey() => CreateKey(PublicKey);
@@ -52,7 +55,12 @@ public class RemoteSlhDsaSecretKeyTests : BaseTests
             SubjectPublicKeyInfo,
             new RemoteKeyBinding
             {
-                Provider = Provider.Object,
+                Services = new RemoteKeyServices
+                {
+                    Name = RemoteKeyProviderNames.AwsKms,
+                    PublicKeyReader = Provider.Object,
+                    Signer = Signer.Object,
+                },
                 Reference = new RemoteKeyReference(RemoteKeyProviderNames.GoogleCloudKms, KeyId),
                 Algorithm = Row,
             }
@@ -154,7 +162,7 @@ public class RemoteSlhDsaSecretKeyTests : BaseTests
     {
         var signingInput = RandomNumberGenerator.GetBytes(5000);
         var providerSignature = RandomNumberGenerator.GetBytes(7856);
-        Provider
+        Signer
             .Setup(x =>
                 x.SignAsync(
                     It.Is<RemoteSignatureRequest>(r =>

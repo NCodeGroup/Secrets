@@ -67,7 +67,7 @@ public class DefaultRemoteKeyResolverTests : BaseTests
             EncryptionAlgorithm = "RSAES_OAEP_SHA_256",
         };
 
-    private Mock<IRemoteKeyProvider> Provider { get; }
+    private Mock<IRemotePublicKeyReader> Provider { get; }
 
     private DefaultRemoteKeyResolver Resolver { get; }
 
@@ -87,7 +87,7 @@ public class DefaultRemoteKeyResolverTests : BaseTests
             new EccSecretKeyTypeDescriptor(secretKeyFactory, eccCurveCatalog),
         ]);
 
-        Provider = CreateStrictMock<IRemoteKeyProvider>();
+        Provider = CreateStrictMock<IRemotePublicKeyReader>();
         Provider.Setup(x => x.Name).Returns(RemoteKeyProviderNames.AwsKms).Verifiable();
 
         var source = CreateStrictMock<IRemoteKeyDescriptorSource>();
@@ -100,14 +100,14 @@ public class DefaultRemoteKeyResolverTests : BaseTests
             .Returns([RsaRow, LargeRsaRow, EccRow, OtherCurveEccRow, OaepRow])
             .Verifiable();
         var descriptorCatalog = new DefaultRemoteKeyDescriptorCatalog([source.Object]);
-        var providerCatalog = new DefaultRemoteKeyProviderCatalog(
+        var serviceCatalog = new DefaultRemoteKeyServiceCatalog(
             [Provider.Object],
             descriptorCatalog
         );
 
         Resolver = new DefaultRemoteKeyResolver(
             secretKeyTypeCatalog,
-            providerCatalog,
+            serviceCatalog,
             descriptorCatalog
         );
     }
@@ -140,10 +140,17 @@ public class DefaultRemoteKeyResolverTests : BaseTests
         return ecdsa.ExportSubjectPublicKeyInfo();
     }
 
-    private RemoteKeyBinding CreateBinding(RemoteKeyAlgorithm row) =>
+    private RemoteKeyServices CreateServices() =>
+        new() { Name = RemoteKeyProviderNames.AwsKms, PublicKeyReader = Provider.Object };
+
+    private RemoteKeyBinding CreateBinding(
+        RemoteKeyAlgorithm row,
+        RemoteKeyAccess? access = null
+    ) =>
         new()
         {
-            Provider = Provider.Object,
+            Services = CreateServices(),
+            Access = access,
             Reference = new RemoteKeyReference(RemoteKeyProviderNames.AwsKms, KeyId),
             Algorithm = row,
         };
@@ -152,12 +159,12 @@ public class DefaultRemoteKeyResolverTests : BaseTests
     private RemoteKeyBinding CreateTelemetryBinding(RemoteKeyAlgorithm row) =>
         new()
         {
-            Provider = Provider.Object,
+            Services = CreateServices(),
             Reference = new RemoteKeyReference("resolver-telemetry-kms", KeyId),
             Algorithm = row,
         };
 
-    private Moq.Language.Flow.ISetup<IRemoteKeyProvider, ValueTask> SetupGetPublicKeyCall(
+    private Moq.Language.Flow.ISetup<IRemotePublicKeyReader, ValueTask> SetupGetPublicKeyCall(
         RemoteKeyAlgorithm row
     ) =>
         Provider.Setup(x =>
@@ -223,14 +230,14 @@ public class DefaultRemoteKeyResolverTests : BaseTests
     }
 
     [Fact]
-    public void Resolve_WhenARowMatches_ReturnsTheProviderAndRow()
+    public void Resolve_WhenARowMatches_ReturnsTheServicesAndRow()
     {
         var selector = CreateSelector(SecretKeyTypes.Ecc, 256, "P-256", "ES256");
 
         var resolution = Resolver.Resolve(selector);
 
-        var recording = Assert.IsType<RecordingRemoteKeyProvider>(resolution.Provider);
-        Assert.Same(Provider.Object, recording.Inner);
+        Assert.Equal(RemoteKeyProviderNames.AwsKms, resolution.Services.Name);
+        Assert.Same(Provider.Object, resolution.Services.PublicKeyReader);
         Assert.Same(EccRow, resolution.Algorithm);
     }
 
@@ -376,6 +383,41 @@ public class DefaultRemoteKeyResolverTests : BaseTests
         var tags = recorder.CreateTags("get_public_key", "RS256", "failure");
         tags["error.type"] = "System.IO.IOException";
         recorder.AssertSingleCall(tags, ActivityStatusCode.Error);
+    }
+
+    [Fact]
+    public async Task ReadKeyAsync_PassesTheBindingsAccessToTheRequest()
+    {
+        var access = new RemoteKeyAccess
+        {
+            Identity = "arn:aws:iam::123456789012:role/reader",
+            SessionName = "reader",
+        };
+        var spki = CreateRsaSubjectPublicKeyInfo();
+        Provider
+            .Setup(x =>
+                x.GetPublicKeyAsync(
+                    It.Is<RemotePublicKeyRequest>(request =>
+                        ReferenceEquals(request.Access, access)
+                    ),
+                    It.IsAny<IBufferWriter<byte>>(),
+                    CancellationToken.None
+                )
+            )
+            .Callback(
+                (RemotePublicKeyRequest _, IBufferWriter<byte> writer, CancellationToken _) =>
+                    writer.Write(spki)
+            )
+            .Returns(ValueTask.CompletedTask)
+            .Verifiable();
+
+        var key = await Resolver.ReadKeyAsync(
+            CreateBinding(RsaRow, access),
+            new KeyMetadata { KeyId = "secret-1" },
+            CancellationToken.None
+        );
+
+        Assert.Equal(SecretKeyTypes.Rsa, key.KeyType);
     }
 
     #endregion

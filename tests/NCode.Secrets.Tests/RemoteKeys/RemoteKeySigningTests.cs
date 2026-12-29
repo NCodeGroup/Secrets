@@ -17,11 +17,11 @@ public class RemoteKeySigningTests : BaseTests
 
     private static byte[] SigningInput { get; } = "signing input"u8.ToArray();
 
-    private Mock<IRemoteKeyProvider> Provider { get; }
+    private Mock<IRemoteKeySigner> Provider { get; }
 
     public RemoteKeySigningTests()
     {
-        Provider = CreateStrictMock<IRemoteKeyProvider>();
+        Provider = CreateStrictMock<IRemoteKeySigner>();
     }
 
     private static RemoteSigningAlgorithm CreateRsaRow(HashAlgorithmName? digestAlgorithm) =>
@@ -50,19 +50,34 @@ public class RemoteKeySigningTests : BaseTests
             IsDerEncodedSignature = true,
         };
 
-    private RemoteKeyBinding CreateBinding(RemoteKeyAlgorithm algorithm) =>
+    private RemoteKeyServices CreateServices(bool withSigner = true) =>
         new()
         {
-            Provider = Provider.Object,
+            Name = RemoteKeyProviderNames.AwsKms,
+            PublicKeyReader = CreateStrictMock<IRemotePublicKeyReader>().Object,
+            Signer = withSigner ? Provider.Object : null,
+        };
+
+    private RemoteKeyBinding CreateBinding(
+        RemoteKeyAlgorithm algorithm,
+        RemoteKeyAccess? access = null
+    ) =>
+        new()
+        {
+            Services = CreateServices(),
+            Access = access,
             Reference = new RemoteKeyReference(RemoteKeyProviderNames.AwsKms, KeyId),
             Algorithm = algorithm,
         };
 
     // A provider name of its own keeps the calls of tests that run at the same time out of the recorder.
-    private RemoteKeyBinding CreateTelemetryBinding(RemoteKeyAlgorithm algorithm) =>
+    private RemoteKeyBinding CreateTelemetryBinding(
+        RemoteKeyAlgorithm algorithm,
+        bool withSigner = true
+    ) =>
         new()
         {
-            Provider = Provider.Object,
+            Services = CreateServices(withSigner),
             Reference = new RemoteKeyReference("signing-telemetry-kms", KeyId),
             Algorithm = algorithm,
         };
@@ -535,6 +550,61 @@ public class RemoteKeySigningTests : BaseTests
 
         Assert.Empty(recorder.Activities);
         Assert.Empty(recorder.Measurements);
+    }
+
+    [Fact]
+    public async Task SignAsync_PassesTheBindingsAccessToTheRequest()
+    {
+        var access = new RemoteKeyAccess
+        {
+            Identity = "arn:aws:iam::123456789012:role/signer",
+            SessionName = "signer",
+        };
+        var algorithm = CreateRsaRow(HashAlgorithmName.SHA256);
+        Provider
+            .Setup(x =>
+                x.SignAsync(
+                    It.Is<RemoteSignatureRequest>(r => ReferenceEquals(r.Access, access)),
+                    It.IsAny<Memory<byte>>(),
+                    CancellationToken.None
+                )
+            )
+            .ReturnsAsync(3)
+            .Verifiable();
+
+        await RemoteKeySigning.SignAsync(
+            CreateBinding(algorithm, access),
+            SigningInput,
+            new byte[8],
+            CancellationToken.None
+        );
+    }
+
+    [Fact]
+    public async Task SignAsync_WhenTheServicesHaveNoSigner_ThrowsAndRecordsTheFailure()
+    {
+        var binding = CreateTelemetryBinding(
+            CreateRsaRow(HashAlgorithmName.SHA256),
+            withSigner: false
+        );
+        using var recorder = new RemoteKeyTelemetryRecorder("signing-telemetry-kms");
+
+        var exception = await Assert.ThrowsAsync<NotSupportedException>(async () =>
+            await RemoteKeySigning.SignAsync(
+                binding,
+                SigningInput,
+                new byte[8],
+                CancellationToken.None
+            )
+        );
+
+        Assert.Equal(
+            $"The remote key service '{RemoteKeyProviderNames.AwsKms}' has no signing operation.",
+            exception.Message
+        );
+        var tags = recorder.CreateTags("sign", "PS256", "failure");
+        tags["error.type"] = "System.NotSupportedException";
+        recorder.AssertSingleCall(tags, ActivityStatusCode.Error);
     }
 
     #endregion

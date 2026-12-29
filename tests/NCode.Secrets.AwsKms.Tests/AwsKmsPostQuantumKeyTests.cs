@@ -156,7 +156,7 @@ public class AwsKmsPostQuantumKeyTests : BaseTests
             .ReturnsAsync(publicKey)
             .Verifiable();
 
-        var created = await resolution.Provider.CreateKeyAsync(
+        var created = await resolution.Services.Manager!.CreateKeyAsync(
             new RemoteKeyCreationRequest
             {
                 OwnerId = "tenant-1",

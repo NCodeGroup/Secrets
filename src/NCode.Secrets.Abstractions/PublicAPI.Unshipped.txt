@@ -1,4 +1,8 @@
 #nullable enable
+*REMOVED*NCode.Secrets.RemoteKeys.RemoteKeyBinding.Provider.get -> NCode.Secrets.RemoteKeys.IRemoteKeyProvider!
+*REMOVED*NCode.Secrets.RemoteKeys.RemoteKeyBinding.Provider.init -> void
+*REMOVED*NCode.Secrets.RemoteKeys.RemoteKeyResolution.Provider.get -> NCode.Secrets.RemoteKeys.IRemoteKeyProvider!
+*REMOVED*NCode.Secrets.RemoteKeys.RemoteKeyResolution.Provider.init -> void
 NCode.Secrets.RemoteKeys.IRemoteKeyAgreement
 NCode.Secrets.RemoteKeys.IRemoteKeyAgreement.DeriveSharedSecretAsync(NCode.Secrets.RemoteKeys.RemoteKeyAgreementRequest! request, System.Memory<byte> sharedSecret, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<int>
 NCode.Secrets.RemoteKeys.IRemoteKeyDecapsulator
@@ -36,6 +40,12 @@ NCode.Secrets.RemoteKeys.RemoteKeyAccess.SessionName.get -> string!
 NCode.Secrets.RemoteKeys.RemoteKeyAccess.SessionName.init -> void
 NCode.Secrets.RemoteKeys.RemoteKeyAgreementRequest.Access.get -> NCode.Secrets.RemoteKeys.RemoteKeyAccess?
 NCode.Secrets.RemoteKeys.RemoteKeyAgreementRequest.Access.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyBinding.Access.get -> NCode.Secrets.RemoteKeys.RemoteKeyAccess?
+NCode.Secrets.RemoteKeys.RemoteKeyBinding.Access.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyBinding.Services.get -> NCode.Secrets.RemoteKeys.RemoteKeyServices!
+NCode.Secrets.RemoteKeys.RemoteKeyBinding.Services.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyResolution.Services.get -> NCode.Secrets.RemoteKeys.RemoteKeyServices!
+NCode.Secrets.RemoteKeys.RemoteKeyResolution.Services.init -> void
 NCode.Secrets.RemoteKeys.RemoteKeyServiceCatalogExtensions
 NCode.Secrets.RemoteKeys.RemoteKeyServiceCatalogExtensions.extension(NCode.Secrets.RemoteKeys.IRemoteKeyServiceCatalog!)
 NCode.Secrets.RemoteKeys.RemoteKeyServiceCatalogExtensions.extension(NCode.Secrets.RemoteKeys.IRemoteKeyServiceCatalog!).TryGetManager(string! name, out NCode.Secrets.RemoteKeys.IRemoteKeyManager? manager) -> bool
