@@ -110,9 +110,11 @@ public class DefaultRemoteKeyServiceCatalogTests : BaseTests
         var services = new[] { CreateReader(name) };
         var descriptorCatalog = CreateDescriptorCatalog(RemoteKeyProviderNames.AwsKms);
 
-        Assert.Throws<InvalidOperationException>(() =>
+        var exception = Assert.Throws<InvalidOperationException>(() =>
             new DefaultRemoteKeyServiceCatalog(services, descriptorCatalog)
         );
+
+        Assert.Contains("is not valid", exception.Message);
     }
 
     [Fact]
