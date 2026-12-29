@@ -1122,6 +1122,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
             await signer.SignAsync(request, new byte[512], CancellationToken.None)
         );
         Assert.Equal("request", exception.ParamName);
+        Assert.Contains("no access", exception.Message);
     }
 
     #endregion
@@ -1414,6 +1415,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
             await decryptor.DecryptAsync(request, new byte[32], CancellationToken.None)
         );
         Assert.Equal("request", exception.ParamName);
+        Assert.Contains("no access", exception.Message);
     }
 
     #endregion
@@ -1688,6 +1690,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
             await agreement.DeriveSharedSecretAsync(request, new byte[32], CancellationToken.None)
         );
         Assert.Equal("request", exception.ParamName);
+        Assert.Contains("no access", exception.Message);
     }
 
     #endregion
@@ -1956,6 +1959,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
             await decapsulator.DecapsulateAsync(request, new byte[32], CancellationToken.None)
         );
         Assert.Equal("request", exception.ParamName);
+        Assert.Contains("no access", exception.Message);
     }
 
     #endregion

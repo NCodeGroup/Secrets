@@ -445,6 +445,7 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
         );
 
         Assert.Equal("request", exception.ParamName);
+        Assert.Contains("no access", exception.Message);
     }
 
     #endregion
@@ -512,6 +513,7 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
         );
 
         Assert.Equal("request", exception.ParamName);
+        Assert.Contains("no access", exception.Message);
     }
 
     #endregion
@@ -644,6 +646,7 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
         );
 
         Assert.Equal("request", exception.ParamName);
+        Assert.Contains("no access", exception.Message);
     }
 
     #endregion
