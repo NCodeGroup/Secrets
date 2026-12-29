@@ -102,6 +102,24 @@ public class DefaultRegistrationTests
     }
 
     [Fact]
+    public async Task AddKeyRingRemoteKeyProvider_ValidStore_ResolvesItsServicesThroughTheServiceCatalog()
+    {
+        var serviceCollection = AddKeyRingRemote(CreateConfiguration(ValidStore()));
+
+        await using var provider = serviceCollection.BuildServiceProvider();
+        var catalog = provider.GetRequiredService<IRemoteKeyServiceCatalog>();
+
+        Assert.True(catalog.TryGetServices(RemoteKeyProviderNames.KeyRing, out var services));
+        Assert.Equal(RemoteKeyProviderNames.KeyRing, services.Name);
+        Assert.NotNull(services.PublicKeyReader);
+        Assert.NotNull(services.Signer);
+        Assert.NotNull(services.Decryptor);
+        Assert.NotNull(services.KeyAgreement);
+        Assert.Null(services.Decapsulator);
+        Assert.Null(services.Manager);
+    }
+
+    [Fact]
     public async Task AddKeyRingRemoteKeyProvider_OpenerRegisteredFirst_KeepsIt()
     {
         using var opener = new InMemoryKeyOpener();
@@ -119,6 +137,10 @@ public class DefaultRegistrationTests
 
         Assert.Single(serviceCollection, x =>
             x.ServiceType == typeof(IRemoteKeyProvider)
+            && x.ImplementationType == typeof(KeyRingRemoteKeyProvider)
+        );
+        Assert.Single(serviceCollection, x =>
+            x.ServiceType == typeof(IRemoteKeyService)
             && x.ImplementationType == typeof(KeyRingRemoteKeyProvider)
         );
         Assert.Single(serviceCollection, x =>

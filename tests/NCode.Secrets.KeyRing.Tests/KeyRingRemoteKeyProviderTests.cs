@@ -671,6 +671,178 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
 
     #endregion
 
+    #region TryValidateKeyId Tests
+
+    [Fact]
+    public void TryValidateKeyId_StoreAndKey_ReturnsTrue()
+    {
+        var provider = CreateProvider();
+
+        var result = provider.TryValidateKeyId(KeyId, out var failure);
+
+        Assert.True(result);
+        Assert.Null(failure);
+    }
+
+    [Fact]
+    public void TryValidateKeyId_NotStoreAndKey_ReturnsFalseWithoutTheRefusedValue()
+    {
+        var provider = CreateProvider();
+        const string refused = "secret-key-name";
+
+        var result = provider.TryValidateKeyId(refused, out var failure);
+
+        Assert.False(result);
+        Assert.NotNull(failure);
+        Assert.DoesNotContain(refused, failure);
+    }
+
+    [Fact]
+    public void TryValidateKeyId_NullKeyId_ThrowsArgumentNullException()
+    {
+        var provider = CreateProvider();
+
+        Assert.Throws<ArgumentNullException>(() => provider.TryValidateKeyId(null!, out _));
+    }
+
+    #endregion
+
+    #region TryValidateIdentity Tests
+
+    [Fact]
+    public void TryValidateIdentity_AnyIdentity_ReturnsFalseWithoutTheRefusedValue()
+    {
+        var provider = CreateProvider();
+        const string refused = "an-identity";
+
+        var result = provider.TryValidateIdentity(refused, out var failure);
+
+        Assert.False(result);
+        Assert.Equal("The key-ring service takes on no identity.", failure);
+        Assert.DoesNotContain(refused, failure);
+    }
+
+    [Fact]
+    public void TryValidateIdentity_NullIdentity_ThrowsArgumentNullException()
+    {
+        var provider = CreateProvider();
+
+        Assert.Throws<ArgumentNullException>(() => provider.TryValidateIdentity(null!, out _));
+    }
+
+    #endregion
+
+    #region TryGetLocation Tests
+
+    [Fact]
+    public void TryGetLocation_AnyKey_ReturnsFalse()
+    {
+        var provider = CreateProvider();
+
+        var result = provider.TryGetLocation(KeyId, out var location);
+
+        Assert.False(result);
+        Assert.Null(location);
+    }
+
+    [Fact]
+    public void TryGetLocation_NullKeyId_ThrowsArgumentNullException()
+    {
+        var provider = CreateProvider();
+
+        Assert.Throws<ArgumentNullException>(() => provider.TryGetLocation(null!, out _));
+    }
+
+    #endregion
+
+    #region Access Tests
+
+    private static RemoteKeyAccess CreateAccess() =>
+        new() { Identity = "an-identity", SessionName = "session-1" };
+
+    [Fact]
+    public async Task GetPublicKeyAsync_WithAnAccess_ThrowsArgumentException()
+    {
+        IRemotePublicKeyReader reader = CreateProvider();
+        var request = new RemotePublicKeyRequest
+        {
+            KeyId = KeyId,
+            Algorithm = Row<RemoteSigningAlgorithm>("RS256", 2048),
+            Access = CreateAccess(),
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await reader.GetPublicKeyAsync(
+                request,
+                new ArrayBufferWriter<byte>(),
+                CancellationToken.None
+            )
+        );
+
+        Assert.Equal("request", exception.ParamName);
+        Assert.Contains("no access", exception.Message);
+        Assert.Equal(0, Opener.PublicKeyOpens);
+    }
+
+    [Fact]
+    public async Task SignAsync_WithAnAccess_ThrowsArgumentException()
+    {
+        IRemoteKeySigner signer = CreateProvider();
+        var request = new RemoteSignatureRequest
+        {
+            KeyId = KeyId,
+            Algorithm = Row<RemoteSigningAlgorithm>("RS256", 2048),
+            Data = new byte[32],
+            Access = CreateAccess(),
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await signer.SignAsync(request, new byte[256], CancellationToken.None)
+        );
+
+        Assert.Equal("request", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task DecryptAsync_WithAnAccess_ThrowsArgumentException()
+    {
+        IRemoteKeyDecryptor decryptor = CreateProvider();
+        var request = new RemoteDecryptionRequest
+        {
+            KeyId = KeyId,
+            Algorithm = Row<RemoteDecryptionAlgorithm>("RSA-OAEP-256", 2048),
+            Ciphertext = new byte[256],
+            Access = CreateAccess(),
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await decryptor.DecryptAsync(request, new byte[32], CancellationToken.None)
+        );
+
+        Assert.Equal("request", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task DeriveSharedSecretAsync_WithAnAccess_ThrowsArgumentException()
+    {
+        IRemoteKeyAgreement agreement = CreateProvider();
+        var request = new RemoteKeyAgreementRequest
+        {
+            KeyId = KeyId,
+            Algorithm = Row<RemoteKeyAgreementAlgorithm>("ECDH-ES", 256),
+            PeerSubjectPublicKeyInfo = new byte[91],
+            Access = CreateAccess(),
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await agreement.DeriveSharedSecretAsync(request, new byte[32], CancellationToken.None)
+        );
+
+        Assert.Equal("request", exception.ParamName);
+    }
+
+    #endregion
+
     #region Name Property Tests
 
     [Fact]

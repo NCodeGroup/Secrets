@@ -66,6 +66,11 @@ public static class DefaultRegistration
             >();
 
             serviceCollection.TryAddEnumerableSingleton<
+                IRemoteKeyService,
+                KeyRingRemoteKeyProvider
+            >();
+
+            serviceCollection.TryAddEnumerableSingleton<
                 IRemoteKeyDescriptorSource,
                 KeyRingRemoteKeyDescriptors
             >();

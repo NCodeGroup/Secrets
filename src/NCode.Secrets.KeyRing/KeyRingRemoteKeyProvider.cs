@@ -3,6 +3,7 @@
 
 using System.Buffers;
 using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using Microsoft.Extensions.Options;
 using NCode.Secrets.KeyRing.Facades;
@@ -39,8 +40,44 @@ namespace NCode.Secrets.KeyRing;
 internal sealed class KeyRingRemoteKeyProvider(
     IOptions<KeyRingRemoteKeyProviderOptions> options,
     IKeyRingKeyOpener opener
-) : IRemoteKeyProvider, IDisposable
+)
+    : IRemoteKeyProvider,
+        IRemotePublicKeyReader,
+        IRemoteKeySigner,
+        IRemoteKeyDecryptor,
+        IRemoteKeyAgreement,
+        IDisposable
 {
+    /// <summary>
+    /// The message of the <see cref="ArgumentException"/> for a request that carries an access, which the service
+    /// takes on no access for.
+    /// </summary>
+    private const string NoAccessMessage = "The key-ring service takes on no access.";
+
+    /// <summary>
+    /// The message that says a key identifier is not <c>&lt;store&gt;/&lt;key&gt;</c>.
+    /// </summary>
+    private const string NotStoreAndKeyMessage = "The key identifier is not <store>/<key>.";
+
+    /// <summary>
+    /// The message that says the service takes on no identity.
+    /// </summary>
+    private const string NoIdentityMessage = "The key-ring service takes on no identity.";
+
+    /// <summary>
+    /// Throws when a request carries an access, which the service takes on none of.
+    /// </summary>
+    /// <param name="access">The access of the request.</param>
+    /// <param name="paramName">The name of the request's parameter.</param>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="access"/> isn't <see langword="null"/>.</exception>
+    private static void ThrowIfAccess(RemoteKeyAccess? access, string paramName)
+    {
+        if (access is not null)
+        {
+            throw new ArgumentException(NoAccessMessage, paramName);
+        }
+    }
+
     /// <summary>
     /// The JOSE algorithm of the OAEP decryption over SHA-256, whose rows use that digest where the other row uses
     /// SHA-1.
@@ -111,6 +148,39 @@ internal sealed class KeyRingRemoteKeyProvider(
     public string Name => RemoteKeyProviderNames.KeyRing;
 
     /// <inheritdoc />
+    public bool TryValidateKeyId(string keyId, [NotNullWhen(false)] out string? failure)
+    {
+        ArgumentNullException.ThrowIfNull(keyId);
+
+        if (KeyRingKeyId.TryParse(keyId, out _, out _))
+        {
+            failure = null;
+            return true;
+        }
+
+        failure = NotStoreAndKeyMessage;
+        return false;
+    }
+
+    /// <inheritdoc />
+    public bool TryValidateIdentity(string identity, [NotNullWhen(false)] out string? failure)
+    {
+        ArgumentNullException.ThrowIfNull(identity);
+
+        failure = NoIdentityMessage;
+        return false;
+    }
+
+    /// <inheritdoc />
+    public bool TryGetLocation(string keyId, [NotNullWhen(true)] out string? location)
+    {
+        ArgumentNullException.ThrowIfNull(keyId);
+
+        location = null;
+        return false;
+    }
+
+    /// <inheritdoc />
     /// <exception cref="InvalidOperationException">
     /// Always thrown: the provider creates no keys, since the operator provisions them in the device.
     /// </exception>
@@ -139,6 +209,7 @@ internal sealed class KeyRingRemoteKeyProvider(
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(subjectPublicKeyInfo);
+        ThrowIfAccess(request.Access, nameof(request));
 
         var (store, gate, keyName) = Resolve(request.KeyId, nameof(request));
         var row = request.Algorithm;
@@ -202,6 +273,7 @@ internal sealed class KeyRingRemoteKeyProvider(
     )
     {
         ArgumentNullException.ThrowIfNull(request);
+        ThrowIfAccess(request.Access, nameof(request));
 
         var (store, gate, keyName) = Resolve(request.KeyId, nameof(request));
         var row = request.Algorithm;
@@ -276,6 +348,7 @@ internal sealed class KeyRingRemoteKeyProvider(
     )
     {
         ArgumentNullException.ThrowIfNull(request);
+        ThrowIfAccess(request.Access, nameof(request));
 
         var (store, gate, keyName) = Resolve(request.KeyId, nameof(request));
         var ciphertext = request.Ciphertext;
@@ -323,6 +396,7 @@ internal sealed class KeyRingRemoteKeyProvider(
     )
     {
         ArgumentNullException.ThrowIfNull(request);
+        ThrowIfAccess(request.Access, nameof(request));
 
         var (store, gate, keyName) = Resolve(request.KeyId, nameof(request));
         var part = new KeyRingKeyPart(keyName, FullKey);
