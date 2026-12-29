@@ -167,6 +167,40 @@ public class AsymmetricSecretKeyImportExportTests : BaseTests
 
     #endregion
 
+    #region ECC import
+
+    // A certificate whose key usage is key agreement alone holds a key .NET reads only as an ECDH key (#265).
+    [Fact]
+    public void Ecc_ImportKeyAgreementCertificate_ProducesX509Material()
+    {
+        using var ecdh = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP384);
+        using var certificate = KeyAgreementCertificates.Create(ecdh);
+        var base64Der = BinaryTextEncoding.EncodeToString(
+            certificate.Export(X509ContentType.Cert),
+            BinaryTextFormat.Base64
+        );
+        var descriptor = Ecc();
+
+        var material = Import(
+            descriptor,
+            new SecretKeyImportParameters
+            {
+                Format = SecretKeyImportFormats.Certificate,
+                KeyMaterial = base64Der,
+            },
+            out var keyMaterial
+        );
+
+        Assert.Equal(SecretEncodings.X509, material.SecretEncoding);
+        Assert.Equal(384, material.KeySizeBits);
+        var key = Assert.IsAssignableFrom<EccSecretKey>(
+            descriptor.DeserializeKeyMaterial(Metadata, material.SecretEncoding, keyMaterial)
+        );
+        Assert.Equal(ecdh.ExportSubjectPublicKeyInfo(), key.ExportSubjectPublicKeyInfo());
+    }
+
+    #endregion
+
     #region ECC export
 
     // See ADR-1561: the key model exports any asymmetric key as its SubjectPublicKeyInfo, whether or not the catalog
