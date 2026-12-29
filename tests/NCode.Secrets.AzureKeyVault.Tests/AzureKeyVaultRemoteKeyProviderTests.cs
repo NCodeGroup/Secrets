@@ -1156,6 +1156,21 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         return properties;
     }
 
+    private void SetupStartDeleteKey(Exception? exception = null)
+    {
+        var setup = KeyClient.Setup(x =>
+            x.StartDeleteKeyAsync("ncode-key", It.IsAny<CancellationToken>())
+        );
+
+        if (exception is not null)
+        {
+            setup.ThrowsAsync(exception).Verifiable();
+            return;
+        }
+
+        setup.ReturnsAsync(CreateLooseMock<DeleteKeyOperation>().Object).Verifiable();
+    }
+
     [Fact]
     public async Task DestroyKeyAsync_DisablesTheVersionInTheVaultOfTheKey()
     {
@@ -1172,6 +1187,89 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         Assert.False(properties.Enabled);
         Assert.Equal("ncode-key", properties.Name);
         Assert.Equal(Version, properties.Version);
+    }
+
+    [Fact]
+    public async Task DestroyKeyAsync_LastVersionDisabled_DeletesTheKey()
+    {
+        SetupKeyClient<Response<KeyVaultKey>>(VaultUri);
+        SetupUpdateKeyProperties();
+        SetupKeyClient<bool>(VaultUri);
+        SetupGetPropertiesOfKeyVersions("ncode-key", CreateVersion(), CreateVersion());
+        SetupKeyClient<DeleteKeyOperation>(VaultUri);
+        SetupStartDeleteKey();
+        var provider = CreateProvider();
+
+        await provider.DestroyKeyAsync(KeyVersionId, CancellationToken.None);
+    }
+
+    [Theory]
+    [InlineData("Purgeable")]
+    [InlineData(null)]
+    public async Task DestroyKeyAsync_VaultWithoutSoftDelete_KeepsTheKey(string? recoveryLevel)
+    {
+        SetupKeyClient<Response<KeyVaultKey>>(VaultUri);
+        SetupUpdateKeyProperties();
+        SetupKeyClient<bool>(VaultUri);
+        SetupGetPropertiesOfKeyVersions("ncode-key", CreateVersion(recoveryLevel: recoveryLevel));
+        var provider = CreateProvider();
+
+        await provider.DestroyKeyAsync(KeyVersionId, CancellationToken.None);
+    }
+
+    [Theory]
+    [InlineData(403)]
+    [InlineData(404)]
+    public async Task DestroyKeyAsync_VersionListingRefused_Completes(int status)
+    {
+        SetupKeyClient<Response<KeyVaultKey>>(VaultUri);
+        SetupUpdateKeyProperties();
+        SetupKeyClient<bool>(VaultUri);
+        KeyClient
+            .Setup(x =>
+                x.GetPropertiesOfKeyVersionsAsync("ncode-key", It.IsAny<CancellationToken>())
+            )
+            .Throws(new RequestFailedException(status, "Refused."))
+            .Verifiable();
+        var provider = CreateProvider();
+
+        await provider.DestroyKeyAsync(KeyVersionId, CancellationToken.None);
+    }
+
+    [Theory]
+    [InlineData(403)]
+    [InlineData(404)]
+    [InlineData(409)]
+    public async Task DestroyKeyAsync_DeletionRefused_Completes(int status)
+    {
+        SetupKeyClient<Response<KeyVaultKey>>(VaultUri);
+        SetupUpdateKeyProperties();
+        SetupKeyClient<bool>(VaultUri);
+        SetupGetPropertiesOfKeyVersions("ncode-key", CreateVersion());
+        SetupKeyClient<DeleteKeyOperation>(VaultUri);
+        SetupStartDeleteKey(new RequestFailedException(status, "Refused."));
+        var provider = CreateProvider();
+
+        await provider.DestroyKeyAsync(KeyVersionId, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task DestroyKeyAsync_DeletionFailure_Propagates()
+    {
+        var failure = new RequestFailedException(503, "Unavailable.");
+        SetupKeyClient<Response<KeyVaultKey>>(VaultUri);
+        SetupUpdateKeyProperties();
+        SetupKeyClient<bool>(VaultUri);
+        SetupGetPropertiesOfKeyVersions("ncode-key", CreateVersion());
+        SetupKeyClient<DeleteKeyOperation>(VaultUri);
+        SetupStartDeleteKey(failure);
+        var provider = CreateProvider();
+
+        var exception = await Assert.ThrowsAsync<RequestFailedException>(() =>
+            provider.DestroyKeyAsync(KeyVersionId, CancellationToken.None).AsTask()
+        );
+
+        Assert.Same(failure, exception);
     }
 
     [Fact]
