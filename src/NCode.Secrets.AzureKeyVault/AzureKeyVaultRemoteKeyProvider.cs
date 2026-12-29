@@ -145,44 +145,11 @@ internal class AzureKeyVaultRemoteKeyProvider(
         var tagPrefix = GetTagPrefix();
 
         var vaultUri = new Uri(providerOptions.VaultUri);
-        var name =
-            request.GroupName
-            + (providerOptions.HardwareProtected ? HardwareSuffix : SoftwareSuffix);
-        var row = request.Algorithm;
-
-        KeyVaultKey key;
-        switch (row.SecretType)
-        {
-            case SecretKeyTypes.Rsa:
-            {
-                var rsaOptions = CreateRsaOptions(
-                    request,
-                    name,
-                    providerOptions.HardwareProtected,
-                    tagPrefix
-                );
-                key = await CreateRsaKeyAsync(vaultUri, rsaOptions, cancellationToken)
-                    .ConfigureAwait(false);
-                break;
-            }
-            case SecretKeyTypes.Ecc:
-            {
-                var ecOptions = CreateEcOptions(
-                    request,
-                    name,
-                    providerOptions.HardwareProtected,
-                    tagPrefix
-                );
-                key = await CreateEcKeyAsync(vaultUri, ecOptions, cancellationToken)
-                    .ConfigureAwait(false);
-                break;
-            }
-            default:
-                throw new ArgumentException(
-                    $"The secret type '{row.SecretType}' is not one that Azure Key Vault holds.",
-                    nameof(request)
-                );
-        }
+        var hardwareProtected = providerOptions.HardwareProtected;
+        var name = request.GroupName + (hardwareProtected ? HardwareSuffix : SoftwareSuffix);
+        var createOptions = CreateKeyOptions(request, name, hardwareProtected, tagPrefix);
+        var key = await CreateKeyAsync(vaultUri, createOptions, cancellationToken)
+            .ConfigureAwait(false);
 
         var keyId = key.Id?.AbsoluteUri;
         if (!AzureKeyVaultKeyId.IsKeyVersionId(keyId))
@@ -865,6 +832,52 @@ internal class AzureKeyVaultRemoteKeyProvider(
         options.Tags[GetTagKey(tagPrefix, GroupTagName)] = request.GroupName;
         options.Tags[GetTagKey(tagPrefix, DeploymentTagName)] = request.Deployment;
     }
+
+    /// <summary>
+    /// Creates the options of a key of the request's secret type under a name.
+    /// </summary>
+    /// <exception cref="ArgumentException">Thrown when Key Vault holds no key of the request's secret type.</exception>
+    private static CreateKeyOptions CreateKeyOptions(
+        RemoteKeyCreationRequest request,
+        string name,
+        bool hardwareProtected,
+        string tagPrefix
+    ) =>
+        request.Algorithm.SecretType switch
+        {
+            SecretKeyTypes.Rsa => CreateRsaOptions(request, name, hardwareProtected, tagPrefix),
+            SecretKeyTypes.Ecc => CreateEcOptions(request, name, hardwareProtected, tagPrefix),
+            _ => throw new ArgumentException(
+                $"The secret type '{request.Algorithm.SecretType}' is not one that Azure Key Vault holds.",
+                nameof(request)
+            ),
+        };
+
+    /// <summary>
+    /// Creates an RSA or an ECC key, or a new version of one, from the options <see cref="CreateKeyOptions"/> built.
+    /// </summary>
+    private ValueTask<KeyVaultKey> CreateKeyAsync(
+        Uri vaultUri,
+        CreateKeyOptions createOptions,
+        CancellationToken cancellationToken
+    ) =>
+        createOptions switch
+        {
+            CreateRsaKeyOptions rsaOptions => CreateRsaKeyAsync(
+                vaultUri,
+                rsaOptions,
+                cancellationToken
+            ),
+            CreateEcKeyOptions ecOptions => CreateEcKeyAsync(
+                vaultUri,
+                ecOptions,
+                cancellationToken
+            ),
+            _ => throw new ArgumentException(
+                "The options are not those of an RSA or an ECC key.",
+                nameof(createOptions)
+            ),
+        };
 
     /// <summary>
     /// Deletes a Key Vault key, recoverably under the vault's soft delete, when it has versions, none of them is
