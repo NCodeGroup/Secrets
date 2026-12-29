@@ -40,4 +40,12 @@ public sealed class AzureKeyVaultRemoteKeyProviderOptions
     /// module. The default is <see langword="true"/>.
     /// </summary>
     public bool HardwareProtected { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets the number of versions, from 1 to 1000, that one Key Vault key may hold before the provider creates
+    /// the next key of a group under a fresh name, such as <c>group-1-h-2</c>, so the disabled versions that Key Vault
+    /// keeps stay bounded. The default is 25.
+    /// </summary>
+    // See ADR-1733.
+    public int MaxKeyVersions { get; set; } = 25;
 }

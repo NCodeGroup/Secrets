@@ -1,1 +1,3 @@
 #nullable enable
+NCode.Secrets.AzureKeyVault.Options.AzureKeyVaultRemoteKeyProviderOptions.MaxKeyVersions.get -> int
+NCode.Secrets.AzureKeyVault.Options.AzureKeyVaultRemoteKeyProviderOptions.MaxKeyVersions.set -> void

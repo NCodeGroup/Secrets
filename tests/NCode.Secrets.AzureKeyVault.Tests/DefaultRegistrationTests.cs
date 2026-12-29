@@ -69,6 +69,7 @@ public class DefaultRegistrationTests : BaseTests
         Assert.Equal(VaultUri, options.VaultUri);
         Assert.Equal("my-app", options.TagPrefix);
         Assert.True(options.HardwareProtected);
+        Assert.Equal(25, options.MaxKeyVersions);
     }
 
     [Fact]
