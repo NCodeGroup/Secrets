@@ -470,72 +470,20 @@ internal partial class AzureKeyVaultRemoteKeyProvider(
         }
 
         var row = request.Algorithm;
-        var algorithm = new KeyWrapAlgorithm(row.EncryptionAlgorithm);
 
         // The SDK takes an array, so the ciphertext is copied.
         var encryptedKey = request.Ciphertext.ToArray();
 
-        UnwrapResult result;
-        try
-        {
-            result = await ClientFactory
-                .ExecuteAsync(
-                    keyId,
-                    (client, token) =>
-                    {
-                        var unwrapTask = client.UnwrapKeyAsync(algorithm, encryptedKey, token);
-                        return new ValueTask<UnwrapResult>(unwrapTask);
-                    },
-                    cancellationToken
-                )
-                .ConfigureAwait(false);
-        }
-        catch (RequestFailedException exception)
-            when (exception.Status == (int)HttpStatusCode.BadRequest)
-        {
-            throw new CryptographicException(
-                $"Azure Key Vault key '{keyId}' refused the ciphertext.",
-                exception
-            );
-        }
-
-        // The SDK hands over an array that nothing else references and leaves the unwrapped key in it, so it is
-        // zeroed once copied.
-        var key = result.Key;
-        try
-        {
-            if (
-                result.KeyId is not { } resultKeyId
-                || !AzureKeyVaultKeyId.IsVersionOf(resultKeyId, keyId)
+        return await AzureKeyVaultCalls
+            .UnwrapKeyAsync(
+                ClientFactory,
+                keyId,
+                row.EncryptionAlgorithm,
+                encryptedKey,
+                plaintext,
+                cancellationToken
             )
-            {
-                throw new IOException(
-                    $"Azure Key Vault key '{keyId}' was asked to unwrap a key, but the service reports another key unwrapped it."
-                );
-            }
-
-            if (result.Algorithm != algorithm)
-            {
-                throw new IOException(
-                    $"Azure Key Vault key '{keyId}' was asked to unwrap with '{row.EncryptionAlgorithm}', but the service reports another algorithm unwrapped it."
-                );
-            }
-
-            var length = key.Length;
-            if (length > plaintext.Length)
-            {
-                throw new CryptographicException(
-                    $"The content key of Azure Key Vault key '{keyId}' does not fit in the buffer."
-                );
-            }
-
-            key.CopyTo(plaintext);
-            return length;
-        }
-        finally
-        {
-            CryptographicOperations.ZeroMemory(key);
-        }
+            .ConfigureAwait(false);
     }
 
     /// <inheritdoc />
