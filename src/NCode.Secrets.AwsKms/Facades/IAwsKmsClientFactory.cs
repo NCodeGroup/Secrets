@@ -7,8 +7,7 @@ namespace NCode.Secrets.AwsKms.Facades;
 
 /// <summary>
 /// Runs calls with the AWS Key Management Service client for a region. The AWS KMS provider makes every call to the
-/// service through it, a host's own code that reaches the same service can build on it, and a test can replace it so
-/// that nothing calls AWS.
+/// service through it, and a test can replace it so that nothing calls AWS.
 /// </summary>
 // See ADR-1569 decision 2.
 internal interface IAwsKmsClientFactory

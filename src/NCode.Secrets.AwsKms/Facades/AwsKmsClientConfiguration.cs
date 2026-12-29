@@ -10,8 +10,7 @@ namespace NCode.Secrets.AwsKms.Facades;
 /// <summary>
 /// Creates the configuration of every <c>AmazonKeyManagementServiceClient</c>, so that the retry of a failed call, with
 /// jittered back-off, is done by the SDK in one layer and with the same settings for every client, except the client of
-/// a call that creates a key, which never retries. Every caller of the service uses it, including a client that a host
-/// builds with other credentials.
+/// a call that creates a key, which never retries.
 /// </summary>
 // See ADR-1568 decision 8.
 internal static class AwsKmsClientConfiguration

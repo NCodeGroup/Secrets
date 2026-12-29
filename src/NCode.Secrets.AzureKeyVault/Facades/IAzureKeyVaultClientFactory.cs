@@ -8,8 +8,7 @@ namespace NCode.Secrets.AzureKeyVault.Facades;
 
 /// <summary>
 /// Runs calls with the Azure Key Vault cryptography client for a key and the key client for a vault. The Azure Key
-/// Vault provider makes every call to the service through it, a host's own code that reaches the same service can
-/// build on it, and a test can replace it so that nothing calls Azure.
+/// Vault provider makes every call to the service through it, and a test can replace it so that nothing calls Azure.
 /// </summary>
 // See ADR-1569 decision 2.
 internal interface IAzureKeyVaultClientFactory
