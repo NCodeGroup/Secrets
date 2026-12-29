@@ -295,6 +295,9 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         Assert.Equal("deployment-1", options.Tags[DeploymentTag]);
     }
 
+    private static RemoteKeyAccess CreateAccess() =>
+        new() { Identity = "contoso.onmicrosoft.com", SessionName = "session-1" };
+
     #region CreateKeyAsync Tests
 
     [Fact]
@@ -829,6 +832,28 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         Assert.Contains(KeyVersionId, exception.Message);
     }
 
+    [Fact]
+    public async Task GetPublicKeyAsync_WithAnAccess_ThrowsArgumentException()
+    {
+        IRemotePublicKeyReader reader = CreateProvider();
+        var request = new RemotePublicKeyRequest
+        {
+            KeyId = KeyVersionId,
+            Algorithm = Rs256,
+            Access = CreateAccess(),
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await reader.GetPublicKeyAsync(
+                request,
+                new ArrayBufferWriter<byte>(),
+                CancellationToken.None
+            )
+        );
+        Assert.Equal("request", exception.ParamName);
+        Assert.Contains("no access", exception.Message);
+    }
+
     #endregion
 
     #region SignAsync Tests
@@ -994,6 +1019,24 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
                 .AsTask()
         );
 
+        Assert.Equal("request", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task SignAsync_WithAnAccess_ThrowsArgumentException()
+    {
+        IRemoteKeySigner signer = CreateProvider();
+        var request = new RemoteSignatureRequest
+        {
+            KeyId = KeyVersionId,
+            Algorithm = Rs256,
+            Data = new byte[32],
+            Access = CreateAccess(),
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await signer.SignAsync(request, new byte[512], CancellationToken.None)
+        );
         Assert.Equal("request", exception.ParamName);
     }
 
@@ -1176,6 +1219,24 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
                 .AsTask()
         );
 
+        Assert.Equal("request", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task DecryptAsync_WithAnAccess_ThrowsArgumentException()
+    {
+        IRemoteKeyDecryptor decryptor = CreateProvider();
+        var request = new RemoteDecryptionRequest
+        {
+            KeyId = KeyVersionId,
+            Algorithm = RsaOaep256,
+            Ciphertext = new byte[384],
+            Access = CreateAccess(),
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await decryptor.DecryptAsync(request, new byte[32], CancellationToken.None)
+        );
         Assert.Equal("request", exception.ParamName);
     }
 
@@ -1876,71 +1937,6 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
             service.TryGetLocation(null!, out _)
         );
         Assert.Equal("keyId", exception.ParamName);
-    }
-
-    #endregion
-
-    #region Access Tests
-
-    private static RemoteKeyAccess CreateAccess() =>
-        new() { Identity = "contoso.onmicrosoft.com", SessionName = "session-1" };
-
-    [Fact]
-    public async Task GetPublicKeyAsync_WithAnAccess_ThrowsArgumentException()
-    {
-        IRemotePublicKeyReader reader = CreateProvider();
-        var request = new RemotePublicKeyRequest
-        {
-            KeyId = KeyVersionId,
-            Algorithm = Rs256,
-            Access = CreateAccess(),
-        };
-
-        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
-            await reader.GetPublicKeyAsync(
-                request,
-                new ArrayBufferWriter<byte>(),
-                CancellationToken.None
-            )
-        );
-        Assert.Equal("request", exception.ParamName);
-        Assert.Contains("no access", exception.Message);
-    }
-
-    [Fact]
-    public async Task SignAsync_WithAnAccess_ThrowsArgumentException()
-    {
-        IRemoteKeySigner signer = CreateProvider();
-        var request = new RemoteSignatureRequest
-        {
-            KeyId = KeyVersionId,
-            Algorithm = Rs256,
-            Data = new byte[32],
-            Access = CreateAccess(),
-        };
-
-        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
-            await signer.SignAsync(request, new byte[512], CancellationToken.None)
-        );
-        Assert.Equal("request", exception.ParamName);
-    }
-
-    [Fact]
-    public async Task DecryptAsync_WithAnAccess_ThrowsArgumentException()
-    {
-        IRemoteKeyDecryptor decryptor = CreateProvider();
-        var request = new RemoteDecryptionRequest
-        {
-            KeyId = KeyVersionId,
-            Algorithm = RsaOaep256,
-            Ciphertext = new byte[384],
-            Access = CreateAccess(),
-        };
-
-        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
-            await decryptor.DecryptAsync(request, new byte[32], CancellationToken.None)
-        );
-        Assert.Equal("request", exception.ParamName);
     }
 
     #endregion

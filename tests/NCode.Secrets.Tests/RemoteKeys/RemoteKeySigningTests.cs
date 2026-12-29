@@ -553,7 +553,7 @@ public class RemoteKeySigningTests : BaseTests
     }
 
     [Fact]
-    public async Task SignAsync_PassesTheBindingsAccessToTheRequest()
+    public async Task SignAsync_BindingWithAnAccess_PassesTheAccessToTheRequest()
     {
         var access = new RemoteKeyAccess
         {

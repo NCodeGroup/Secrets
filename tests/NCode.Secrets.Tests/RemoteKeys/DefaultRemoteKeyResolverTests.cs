@@ -386,7 +386,7 @@ public class DefaultRemoteKeyResolverTests : BaseTests
     }
 
     [Fact]
-    public async Task ReadKeyAsync_PassesTheBindingsAccessToTheRequest()
+    public async Task ReadKeyAsync_BindingWithAnAccess_PassesTheAccessToTheRequest()
     {
         var access = new RemoteKeyAccess
         {

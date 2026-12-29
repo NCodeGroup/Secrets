@@ -308,7 +308,7 @@ public class RemoteKeyDecryptionTests : BaseTests
     }
 
     [Fact]
-    public async Task DecryptAsync_PassesTheBindingsAccessToTheRequest()
+    public async Task DecryptAsync_BindingWithAnAccess_PassesTheAccessToTheRequest()
     {
         var access = CreateAccess();
         Decryptor
@@ -573,7 +573,7 @@ public class RemoteKeyDecryptionTests : BaseTests
     }
 
     [Fact]
-    public async Task DeriveSharedSecretAsync_PassesTheBindingsAccessToTheRequest()
+    public async Task DeriveSharedSecretAsync_BindingWithAnAccess_PassesTheAccessToTheRequest()
     {
         var access = CreateAccess();
         KeyAgreement
@@ -624,7 +624,7 @@ public class RemoteKeyDecryptionTests : BaseTests
     #region DecapsulateAsync Tests
 
     [Fact]
-    public async Task DecapsulateAsync_PassesTheBindingsAccessToTheRequest()
+    public async Task DecapsulateAsync_BindingWithAnAccess_PassesTheAccessToTheRequest()
     {
         var access = CreateAccess();
         Decapsulator

@@ -151,6 +151,9 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
             Data = Digest(hash, SigningInput),
         };
 
+    private static RemoteKeyAccess CreateAccess() =>
+        new() { Identity = "an-identity", SessionName = "session-1" };
+
     #region GetPublicKeyAsync Tests
 
     [Fact]
@@ -292,6 +295,30 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
         Assert.Equal("The store holds no such key.", exception.Message);
     }
 
+    [Fact]
+    public async Task GetPublicKeyAsync_WithAnAccess_ThrowsArgumentException()
+    {
+        IRemotePublicKeyReader reader = CreateProvider();
+        var request = new RemotePublicKeyRequest
+        {
+            KeyId = KeyId,
+            Algorithm = Row<RemoteSigningAlgorithm>("RS256", 2048),
+            Access = CreateAccess(),
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await reader.GetPublicKeyAsync(
+                request,
+                new ArrayBufferWriter<byte>(),
+                CancellationToken.None
+            )
+        );
+
+        Assert.Equal("request", exception.ParamName);
+        Assert.Contains("no access", exception.Message);
+        Assert.Equal(0, Opener.PublicKeyOpens);
+    }
+
     #endregion
 
     #region SignAsync Tests
@@ -401,6 +428,25 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
         Assert.Equal(0, Opener.Opens);
     }
 
+    [Fact]
+    public async Task SignAsync_WithAnAccess_ThrowsArgumentException()
+    {
+        IRemoteKeySigner signer = CreateProvider();
+        var request = new RemoteSignatureRequest
+        {
+            KeyId = KeyId,
+            Algorithm = Row<RemoteSigningAlgorithm>("RS256", 2048),
+            Data = new byte[32],
+            Access = CreateAccess(),
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await signer.SignAsync(request, new byte[256], CancellationToken.None)
+        );
+
+        Assert.Equal("request", exception.ParamName);
+    }
+
     #endregion
 
     #region DecryptAsync Tests
@@ -447,6 +493,25 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
         );
 
         Assert.Equal("The plaintext does not fit in the buffer.", exception.Message);
+    }
+
+    [Fact]
+    public async Task DecryptAsync_WithAnAccess_ThrowsArgumentException()
+    {
+        IRemoteKeyDecryptor decryptor = CreateProvider();
+        var request = new RemoteDecryptionRequest
+        {
+            KeyId = KeyId,
+            Algorithm = Row<RemoteDecryptionAlgorithm>("RSA-OAEP-256", 2048),
+            Ciphertext = new byte[256],
+            Access = CreateAccess(),
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await decryptor.DecryptAsync(request, new byte[32], CancellationToken.None)
+        );
+
+        Assert.Equal("request", exception.ParamName);
     }
 
     #endregion
@@ -562,6 +627,25 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
         Assert.Equal(PeerKeyRefusedMessage, exception.Message);
     }
 
+    [Fact]
+    public async Task DeriveSharedSecretAsync_WithAnAccess_ThrowsArgumentException()
+    {
+        IRemoteKeyAgreement agreement = CreateProvider();
+        var request = new RemoteKeyAgreementRequest
+        {
+            KeyId = KeyId,
+            Algorithm = Row<RemoteKeyAgreementAlgorithm>("ECDH-ES", 256),
+            PeerSubjectPublicKeyInfo = new byte[91],
+            Access = CreateAccess(),
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await agreement.DeriveSharedSecretAsync(request, new byte[32], CancellationToken.None)
+        );
+
+        Assert.Equal("request", exception.ParamName);
+    }
+
     #endregion
 
     #region Contracts Tests
@@ -673,94 +757,6 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
         );
 
         Assert.Equal("keyId", exception.ParamName);
-    }
-
-    #endregion
-
-    #region Access Tests
-
-    private static RemoteKeyAccess CreateAccess() =>
-        new() { Identity = "an-identity", SessionName = "session-1" };
-
-    [Fact]
-    public async Task GetPublicKeyAsync_WithAnAccess_ThrowsArgumentException()
-    {
-        IRemotePublicKeyReader reader = CreateProvider();
-        var request = new RemotePublicKeyRequest
-        {
-            KeyId = KeyId,
-            Algorithm = Row<RemoteSigningAlgorithm>("RS256", 2048),
-            Access = CreateAccess(),
-        };
-
-        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
-            await reader.GetPublicKeyAsync(
-                request,
-                new ArrayBufferWriter<byte>(),
-                CancellationToken.None
-            )
-        );
-
-        Assert.Equal("request", exception.ParamName);
-        Assert.Contains("no access", exception.Message);
-        Assert.Equal(0, Opener.PublicKeyOpens);
-    }
-
-    [Fact]
-    public async Task SignAsync_WithAnAccess_ThrowsArgumentException()
-    {
-        IRemoteKeySigner signer = CreateProvider();
-        var request = new RemoteSignatureRequest
-        {
-            KeyId = KeyId,
-            Algorithm = Row<RemoteSigningAlgorithm>("RS256", 2048),
-            Data = new byte[32],
-            Access = CreateAccess(),
-        };
-
-        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
-            await signer.SignAsync(request, new byte[256], CancellationToken.None)
-        );
-
-        Assert.Equal("request", exception.ParamName);
-    }
-
-    [Fact]
-    public async Task DecryptAsync_WithAnAccess_ThrowsArgumentException()
-    {
-        IRemoteKeyDecryptor decryptor = CreateProvider();
-        var request = new RemoteDecryptionRequest
-        {
-            KeyId = KeyId,
-            Algorithm = Row<RemoteDecryptionAlgorithm>("RSA-OAEP-256", 2048),
-            Ciphertext = new byte[256],
-            Access = CreateAccess(),
-        };
-
-        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
-            await decryptor.DecryptAsync(request, new byte[32], CancellationToken.None)
-        );
-
-        Assert.Equal("request", exception.ParamName);
-    }
-
-    [Fact]
-    public async Task DeriveSharedSecretAsync_WithAnAccess_ThrowsArgumentException()
-    {
-        IRemoteKeyAgreement agreement = CreateProvider();
-        var request = new RemoteKeyAgreementRequest
-        {
-            KeyId = KeyId,
-            Algorithm = Row<RemoteKeyAgreementAlgorithm>("ECDH-ES", 256),
-            PeerSubjectPublicKeyInfo = new byte[91],
-            Access = CreateAccess(),
-        };
-
-        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
-            await agreement.DeriveSharedSecretAsync(request, new byte[32], CancellationToken.None)
-        );
-
-        Assert.Equal("request", exception.ParamName);
     }
 
     #endregion
