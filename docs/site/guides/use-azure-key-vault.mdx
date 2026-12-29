@@ -43,23 +43,27 @@ identity, never from configuration, and creates no client before its first call 
   hyphens, beginning with a letter, such as `my-app`.
 - `HardwareProtected`: whether the keys the provider creates are protected by a hardware security module. The default
   is `true`.
+- `MaxKeyVersions`: the number of versions, from 1 to 1000, that one Key Vault key holds before the provider creates
+  the group's next key under a fresh name. The default is 25.
 
 ## Permissions
 
 The host's identity needs only the key permissions of the calls its provider makes, and only for the members it uses
 ([ADR-1576](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1576-each-remote-key-provider-creates-its-rows-keys-with-the-matching-usage-and-needs-only-the-permissions-of-its-calls.md)):
 
-- `create` to create a key;
+- `create` to create a key, and `list` to count the versions of the key it adds one to;
 - `get`, `sign` and `unwrapKey` to use a key;
 - `list` to list keys and their versions;
-- `update` to disable a key version, which is how the provider destroys it, and to retag it.
+- `update` to disable a key version, which is how the provider destroys it, and to retag it;
+- `list` and `delete` to delete a key, recoverably, once destroying a version leaves it no enabled version
+  ([ADR-1733](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1733-the-azure-key-vault-provider-deletes-a-key-recoverably-once-its-last-version-is-disabled-and-starts-a-fresh-key-past-a-version-bound.md)).
 
-No call deletes or purges a key, so the identity needs neither permission, and a role that grants them, such as Key
-Vault Crypto Officer, grants more than the provider uses.
+Without `list` or `delete`, the provider still creates and destroys keys, and leaves a key whose versions are all
+disabled in the vault. No call purges a key, so the identity needs no `purge`.
 
 An access policy or a role assignment on a vault reaches every key in it, and a role assignment on a resource group or
-subscription every vault there, so grant `update` on a vault that holds only the application's keys: otherwise the
-identity can disable or retag another application's keys.
+subscription every vault there, so grant `update` and `delete` on a vault that holds only the application's keys:
+otherwise the identity can disable, delete or retag another application's keys.
 
 ## Algorithms
 
@@ -84,8 +88,14 @@ than mixing the two in one. A signing key is created with the operations `Sign` 
 `<TagPrefix>-group` and `<TagPrefix>-deployment`. It lists only the enabled versions of the vault's keys whose tags
 carry a group and the deployment asked for.
 
-Key Vault deletes whole keys only, so destroying a key disables its version, which an operator can enable again. The
-provider never deletes or purges a key.
+Once the group's key holds `MaxKeyVersions` versions, the provider creates the group's next key as the first version
+of the key whose name adds `-2`, then `-3` and so on, such as `group-1-h-2`. A name held by a deleted key that the vault
+still keeps is skipped too.
+
+Key Vault deletes whole keys only, so destroying a key disables its version, which an operator can enable again. Once
+none of a key's versions is enabled, the provider deletes the key. In a vault with soft delete, which every new vault
+has, the deleted key is kept for the vault's retention period, 90 days by default, and an operator can recover it until
+then. In a vault without soft delete the provider never deletes a key, and it never purges one.
 
 ## Pitfalls
 
@@ -98,8 +108,9 @@ provider never deletes or purges a key.
   - *Write instead:* encrypt to the key with one of its `RSA-OAEP` rows.
 - **Expecting a destroyed key to be gone.**
   - *You write* a cleanup that destroys a key and expects the vault to drop it.
-  - *What happens:* the version is disabled and stays in the vault, where an operator can enable it again.
-  - *Write instead:* let an operator delete and purge the key, if it must go.
+  - *What happens:* the version is disabled, and the key stays in the vault while another version is enabled. Once
+    none is, the key is deleted and the vault keeps it, recoverable, for its retention period.
+  - *Write instead:* let an operator purge the deleted key, if it must go at once.
 - **Setting `VaultUri` to a vault's name or an `http` address.**
   - *You write* `contoso` or `http://contoso.vault.azure.net`.
   - *What happens:* the options fail validation, and the host does not start.

@@ -100,7 +100,8 @@ A provider whose options name a location creates keys there and looks after them
 - `RetagKeyAsync` moves a key to another deployment by rewriting its deployment tag or label, where its identifier
   names it.
 - `DestroyKeyAsync` leaves each key recoverable for a while: AWS KMS schedules its deletion, Azure Key Vault disables
-  its version, and Google Cloud KMS schedules the destruction of its version.
+  its version and deletes the key under soft delete once no version is enabled, and Google Cloud KMS schedules the
+  destruction of its version.
 
 A provider without a location creates and lists no keys, and still reads, signs with, decrypts with, agrees with,
 decapsulates with and destroys the keys each identifier names, each as far as its service offers it. Its
