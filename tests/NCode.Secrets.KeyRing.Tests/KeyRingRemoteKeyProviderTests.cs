@@ -612,7 +612,11 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
     {
         IRemoteKeyService provider = CreateProvider();
 
-        Assert.Throws<ArgumentNullException>(() => provider.TryValidateKeyId(null!, out _));
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            provider.TryValidateKeyId(null!, out _)
+        );
+
+        Assert.Equal("keyId", exception.ParamName);
     }
 
     #endregion
@@ -637,7 +641,11 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
     {
         IRemoteKeyService provider = CreateProvider();
 
-        Assert.Throws<ArgumentNullException>(() => provider.TryValidateIdentity(null!, out _));
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            provider.TryValidateIdentity(null!, out _)
+        );
+
+        Assert.Equal("identity", exception.ParamName);
     }
 
     #endregion
@@ -660,7 +668,11 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
     {
         IRemoteKeyService provider = CreateProvider();
 
-        Assert.Throws<ArgumentNullException>(() => provider.TryGetLocation(null!, out _));
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            provider.TryGetLocation(null!, out _)
+        );
+
+        Assert.Equal("keyId", exception.ParamName);
     }
 
     #endregion
