@@ -19,6 +19,12 @@ public sealed class RemoteSignatureRequest
     public required string KeyId { get; init; }
 
     /// <summary>
+    /// Gets the access through which the service reaches the key, or <see langword="null"/> for the host's own
+    /// credentials.
+    /// </summary>
+    public RemoteKeyAccess? Access { get; init; }
+
+    /// <summary>
     /// Gets the row of the mapping vocabulary that selects the key management service's signing algorithm.
     /// </summary>
     public required RemoteSigningAlgorithm Algorithm { get; init; }

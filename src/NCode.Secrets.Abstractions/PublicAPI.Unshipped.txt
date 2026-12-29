@@ -22,6 +22,10 @@ NCode.Secrets.RemoteKeys.IRemoteKeySigner
 NCode.Secrets.RemoteKeys.IRemoteKeySigner.SignAsync(NCode.Secrets.RemoteKeys.RemoteSignatureRequest! request, System.Memory<byte> signature, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<int>
 NCode.Secrets.RemoteKeys.IRemotePublicKeyReader
 NCode.Secrets.RemoteKeys.IRemotePublicKeyReader.GetPublicKeyAsync(NCode.Secrets.RemoteKeys.RemotePublicKeyRequest! request, System.Buffers.IBufferWriter<byte>! subjectPublicKeyInfo, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+NCode.Secrets.RemoteKeys.RemoteDecapsulationRequest.Access.get -> NCode.Secrets.RemoteKeys.RemoteKeyAccess?
+NCode.Secrets.RemoteKeys.RemoteDecapsulationRequest.Access.init -> void
+NCode.Secrets.RemoteKeys.RemoteDecryptionRequest.Access.get -> NCode.Secrets.RemoteKeys.RemoteKeyAccess?
+NCode.Secrets.RemoteKeys.RemoteDecryptionRequest.Access.init -> void
 NCode.Secrets.RemoteKeys.RemoteKeyAccess
 NCode.Secrets.RemoteKeys.RemoteKeyAccess.Binding.get -> string?
 NCode.Secrets.RemoteKeys.RemoteKeyAccess.Binding.init -> void
@@ -30,6 +34,11 @@ NCode.Secrets.RemoteKeys.RemoteKeyAccess.Identity.init -> void
 NCode.Secrets.RemoteKeys.RemoteKeyAccess.RemoteKeyAccess() -> void
 NCode.Secrets.RemoteKeys.RemoteKeyAccess.SessionName.get -> string!
 NCode.Secrets.RemoteKeys.RemoteKeyAccess.SessionName.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyAgreementRequest.Access.get -> NCode.Secrets.RemoteKeys.RemoteKeyAccess?
+NCode.Secrets.RemoteKeys.RemoteKeyAgreementRequest.Access.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyServiceCatalogExtensions
+NCode.Secrets.RemoteKeys.RemoteKeyServiceCatalogExtensions.extension(NCode.Secrets.RemoteKeys.IRemoteKeyServiceCatalog!)
+NCode.Secrets.RemoteKeys.RemoteKeyServiceCatalogExtensions.extension(NCode.Secrets.RemoteKeys.IRemoteKeyServiceCatalog!).TryGetManager(string! name, out NCode.Secrets.RemoteKeys.IRemoteKeyManager? manager) -> bool
 NCode.Secrets.RemoteKeys.RemoteKeyServices
 NCode.Secrets.RemoteKeys.RemoteKeyServices.Decapsulator.get -> NCode.Secrets.RemoteKeys.IRemoteKeyDecapsulator?
 NCode.Secrets.RemoteKeys.RemoteKeyServices.Decapsulator.init -> void
@@ -46,3 +55,8 @@ NCode.Secrets.RemoteKeys.RemoteKeyServices.PublicKeyReader.init -> void
 NCode.Secrets.RemoteKeys.RemoteKeyServices.RemoteKeyServices() -> void
 NCode.Secrets.RemoteKeys.RemoteKeyServices.Signer.get -> NCode.Secrets.RemoteKeys.IRemoteKeySigner?
 NCode.Secrets.RemoteKeys.RemoteKeyServices.Signer.init -> void
+NCode.Secrets.RemoteKeys.RemotePublicKeyRequest.Access.get -> NCode.Secrets.RemoteKeys.RemoteKeyAccess?
+NCode.Secrets.RemoteKeys.RemotePublicKeyRequest.Access.init -> void
+NCode.Secrets.RemoteKeys.RemoteSignatureRequest.Access.get -> NCode.Secrets.RemoteKeys.RemoteKeyAccess?
+NCode.Secrets.RemoteKeys.RemoteSignatureRequest.Access.init -> void
+static NCode.Secrets.RemoteKeys.RemoteKeyServiceCatalogExtensions.TryGetManager(this NCode.Secrets.RemoteKeys.IRemoteKeyServiceCatalog! catalog, string! name, out NCode.Secrets.RemoteKeys.IRemoteKeyManager? manager) -> bool
