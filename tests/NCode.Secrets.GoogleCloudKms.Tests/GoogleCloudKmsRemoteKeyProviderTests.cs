@@ -1667,7 +1667,45 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     }
 
     [Fact]
-    public async Task DecryptAsync_InvalidArgument_ThrowsCryptographicException()
+    public async Task DecryptAsync_WhenOnlyTheFirstAttemptAnswersInvalidArgument_WritesThePlaintext()
+    {
+        var plaintext = RandomNumberGenerator.GetBytes(32);
+        SetupClient<AsymmetricDecryptResponse>();
+        Client
+            .SetupSequence(x =>
+                x.AsymmetricDecryptAsync(
+                    It.IsAny<AsymmetricDecryptRequest>(),
+                    It.IsAny<CallSettings>()
+                )
+            )
+            .Returns(
+                Task.FromException<AsymmetricDecryptResponse>(
+                    CreateRpcException(StatusCode.InvalidArgument)
+                )
+            )
+            .Returns(Task.FromResult(CreateDecryptResponse(plaintext)));
+        IRemoteKeyDecryptor provider = CreateProvider();
+        var buffer = new byte[64];
+
+        var written = await provider.DecryptAsync(
+            CreateDecryptionRequest(new byte[384]),
+            buffer,
+            CancellationToken.None
+        );
+
+        Assert.Equal(plaintext, buffer[..written]);
+        Client.Verify(
+            x =>
+                x.AsymmetricDecryptAsync(
+                    It.IsAny<AsymmetricDecryptRequest>(),
+                    It.IsAny<CallSettings>()
+                ),
+            Times.Exactly(2)
+        );
+    }
+
+    [Fact]
+    public async Task DecryptAsync_WhenBothAttemptsAnswerInvalidArgument_ThrowsCryptographicException()
     {
         SetupClient<AsymmetricDecryptResponse>();
         Client
@@ -1697,6 +1735,14 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
 
         Assert.Contains(SignKeyName, exception.Message);
         Assert.IsType<RpcException>(exception.InnerException);
+        Client.Verify(
+            x =>
+                x.AsymmetricDecryptAsync(
+                    It.IsAny<AsymmetricDecryptRequest>(),
+                    It.IsAny<CallSettings>()
+                ),
+            Times.Exactly(2)
+        );
     }
 
     [Fact]
@@ -1959,7 +2005,38 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     }
 
     [Fact]
-    public async Task DecapsulateAsync_InvalidArgument_ThrowsCryptographicException()
+    public async Task DecapsulateAsync_WhenOnlyTheFirstAttemptAnswersInvalidArgument_WritesTheSharedSecret()
+    {
+        var secret = RandomNumberGenerator.GetBytes(32);
+        SetupClient<DecapsulateResponse>();
+        Client
+            .SetupSequence(x =>
+                x.DecapsulateAsync(It.IsAny<DecapsulateRequest>(), It.IsAny<CallSettings>())
+            )
+            .Returns(
+                Task.FromException<DecapsulateResponse>(
+                    CreateRpcException(StatusCode.InvalidArgument)
+                )
+            )
+            .Returns(Task.FromResult(CreateDecapsulateResponse(secret)));
+        IRemoteKeyDecapsulator provider = CreateProvider(hardwareProtected: false);
+        var buffer = new byte[32];
+
+        var written = await provider.DecapsulateAsync(
+            CreateDecapsulationRequest(new byte[1088]),
+            buffer,
+            CancellationToken.None
+        );
+
+        Assert.Equal(secret, buffer[..written]);
+        Client.Verify(
+            x => x.DecapsulateAsync(It.IsAny<DecapsulateRequest>(), It.IsAny<CallSettings>()),
+            Times.Exactly(2)
+        );
+    }
+
+    [Fact]
+    public async Task DecapsulateAsync_WhenBothAttemptsAnswerInvalidArgument_ThrowsCryptographicException()
     {
         SetupClient<DecapsulateResponse>();
         Client
@@ -1986,6 +2063,10 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
 
         Assert.Contains(SignKeyName, exception.Message);
         Assert.IsType<RpcException>(exception.InnerException);
+        Client.Verify(
+            x => x.DecapsulateAsync(It.IsAny<DecapsulateRequest>(), It.IsAny<CallSettings>()),
+            Times.Exactly(2)
+        );
     }
 
     [Fact]

@@ -52,9 +52,9 @@ namespace NCode.Secrets.GoogleCloudKms;
 /// fails its check fails with an <see cref="IOException"/>, because the call can be retried. Reads, signing,
 /// decryption, decapsulation and destruction are retried by the client library with jittered back-off; a call that
 /// creates a crypto key or a crypto key version is made once and never retried. A ciphertext that the service refuses
-/// fails with a <see cref="CryptographicException"/>. Cloud KMS agrees no keys, so the provider holds no key agreement
-/// key. Logs and messages carry identifiers only, never the signing input, a digest, a signature, a ciphertext, a
-/// content key or a shared secret.
+/// is sent twice, and fails with a <see cref="CryptographicException"/> when both attempts are refused. Cloud KMS
+/// agrees no keys, so the provider holds no key agreement key. Logs and messages carry identifiers only, never the
+/// signing input, a digest, a signature, a ciphertext, a content key or a shared secret.
 /// </para>
 /// </remarks>
 // See ADR-1576 and ADR-1655.

@@ -48,18 +48,30 @@ internal static class GoogleCloudKmsCalls
         CancellationToken cancellationToken
     )
     {
-        try
+        // Cloud KMS answers a request whose checksum doesn't match with INVALID_ARGUMENT and asks the client to retry a
+        // limited number of times (https://docs.cloud.google.com/kms/docs/data-integrity-guidelines); a refused
+        // ciphertext answers the same status, so one more attempt tells a request damaged on its way from a
+        // ciphertext the key refuses.
+        for (var attempt = 1; ; attempt++)
         {
-            return await clientFactory
-                .ExecuteAsync(operation, cancellationToken)
-                .ConfigureAwait(false);
-        }
-        catch (RpcException exception) when (exception.StatusCode == StatusCode.InvalidArgument)
-        {
-            throw new CryptographicException(
-                $"Google Cloud KMS key version '{keyId}' refused the ciphertext.",
-                exception
-            );
+            try
+            {
+                return await clientFactory
+                    .ExecuteAsync(operation, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            catch (RpcException exception) when (exception.StatusCode == StatusCode.InvalidArgument)
+            {
+                if (attempt < 2)
+                {
+                    continue;
+                }
+
+                throw new CryptographicException(
+                    $"Google Cloud KMS key version '{keyId}' refused the ciphertext.",
+                    exception
+                );
+            }
         }
     }
 

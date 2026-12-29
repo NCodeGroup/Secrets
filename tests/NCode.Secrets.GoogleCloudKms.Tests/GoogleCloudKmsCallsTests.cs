@@ -22,6 +22,8 @@ public class GoogleCloudKmsCallsTests : BaseTests
         ClientFactory = CreateStrictMock<IGoogleCloudKmsClientFactory>();
     }
 
+    private int Calls { get; set; }
+
     private void SetupFactory(Func<ValueTask<int>> result) =>
         ClientFactory
             .Setup(x =>
@@ -30,13 +32,37 @@ public class GoogleCloudKmsCallsTests : BaseTests
                     It.IsAny<CancellationToken>()
                 )
             )
-            .Returns(result)
+            .Returns(() =>
+            {
+                Calls++;
+                return result();
+            })
             .Verifiable();
 
     #region RunRefusableAsync Tests
 
     [Fact]
-    public async Task RunRefusableAsync_InvalidArgument_ThrowsCryptographicException()
+    public async Task RunRefusableAsync_WhenOnlyTheFirstAttemptAnswersInvalidArgument_ReturnsResult()
+    {
+        SetupFactory(() =>
+            Calls == 1
+                ? throw new RpcException(new Status(StatusCode.InvalidArgument, "bad"))
+                : new ValueTask<int>(42)
+        );
+
+        var result = await GoogleCloudKmsCalls.RunRefusableAsync<int>(
+            ClientFactory.Object,
+            (_, _) => new ValueTask<int>(1),
+            KeyVersionId,
+            CancellationToken.None
+        );
+
+        Assert.Equal(42, result);
+        Assert.Equal(2, Calls);
+    }
+
+    [Fact]
+    public async Task RunRefusableAsync_WhenBothAttemptsAnswerInvalidArgument_ThrowsCryptographicException()
     {
         var rpcException = new RpcException(new Status(StatusCode.InvalidArgument, "bad"));
         SetupFactory(() => throw rpcException);
