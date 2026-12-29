@@ -71,7 +71,8 @@ exists never constructs a provider:
 
 `IRemoteKeyDescriptorCatalog` holds every described provider and row, and `IRemoteKeyServiceCatalog` holds the
 registered services: `TryGetServices` gives the `RemoteKeyServices` of a name, with each contract the service
-implements, and `TryGetManager` gives its manager. Each registered provider has a source that describes it, and each
+implements, `TryGetManager` gives its manager and `TryGetWrapper` gives the wrapper that a host registers for a name
+apart from any provider. Each registered provider has a source that describes it, and each
 described provider is registered, or the catalogs throw an `InvalidOperationException` when they are first resolved.
 
 ## Resolve, bind and read
@@ -127,7 +128,8 @@ caller as they are, and an `IOException` says the call can be retried.
 Each call that a remote key or the resolver makes to the service is a span, a count and a duration, under the
 activity source and meter named `NCode.Secrets`, and so is each call that creates, destroys or retags a key, and each
 listing of keys, through a manager that `IRemoteKeyServiceCatalog.TryGetManager` returns or a `RemoteKeyResolution`
-holds. No secret, key identifier or deployment reaches them
+holds, and each call that wraps or unwraps a key through a wrapper that `IRemoteKeyServiceCatalog.TryGetWrapper`
+returns. No secret, key identifier or deployment reaches them
 ([ADR-1599](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1599-remote-key-calls-are-traced-and-measured-through-one-static-activity-source-and-meter-and-no-secret-reaches-telemetry.md),
 [ADR-1656](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1656-the-provider-catalogs-providers-record-key-creation-destruction-and-retagging-tagged-without-a-key-identifier.md),
 [ADR-1669](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1669-the-provider-catalogs-providers-record-each-key-listing-as-one-call-without-an-algorithm.md)).

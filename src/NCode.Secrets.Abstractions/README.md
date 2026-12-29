@@ -60,7 +60,8 @@ if (keys.TryGetByKeyId("signing-2027", out var key) && key is EccSecretKey eccKe
   names of the key types and uses.
 - **Keys in a key management service.** `IRemoteSecretKey`, a key whose private half a service holds,
   `IRemoteKeyResolver`, which finds a provider's row for an algorithm and reads a key the service holds, and
-  `IRemoteKeyServiceCatalog`, `IRemoteKeyService` with the contract of each operation it has, and
+  `IRemoteKeyServiceCatalog`, `IRemoteKeyService` with the contract of each operation it has,
+  `IRemoteKeyWrapper`, which wraps and unwraps a key of your own under a key the service holds, and
   `IRemoteKeyDescriptorSource`, which a provider for a service of your own implements.
 
 ## Documentation
