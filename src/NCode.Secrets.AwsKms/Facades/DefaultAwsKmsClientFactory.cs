@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
 using Amazon.KeyManagementService;
+using NCode.Secrets.RemoteKeys;
 
 namespace NCode.Secrets.AwsKms.Facades;
 
@@ -21,10 +23,30 @@ namespace NCode.Secrets.AwsKms.Facades;
 /// client is not cached. Callers that race to create the same entry can each build a client, and only the client that
 /// is stored is kept: the others are never stored, so <see cref="Dispose"/> cannot dispose them.
 /// </para>
+/// <para>
+/// A call with an access uses one <see cref="AssumedRoleKmsClient"/> for each region and access, held by a
+/// <see cref="KeyAccessClientCache{TClient}"/>, which keeps a client once a call through it succeeds and drops it after
+/// a day unused.
+/// </para>
 /// </remarks>
+/// <param name="timeProvider">The provider of the time that measures how long a client of an access is unused.</param>
 // See ADR-1569 decision 2.
-internal sealed class DefaultAwsKmsClientFactory : IAwsKmsClientFactory, IDisposable
+// See ADR-1745 decision 4.
+internal class DefaultAwsKmsClientFactory(TimeProvider timeProvider)
+    : IAwsKmsClientFactory,
+        IDisposable
 {
+    /// <summary>
+    /// Gets the time after which a client of an access that is not used is disposed.
+    /// </summary>
+    private static TimeSpan AssumedRoleIdleTimeout { get; } = TimeSpan.FromDays(1);
+
+    /// <summary>
+    /// Gets the clients of the IAM roles that accesses name, by region and access.
+    /// </summary>
+    private KeyAccessClientCache<AssumedRoleKmsClient> AssumedRoleClients { get; } =
+        new(timeProvider, AssumedRoleIdleTimeout);
+
     /// <summary>
     /// Gets the clients that retry a failed call as the SDK does, by region, created on first use.
     /// </summary>
@@ -53,6 +75,43 @@ internal sealed class DefaultAwsKmsClientFactory : IAwsKmsClientFactory, IDispos
         var regionClient = GetRegionClient(region);
         return operation(regionClient, cancellationToken);
     }
+
+    /// <inheritdoc />
+    public ValueTask<TResult> ExecuteAsync<TResult>(
+        string region,
+        RemoteKeyAccess access,
+        Func<IAmazonKeyManagementService, CancellationToken, ValueTask<TResult>> operation,
+        CancellationToken cancellationToken
+    )
+    {
+        ArgumentNullException.ThrowIfNull(access);
+        ArgumentNullException.ThrowIfNull(operation);
+
+        return AssumedRoleClients.UseAsync(
+            $"{region}|{access.Identity}|{access.Binding}|{access.SessionName}",
+            _ =>
+            {
+                var assumedRole = CreateAssumedRoleClient(region, access);
+                return ValueTask.FromResult(assumedRole);
+            },
+            (assumedRole, token) => operation(assumedRole.Client, token),
+            cancellationToken
+        );
+    }
+
+    /// <summary>
+    /// Creates the client of the IAM role that an access names, for a region.
+    /// </summary>
+    /// <param name="region">The system name of the AWS region, such as <c>us-west-2</c>.</param>
+    /// <param name="access">The access that names the IAM role, the external ID and the role session's name.</param>
+    /// <returns>The client with the credentials of the role.</returns>
+    [ExcludeFromCodeCoverage(
+        Justification = "Creates AWS SDK clients and credentials; a passthrough to AWSSDK.Core."
+    )]
+    internal virtual AssumedRoleKmsClient CreateAssumedRoleClient(
+        string region,
+        RemoteKeyAccess access
+    ) => AssumedRoleKmsClient.Create(region, access);
 
     /// <inheritdoc />
     public ValueTask<TResult> ExecuteWithoutRetryAsync<TResult>(
@@ -102,7 +161,7 @@ internal sealed class DefaultAwsKmsClientFactory : IAwsKmsClientFactory, IDispos
             .Value;
 
     /// <summary>
-    /// Disposes every client that has been created.
+    /// Disposes every client that has been created, the clients of accesses with their credentials.
     /// </summary>
     public void Dispose()
     {
@@ -113,5 +172,7 @@ internal sealed class DefaultAwsKmsClientFactory : IAwsKmsClientFactory, IDispos
                 lazy.Value.Dispose();
             }
         }
+
+        AssumedRoleClients.Dispose();
     }
 }

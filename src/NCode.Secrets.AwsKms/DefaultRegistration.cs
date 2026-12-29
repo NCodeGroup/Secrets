@@ -61,6 +61,7 @@ public static class DefaultRegistration
                 AwsKmsRemoteKeyProviderOptionsValidator
             >();
 
+            serviceCollection.TryAddSingleton(TimeProvider.System);
             serviceCollection.TryAddSingleton<IAwsKmsClientFactory, DefaultAwsKmsClientFactory>();
 
             serviceCollection.TryAddEnumerableSingleton<
