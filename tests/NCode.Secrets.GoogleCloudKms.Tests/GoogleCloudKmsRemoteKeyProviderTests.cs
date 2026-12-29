@@ -1670,20 +1670,23 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     public async Task DecryptAsync_WhenOnlyTheFirstAttemptAnswersInvalidArgument_WritesThePlaintext()
     {
         var plaintext = RandomNumberGenerator.GetBytes(32);
+        var attempts = 0;
         SetupClient<AsymmetricDecryptResponse>();
         Client
-            .SetupSequence(x =>
+            .Setup(x =>
                 x.AsymmetricDecryptAsync(
                     It.IsAny<AsymmetricDecryptRequest>(),
                     It.IsAny<CallSettings>()
                 )
             )
-            .Returns(
-                Task.FromException<AsymmetricDecryptResponse>(
-                    CreateRpcException(StatusCode.InvalidArgument)
-                )
+            .Returns(() =>
+                ++attempts == 1
+                    ? Task.FromException<AsymmetricDecryptResponse>(
+                        CreateRpcException(StatusCode.InvalidArgument)
+                    )
+                    : Task.FromResult(CreateDecryptResponse(plaintext))
             )
-            .Returns(Task.FromResult(CreateDecryptResponse(plaintext)));
+            .Verifiable();
         IRemoteKeyDecryptor provider = CreateProvider();
         var buffer = new byte[64];
 
@@ -2008,17 +2011,20 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     public async Task DecapsulateAsync_WhenOnlyTheFirstAttemptAnswersInvalidArgument_WritesTheSharedSecret()
     {
         var secret = RandomNumberGenerator.GetBytes(32);
+        var attempts = 0;
         SetupClient<DecapsulateResponse>();
         Client
-            .SetupSequence(x =>
+            .Setup(x =>
                 x.DecapsulateAsync(It.IsAny<DecapsulateRequest>(), It.IsAny<CallSettings>())
             )
-            .Returns(
-                Task.FromException<DecapsulateResponse>(
-                    CreateRpcException(StatusCode.InvalidArgument)
-                )
+            .Returns(() =>
+                ++attempts == 1
+                    ? Task.FromException<DecapsulateResponse>(
+                        CreateRpcException(StatusCode.InvalidArgument)
+                    )
+                    : Task.FromResult(CreateDecapsulateResponse(secret))
             )
-            .Returns(Task.FromResult(CreateDecapsulateResponse(secret)));
+            .Verifiable();
         IRemoteKeyDecapsulator provider = CreateProvider(hardwareProtected: false);
         var buffer = new byte[32];
 

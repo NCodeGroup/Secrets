@@ -17,14 +17,23 @@ public class GoogleCloudKmsCallsTests : BaseTests
 
     private Mock<IGoogleCloudKmsClientFactory> ClientFactory { get; }
 
+    private Mock<KeyManagementServiceClient> Client { get; }
+
     public GoogleCloudKmsCallsTests()
     {
         ClientFactory = CreateStrictMock<IGoogleCloudKmsClientFactory>();
+        Client = CreateStrictMock<KeyManagementServiceClient>();
     }
 
     private int Calls { get; set; }
 
-    private void SetupFactory(Func<ValueTask<int>> result) =>
+    private void SetupFactory(
+        Func<
+            Func<KeyManagementServiceClient, CancellationToken, ValueTask<int>>,
+            CancellationToken,
+            ValueTask<int>
+        > result
+    ) =>
         ClientFactory
             .Setup(x =>
                 x.ExecuteAsync(
@@ -32,11 +41,16 @@ public class GoogleCloudKmsCallsTests : BaseTests
                     It.IsAny<CancellationToken>()
                 )
             )
-            .Returns(() =>
-            {
-                Calls++;
-                return result();
-            })
+            .Returns(
+                (
+                    Func<KeyManagementServiceClient, CancellationToken, ValueTask<int>> operation,
+                    CancellationToken cancellationToken
+                ) =>
+                {
+                    Calls++;
+                    return result(operation, cancellationToken);
+                }
+            )
             .Verifiable();
 
     #region RunRefusableAsync Tests
@@ -44,10 +58,10 @@ public class GoogleCloudKmsCallsTests : BaseTests
     [Fact]
     public async Task RunRefusableAsync_WhenOnlyTheFirstAttemptAnswersInvalidArgument_ReturnsResult()
     {
-        SetupFactory(() =>
-            Calls == 1
-                ? throw new RpcException(new Status(StatusCode.InvalidArgument, "bad"))
-                : new ValueTask<int>(42)
+        var rpcException = new RpcException(new Status(StatusCode.InvalidArgument, "bad"));
+        SetupFactory(
+            (_, _) =>
+                Calls == 1 ? ValueTask.FromException<int>(rpcException) : new ValueTask<int>(42)
         );
 
         var result = await GoogleCloudKmsCalls.RunRefusableAsync<int>(
@@ -65,7 +79,7 @@ public class GoogleCloudKmsCallsTests : BaseTests
     public async Task RunRefusableAsync_WhenBothAttemptsAnswerInvalidArgument_ThrowsCryptographicException()
     {
         var rpcException = new RpcException(new Status(StatusCode.InvalidArgument, "bad"));
-        SetupFactory(() => throw rpcException);
+        SetupFactory((_, _) => ValueTask.FromException<int>(rpcException));
 
         var exception = await Assert.ThrowsAsync<CryptographicException>(async () =>
             await GoogleCloudKmsCalls.RunRefusableAsync<int>(
@@ -81,12 +95,14 @@ public class GoogleCloudKmsCallsTests : BaseTests
             exception.Message
         );
         Assert.Same(rpcException, exception.InnerException);
+        Assert.Equal(2, Calls);
     }
 
     [Fact]
     public async Task RunRefusableAsync_Unavailable_Propagates()
     {
-        SetupFactory(() => throw new RpcException(new Status(StatusCode.Unavailable, "down")));
+        var rpcException = new RpcException(new Status(StatusCode.Unavailable, "down"));
+        SetupFactory((_, _) => ValueTask.FromException<int>(rpcException));
 
         var exception = await Assert.ThrowsAsync<RpcException>(async () =>
             await GoogleCloudKmsCalls.RunRefusableAsync<int>(
@@ -98,21 +114,30 @@ public class GoogleCloudKmsCallsTests : BaseTests
         );
 
         Assert.Equal(StatusCode.Unavailable, exception.StatusCode);
+        Assert.Equal(1, Calls);
     }
 
     [Fact]
-    public async Task RunRefusableAsync_Success_ReturnsResult()
+    public async Task RunRefusableAsync_Success_PassesTheOperationAndTokenAndReturnsItsResult()
     {
-        SetupFactory(() => new ValueTask<int>(42));
+        using var cancellationSource = new CancellationTokenSource();
+        var token = cancellationSource.Token;
+        SetupFactory((operation, cancellationToken) => operation(Client.Object, cancellationToken));
 
         var result = await GoogleCloudKmsCalls.RunRefusableAsync<int>(
             ClientFactory.Object,
-            (_, _) => new ValueTask<int>(1),
+            (client, cancellationToken) =>
+            {
+                Assert.Same(Client.Object, client);
+                Assert.Equal(token, cancellationToken);
+                return new ValueTask<int>(42);
+            },
             KeyVersionId,
-            CancellationToken.None
+            token
         );
 
         Assert.Equal(42, result);
+        Assert.Equal(1, Calls);
     }
 
     #endregion
