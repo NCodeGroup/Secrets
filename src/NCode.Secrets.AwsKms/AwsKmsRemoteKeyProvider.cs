@@ -453,14 +453,16 @@ internal partial class AwsKmsRemoteKeyProvider(
             )
             .ConfigureAwait(false);
 
-        AwsKmsCalls.CheckResponse(
-            keyId,
-            response.KeyId,
-            row.SigningAlgorithm,
-            response.SigningAlgorithm?.Value,
-            "sign",
-            "made the signature"
-        );
+        var check = new AwsKmsResponseCheck
+        {
+            KeyId = keyId,
+            ResponseKeyId = response.KeyId,
+            Algorithm = row.SigningAlgorithm,
+            ResponseAlgorithm = response.SigningAlgorithm?.Value,
+            Operation = "sign",
+            Result = "made the signature",
+        };
+        AwsKmsCalls.CheckResponse(check);
 
         var length = checked((int)response.Signature.Length);
         if (length > signature.Length)
@@ -535,14 +537,16 @@ internal partial class AwsKmsRemoteKeyProvider(
 
         try
         {
-            AwsKmsCalls.CheckResponse(
-                keyId,
-                response.KeyId,
-                row.EncryptionAlgorithm,
-                response.EncryptionAlgorithm?.Value,
-                "decrypt",
-                "decrypted the ciphertext"
-            );
+            var check = new AwsKmsResponseCheck
+            {
+                KeyId = keyId,
+                ResponseKeyId = response.KeyId,
+                Algorithm = row.EncryptionAlgorithm,
+                ResponseAlgorithm = response.EncryptionAlgorithm?.Value,
+                Operation = "decrypt",
+                Result = "decrypted the ciphertext",
+            };
+            AwsKmsCalls.CheckResponse(check);
 
             return AwsKmsCalls.CopyResult(
                 response.Plaintext,
@@ -619,14 +623,16 @@ internal partial class AwsKmsRemoteKeyProvider(
 
         try
         {
-            AwsKmsCalls.CheckResponse(
-                keyId,
-                response.KeyId,
-                row.KeyAgreementAlgorithm,
-                response.KeyAgreementAlgorithm?.Value,
-                "agree a key",
-                "derived the shared secret"
-            );
+            var check = new AwsKmsResponseCheck
+            {
+                KeyId = keyId,
+                ResponseKeyId = response.KeyId,
+                Algorithm = row.KeyAgreementAlgorithm,
+                ResponseAlgorithm = response.KeyAgreementAlgorithm?.Value,
+                Operation = "agree a key",
+                Result = "derived the shared secret",
+            };
+            AwsKmsCalls.CheckResponse(check);
 
             return AwsKmsCalls.CopyResult(
                 response.SharedSecret,
@@ -711,14 +717,16 @@ internal partial class AwsKmsRemoteKeyProvider(
 
         try
         {
-            AwsKmsCalls.CheckResponse(
-                keyId,
-                response.KeyId,
-                row.KeyEncapsulationAlgorithm,
-                response.EncapsulationAlgorithm?.Value,
-                "decapsulate",
-                "decapsulated the ciphertext"
-            );
+            var check = new AwsKmsResponseCheck
+            {
+                KeyId = keyId,
+                ResponseKeyId = response.KeyId,
+                Algorithm = row.KeyEncapsulationAlgorithm,
+                ResponseAlgorithm = response.EncapsulationAlgorithm?.Value,
+                Operation = "decapsulate",
+                Result = "decapsulated the ciphertext",
+            };
+            AwsKmsCalls.CheckResponse(check);
 
             return AwsKmsCalls.CopyResult(
                 response.SharedSecret,

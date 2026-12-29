@@ -78,35 +78,27 @@ internal static class AwsKmsCalls
     /// <summary>
     /// Checks that a response names the key and the algorithm that the request named.
     /// </summary>
-    /// <param name="keyId">The identifier of the key that the request named.</param>
-    /// <param name="responseKeyId">The identifier of the key that the response names.</param>
-    /// <param name="expectedAlgorithm">The algorithm that the request named.</param>
-    /// <param name="responseAlgorithm">The algorithm that the response names, or <see langword="null"/> for none.</param>
-    /// <param name="operation">The operation that the request asked for, which completes "was asked to …".</param>
-    /// <param name="result">The result of the operation, which completes "the service reports another key …".</param>
+    /// <param name="check">The keys and algorithms of the request and the response, and the words of a failure.</param>
     /// <exception cref="IOException">
     /// Thrown when the response names another key or another algorithm than the request.
     /// </exception>
-    internal static void CheckResponse(
-        string keyId,
-        string? responseKeyId,
-        string expectedAlgorithm,
-        string? responseAlgorithm,
-        string operation,
-        string result
-    )
+    internal static void CheckResponse(AwsKmsResponseCheck check)
     {
-        if (!string.Equals(responseKeyId, keyId, StringComparison.Ordinal))
+        var keyId = check.KeyId;
+        var operation = check.Operation;
+        var result = check.Result;
+        if (!string.Equals(check.ResponseKeyId, keyId, StringComparison.Ordinal))
         {
             throw new IOException(
                 $"AWS KMS key '{keyId}' was asked to {operation}, but the service reports another key {result}."
             );
         }
 
-        if (!string.Equals(responseAlgorithm, expectedAlgorithm, StringComparison.Ordinal))
+        var algorithm = check.Algorithm;
+        if (!string.Equals(check.ResponseAlgorithm, algorithm, StringComparison.Ordinal))
         {
             throw new IOException(
-                $"AWS KMS key '{keyId}' was asked to {operation} with '{expectedAlgorithm}', but the service reports another algorithm {result}."
+                $"AWS KMS key '{keyId}' was asked to {operation} with '{algorithm}', but the service reports another algorithm {result}."
             );
         }
     }

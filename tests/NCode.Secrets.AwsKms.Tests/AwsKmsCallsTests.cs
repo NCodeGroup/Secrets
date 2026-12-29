@@ -84,16 +84,17 @@ public class AwsKmsCallsTests
     [Fact]
     public void CheckResponse_OtherKey_ThrowsIOException()
     {
-        var exception = Assert.Throws<IOException>(() =>
-            AwsKmsCalls.CheckResponse(
-                KeyId,
-                "other",
-                "RSASSA_PSS_SHA_256",
-                "RSASSA_PSS_SHA_256",
-                "sign",
-                "made the signature"
-            )
-        );
+        var check = new AwsKmsResponseCheck
+        {
+            KeyId = KeyId,
+            ResponseKeyId = "other",
+            Algorithm = "RSASSA_PSS_SHA_256",
+            ResponseAlgorithm = "RSASSA_PSS_SHA_256",
+            Operation = "sign",
+            Result = "made the signature",
+        };
+
+        var exception = Assert.Throws<IOException>(() => AwsKmsCalls.CheckResponse(check));
 
         Assert.Equal(
             $"AWS KMS key '{KeyId}' was asked to sign, but the service reports another key made the signature.",
@@ -104,16 +105,17 @@ public class AwsKmsCallsTests
     [Fact]
     public void CheckResponse_OtherAlgorithm_ThrowsIOException()
     {
-        var exception = Assert.Throws<IOException>(() =>
-            AwsKmsCalls.CheckResponse(
-                KeyId,
-                KeyId,
-                "RSASSA_PSS_SHA_256",
-                "RSASSA_PSS_SHA_384",
-                "sign",
-                "made the signature"
-            )
-        );
+        var check = new AwsKmsResponseCheck
+        {
+            KeyId = KeyId,
+            ResponseKeyId = KeyId,
+            Algorithm = "RSASSA_PSS_SHA_256",
+            ResponseAlgorithm = "RSASSA_PSS_SHA_384",
+            Operation = "sign",
+            Result = "made the signature",
+        };
+
+        var exception = Assert.Throws<IOException>(() => AwsKmsCalls.CheckResponse(check));
 
         Assert.Equal(
             $"AWS KMS key '{KeyId}' was asked to sign with 'RSASSA_PSS_SHA_256', but the service reports another algorithm made the signature.",
@@ -124,14 +126,17 @@ public class AwsKmsCallsTests
     [Fact]
     public void CheckResponse_Match_DoesNotThrow()
     {
-        AwsKmsCalls.CheckResponse(
-            KeyId,
-            KeyId,
-            "RSASSA_PSS_SHA_256",
-            "RSASSA_PSS_SHA_256",
-            "sign",
-            "made the signature"
-        );
+        var check = new AwsKmsResponseCheck
+        {
+            KeyId = KeyId,
+            ResponseKeyId = KeyId,
+            Algorithm = "RSASSA_PSS_SHA_256",
+            ResponseAlgorithm = "RSASSA_PSS_SHA_256",
+            Operation = "sign",
+            Result = "made the signature",
+        };
+
+        AwsKmsCalls.CheckResponse(check);
     }
 
     #endregion
