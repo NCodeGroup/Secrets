@@ -59,16 +59,6 @@ internal partial class AzureKeyVaultRemoteKeyProvider(
     private const int MaxDomainNameLength = 253;
 
     /// <summary>
-    /// Gets the regular expression that a domain name must match: at least two labels of ASCII letters, digits and
-    /// inner hyphens.
-    /// </summary>
-    /// <returns>The generated <see cref="Regex"/> for a domain name.</returns>
-    [GeneratedRegex(
-        @"^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)+\z"
-    )]
-    private static partial Regex DomainNamePattern();
-
-    /// <summary>
     /// The message of the <see cref="ArgumentException"/> for a request that carries an access, which the service
     /// can't take on yet.
     /// </summary>
@@ -79,20 +69,6 @@ internal partial class AzureKeyVaultRemoteKeyProvider(
     /// </summary>
     private const string NotDirectoryMessage =
         "The identity is not the identifier or domain name of a Microsoft Entra directory.";
-
-    /// <summary>
-    /// Throws when a request carries an access, which the service can't take on yet.
-    /// </summary>
-    /// <param name="access">The access of the request.</param>
-    /// <param name="paramName">The name of the request's parameter.</param>
-    /// <exception cref="ArgumentException">Thrown when <paramref name="access"/> isn't <see langword="null"/>.</exception>
-    private static void ThrowIfAccess(RemoteKeyAccess? access, string paramName)
-    {
-        if (access is not null)
-        {
-            throw new ArgumentException(NoAccessMessage, paramName);
-        }
-    }
 
     /// <summary>
     /// The suffix of the name of a hardware-protected key.
@@ -148,6 +124,30 @@ internal partial class AzureKeyVaultRemoteKeyProvider(
     /// </summary>
     // The key model's keys start their SubjectPublicKeyInfo export at the same size (AsymmetricSecretKey).
     private const int SubjectPublicKeyInfoInitialSizeHint = 512;
+
+    /// <summary>
+    /// Gets the regular expression that a domain name must match: at least two labels of ASCII letters, digits and
+    /// inner hyphens.
+    /// </summary>
+    /// <returns>The generated <see cref="Regex"/> for a domain name.</returns>
+    [GeneratedRegex(
+        @"^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)+\z"
+    )]
+    private static partial Regex DomainNamePattern();
+
+    /// <summary>
+    /// Throws when a request carries an access, which the service can't take on yet.
+    /// </summary>
+    /// <param name="access">The access of the request.</param>
+    /// <param name="paramName">The name of the request's parameter.</param>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="access"/> isn't <see langword="null"/>.</exception>
+    private static void ThrowIfAccess(RemoteKeyAccess? access, string paramName)
+    {
+        if (access is not null)
+        {
+            throw new ArgumentException(NoAccessMessage, paramName);
+        }
+    }
 
     /// <summary>
     /// Gets the name of a tag: the configured tag prefix, a hyphen and the tag's own name, such as <c>my-app-owner</c>.

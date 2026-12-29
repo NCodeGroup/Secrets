@@ -60,20 +60,6 @@ internal sealed class KeyRingRemoteKeyProvider(
     private const string NoIdentityMessage = "The key-ring service takes on no identity.";
 
     /// <summary>
-    /// Throws when a request carries an access, which the service takes on none of.
-    /// </summary>
-    /// <param name="access">The access of the request.</param>
-    /// <param name="paramName">The name of the request's parameter.</param>
-    /// <exception cref="ArgumentException">Thrown when <paramref name="access"/> isn't <see langword="null"/>.</exception>
-    private static void ThrowIfAccess(RemoteKeyAccess? access, string paramName)
-    {
-        if (access is not null)
-        {
-            throw new ArgumentException(NoAccessMessage, paramName);
-        }
-    }
-
-    /// <summary>
     /// The JOSE algorithm of the OAEP decryption over SHA-256, whose rows use that digest where the other row uses
     /// SHA-1.
     /// </summary>
@@ -111,6 +97,20 @@ internal sealed class KeyRingRemoteKeyProvider(
     /// The value of <see cref="KeyRingKeyPart.PublicKeyOnly"/> for a call that reads the key's public half.
     /// </summary>
     private const bool PublicKeyOnly = true;
+
+    /// <summary>
+    /// Throws when a request carries an access, which the service takes on none of.
+    /// </summary>
+    /// <param name="access">The access of the request.</param>
+    /// <param name="paramName">The name of the request's parameter.</param>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="access"/> isn't <see langword="null"/>.</exception>
+    private static void ThrowIfAccess(RemoteKeyAccess? access, string paramName)
+    {
+        if (access is not null)
+        {
+            throw new ArgumentException(NoAccessMessage, paramName);
+        }
+    }
 
     /// <summary>
     /// Gets the curves that the provider's elliptic-curve rows name, by the JWK names that the rows carry.

@@ -70,17 +70,6 @@ internal partial class GoogleCloudKmsRemoteKeyProvider(
         IRemoteKeyManager
 {
     /// <summary>
-    /// Gets the regular expression that a service account e-mail address must match: a local part of lowercase
-    /// letters, digits, <c>.</c>, <c>_</c> and <c>-</c> that starts with a letter or digit, and a domain of lowercase
-    /// labels that ends in <c>.gserviceaccount.com</c>.
-    /// </summary>
-    /// <returns>The generated <see cref="Regex"/> for a service account e-mail address.</returns>
-    [GeneratedRegex(
-        @"^[a-z0-9][a-z0-9._-]*@[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*\.gserviceaccount\.com\z"
-    )]
-    private static partial Regex ServiceAccountPattern();
-
-    /// <summary>
     /// The message of the <see cref="ArgumentException"/> for a request that carries an access, which the service
     /// can't take on yet.
     /// </summary>
@@ -91,20 +80,6 @@ internal partial class GoogleCloudKmsRemoteKeyProvider(
     /// </summary>
     private const string NotServiceAccountMessage =
         "The identity is not the e-mail address of a Google Cloud service account.";
-
-    /// <summary>
-    /// Throws when a request carries an access, which the service can't take on yet.
-    /// </summary>
-    /// <param name="access">The access of the request.</param>
-    /// <param name="paramName">The name of the request's parameter.</param>
-    /// <exception cref="ArgumentException">Thrown when <paramref name="access"/> isn't <see langword="null"/>.</exception>
-    private static void ThrowIfAccess(RemoteKeyAccess? access, string paramName)
-    {
-        if (access is not null)
-        {
-            throw new ArgumentException(NoAccessMessage, paramName);
-        }
-    }
 
     /// <summary>
     /// The name of the label that carries the group of a crypto key.
@@ -127,6 +102,31 @@ internal partial class GoogleCloudKmsRemoteKeyProvider(
     /// </summary>
     private const string NotCryptoKeyVersionNameMessage =
         "The key identifier is not the name of a Cloud KMS crypto key version.";
+
+    /// <summary>
+    /// Gets the regular expression that a service account e-mail address must match: a local part of lowercase
+    /// letters, digits, <c>.</c>, <c>_</c> and <c>-</c> that starts with a letter or digit, and a domain of lowercase
+    /// labels that ends in <c>.gserviceaccount.com</c>.
+    /// </summary>
+    /// <returns>The generated <see cref="Regex"/> for a service account e-mail address.</returns>
+    [GeneratedRegex(
+        @"^[a-z0-9][a-z0-9._-]*@[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*\.gserviceaccount\.com\z"
+    )]
+    private static partial Regex ServiceAccountPattern();
+
+    /// <summary>
+    /// Throws when a request carries an access, which the service can't take on yet.
+    /// </summary>
+    /// <param name="access">The access of the request.</param>
+    /// <param name="paramName">The name of the request's parameter.</param>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="access"/> isn't <see langword="null"/>.</exception>
+    private static void ThrowIfAccess(RemoteKeyAccess? access, string paramName)
+    {
+        if (access is not null)
+        {
+            throw new ArgumentException(NoAccessMessage, paramName);
+        }
+    }
 
     /// <summary>
     /// Gets the key of a label: the configured label prefix, a hyphen and the label's name, such as

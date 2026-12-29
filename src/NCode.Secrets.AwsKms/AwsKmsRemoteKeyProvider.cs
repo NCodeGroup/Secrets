@@ -55,14 +55,6 @@ internal partial class AwsKmsRemoteKeyProvider(
         IRemoteKeyManager
 {
     /// <summary>
-    /// Gets the regular expression that the ARN of an IAM role must match: the partition, the 12-digit account, and
-    /// then <c>role/</c> and the role's optional path and name.
-    /// </summary>
-    /// <returns>The generated <see cref="Regex"/> for the ARN of an IAM role.</returns>
-    [GeneratedRegex(@"^arn:aws(-[a-z-]+)?:iam::[0-9]{12}:role/[A-Za-z0-9+=,.@_/-]+\z")]
-    private static partial Regex IamRoleArnPattern();
-
-    /// <summary>
     /// The message of the <see cref="ArgumentException"/> for a request that carries an access, which the service
     /// can't take on yet.
     /// </summary>
@@ -72,20 +64,6 @@ internal partial class AwsKmsRemoteKeyProvider(
     /// The message that says an identity is not the ARN of an IAM role.
     /// </summary>
     private const string NotIamRoleArnMessage = "The identity is not the ARN of an IAM role.";
-
-    /// <summary>
-    /// Throws when a request carries an access, which the service can't take on yet.
-    /// </summary>
-    /// <param name="access">The access of the request.</param>
-    /// <param name="paramName">The name of the request's parameter.</param>
-    /// <exception cref="ArgumentException">Thrown when <paramref name="access"/> isn't <see langword="null"/>.</exception>
-    private static void ThrowIfAccess(RemoteKeyAccess? access, string paramName)
-    {
-        if (access is not null)
-        {
-            throw new ArgumentException(NoAccessMessage, paramName);
-        }
-    }
 
     /// <summary>
     /// The name of the tag that carries the identifier of the owner of a key.
@@ -146,6 +124,28 @@ internal partial class AwsKmsRemoteKeyProvider(
     /// The error code of the service's refusal of a call that the deployment's credentials may not make.
     /// </summary>
     private const string AccessDeniedErrorCode = "AccessDeniedException";
+
+    /// <summary>
+    /// Gets the regular expression that the ARN of an IAM role must match: the partition, the 12-digit account, and
+    /// then <c>role/</c> and the role's optional path and name.
+    /// </summary>
+    /// <returns>The generated <see cref="Regex"/> for the ARN of an IAM role.</returns>
+    [GeneratedRegex(@"^arn:aws(-[a-z-]+)?:iam::[0-9]{12}:role/[A-Za-z0-9+=,.@_/-]+\z")]
+    private static partial Regex IamRoleArnPattern();
+
+    /// <summary>
+    /// Throws when a request carries an access, which the service can't take on yet.
+    /// </summary>
+    /// <param name="access">The access of the request.</param>
+    /// <param name="paramName">The name of the request's parameter.</param>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="access"/> isn't <see langword="null"/>.</exception>
+    private static void ThrowIfAccess(RemoteKeyAccess? access, string paramName)
+    {
+        if (access is not null)
+        {
+            throw new ArgumentException(NoAccessMessage, paramName);
+        }
+    }
 
     /// <summary>
     /// Gets the key of a tag: the configured tag prefix, a colon and the tag's name, such as <c>my-app:owner</c>.
