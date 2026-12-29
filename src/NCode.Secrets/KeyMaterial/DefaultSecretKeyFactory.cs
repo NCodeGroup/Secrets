@@ -360,8 +360,8 @@ internal class DefaultSecretKeyFactory(
     /// Creates a verify-only public key from the public key of a certificate that has no private key.
     /// </summary>
     /// <param name="metadata">The metadata of the key.</param>
-    /// <param name="certificate">The certificate whose <c>RSA</c>, <c>ECDSA</c> or <c>ML-DSA</c> public key to
-    /// use.</param>
+    /// <param name="certificate">The certificate whose <c>RSA</c>, <c>ECDSA</c>, <c>ECDH</c> or <c>ML-DSA</c> public
+    /// key to use.</param>
     /// <returns>The new public key, which holds the certificate.</returns>
     /// <exception cref="NotSupportedException">The certificate uses a key algorithm that is not supported.</exception>
     private AsymmetricSecretKey CreatePublicFromCertificate(
@@ -376,6 +376,11 @@ internal class DefaultSecretKeyFactory(
         using var ecDsa = certificate.GetECDsaPublicKey();
         if (ecDsa != null)
             return CreateEccPublicKey(metadata, ecDsa, certificate);
+
+        // .NET reads a certificate whose key usage is key agreement alone only as an ECDH key (#265).
+        using var ecDiffieHellman = certificate.GetECDiffieHellmanPublicKey();
+        if (ecDiffieHellman != null)
+            return CreateEccPublicKey(metadata, ecDiffieHellman, certificate);
 
         // GetMLDsaPublicKey is [Experimental] (SYSLIB5006), as the ML-DSA members ADR-1590 decision 5 suppresses are.
         // See ADR-1620 decisions 2 and 3.
