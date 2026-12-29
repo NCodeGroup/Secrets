@@ -1,6 +1,6 @@
 # 1721. The key selection rules live with their criteria in the contracts package, and NCode.Secrets forwards them
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1747)
 - **Date:** 2026-12-25
 - **Deciders:** NCode Group
 - **Amends:** 1595, 1603

@@ -1,6 +1,6 @@
 # 1719. The key material protector's helpers live with the protector, and the algorithm-size checks are obsolete
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1747)
 - **Date:** 2026-12-25
 - **Deciders:** NCode Group
 - **Amends:** 1603, 1713
