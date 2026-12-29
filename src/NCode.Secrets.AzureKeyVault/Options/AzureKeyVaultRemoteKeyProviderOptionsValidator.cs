@@ -23,6 +23,11 @@ internal sealed partial class AzureKeyVaultRemoteKeyProviderOptionsValidator
     private const int MaximumTagPrefixLength = 32;
 
     /// <summary>
+    /// The largest number of versions that one key may hold before the provider creates a key under a fresh name.
+    /// </summary>
+    private const int MaximumMaxKeyVersions = 1000;
+
+    /// <summary>
     /// Gets the regular expression that a vault URI must match: an HTTPS address with a dotted host name and an
     /// optional trailing slash.
     /// </summary>
@@ -77,6 +82,15 @@ internal sealed partial class AzureKeyVaultRemoteKeyProviderOptionsValidator
             failures ??= [];
             failures.Add(
                 "SecretProtection:RemoteKeyProviders:AzureKeyVault:TagPrefix must be set when VaultUri is set, to name the application whose keys the provider creates and lists."
+            );
+        }
+
+        // See ADR-1733.
+        if (options.MaxKeyVersions is < 1 or > MaximumMaxKeyVersions)
+        {
+            failures ??= [];
+            failures.Add(
+                $"SecretProtection:RemoteKeyProviders:AzureKeyVault:MaxKeyVersions must be from 1 to {MaximumMaxKeyVersions}. It is {options.MaxKeyVersions}."
             );
         }
 
