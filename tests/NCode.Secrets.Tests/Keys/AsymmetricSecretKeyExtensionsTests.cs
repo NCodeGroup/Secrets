@@ -195,6 +195,28 @@ public class AsymmetricSecretKeyExtensionsTests : BaseTests
         Assert.True(ecdsa.VerifyData(Data, signature, HashAlgorithmName.SHA256));
     }
 
+    // .NET reads a certificate whose key usage is key agreement alone only as an ECDH key, so the binding pairs the
+    // key through ECDiffieHellman (#265).
+    [Fact]
+    public void ExportCertificateWithPrivateKey_WhenEccKeyAgreementCertificate_BindsTheKeysPrivateHalf()
+    {
+        using var ecdh = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+        using var certificate = KeyAgreementCertificates.Create(ecdh);
+        var key = CreateFactory().CreateEcc(new KeyMetadata(), ecdh, certificate);
+        using var peer = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+
+        using var exported = key.ExportCertificateWithPrivateKey();
+
+        Assert.True(exported.HasPrivateKey);
+        Assert.Equal(certificate.RawData, exported.RawData);
+        using var privateKey = exported.GetECDiffieHellmanPrivateKey();
+        Assert.NotNull(privateKey);
+        Assert.Equal(
+            ecdh.DeriveRawSecretAgreement(peer.PublicKey),
+            privateKey.DeriveRawSecretAgreement(peer.PublicKey)
+        );
+    }
+
     // .NET 10's ML-DSA certificate members are [Experimental] (SYSLIB5006), as ADR-1620 records; the suppression spans
     // this test and ends after it.
 #pragma warning disable SYSLIB5006
