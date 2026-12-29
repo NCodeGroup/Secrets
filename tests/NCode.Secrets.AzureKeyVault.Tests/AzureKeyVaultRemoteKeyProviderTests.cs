@@ -1790,6 +1790,219 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
 
     #endregion
 
+    #region TryValidateKeyId Tests
+
+    [Fact]
+    public void TryValidateKeyId_KeyVersionId_ReturnsTrue()
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var result = service.TryValidateKeyId(KeyVersionId, out var failure);
+
+        Assert.True(result);
+        Assert.Null(failure);
+    }
+
+    [Fact]
+    public void TryValidateKeyId_KeyIdWithoutVersion_ReturnsFalseWithoutTheValue()
+    {
+        IRemoteKeyService service = CreateProvider();
+        const string keyId = VaultUri + "/keys/secret-key-name";
+
+        var result = service.TryValidateKeyId(keyId, out var failure);
+
+        Assert.False(result);
+        Assert.NotNull(failure);
+        Assert.DoesNotContain(keyId, failure);
+    }
+
+    [Fact]
+    public void TryValidateKeyId_NullKeyId_Throws()
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            service.TryValidateKeyId(null!, out _)
+        );
+        Assert.Equal("keyId", exception.ParamName);
+    }
+
+    #endregion
+
+    #region TryValidateIdentity Tests
+
+    [Theory]
+    [InlineData("11111111-2222-3333-4444-555555555555")]
+    [InlineData("contoso.onmicrosoft.com")]
+    [InlineData("my-tenant.example.org")]
+    public void TryValidateIdentity_DirectoryIdentifier_ReturnsTrue(string identity)
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var result = service.TryValidateIdentity(identity, out var failure);
+
+        Assert.True(result);
+        Assert.Null(failure);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("localhost")]
+    [InlineData("-bad.example.com")]
+    [InlineData("bad-.example.com")]
+    [InlineData("not a domain.com")]
+    [InlineData("{11111111-2222-3333-4444-555555555555}")]
+    [InlineData("contoso.com\n")]
+    public void TryValidateIdentity_NotADirectory_ReturnsFalseWithoutTheValue(string identity)
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var result = service.TryValidateIdentity(identity, out var failure);
+
+        Assert.False(result);
+        Assert.Equal(
+            "The identity is not the identifier or domain name of a Microsoft Entra directory.",
+            failure
+        );
+        if (identity.Length > 0)
+        {
+            Assert.DoesNotContain(identity, failure);
+        }
+    }
+
+    [Fact]
+    public void TryValidateIdentity_DomainNameTooLong_ReturnsFalse()
+    {
+        IRemoteKeyService service = CreateProvider();
+        var identity = string.Join('.', Enumerable.Repeat("abcdefghi", 30));
+
+        var result = service.TryValidateIdentity(identity, out _);
+
+        Assert.True(identity.Length > 253);
+        Assert.False(result);
+    }
+
+    [Fact]
+    public void TryValidateIdentity_NullIdentity_Throws()
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            service.TryValidateIdentity(null!, out _)
+        );
+        Assert.Equal("identity", exception.ParamName);
+    }
+
+    #endregion
+
+    #region TryGetLocation Tests
+
+    [Fact]
+    public void TryGetLocation_KeyVersionId_ReturnsFalse()
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var result = service.TryGetLocation(KeyVersionId, out var location);
+
+        Assert.False(result);
+        Assert.Null(location);
+    }
+
+    [Fact]
+    public void TryGetLocation_NullKeyId_Throws()
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            service.TryGetLocation(null!, out _)
+        );
+        Assert.Equal("keyId", exception.ParamName);
+    }
+
+    #endregion
+
+    #region Access Tests
+
+    private static RemoteKeyAccess CreateAccess() =>
+        new() { Identity = "contoso.onmicrosoft.com", SessionName = "session-1" };
+
+    [Fact]
+    public async Task GetPublicKeyAsync_WithAnAccess_ThrowsArgumentException()
+    {
+        IRemotePublicKeyReader reader = CreateProvider();
+        var request = new RemotePublicKeyRequest
+        {
+            KeyId = KeyVersionId,
+            Algorithm = Rs256,
+            Access = CreateAccess(),
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await reader.GetPublicKeyAsync(
+                request,
+                new ArrayBufferWriter<byte>(),
+                CancellationToken.None
+            )
+        );
+        Assert.Equal("request", exception.ParamName);
+        Assert.Contains("no access", exception.Message);
+    }
+
+    [Fact]
+    public async Task SignAsync_WithAnAccess_ThrowsArgumentException()
+    {
+        IRemoteKeySigner signer = CreateProvider();
+        var request = new RemoteSignatureRequest
+        {
+            KeyId = KeyVersionId,
+            Algorithm = Rs256,
+            Data = new byte[32],
+            Access = CreateAccess(),
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await signer.SignAsync(request, new byte[512], CancellationToken.None)
+        );
+        Assert.Equal("request", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task DecryptAsync_WithAnAccess_ThrowsArgumentException()
+    {
+        IRemoteKeyDecryptor decryptor = CreateProvider();
+        var request = new RemoteDecryptionRequest
+        {
+            KeyId = KeyVersionId,
+            Algorithm = RsaOaep256,
+            Ciphertext = new byte[384],
+            Access = CreateAccess(),
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await decryptor.DecryptAsync(request, new byte[32], CancellationToken.None)
+        );
+        Assert.Equal("request", exception.ParamName);
+    }
+
+    #endregion
+
+    #region Contracts Tests
+
+    [Fact]
+    public void Provider_ImplementsTheContractsOfItsOperationsOnly()
+    {
+        var provider = CreateProvider();
+
+        Assert.IsAssignableFrom<IRemotePublicKeyReader>(provider);
+        Assert.IsAssignableFrom<IRemoteKeySigner>(provider);
+        Assert.IsAssignableFrom<IRemoteKeyDecryptor>(provider);
+        Assert.IsAssignableFrom<IRemoteKeyManager>(provider);
+        Assert.False(((object)provider) is IRemoteKeyAgreement);
+        Assert.False(((object)provider) is IRemoteKeyDecapsulator);
+    }
+
+    #endregion
+
     #region Name Tests
 
     [Fact]

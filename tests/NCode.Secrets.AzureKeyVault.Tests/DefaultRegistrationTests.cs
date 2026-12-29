@@ -110,6 +110,31 @@ public class DefaultRegistrationTests : BaseTests
     }
 
     [Fact]
+    public async Task AddAzureKeyVaultRemoteKeyProvider_ServiceCatalog_GivesTheContractsOfItsOperations()
+    {
+        var clientFactory = CreateStrictMock<IAzureKeyVaultClientFactory>();
+        var serviceCollection = AddAzureKeyVaultRemote(
+            CreateConfiguration(
+                ("SecretProtection:RemoteKeyProviders:AzureKeyVault:VaultUri", VaultUri),
+                ("SecretProtection:RemoteKeyProviders:AzureKeyVault:TagPrefix", "my-app")
+            ),
+            clientFactory.Object
+        );
+
+        await using var provider = serviceCollection.BuildServiceProvider();
+        var catalog = provider.GetRequiredService<IRemoteKeyServiceCatalog>();
+
+        Assert.True(catalog.TryGetServices(RemoteKeyProviderNames.AzureKeyVault, out var services));
+        Assert.Equal(RemoteKeyProviderNames.AzureKeyVault, services.Name);
+        Assert.NotNull(services.PublicKeyReader);
+        Assert.NotNull(services.Signer);
+        Assert.NotNull(services.Decryptor);
+        Assert.Null(services.KeyAgreement);
+        Assert.Null(services.Decapsulator);
+        Assert.NotNull(services.Manager);
+    }
+
+    [Fact]
     public void AddAzureKeyVaultRemoteKeyProvider_CalledTwice_AddsEachServiceOnce()
     {
         var clientFactory = CreateStrictMock<IAzureKeyVaultClientFactory>();
@@ -124,6 +149,10 @@ public class DefaultRegistrationTests : BaseTests
 
         Assert.Single(serviceCollection, x =>
             x.ServiceType == typeof(IRemoteKeyProvider)
+            && x.ImplementationType == typeof(AzureKeyVaultRemoteKeyProvider)
+        );
+        Assert.Single(serviceCollection, x =>
+            x.ServiceType == typeof(IRemoteKeyService)
             && x.ImplementationType == typeof(AzureKeyVaultRemoteKeyProvider)
         );
         Assert.Single(serviceCollection, x =>

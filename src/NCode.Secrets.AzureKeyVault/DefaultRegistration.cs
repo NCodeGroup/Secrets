@@ -71,6 +71,11 @@ public static class DefaultRegistration
             >();
 
             serviceCollection.TryAddEnumerableSingleton<
+                IRemoteKeyService,
+                AzureKeyVaultRemoteKeyProvider
+            >();
+
+            serviceCollection.TryAddEnumerableSingleton<
                 IRemoteKeyDescriptorSource,
                 AzureKeyVaultRemoteKeyDescriptors
             >();
