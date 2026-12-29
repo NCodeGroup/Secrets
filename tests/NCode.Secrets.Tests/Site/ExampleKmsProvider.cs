@@ -9,11 +9,9 @@ namespace NCode.Secrets.Tests.Site;
 
 // begin-snippet: SiteRemoteKeyProvider
 // The provider of a key management service that no package of the library reaches. It reads a key's public half and
-// signs through the service; its other members are in the second part of the class, in the file
-// ExampleKmsProvider.Unsupported.cs.
-public sealed partial class ExampleKmsProvider(ExampleKmsService service)
-    : IRemoteKeyProvider,
-        IRemotePublicKeyReader,
+// signs through the service; it implements no other operation.
+public sealed class ExampleKmsProvider(ExampleKmsService service)
+    : IRemotePublicKeyReader,
         IRemoteKeySigner
 {
     public const string ProviderName = "example-kms";

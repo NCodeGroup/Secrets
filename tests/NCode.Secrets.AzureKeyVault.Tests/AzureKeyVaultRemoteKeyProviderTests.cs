@@ -1181,70 +1181,19 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
 
     #endregion
 
-    #region DeriveSharedSecretAsync Tests
+    #region Contracts Tests
 
     [Fact]
-    public async Task DeriveSharedSecretAsync_Always_ThrowsNotSupportedException()
+    public void Contracts_Always_AreTheServicesOperations()
     {
         var provider = CreateProvider();
 
-        await Assert.ThrowsAsync<NotSupportedException>(() =>
-            provider
-                .DeriveSharedSecretAsync(
-                    new RemoteKeyAgreementRequest
-                    {
-                        KeyId = KeyVersionId,
-                        Algorithm = new RemoteKeyAgreementAlgorithm
-                        {
-                            Provider = RemoteKeyProviderNames.AzureKeyVault,
-                            Algorithm = "ECDH-ES",
-                            SecretType = SecretKeyTypes.Ecc,
-                            KeySizeBits = 256,
-                            Curve = "P-256",
-                            KeySpec = "EC",
-                            KeyAgreementAlgorithm = "ECDH",
-                        },
-                        PeerSubjectPublicKeyInfo = new byte[91],
-                    },
-                    new byte[32],
-                    CancellationToken.None
-                )
-                .AsTask()
-        );
-    }
-
-    #endregion
-
-    #region DecapsulateAsync Tests
-
-    [Fact]
-    public async Task DecapsulateAsync_Always_ThrowsNotSupportedException()
-    {
-        var provider = CreateProvider();
-
-        await Assert.ThrowsAsync<NotSupportedException>(() =>
-            provider
-                .DecapsulateAsync(
-                    new RemoteDecapsulationRequest
-                    {
-                        KeyId = KeyVersionId,
-                        Algorithm = new RemoteKeyEncapsulationAlgorithm
-                        {
-                            Provider = RemoteKeyProviderNames.AzureKeyVault,
-                            Algorithm = "ML-KEM-768",
-                            SecretType = SecretKeyTypes.MlKem,
-                            KeySizeBits = 9472,
-                            Curve = "ML-KEM-768",
-                            KeySpec = "ML_KEM_768",
-                            KeyEncapsulationAlgorithm = "ML_KEM",
-                        },
-                        Ciphertext = new byte[1088],
-                    },
-                    new byte[32],
-                    CancellationToken.None
-                )
-                .AsTask()
-        );
+        Assert.IsAssignableFrom<IRemotePublicKeyReader>(provider);
+        Assert.IsAssignableFrom<IRemoteKeySigner>(provider);
+        Assert.IsAssignableFrom<IRemoteKeyDecryptor>(provider);
+        Assert.IsAssignableFrom<IRemoteKeyManager>(provider);
+        Assert.IsNotAssignableFrom<IRemoteKeyAgreement>(provider);
+        Assert.IsNotAssignableFrom<IRemoteKeyDecapsulator>(provider);
     }
 
     #endregion

@@ -6,7 +6,7 @@ using JetBrains.Annotations;
 namespace NCode.Secrets.RemoteKeys;
 
 /// <summary>
-/// Describes one decapsulation for a <see cref="IRemoteKeyProvider"/> to perform.
+/// Describes one decapsulation for a <see cref="IRemoteKeyDecapsulator"/> to perform.
 /// </summary>
 /// <seealso href="/guides/write-a-remote-key-provider/"/>
 // See ADR-1604 decision 6.

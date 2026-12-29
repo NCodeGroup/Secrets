@@ -30,7 +30,7 @@ public class UseAKeyManagementServiceSamples
         // end-snippet
 
         await using var provider = services.BuildServiceProvider();
-        var providers = provider.GetServices<IRemoteKeyProvider>();
+        var providers = provider.GetServices<IRemoteKeyService>();
         Assert.Contains(providers, x => x.Name == RemoteKeyProviderNames.AwsKms);
     }
 }

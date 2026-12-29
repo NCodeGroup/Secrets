@@ -1780,36 +1780,19 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
 
     #endregion
 
-    #region DeriveSharedSecretAsync Tests
+    #region Contracts Tests
 
     [Fact]
-    public async Task DeriveSharedSecretAsync_Always_ThrowsNotSupportedException()
+    public void Contracts_Always_AreTheServicesOperations()
     {
         var provider = CreateProvider();
 
-        await Assert.ThrowsAsync<NotSupportedException>(() =>
-            provider
-                .DeriveSharedSecretAsync(
-                    new RemoteKeyAgreementRequest
-                    {
-                        KeyId = SignKeyName,
-                        Algorithm = new RemoteKeyAgreementAlgorithm
-                        {
-                            Provider = RemoteKeyProviderNames.GoogleCloudKms,
-                            Algorithm = "ECDH-ES",
-                            SecretType = SecretKeyTypes.Ecc,
-                            KeySizeBits = 256,
-                            Curve = "P-256",
-                            KeySpec = "EC_SIGN_P256_SHA256",
-                            KeyAgreementAlgorithm = "ECDH",
-                        },
-                        PeerSubjectPublicKeyInfo = PublicKeySpki,
-                    },
-                    new byte[32],
-                    CancellationToken.None
-                )
-                .AsTask()
-        );
+        Assert.IsAssignableFrom<IRemotePublicKeyReader>(provider);
+        Assert.IsAssignableFrom<IRemoteKeySigner>(provider);
+        Assert.IsAssignableFrom<IRemoteKeyDecryptor>(provider);
+        Assert.IsAssignableFrom<IRemoteKeyDecapsulator>(provider);
+        Assert.IsAssignableFrom<IRemoteKeyManager>(provider);
+        Assert.IsNotAssignableFrom<IRemoteKeyAgreement>(provider);
     }
 
     #endregion

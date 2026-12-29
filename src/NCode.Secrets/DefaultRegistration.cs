@@ -52,8 +52,6 @@ public static class DefaultRegistration
         /// collections.</description></item>
         /// <item><description><see cref="IRemoteKeyDescriptorCatalog"/> - Lookup over the described remote key
         /// providers and signing algorithm rows.</description></item>
-        /// <item><description><see cref="IRemoteKeyProviderCatalog"/> - Lookup over the registered remote key
-        /// providers.</description></item>
         /// <item><description><see cref="IRemoteKeyServiceCatalog"/> - Lookup over the contracts of the registered
         /// remote key services.</description></item>
         /// <item><description><see cref="IRemoteKeyResolver"/> - Resolves the provider and the row of a remote key and
@@ -120,15 +118,11 @@ public static class DefaultRegistration
             serviceCollection.TryAddSingleton<IEccCurveCatalog, DefaultEccCurveCatalog>();
 
             // The remote key descriptor catalog holds the provider descriptors and the rows of the
-            // IRemoteKeyDescriptorSource services, and the remote key provider catalog holds the registered
-            // IRemoteKeyProvider services (ADR-1568).
+            // IRemoteKeyDescriptorSource services, and the remote key service catalog holds the registered
+            // IRemoteKeyService services (ADR-1568).
             serviceCollection.TryAddSingleton<
                 IRemoteKeyDescriptorCatalog,
                 DefaultRemoteKeyDescriptorCatalog
-            >();
-            serviceCollection.TryAddSingleton<
-                IRemoteKeyProviderCatalog,
-                DefaultRemoteKeyProviderCatalog
             >();
             serviceCollection.TryAddSingleton<
                 IRemoteKeyServiceCatalog,

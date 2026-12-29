@@ -21,9 +21,11 @@ using KvSignatureAlgorithm = Azure.Security.KeyVault.Keys.Cryptography.Signature
 namespace NCode.Secrets.AzureKeyVault;
 
 /// <summary>
-/// Provides an implementation of <see cref="IRemoteKeyProvider"/> that creates signing and decryption keys in Azure Key
-/// Vault or Managed HSM, signs and unwraps content keys with them, and disables them, so the private half of a key
-/// never leaves the service. The provider reaches the service with the credentials of the deployment.
+/// Provides an implementation of <see cref="IRemoteKeyService"/>, <see cref="IRemotePublicKeyReader"/>,
+/// <see cref="IRemoteKeySigner"/>, <see cref="IRemoteKeyDecryptor"/> and <see cref="IRemoteKeyManager"/> that creates
+/// signing and decryption keys in Azure Key Vault or Managed HSM, signs and unwraps content keys with them, and
+/// disables them, so the private half of a key never leaves the service. The provider reaches the service with the
+/// credentials of the deployment.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -49,12 +51,7 @@ namespace NCode.Secrets.AzureKeyVault;
 internal partial class AzureKeyVaultRemoteKeyProvider(
     IAzureKeyVaultClientFactory clientFactory,
     IOptions<AzureKeyVaultRemoteKeyProviderOptions> options
-)
-    : IRemoteKeyProvider,
-        IRemotePublicKeyReader,
-        IRemoteKeySigner,
-        IRemoteKeyDecryptor,
-        IRemoteKeyManager
+) : IRemotePublicKeyReader, IRemoteKeySigner, IRemoteKeyDecryptor, IRemoteKeyManager
 {
     /// <summary>
     /// The most characters a domain name has.
@@ -540,27 +537,6 @@ internal partial class AzureKeyVaultRemoteKeyProvider(
             CryptographicOperations.ZeroMemory(key);
         }
     }
-
-    /// <inheritdoc />
-    /// <exception cref="NotSupportedException">
-    /// Always thrown, because Azure Key Vault agrees no keys.
-    /// </exception>
-    public ValueTask<int> DeriveSharedSecretAsync(
-        RemoteKeyAgreementRequest request,
-        Memory<byte> sharedSecret,
-        CancellationToken cancellationToken
-    ) => throw new NotSupportedException("Azure Key Vault agrees no keys.");
-
-    /// <inheritdoc />
-    /// <exception cref="NotSupportedException">
-    /// Always thrown, because Azure Key Vault holds no key encapsulation key.
-    /// </exception>
-    // See ADR-1604 decision 6.
-    public ValueTask<int> DecapsulateAsync(
-        RemoteDecapsulationRequest request,
-        Memory<byte> sharedSecret,
-        CancellationToken cancellationToken
-    ) => throw new NotSupportedException("Azure Key Vault holds no key encapsulation key.");
 
     /// <inheritdoc />
     /// <exception cref="ArgumentException">

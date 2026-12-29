@@ -6,7 +6,7 @@ using JetBrains.Annotations;
 namespace NCode.Secrets.RemoteKeys;
 
 /// <summary>
-/// Describes the public half of a key for a <see cref="IRemoteKeyProvider"/> to read.
+/// Describes the public half of a key for a <see cref="IRemotePublicKeyReader"/> to read.
 /// </summary>
 /// <seealso href="/guides/write-a-remote-key-provider/"/>
 // See ADR-1568.

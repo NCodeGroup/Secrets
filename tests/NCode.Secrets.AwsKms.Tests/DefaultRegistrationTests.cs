@@ -55,7 +55,7 @@ public class DefaultRegistrationTests : BaseTests
         );
 
         await using var provider = serviceCollection.BuildServiceProvider();
-        var providers = provider.GetServices<IRemoteKeyProvider>().ToList();
+        var providers = provider.GetServices<IRemoteKeyService>().ToList();
         var sources = provider.GetServices<IRemoteKeyDescriptorSource>().ToList();
         var options = provider.GetRequiredService<IOptions<AwsKmsRemoteKeyProviderOptions>>().Value;
 
@@ -80,11 +80,11 @@ public class DefaultRegistrationTests : BaseTests
         );
 
         await using var provider = serviceCollection.BuildServiceProvider();
-        var catalog = provider.GetRequiredService<IRemoteKeyProviderCatalog>();
+        var catalog = provider.GetRequiredService<IRemoteKeyServiceCatalog>();
         var descriptorCatalog = provider.GetRequiredService<IRemoteKeyDescriptorCatalog>();
 
-        Assert.True(catalog.TryGetProvider(RemoteKeyProviderNames.AwsKms, out var remoteProvider));
-        Assert.Equal(RemoteKeyProviderNames.AwsKms, remoteProvider.Name);
+        Assert.True(catalog.TryGetManager(RemoteKeyProviderNames.AwsKms, out var manager));
+        Assert.Equal(RemoteKeyProviderNames.AwsKms, manager.Name);
         Assert.True(
             descriptorCatalog.TryGetAlgorithm(
                 new RemoteKeyAlgorithmSelector
@@ -140,10 +140,6 @@ public class DefaultRegistrationTests : BaseTests
             times: 2
         );
 
-        Assert.Single(serviceCollection, x =>
-            x.ServiceType == typeof(IRemoteKeyProvider)
-            && x.ImplementationType == typeof(AwsKmsRemoteKeyProvider)
-        );
         Assert.Single(serviceCollection, x =>
             x.ServiceType == typeof(IRemoteKeyService)
             && x.ImplementationType == typeof(AwsKmsRemoteKeyProvider)
@@ -266,7 +262,7 @@ public class DefaultRegistrationTests : BaseTests
             );
 
         await using var provider = serviceCollection.BuildServiceProvider();
-        var providers = provider.GetServices<IRemoteKeyProvider>().ToList();
+        var providers = provider.GetServices<IRemoteKeyService>().ToList();
         var sources = provider.GetServices<IRemoteKeyDescriptorSource>().ToList();
 
         Assert.Contains(providers, x => x is AwsKmsRemoteKeyProvider);
@@ -286,7 +282,7 @@ public class DefaultRegistrationTests : BaseTests
 
         await using var provider = serviceCollection.BuildServiceProvider();
 
-        Assert.DoesNotContain(provider.GetServices<IRemoteKeyProvider>(), x =>
+        Assert.DoesNotContain(provider.GetServices<IRemoteKeyService>(), x =>
             x is AwsKmsRemoteKeyProvider
         );
         Assert.DoesNotContain(provider.GetServices<IRemoteKeyDescriptorSource>(), x =>

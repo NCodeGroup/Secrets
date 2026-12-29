@@ -6,7 +6,7 @@ using JetBrains.Annotations;
 namespace NCode.Secrets.RemoteKeys;
 
 /// <summary>
-/// Describes one decryption for a <see cref="IRemoteKeyProvider"/> to perform.
+/// Describes one decryption for a <see cref="IRemoteKeyDecryptor"/> to perform.
 /// </summary>
 /// <seealso href="/guides/write-a-remote-key-provider/"/>
 // See ADR-1576.
@@ -31,7 +31,7 @@ public sealed class RemoteDecryptionRequest
 
     /// <summary>
     /// Gets the ciphertext to decrypt. The memory is valid until the call to
-    /// <see cref="IRemoteKeyProvider.DecryptAsync"/> completes.
+    /// <see cref="IRemoteKeyDecryptor.DecryptAsync"/> completes.
     /// </summary>
     public required ReadOnlyMemory<byte> Ciphertext { get; init; }
 }

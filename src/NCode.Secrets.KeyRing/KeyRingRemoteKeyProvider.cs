@@ -14,10 +14,11 @@ using NCode.Secrets.RemoteKeys;
 namespace NCode.Secrets.KeyRing;
 
 /// <summary>
-/// Provides an implementation of <see cref="IRemoteKeyProvider"/> that signs, decrypts and agrees keys with RSA and
-/// elliptic-curve keys that a key store of the operating system holds, a Windows CNG key storage provider or an
-/// OpenSSL provider, so the private half of a key never leaves the device. An operator provisions every key: the
-/// provider creates, lists, retags and destroys none.
+/// Provides an implementation of <see cref="IRemoteKeyService"/>, <see cref="IRemotePublicKeyReader"/>,
+/// <see cref="IRemoteKeySigner"/>, <see cref="IRemoteKeyDecryptor"/> and <see cref="IRemoteKeyAgreement"/> that signs,
+/// decrypts and agrees keys with RSA and elliptic-curve keys that a key store of the operating system holds, a Windows
+/// CNG key storage provider or an OpenSSL provider, so the private half of a key never leaves the device. An operator
+/// provisions every key: the provider implements no manager, so it creates, lists, retags and destroys none.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -40,13 +41,7 @@ namespace NCode.Secrets.KeyRing;
 internal sealed class KeyRingRemoteKeyProvider(
     IOptions<KeyRingRemoteKeyProviderOptions> options,
     IKeyRingKeyOpener opener
-)
-    : IRemoteKeyProvider,
-        IRemotePublicKeyReader,
-        IRemoteKeySigner,
-        IRemoteKeyDecryptor,
-        IRemoteKeyAgreement,
-        IDisposable
+) : IRemotePublicKeyReader, IRemoteKeySigner, IRemoteKeyDecryptor, IRemoteKeyAgreement, IDisposable
 {
     /// <summary>
     /// The message of the <see cref="ArgumentException"/> for a request that carries an access, which the service
@@ -179,18 +174,6 @@ internal sealed class KeyRingRemoteKeyProvider(
         location = null;
         return false;
     }
-
-    /// <inheritdoc />
-    /// <exception cref="InvalidOperationException">
-    /// Always thrown: the provider creates no keys, since the operator provisions them in the device.
-    /// </exception>
-    public ValueTask<RemoteKeyCreationResult> CreateKeyAsync(
-        RemoteKeyCreationRequest request,
-        CancellationToken cancellationToken
-    ) =>
-        throw new InvalidOperationException(
-            "The key-ring provider creates no keys: the operator provisions them in the device."
-        );
 
     /// <inheritdoc />
     /// <exception cref="ArgumentException">
@@ -409,55 +392,6 @@ internal sealed class KeyRingRemoteKeyProvider(
             )
             .ConfigureAwait(false);
     }
-
-    /// <inheritdoc />
-    /// <exception cref="NotSupportedException">
-    /// Always thrown: no row selects decapsulation, since a key of a key store of the operating system never
-    /// decapsulates.
-    /// </exception>
-    // See ADR-1604 decision 6.
-    public ValueTask<int> DecapsulateAsync(
-        RemoteDecapsulationRequest request,
-        Memory<byte> sharedSecret,
-        CancellationToken cancellationToken
-    ) => throw new NotSupportedException("The key-ring provider holds no key that decapsulates.");
-
-    /// <inheritdoc />
-    /// <exception cref="InvalidOperationException">
-    /// Always thrown: the provider destroys no keys, since the operator who provisioned a key removes it.
-    /// </exception>
-    public ValueTask DestroyKeyAsync(string keyId, CancellationToken cancellationToken) =>
-        throw new InvalidOperationException(
-            "The key-ring provider destroys no keys: the operator who provisioned a key removes it."
-        );
-
-    /// <inheritdoc />
-    /// <exception cref="InvalidOperationException">
-    /// Always thrown: the provider tags no keys.
-    /// </exception>
-    public ValueTask RetagKeyAsync(
-        string keyId,
-        string deployment,
-        CancellationToken cancellationToken
-    ) => throw new InvalidOperationException("The key-ring provider tags no keys.");
-
-    /// <inheritdoc />
-    public bool IsInLocation(string keyId)
-    {
-        ArgumentNullException.ThrowIfNull(keyId);
-
-        // The provider lists no keys, so no key lies in a location that a sweep reaches.
-        return false;
-    }
-
-    /// <inheritdoc />
-    /// <exception cref="InvalidOperationException">
-    /// Always thrown: the provider creates no keys to list.
-    /// </exception>
-    public IAsyncEnumerable<RemoteKeyListing> ListKeysAsync(
-        RemoteKeyListRequest request,
-        CancellationToken cancellationToken
-    ) => throw new InvalidOperationException("The key-ring provider creates no keys to list.");
 
     /// <summary>
     /// Disposes the gate of every store, and with each the objects that its calls opened, so that no later call opens a

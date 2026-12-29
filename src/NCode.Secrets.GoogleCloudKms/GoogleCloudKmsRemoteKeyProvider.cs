@@ -26,10 +26,11 @@ using FieldMask = Google.Protobuf.WellKnownTypes.FieldMask;
 namespace NCode.Secrets.GoogleCloudKms;
 
 /// <summary>
-/// Provides an implementation of <see cref="IRemoteKeyProvider"/> that creates signing, decryption and key
-/// encapsulation keys in Google Cloud Key Management Service, signs, decrypts and decapsulates with them, and
-/// destroys them, so the private half of a key never leaves the service. The provider reaches the service with the
-/// credentials of the deployment.
+/// Provides an implementation of <see cref="IRemoteKeyService"/>, <see cref="IRemotePublicKeyReader"/>,
+/// <see cref="IRemoteKeySigner"/>, <see cref="IRemoteKeyDecryptor"/>, <see cref="IRemoteKeyDecapsulator"/> and
+/// <see cref="IRemoteKeyManager"/> that creates signing, decryption and key encapsulation keys in Google Cloud Key
+/// Management Service, signs, decrypts and decapsulates with them, and destroys them, so the private half of a key
+/// never leaves the service. The provider reaches the service with the credentials of the deployment.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -62,8 +63,7 @@ internal partial class GoogleCloudKmsRemoteKeyProvider(
     IOptions<GoogleCloudKmsRemoteKeyProviderOptions> options,
     TimeProvider timeProvider
 )
-    : IRemoteKeyProvider,
-        IRemotePublicKeyReader,
+    : IRemotePublicKeyReader,
         IRemoteKeySigner,
         IRemoteKeyDecryptor,
         IRemoteKeyDecapsulator,
@@ -495,16 +495,6 @@ internal partial class GoogleCloudKmsRemoteKeyProvider(
             CryptographicOperations.ZeroMemory(contentMemory.Span);
         }
     }
-
-    /// <inheritdoc />
-    /// <exception cref="NotSupportedException">
-    /// Always thrown, because Google Cloud KMS agrees no keys.
-    /// </exception>
-    public ValueTask<int> DeriveSharedSecretAsync(
-        RemoteKeyAgreementRequest request,
-        Memory<byte> sharedSecret,
-        CancellationToken cancellationToken
-    ) => throw new NotSupportedException("Google Cloud KMS agrees no keys.");
 
     /// <inheritdoc />
     /// <exception cref="ArgumentException">

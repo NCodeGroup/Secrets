@@ -6,7 +6,7 @@ using JetBrains.Annotations;
 namespace NCode.Secrets.RemoteKeys;
 
 /// <summary>
-/// Describes one key agreement for a <see cref="IRemoteKeyProvider"/> to perform.
+/// Describes one key agreement for a <see cref="IRemoteKeyAgreement"/> to perform.
 /// </summary>
 /// <seealso href="/guides/write-a-remote-key-provider/"/>
 // See ADR-1576.
@@ -31,7 +31,7 @@ public sealed class RemoteKeyAgreementRequest
 
     /// <summary>
     /// Gets the DER-encoded <c>SubjectPublicKeyInfo</c> of the peer's public key on the key's curve. The memory is
-    /// valid until the call to <see cref="IRemoteKeyProvider.DeriveSharedSecretAsync"/> completes.
+    /// valid until the call to <see cref="IRemoteKeyAgreement.DeriveSharedSecretAsync"/> completes.
     /// </summary>
     public required ReadOnlyMemory<byte> PeerSubjectPublicKeyInfo { get; init; }
 }

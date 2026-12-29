@@ -147,7 +147,7 @@ internal static class RemoteResultTarget
     }
 
     /// <summary>
-    /// Reads the length an operation returns, ignoring the failures <see cref="IRemoteKeyProvider"/> documents for a
+    /// Reads the length an operation returns, ignoring the failures <see cref="IRemoteKeySigner"/> documents for a
     /// result a key refuses once the operation's secret buffer is clear, and checks it.
     /// </summary>
     /// <param name="operation">The operation, which its provider completed at once.</param>
@@ -173,7 +173,7 @@ internal static class RemoteResultTarget
         }
         catch (Exception exception) when (exception is CryptographicException or IOException)
         {
-            // The key refused the result, as IRemoteKeyProvider documents: no finding, once the secret's buffer is
+            // The key refused the result, as IRemoteKeySigner documents: no finding, once the secret's buffer is
             // clear, as IRemoteSecretKey documents.
             if (secret is not null && secret.AsSpan().ContainsAnyExcept((byte)0))
                 throw new FuzzInvariantException(

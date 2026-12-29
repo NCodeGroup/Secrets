@@ -6,7 +6,7 @@ using JetBrains.Annotations;
 namespace NCode.Secrets.RemoteKeys;
 
 /// <summary>
-/// Holds what a <see cref="IRemoteKeyProvider"/> returns as soon as the key management service names the key it
+/// Holds what a <see cref="IRemoteKeyManager"/> returns as soon as the key management service names the key it
 /// created.
 /// </summary>
 /// <seealso href="/guides/write-a-remote-key-provider/"/>

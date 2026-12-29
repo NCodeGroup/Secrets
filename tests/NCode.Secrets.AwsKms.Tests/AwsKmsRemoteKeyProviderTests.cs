@@ -266,6 +266,23 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
         string keyId = KeyArn
     ) => new() { KeyId = keyId, Algorithm = row };
 
+    #region Contracts Tests
+
+    [Fact]
+    public void Contracts_Always_AreTheServicesOperations()
+    {
+        var provider = CreateProvider();
+
+        Assert.IsAssignableFrom<IRemotePublicKeyReader>(provider);
+        Assert.IsAssignableFrom<IRemoteKeySigner>(provider);
+        Assert.IsAssignableFrom<IRemoteKeyDecryptor>(provider);
+        Assert.IsAssignableFrom<IRemoteKeyAgreement>(provider);
+        Assert.IsAssignableFrom<IRemoteKeyDecapsulator>(provider);
+        Assert.IsAssignableFrom<IRemoteKeyManager>(provider);
+    }
+
+    #endregion
+
     #region CreateKeyAsync Tests
 
     [Fact]

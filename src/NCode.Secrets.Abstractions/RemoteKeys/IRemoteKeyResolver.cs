@@ -29,8 +29,8 @@ public interface IRemoteKeyResolver
     RemoteKeyResolution Resolve(RemoteKeyAlgorithmSelector selector);
 
     /// <summary>
-    /// Reads the public half of a key with <see cref="IRemoteKeyProvider.GetPublicKeyAsync"/>, then creates the key as
-    /// <see cref="CreateKey"/> does.
+    /// Reads the public half of a key with <see cref="IRemotePublicKeyReader.GetPublicKeyAsync"/>, then creates the
+    /// key as <see cref="CreateKey"/> does.
     /// </summary>
     /// <param name="binding">Binds the key to its provider, its reference and its row.</param>
     /// <param name="metadata">The metadata of the key.</param>

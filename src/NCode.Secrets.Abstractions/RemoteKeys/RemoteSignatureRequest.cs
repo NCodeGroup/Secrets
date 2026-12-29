@@ -6,7 +6,7 @@ using JetBrains.Annotations;
 namespace NCode.Secrets.RemoteKeys;
 
 /// <summary>
-/// Describes one signature for a <see cref="IRemoteKeyProvider"/> to produce.
+/// Describes one signature for an <see cref="IRemoteKeySigner"/> to produce.
 /// </summary>
 /// <seealso href="/guides/write-a-remote-key-provider/"/>
 // See ADR-1576.
@@ -33,7 +33,7 @@ public sealed class RemoteSignatureRequest
     /// Gets the data to sign: the digest when <see cref="RemoteSigningAlgorithm.DigestAlgorithm"/> of
     /// <see cref="Algorithm"/> is set, the 64-byte message representative μ of FIPS 204 when
     /// <see cref="RemoteSigningAlgorithm.IsExternalMu"/> is set, otherwise the whole signing input. The memory is valid
-    /// until the call to <see cref="IRemoteKeyProvider.SignAsync"/> completes.
+    /// until the call to <see cref="IRemoteKeySigner.SignAsync"/> completes.
     /// </summary>
     public required ReadOnlyMemory<byte> Data { get; init; }
 }

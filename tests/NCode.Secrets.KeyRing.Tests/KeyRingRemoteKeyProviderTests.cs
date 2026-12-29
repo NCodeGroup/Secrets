@@ -563,110 +563,19 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
 
     #endregion
 
-    #region CreateKeyAsync Tests
+    #region Contracts Tests
 
     [Fact]
-    public async Task CreateKeyAsync_AnyRequest_ThrowsInvalidOperationException()
-    {
-        var provider = CreateProvider();
-        var request = new RemoteKeyCreationRequest
-        {
-            OwnerId = "owner",
-            SecretId = "secret",
-            Algorithm = Row<RemoteSigningAlgorithm>("ES256", 256),
-            GroupName = "group",
-            Deployment = "deployment",
-        };
-
-        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
-            await provider.CreateKeyAsync(request, CancellationToken.None)
-        );
-    }
-
-    #endregion
-
-    #region ListKeysAsync Tests
-
-    [Fact]
-    public void ListKeysAsync_AnyRequest_ThrowsInvalidOperationException()
-    {
-        var provider = CreateProvider();
-        var request = new RemoteKeyListRequest { Deployment = "deployment" };
-
-        Assert.Throws<InvalidOperationException>(() =>
-            provider.ListKeysAsync(request, CancellationToken.None)
-        );
-    }
-
-    #endregion
-
-    #region RetagKeyAsync Tests
-
-    [Fact]
-    public async Task RetagKeyAsync_AnyKey_ThrowsInvalidOperationException()
+    public void Contracts_Always_AreTheServicesOperations()
     {
         var provider = CreateProvider();
 
-        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
-            await provider.RetagKeyAsync(KeyId, "deployment", CancellationToken.None)
-        );
-    }
-
-    #endregion
-
-    #region DestroyKeyAsync Tests
-
-    [Fact]
-    public async Task DestroyKeyAsync_AnyKey_ThrowsInvalidOperationException()
-    {
-        var provider = CreateProvider();
-
-        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
-            await provider.DestroyKeyAsync(KeyId, CancellationToken.None)
-        );
-    }
-
-    #endregion
-
-    #region DecapsulateAsync Tests
-
-    [Fact]
-    public async Task DecapsulateAsync_AnyRequest_ThrowsNotSupportedException()
-    {
-        var provider = CreateProvider();
-        var request = new RemoteDecapsulationRequest
-        {
-            KeyId = KeyId,
-            Algorithm = new RemoteKeyEncapsulationAlgorithm
-            {
-                Provider = RemoteKeyProviderNames.KeyRing,
-                Algorithm = "ML-KEM-768",
-                SecretType = SecretKeyTypes.MlKem,
-                KeySizeBits = 9344,
-                KeySpec = "ML_KEM_768",
-                KeyEncapsulationAlgorithm = "ML_KEM",
-            },
-            Ciphertext = new byte[32],
-        };
-        var buffer = new byte[32];
-
-        await Assert.ThrowsAsync<NotSupportedException>(async () =>
-            await provider.DecapsulateAsync(request, buffer, CancellationToken.None)
-        );
-    }
-
-    #endregion
-
-    #region IsInLocation Tests
-
-    [Fact]
-    public void IsInLocation_AnyKey_ReturnsFalse()
-    {
-        var provider = CreateProvider();
-
-        var result = provider.IsInLocation(KeyId);
-
-        Assert.False(result);
+        Assert.IsAssignableFrom<IRemotePublicKeyReader>(provider);
+        Assert.IsAssignableFrom<IRemoteKeySigner>(provider);
+        Assert.IsAssignableFrom<IRemoteKeyDecryptor>(provider);
+        Assert.IsAssignableFrom<IRemoteKeyAgreement>(provider);
+        Assert.IsNotAssignableFrom<IRemoteKeyDecapsulator>(provider);
+        Assert.IsNotAssignableFrom<IRemoteKeyManager>(provider);
     }
 
     #endregion

@@ -13,8 +13,7 @@ namespace NCode.Secrets.Fuzz;
 /// </summary>
 // See ADR-1724 decision 1.
 internal sealed class FuzzResultProvider
-    : IRemoteKeyProvider,
-        IRemotePublicKeyReader,
+    : IRemotePublicKeyReader,
         IRemoteKeySigner,
         IRemoteKeyDecryptor,
         IRemoteKeyDecapsulator
@@ -73,12 +72,6 @@ internal sealed class FuzzResultProvider
     }
 
     /// <inheritdoc />
-    public ValueTask<RemoteKeyCreationResult> CreateKeyAsync(
-        RemoteKeyCreationRequest request,
-        CancellationToken cancellationToken
-    ) => throw new NotSupportedException(NotAnswered);
-
-    /// <inheritdoc />
     /// <exception cref="InvalidOperationException">Always; the fuzz harness never reads a public key.</exception>
     public ValueTask GetPublicKeyAsync(
         RemotePublicKeyRequest request,
@@ -101,38 +94,11 @@ internal sealed class FuzzResultProvider
     ) => ValueTask.FromResult(Answer(plaintext));
 
     /// <inheritdoc />
-    public ValueTask<int> DeriveSharedSecretAsync(
-        RemoteKeyAgreementRequest request,
-        Memory<byte> sharedSecret,
-        CancellationToken cancellationToken
-    ) => throw new NotSupportedException(NotAnswered);
-
-    /// <inheritdoc />
     public ValueTask<int> DecapsulateAsync(
         RemoteDecapsulationRequest request,
         Memory<byte> sharedSecret,
         CancellationToken cancellationToken
     ) => ValueTask.FromResult(Answer(sharedSecret));
-
-    /// <inheritdoc />
-    public ValueTask DestroyKeyAsync(string keyId, CancellationToken cancellationToken) =>
-        throw new NotSupportedException(NotAnswered);
-
-    /// <inheritdoc />
-    public ValueTask RetagKeyAsync(
-        string keyId,
-        string deployment,
-        CancellationToken cancellationToken
-    ) => throw new NotSupportedException(NotAnswered);
-
-    /// <inheritdoc />
-    public bool IsInLocation(string keyId) => false;
-
-    /// <inheritdoc />
-    public IAsyncEnumerable<RemoteKeyListing> ListKeysAsync(
-        RemoteKeyListRequest request,
-        CancellationToken cancellationToken
-    ) => throw new NotSupportedException(NotAnswered);
 
     /// <summary>
     /// Writes as much of <see cref="Result"/> as fits the buffer.

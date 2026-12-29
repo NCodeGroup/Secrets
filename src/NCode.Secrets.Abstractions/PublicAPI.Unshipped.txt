@@ -1,4 +1,18 @@
 #nullable enable
+*REMOVED*NCode.Secrets.RemoteKeys.IRemoteKeyProvider
+*REMOVED*NCode.Secrets.RemoteKeys.IRemoteKeyProvider.CreateKeyAsync(NCode.Secrets.RemoteKeys.RemoteKeyCreationRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<NCode.Secrets.RemoteKeys.RemoteKeyCreationResult!>
+*REMOVED*NCode.Secrets.RemoteKeys.IRemoteKeyProvider.DecapsulateAsync(NCode.Secrets.RemoteKeys.RemoteDecapsulationRequest! request, System.Memory<byte> sharedSecret, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<int>
+*REMOVED*NCode.Secrets.RemoteKeys.IRemoteKeyProvider.DecryptAsync(NCode.Secrets.RemoteKeys.RemoteDecryptionRequest! request, System.Memory<byte> plaintext, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<int>
+*REMOVED*NCode.Secrets.RemoteKeys.IRemoteKeyProvider.DeriveSharedSecretAsync(NCode.Secrets.RemoteKeys.RemoteKeyAgreementRequest! request, System.Memory<byte> sharedSecret, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<int>
+*REMOVED*NCode.Secrets.RemoteKeys.IRemoteKeyProvider.DestroyKeyAsync(string! keyId, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+*REMOVED*NCode.Secrets.RemoteKeys.IRemoteKeyProvider.GetPublicKeyAsync(NCode.Secrets.RemoteKeys.RemotePublicKeyRequest! request, System.Buffers.IBufferWriter<byte>! subjectPublicKeyInfo, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+*REMOVED*NCode.Secrets.RemoteKeys.IRemoteKeyProvider.IsInLocation(string! keyId) -> bool
+*REMOVED*NCode.Secrets.RemoteKeys.IRemoteKeyProvider.ListKeysAsync(NCode.Secrets.RemoteKeys.RemoteKeyListRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IAsyncEnumerable<NCode.Secrets.RemoteKeys.RemoteKeyListing!>!
+*REMOVED*NCode.Secrets.RemoteKeys.IRemoteKeyProvider.Name.get -> string!
+*REMOVED*NCode.Secrets.RemoteKeys.IRemoteKeyProvider.RetagKeyAsync(string! keyId, string! deployment, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+*REMOVED*NCode.Secrets.RemoteKeys.IRemoteKeyProvider.SignAsync(NCode.Secrets.RemoteKeys.RemoteSignatureRequest! request, System.Memory<byte> signature, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<int>
+*REMOVED*NCode.Secrets.RemoteKeys.IRemoteKeyProviderCatalog
+*REMOVED*NCode.Secrets.RemoteKeys.IRemoteKeyProviderCatalog.TryGetProvider(string! name, out NCode.Secrets.RemoteKeys.IRemoteKeyProvider? provider) -> bool
 *REMOVED*NCode.Secrets.RemoteKeys.RemoteKeyBinding.Provider.get -> NCode.Secrets.RemoteKeys.IRemoteKeyProvider!
 *REMOVED*NCode.Secrets.RemoteKeys.RemoteKeyBinding.Provider.init -> void
 *REMOVED*NCode.Secrets.RemoteKeys.RemoteKeyResolution.Provider.get -> NCode.Secrets.RemoteKeys.IRemoteKeyProvider!

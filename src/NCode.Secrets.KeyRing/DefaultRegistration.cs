@@ -24,7 +24,7 @@ public static class DefaultRegistration
     extension(IServiceBuilder<SecretsLibrary> builder)
     {
         /// <summary>
-        /// Registers the key ring <see cref="IRemoteKeyProvider"/>, which signs, decrypts and agrees keys with RSA and
+        /// Registers the key ring <see cref="IRemoteKeyService"/>, which signs, decrypts and agrees keys with RSA and
         /// elliptic-curve keys that a key store of the operating system holds, a Windows CNG key storage provider or
         /// an OpenSSL provider, together with the <see cref="IRemoteKeyDescriptorSource"/> that describes the provider
         /// and maps each JOSE algorithm to the key specification of the device. The
@@ -61,11 +61,6 @@ public static class DefaultRegistration
             serviceCollection.TryAddSingleton<IKeyRingKeyOpener, DefaultKeyRingKeyOpener>();
 
             serviceCollection.TryAddEnumerableSingleton<
-                IRemoteKeyProvider,
-                KeyRingRemoteKeyProvider
-            >();
-
-            serviceCollection.TryAddEnumerableSingleton<
                 IRemoteKeyService,
                 KeyRingRemoteKeyProvider
             >();
@@ -79,7 +74,7 @@ public static class DefaultRegistration
         }
 
         /// <summary>
-        /// Registers the key ring <see cref="IRemoteKeyProvider"/> and its <see cref="IRemoteKeyDescriptorSource"/> as
+        /// Registers the key ring <see cref="IRemoteKeyService"/> and its <see cref="IRemoteKeyDescriptorSource"/> as
         /// <c>AddKeyRingRemoteKeyProvider</c> does, but only when the
         /// <c>SecretProtection:RemoteKeyProviders:KeyRing</c> section exists.
         /// </summary>

@@ -12,7 +12,7 @@ namespace NCode.Secrets.Fuzz;
 /// reads its binding's mapping row and never calls its provider.
 /// </summary>
 // See ADR-1667 decision 2.
-internal sealed class FuzzRemoteKeyProvider : IRemoteKeyProvider, IRemotePublicKeyReader
+internal sealed class FuzzRemoteKeyProvider : IRemotePublicKeyReader
 {
     /// <summary>
     /// The provider's name, which the remote target's mapping rows and references name.
@@ -58,64 +58,10 @@ internal sealed class FuzzRemoteKeyProvider : IRemoteKeyProvider, IRemotePublicK
     }
 
     /// <inheritdoc />
-    public ValueTask<RemoteKeyCreationResult> CreateKeyAsync(
-        RemoteKeyCreationRequest request,
-        CancellationToken cancellationToken
-    ) => throw new NotSupportedException(NoService);
-
-    /// <inheritdoc />
     /// <exception cref="InvalidOperationException">Always; the fuzz harness never reads a public key.</exception>
     public ValueTask GetPublicKeyAsync(
         RemotePublicKeyRequest request,
         IBufferWriter<byte> subjectPublicKeyInfo,
         CancellationToken cancellationToken
     ) => throw new InvalidOperationException(NoService);
-
-    /// <inheritdoc />
-    public ValueTask<int> SignAsync(
-        RemoteSignatureRequest request,
-        Memory<byte> signature,
-        CancellationToken cancellationToken
-    ) => throw new NotSupportedException(NoService);
-
-    /// <inheritdoc />
-    public ValueTask<int> DecryptAsync(
-        RemoteDecryptionRequest request,
-        Memory<byte> plaintext,
-        CancellationToken cancellationToken
-    ) => throw new NotSupportedException(NoService);
-
-    /// <inheritdoc />
-    public ValueTask<int> DeriveSharedSecretAsync(
-        RemoteKeyAgreementRequest request,
-        Memory<byte> sharedSecret,
-        CancellationToken cancellationToken
-    ) => throw new NotSupportedException(NoService);
-
-    /// <inheritdoc />
-    public ValueTask<int> DecapsulateAsync(
-        RemoteDecapsulationRequest request,
-        Memory<byte> sharedSecret,
-        CancellationToken cancellationToken
-    ) => throw new NotSupportedException(NoService);
-
-    /// <inheritdoc />
-    public ValueTask DestroyKeyAsync(string keyId, CancellationToken cancellationToken) =>
-        throw new NotSupportedException(NoService);
-
-    /// <inheritdoc />
-    public ValueTask RetagKeyAsync(
-        string keyId,
-        string deployment,
-        CancellationToken cancellationToken
-    ) => throw new NotSupportedException(NoService);
-
-    /// <inheritdoc />
-    public bool IsInLocation(string keyId) => false;
-
-    /// <inheritdoc />
-    public IAsyncEnumerable<RemoteKeyListing> ListKeysAsync(
-        RemoteKeyListRequest request,
-        CancellationToken cancellationToken
-    ) => throw new NotSupportedException(NoService);
 }

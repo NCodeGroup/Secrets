@@ -6,7 +6,7 @@ using JetBrains.Annotations;
 namespace NCode.Secrets.RemoteKeys;
 
 /// <summary>
-/// Describes the keys for a <see cref="IRemoteKeyProvider"/> to list.
+/// Describes the keys for a <see cref="IRemoteKeyManager"/> to list.
 /// </summary>
 /// <seealso href="/guides/write-a-remote-key-provider/"/>
 // See ADR-1577.

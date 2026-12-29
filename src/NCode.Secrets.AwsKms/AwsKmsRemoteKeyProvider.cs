@@ -17,10 +17,12 @@ using NCode.Secrets.RemoteKeys;
 namespace NCode.Secrets.AwsKms;
 
 /// <summary>
-/// Provides an implementation of <see cref="IRemoteKeyProvider"/> that creates signing, decryption, key agreement and
-/// key encapsulation keys in AWS Key Management Service, signs, decrypts, agrees and decapsulates with them, and
-/// schedules them for deletion, so the private half of a key never leaves the service. The provider reaches the
-/// service with the credentials of the deployment.
+/// Provides an implementation of <see cref="IRemoteKeyService"/>, <see cref="IRemotePublicKeyReader"/>,
+/// <see cref="IRemoteKeySigner"/>, <see cref="IRemoteKeyDecryptor"/>, <see cref="IRemoteKeyAgreement"/>,
+/// <see cref="IRemoteKeyDecapsulator"/> and <see cref="IRemoteKeyManager"/> that creates signing, decryption, key
+/// agreement and key encapsulation keys in AWS Key Management Service, signs, decrypts, agrees and decapsulates with
+/// them, and schedules them for deletion, so the private half of a key never leaves the service. The provider reaches
+/// the service with the credentials of the deployment.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -46,8 +48,7 @@ internal partial class AwsKmsRemoteKeyProvider(
     IAwsKmsClientFactory clientFactory,
     IOptions<AwsKmsRemoteKeyProviderOptions> options
 )
-    : IRemoteKeyProvider,
-        IRemotePublicKeyReader,
+    : IRemotePublicKeyReader,
         IRemoteKeySigner,
         IRemoteKeyDecryptor,
         IRemoteKeyAgreement,
