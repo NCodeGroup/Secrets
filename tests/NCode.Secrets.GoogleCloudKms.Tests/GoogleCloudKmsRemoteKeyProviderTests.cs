@@ -2577,6 +2577,218 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
 
     #endregion
 
+    #region TryValidateKeyId Tests
+
+    [Fact]
+    public void TryValidateKeyId_CryptoKeyVersionName_ReturnsTrue()
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var result = service.TryValidateKeyId(SignKeyName, out var failure);
+
+        Assert.True(result);
+        Assert.Null(failure);
+    }
+
+    [Fact]
+    public void TryValidateKeyId_CryptoKeyNameWithoutVersion_ReturnsFalseWithoutTheValue()
+    {
+        IRemoteKeyService service = CreateProvider();
+        const string keyId = KeyRing + "/cryptoKeys/signing";
+
+        var result = service.TryValidateKeyId(keyId, out var failure);
+
+        Assert.False(result);
+        Assert.NotNull(failure);
+        Assert.DoesNotContain(keyId, failure);
+    }
+
+    [Fact]
+    public void TryValidateKeyId_NullKeyId_Throws()
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            service.TryValidateKeyId(null!, out _)
+        );
+        Assert.Equal("keyId", exception.ParamName);
+    }
+
+    #endregion
+
+    #region TryValidateIdentity Tests
+
+    [Theory]
+    [InlineData("signer@my-project.iam.gserviceaccount.com")]
+    [InlineData("1234-compute@developer.gserviceaccount.com")]
+    [InlineData("a.b_c-d@proj.gserviceaccount.com")]
+    public void TryValidateIdentity_ServiceAccount_ReturnsTrue(string identity)
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var result = service.TryValidateIdentity(identity, out var failure);
+
+        Assert.True(result);
+        Assert.Null(failure);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("user@example.com")]
+    [InlineData("Signer@my-project.iam.gserviceaccount.com")]
+    [InlineData("-signer@my-project.iam.gserviceaccount.com")]
+    [InlineData("signer@gserviceaccount.com")]
+    [InlineData("signer@my-project.iam.gserviceaccount.com\n")]
+    public void TryValidateIdentity_NotAServiceAccount_ReturnsFalseWithoutTheValue(string identity)
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var result = service.TryValidateIdentity(identity, out var failure);
+
+        Assert.False(result);
+        Assert.Equal(
+            "The identity is not the e-mail address of a Google Cloud service account.",
+            failure
+        );
+        if (identity.Length > 0)
+        {
+            Assert.DoesNotContain(identity, failure);
+        }
+    }
+
+    [Fact]
+    public void TryValidateIdentity_NullIdentity_Throws()
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            service.TryValidateIdentity(null!, out _)
+        );
+        Assert.Equal("identity", exception.ParamName);
+    }
+
+    #endregion
+
+    #region TryGetLocation Tests
+
+    [Fact]
+    public void TryGetLocation_CryptoKeyVersionName_ReturnsTheLocation()
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var result = service.TryGetLocation(SignKeyName, out var location);
+
+        Assert.True(result);
+        Assert.Equal("us-central1", location);
+    }
+
+    [Fact]
+    public void TryGetLocation_NotACryptoKeyVersionName_ReturnsFalse()
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var result = service.TryGetLocation("not-a-key", out var location);
+
+        Assert.False(result);
+        Assert.Null(location);
+    }
+
+    [Fact]
+    public void TryGetLocation_NullKeyId_Throws()
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            service.TryGetLocation(null!, out _)
+        );
+        Assert.Equal("keyId", exception.ParamName);
+    }
+
+    #endregion
+
+    #region Access Tests
+
+    private static RemoteKeyAccess CreateAccess() =>
+        new() { Identity = "signer@my-project.iam.gserviceaccount.com", SessionName = "session-1" };
+
+    [Fact]
+    public async Task GetPublicKeyAsync_WithAnAccess_ThrowsArgumentException()
+    {
+        IRemotePublicKeyReader reader = CreateProvider();
+        var request = new RemotePublicKeyRequest
+        {
+            KeyId = SignKeyName,
+            Algorithm = Rs256,
+            Access = CreateAccess(),
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await reader.GetPublicKeyAsync(
+                request,
+                new ArrayBufferWriter<byte>(),
+                CancellationToken.None
+            )
+        );
+        Assert.Equal("request", exception.ParamName);
+        Assert.Contains("no access", exception.Message);
+    }
+
+    [Fact]
+    public async Task SignAsync_WithAnAccess_ThrowsArgumentException()
+    {
+        IRemoteKeySigner signer = CreateProvider();
+        var request = new RemoteSignatureRequest
+        {
+            KeyId = SignKeyName,
+            Algorithm = Rs256,
+            Data = new byte[32],
+            Access = CreateAccess(),
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await signer.SignAsync(request, new byte[512], CancellationToken.None)
+        );
+        Assert.Equal("request", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task DecryptAsync_WithAnAccess_ThrowsArgumentException()
+    {
+        IRemoteKeyDecryptor decryptor = CreateProvider();
+        var request = new RemoteDecryptionRequest
+        {
+            KeyId = SignKeyName,
+            Algorithm = RsaOaep256,
+            Ciphertext = new byte[384],
+            Access = CreateAccess(),
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await decryptor.DecryptAsync(request, new byte[32], CancellationToken.None)
+        );
+        Assert.Equal("request", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task DecapsulateAsync_WithAnAccess_ThrowsArgumentException()
+    {
+        IRemoteKeyDecapsulator decapsulator = CreateProvider();
+        var request = new RemoteDecapsulationRequest
+        {
+            KeyId = SignKeyName,
+            Algorithm = MlKem768,
+            Ciphertext = new byte[1088],
+            Access = CreateAccess(),
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await decapsulator.DecapsulateAsync(request, new byte[32], CancellationToken.None)
+        );
+        Assert.Equal("request", exception.ParamName);
+    }
+
+    #endregion
+
     #region Name Tests
 
     [Fact]

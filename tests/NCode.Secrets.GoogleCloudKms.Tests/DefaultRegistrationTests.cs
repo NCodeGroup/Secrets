@@ -110,6 +110,33 @@ public class DefaultRegistrationTests : BaseTests
     }
 
     [Fact]
+    public async Task AddGoogleCloudKmsRemoteKeyProvider_ServiceCatalog_GivesTheContractsOfItsOperations()
+    {
+        var clientFactory = CreateStrictMock<IGoogleCloudKmsClientFactory>();
+        var serviceCollection = AddGoogleCloudKmsRemote(
+            CreateConfiguration(
+                ("SecretProtection:RemoteKeyProviders:GoogleCloudKms:KeyRing", KeyRing),
+                ("SecretProtection:RemoteKeyProviders:GoogleCloudKms:LabelPrefix", "my-app")
+            ),
+            clientFactory.Object
+        );
+
+        await using var provider = serviceCollection.BuildServiceProvider();
+        var catalog = provider.GetRequiredService<IRemoteKeyServiceCatalog>();
+
+        Assert.True(
+            catalog.TryGetServices(RemoteKeyProviderNames.GoogleCloudKms, out var services)
+        );
+        Assert.Equal(RemoteKeyProviderNames.GoogleCloudKms, services.Name);
+        Assert.NotNull(services.PublicKeyReader);
+        Assert.NotNull(services.Signer);
+        Assert.NotNull(services.Decryptor);
+        Assert.Null(services.KeyAgreement);
+        Assert.NotNull(services.Decapsulator);
+        Assert.NotNull(services.Manager);
+    }
+
+    [Fact]
     public void AddGoogleCloudKmsRemoteKeyProvider_CalledTwice_AddsEachServiceOnce()
     {
         var clientFactory = CreateStrictMock<IGoogleCloudKmsClientFactory>();
@@ -124,6 +151,10 @@ public class DefaultRegistrationTests : BaseTests
 
         Assert.Single(serviceCollection, x =>
             x.ServiceType == typeof(IRemoteKeyProvider)
+            && x.ImplementationType == typeof(GoogleCloudKmsRemoteKeyProvider)
+        );
+        Assert.Single(serviceCollection, x =>
+            x.ServiceType == typeof(IRemoteKeyService)
             && x.ImplementationType == typeof(GoogleCloudKmsRemoteKeyProvider)
         );
         Assert.Single(serviceCollection, x =>

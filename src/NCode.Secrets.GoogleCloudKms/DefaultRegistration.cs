@@ -74,6 +74,11 @@ public static class DefaultRegistration
             >();
 
             serviceCollection.TryAddEnumerableSingleton<
+                IRemoteKeyService,
+                GoogleCloudKmsRemoteKeyProvider
+            >();
+
+            serviceCollection.TryAddEnumerableSingleton<
                 IRemoteKeyDescriptorSource,
                 GoogleCloudKmsRemoteKeyDescriptors
             >();
