@@ -1,0 +1,128 @@
+---
+title: Wrap a key
+description: Wrap your application's own key under a key that AWS KMS, Azure Key Vault or Google Cloud KMS holds, bind a context to it, and reach the service's key through an identity its owner grants.
+sidebar:
+  order: 10.5
+  label: Wrap a key
+---
+
+import { Pitfalls } from '@ncodegroup/docs/components';
+
+Your application keeps a key of its own, such as the root of a key hierarchy, and stores it wrapped under a key that a
+key management service holds, so that only a host the service lets in can unwrap it. Each cloud provider package has an
+`IRemoteKeyWrapper` that asks the service to wrap and unwrap the key: the key it wraps reaches the service, while the
+service's key never leaves it. Wrapping is not decrypting with a remote key's row: it names the service's key on each
+call, binds a context to the wrapped key where the service can, and may reach the key through an identity that the
+key's owner grants
+([ADR-1745](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1745-a-key-is-wrapped-under-a-services-key-through-a-contract-of-its-own-that-says-whether-it-binds-a-context.md)).
+
+## Register a wrapper
+
+The sample registers NCode.Secrets and the AWS KMS wrapper:
+
+```cs snippet=SiteRegisterKeyWrapper
+```
+
+A wrapper is registered apart from its service's provider, so a host that only signs never registers one:
+`AddAwsKmsRemoteKeyWrapper()` for `NCode.Secrets.AwsKms`, `AddAzureKeyVaultRemoteKeyWrapper(configuration)` for
+`NCode.Secrets.AzureKeyVault` and `AddGoogleCloudKmsRemoteKeyWrapper()` for `NCode.Secrets.GoogleCloudKms`. The AWS
+KMS and Google Cloud KMS wrappers read no configuration, as each request names its key. The Azure Key Vault wrapper
+reads `AllowedHostSuffixes` from the `SecretProtection:RemoteKeyProviders:AzureKeyVault` section that its provider also
+reads. No wrapper creates a client before its first call, and the key ring has no wrapper.
+
+## Wrap and unwrap
+
+`IRemoteKeyServiceCatalog.TryGetWrapper` finds a wrapper by its service's name. The sample wraps a root key under an AWS
+KMS key, then unwraps it:
+
+```cs snippet=SiteWrapAKey
+```
+
+A `RemoteKeyWrapRequest` names the service's key in `KeyId`, an `Access` or `null` for the host's own credentials, a
+`Label` and a `Context`. An unwrap names the same access, label and context as its wrap, and in `KeyId` the
+identifier that the wrap returned in `RemoteKeyWrapResult.KeyId`, which unwraps the key without any configuration:
+
+| Service | Key a wrap names | Identifier a wrap returns | Context |
+| --- | --- | --- | --- |
+| AWS KMS | The ARN of a symmetric key or of its alias | The key's ARN | Stored under the label in the encryption context |
+| Azure Key Vault | The identifier of an RSA key of 3072 bits or more, with or without its version | The key version's identifier | None: `BindsContext` is `false` |
+| Google Cloud KMS | The name of a symmetric crypto key, or of one of its versions | The crypto key version's name | Sent as additional authenticated data |
+
+AWS KMS and Google Cloud KMS wrap with a symmetric key, through `Encrypt` and `Decrypt`. Azure Key Vault wraps with
+`RSA-OAEP-256`, through `wrapKey` and `unwrapKey`, and binds no context, so a caller that needs a bound context checks
+`BindsContext` first. A context holds identifiers, such as a tenant's, never key material.
+
+`TryValidateKeyId`, `TryValidateIdentity` and `TryGetLocation` check a key identifier and the identity of an access, and
+read the region or location that an identifier names, without a call to the service.
+
+## Failures
+
+- An `ArgumentException`: the request names a key or an access that the service doesn't accept, and no call is made.
+- A `CryptographicException`: the service refuses the wrapped key or the context, such as a ciphertext wrapped under
+  another key or with another context.
+- An `IOException`: a response fails an integrity check, or names another key than the request.
+- Any other exception, such as an outage, propagates unchanged, so it is never read as a wrong key.
+
+A failed unwrap doesn't advance the caller's writer. Each wrap and unwrap is recorded as a `wrap_key` or `unwrap_key`
+call, as [Trace and measure remote key calls](/guides/trace-remote-key-calls/) describes, with no key identifier,
+label, context or algorithm.
+
+## Reach a key through an access
+
+A `RemoteKeyAccess` names an identity that the host takes on to reach a key it holds no grant on, such as a customer's
+key:
+
+- **AWS KMS** assumes the IAM role that `Identity` names, with `Binding` as the external ID and `SessionName` as the
+  role session's name. An access without a `Binding` throws an `ArgumentException`, so no role is assumed without the
+  external ID that ties it to its owner.
+- **Azure Key Vault** requests its tokens for the Microsoft Entra directory that `Identity` names by its ID or domain
+  name, through the host's own credentials, and ignores the binding.
+- **Google Cloud KMS** impersonates the service account that `Identity` names, and ignores the binding.
+
+A client is kept for each access: an identity that never works leaves nothing kept, a transient failure doesn't discard
+a working client, and a client unused for a day expires. An access reaches a key the same way for every operation of a
+provider, signing included.
+
+## Permissions
+
+The host's identity, or the identity an access names, needs these permissions on the key:
+
+- AWS KMS: `kms:Encrypt` and `kms:Decrypt`;
+- Azure Key Vault: the `wrapKey` and `unwrapKey` key permissions;
+- Google Cloud KMS: `cloudkms.cryptoKeyVersions.useToEncrypt` and `cloudkms.cryptoKeyVersions.useToDecrypt`.
+
+An access also needs the host's right to take on its identity: `sts:AssumeRole` on the role, whose trust policy names
+the host and requires the external ID, for AWS KMS; an application registration of the host that is multi-tenant and
+that the key's directory consents to, for Azure Key Vault; and the Service Account Token Creator role, or
+`iam.serviceAccounts.getAccessToken`, on the service account, for Google Cloud KMS.
+
+## Pitfalls
+
+<Pitfalls>
+
+- **Keeping the key a wrap named instead of the one it returned.**
+  - *You write* the alias, the key without a version or the crypto key name into the unwrap's request.
+  - *What happens:* the Azure Key Vault and Google Cloud KMS wrappers throw an `ArgumentException`, and AWS KMS
+    refuses the unwrap once the alias names another key.
+  - *Write instead:* store `RemoteKeyWrapResult.KeyId` with the wrapped key and name it in the unwrap.
+- **Relying on a context with Azure Key Vault.**
+  - *You write* a tenant's ID into the context and expect an unwrap with another tenant's ID to fail.
+  - *What happens:* Azure Key Vault's `RSA-OAEP-256` binds no context, so the unwrap succeeds.
+  - *Write instead:* check `BindsContext`, and bind the context yourself, or use AWS KMS or Google Cloud KMS, where the
+    service binds it.
+- **Naming an Azure key on a host the wrapper doesn't allow.**
+  - *You write* a key identifier whose host is a vault in another cloud or a custom domain.
+  - *What happens:* the wrapper throws an `ArgumentException` and makes no call.
+  - *Write instead:* list the host's suffix in `AllowedHostSuffixes`, which replaces the default list of the Key Vault
+    and Managed HSM domains of the public, China and US government clouds.
+
+</Pitfalls>
+
+## Related
+
+- [Use AWS KMS](/guides/use-aws-kms/)
+- [Use Azure Key Vault](/guides/use-azure-key-vault/)
+- [Use Google Cloud KMS](/guides/use-google-cloud-kms/)
+- [Trace and measure remote key calls](/guides/trace-remote-key-calls/)
+- [ADR-1745](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1745-a-key-is-wrapped-under-a-services-key-through-a-contract-of-its-own-that-says-whether-it-binds-a-context.md)
+- [ADR-1746](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1746-the-provider-packages-vendor-types-are-internal-and-each-service-has-one-configuration-section-for-every-role.md)

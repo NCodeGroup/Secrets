@@ -27,7 +27,8 @@ Each provider package reaches one service and has its own page:
 
 Each provider's page lists its options and the algorithms its rows serve, and a cloud service's page also lists the
 permissions its calls need and how it names and destroys the keys it creates. A service that no package reaches takes a
-provider of your own, as [Write a remote key provider](/guides/write-a-remote-key-provider/) shows.
+provider of your own, as [Write a remote key provider](/guides/write-a-remote-key-provider/) shows. Each cloud
+package also wraps a key of your own under a key its service holds, as [Wrap a key](/guides/wrap-a-key/) shows.
 
 ## Register a provider
 
@@ -94,6 +95,7 @@ PIN comes from `pin-source`, the module's own login or an opener of the host's o
 
 - [Remote keys](/concepts/remote-keys/)
 - [Trace and measure remote key calls](/guides/trace-remote-key-calls/)
+- [Wrap a key](/guides/wrap-a-key/)
 - [Load keys from configuration](/guides/load-keys-from-configuration/)
 - [ADR-1569](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1569-each-key-management-service-has-a-remote-key-provider-package-whose-client-is-its-public-seam.md)
 - [ADR-1576](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1576-each-remote-key-provider-creates-its-rows-keys-with-the-matching-usage-and-needs-only-the-permissions-of-its-calls.md)

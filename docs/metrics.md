@@ -50,21 +50,24 @@ One row per span; an empty table means NCode.Secrets starts none.
 Each call that a remote key or `IRemoteKeyResolver` makes to a key management service carries these attributes on its
 count, its duration and its span, and no other. The catalog records the four operations of `IRemoteKeyManager`, which
 creates, destroys and retags a key and lists keys, through a manager that `IRemoteKeyServiceCatalog.TryGetManager`
-returns or a `RemoteKeyResolution` holds; the key model records the other five, which read a public key, sign,
-decrypt, agree keys and decapsulate. A listing is one call, from the request for its first listing to its end,
+returns or a `RemoteKeyResolution` holds, and the two of `IRemoteKeyWrapper`, which wrap and unwrap a key, through a
+wrapper that `IRemoteKeyServiceCatalog.TryGetWrapper` returns; the key model records the other five, which read a
+public key, sign, decrypt, agree keys and decapsulate. A listing is one call, from the request for its first listing to its end,
 whatever pages it reads
 ([ADR-1599](decisions/1599-remote-key-calls-are-traced-and-measured-through-one-static-activity-source-and-meter-and-no-secret-reaches-telemetry.md),
+[ADR-1745](decisions/1745-a-key-is-wrapped-under-a-services-key-through-a-contract-of-its-own-that-says-whether-it-binds-a-context.md),
 [ADR-1656](decisions/1656-the-provider-catalogs-providers-record-key-creation-destruction-and-retagging-tagged-without-a-key-identifier.md),
 [ADR-1669](decisions/1669-the-provider-catalogs-providers-record-each-key-listing-as-one-call-without-an-algorithm.md)):
 
 | Attribute | Values |
 | --- | --- |
 | `ncode.secrets.remote_key.provider` | The name of the registered provider that the key's binding names, or that creates, destroys, retags or lists the keys, such as `aws-kms`, `azure-key-vault`, `google-cloud-kms` or `key-ring` |
-| `ncode.secrets.remote_key.operation` | `sign`, `decrypt`, `derive_shared_secret`, `decapsulate`, `get_public_key`, `create_key`, `destroy_key`, `retag_key` or `list_keys` |
-| `ncode.secrets.remote_key.algorithm` | The algorithm of the binding's row or, for `create_key`, of the row of the key it creates, such as `RS256`, `ES256`, `RSA-OAEP-256` or `ECDH-ES`; absent for `destroy_key` and `retag_key`, which name the key by its identifier alone, and for `list_keys`, whose keys have rows of their own |
+| `ncode.secrets.remote_key.operation` | `sign`, `decrypt`, `derive_shared_secret`, `decapsulate`, `get_public_key`, `create_key`, `destroy_key`, `retag_key`, `list_keys`, `wrap_key` or `unwrap_key` |
+| `ncode.secrets.remote_key.algorithm` | The algorithm of the binding's row or, for `create_key`, of the row of the key it creates, such as `RS256`, `ES256`, `RSA-OAEP-256` or `ECDH-ES`; absent for `destroy_key` and `retag_key`, which name the key by its identifier alone, for `list_keys`, whose keys have rows of their own, and for `wrap_key` and `unwrap_key`, which have no row |
 | `ncode.secrets.remote_key.outcome` | `success`; `refused` for a `RemoteKeyRefusedException`; `canceled` for an `OperationCanceledException` once the caller's cancellation token is canceled; `failure` for any other exception, a provider's own timeout included |
 | `error.type` | The exception's full type name, such as `System.IO.IOException`, when the outcome is not `success` |
 
 No attribute, span name or event carries key material, a key identifier, a deployment, a signing input, a signature, a
-plaintext, a ciphertext, a shared secret or an exception's message. A host subscribes with `AddSource("NCode.Secrets")`
-and `AddMeter("NCode.Secrets")` in OpenTelemetry, or with an `ActivityListener` and a `MeterListener`.
+plaintext, a ciphertext, a shared secret, a wrapped key's label or context, or an exception's message. A host subscribes
+with `AddSource("NCode.Secrets")` and `AddMeter("NCode.Secrets")` in OpenTelemetry, or with an `ActivityListener` and a
+`MeterListener`.

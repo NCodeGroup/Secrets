@@ -45,6 +45,11 @@ identity, never from configuration, and creates no client before its first call 
   is `true`.
 - `MaxKeyVersions`: the number of versions, from 1 to 1000, that one Key Vault key holds before the provider creates
   the group's next key under a fresh name. The default is 25.
+- `AllowedHostSuffixes`: the suffixes, each beginning with a dot, of the hosts whose keys the wrapper that
+  `AddAzureKeyVaultRemoteKeyWrapper` registers wraps and unwraps with. Empty by default, which allows the Key Vault and
+  Managed HSM domains of the public, China and US government clouds, such as `.vault.azure.net` and
+  `.managedhsm.azure.net`; a list replaces them. The wrapper throws an `ArgumentException`, making no call, for a key
+  on any other host.
 
 ## Permissions
 
@@ -56,7 +61,14 @@ The host's identity needs only the key permissions of the calls its provider mak
 - `list` to list keys and their versions;
 - `update` to disable a key version, which is how the provider destroys it, and to retag it;
 - `list` and `delete` to delete a key, recoverably, once destroying a version leaves it no enabled version
-  ([ADR-1733](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1733-the-azure-key-vault-provider-deletes-a-key-recoverably-once-its-last-version-is-disabled-and-starts-a-fresh-key-past-a-version-bound.md)).
+  ([ADR-1733](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1733-the-azure-key-vault-provider-deletes-a-key-recoverably-once-its-last-version-is-disabled-and-starts-a-fresh-key-past-a-version-bound.md));
+- `wrapKey` and `unwrapKey` to wrap and unwrap a key through `AddAzureKeyVaultRemoteKeyWrapper`, with an RSA key of
+  3072 bits or more
+  ([ADR-1745](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1745-a-key-is-wrapped-under-a-services-key-through-a-contract-of-its-own-that-says-whether-it-binds-a-context.md)).
+
+A call whose request names a `RemoteKeyAccess` requests its tokens for the Microsoft Entra directory that the access
+names, so the host's application registration must be multi-tenant and consented to in that directory, which grants
+it these permissions on the key. [Wrap a key](/guides/wrap-a-key/) shows a wrapper.
 
 Without `list` or `delete`, the provider still creates and destroys keys, and leaves a key whose versions are all
 disabled in the vault. No call purges a key, so the identity needs no `purge`.
@@ -123,5 +135,6 @@ then. In a vault without soft delete the provider never deletes a key, and it ne
 - [Use a key management service](/guides/use-a-key-management-service/)
 - [Remote keys](/concepts/remote-keys/)
 - [Trace and measure remote key calls](/guides/trace-remote-key-calls/)
+- [Wrap a key](/guides/wrap-a-key/)
 - [ADR-1574](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1574-a-remote-key-provider-names-the-keys-it-creates-under-a-prefix-the-host-configures.md)
 - [ADR-1577](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1577-a-remote-key-provider-lists-only-its-configured-locations-keys-retags-a-key-by-its-identifier-and-destroys-keys-recoverably.md)

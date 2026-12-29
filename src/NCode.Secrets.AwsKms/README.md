@@ -80,7 +80,12 @@ The host's identity needs only the permissions of the calls it makes:
   `kms:Decapsulate`;
 - to destroy a key: `kms:ScheduleKeyDeletion` and `kms:DescribeKey`;
 - to list keys: `kms:ListKeys`, `kms:ListResourceTags` and `kms:DescribeKey`;
-- to retag a key: `kms:TagResource`.
+- to retag a key: `kms:TagResource`;
+- to wrap and unwrap a key through `AddAwsKmsRemoteKeyWrapper`: `kms:Encrypt` and `kms:Decrypt`.
+
+A call whose request names a `RemoteKeyAccess` assumes the IAM role that the access names, with its binding as the
+external ID, and the role needs these permissions in place of the host's identity. The host's identity then needs
+`sts:AssumeRole` on that role, whose trust policy names the host and requires the external ID.
 
 Grant `kms:ScheduleKeyDeletion` with an IAM policy condition on the `<TagPrefix>:deployment` resource tag, so the
 identity destroys only its own deployment's keys, and limit `kms:TagResource` with conditions on the tags it may write,
