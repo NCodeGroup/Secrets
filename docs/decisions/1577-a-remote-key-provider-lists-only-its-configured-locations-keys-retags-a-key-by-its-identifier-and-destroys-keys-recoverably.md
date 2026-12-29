@@ -1,6 +1,6 @@
 # 1577. A remote key provider lists only its configured location's keys, retags a key by its identifier, and destroys keys recoverably
 
-- **Status:** Accepted (amended by 1733)
+- **Status:** Accepted (amended by 1733, 1744)
 - **Date:** 2026-12-06
 - **Deciders:** NCode Group
 
