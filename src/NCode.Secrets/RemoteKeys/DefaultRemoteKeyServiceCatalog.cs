@@ -35,24 +35,6 @@ internal sealed class DefaultRemoteKeyServiceCatalog(
         ServicesByName.TryGetValue(name, out services);
 
     /// <summary>
-    /// Collects the contracts that the registered services of one name implement.
-    /// </summary>
-    private sealed class Group
-    {
-        public IRemotePublicKeyReader? PublicKeyReader { get; set; }
-
-        public IRemoteKeySigner? Signer { get; set; }
-
-        public IRemoteKeyDecryptor? Decryptor { get; set; }
-
-        public IRemoteKeyAgreement? KeyAgreement { get; set; }
-
-        public IRemoteKeyDecapsulator? Decapsulator { get; set; }
-
-        public IRemoteKeyManager? Manager { get; set; }
-    }
-
-    /// <summary>
     /// Takes a contract slot of a name's group for a service, or throws when another service took it.
     /// </summary>
     /// <typeparam name="T">The contract.</typeparam>
@@ -94,7 +76,7 @@ internal sealed class DefaultRemoteKeyServiceCatalog(
             .Providers.Select(x => x.Name)
             .ToHashSet(StringComparer.Ordinal);
 
-        var groups = new Dictionary<string, Group>(StringComparer.Ordinal);
+        var groups = new Dictionary<string, RemoteKeyServiceGroup>(StringComparer.Ordinal);
         foreach (var service in services)
         {
             var name = service.Name;
@@ -107,7 +89,7 @@ internal sealed class DefaultRemoteKeyServiceCatalog(
 
             if (!groups.TryGetValue(name, out var group))
             {
-                group = new Group();
+                group = new RemoteKeyServiceGroup();
                 groups.Add(name, group);
             }
 
