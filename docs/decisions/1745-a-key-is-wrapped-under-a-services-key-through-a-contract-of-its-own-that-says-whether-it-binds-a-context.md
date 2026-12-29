@@ -84,4 +84,5 @@ permissions of each call, and ADR-1599 decision 2, which lists the operations a 
 
 - ADR-1568, ADR-1576 and ADR-1599, which this record amends
 - ADR-1744 and ADR-1746
-- NCodeGroup/Secrets#262, which builds the wrappers, and NCodeGroup/Identity ADR-1260, the wrapping it replaces
+- [#262](https://github.com/NCodeGroup/Secrets/issues/262), which builds the wrappers, and NCodeGroup/Identity ADR-1260,
+  the wrapping it replaces

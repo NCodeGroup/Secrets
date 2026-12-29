@@ -17,7 +17,7 @@ which no request can name.
 
 NCode.Secrets 2.0 changes these contracts once (ADR-1747). A prototype that is never merged declared the contracts
 below, implemented them in the four provider packages, and compiled NCode.Jose's and NCode.Identity's callers against
-them (NCodeGroup/Secrets#263).
+them ([#263](https://github.com/NCodeGroup/Secrets/issues/263)).
 
 ## Decision
 
@@ -109,4 +109,4 @@ decision 1, whose `RecordingRemoteKeyProvider` becomes the per-contract decorato
 - ADR-1568, ADR-1577, ADR-1578, ADR-1599, ADR-1604 and ADR-1656, which this record amends
 - ADR-1710, the key ring
 - ADR-1745, ADR-1746 and ADR-1747, the rest of NCode.Secrets 2.0's design
-- NCodeGroup/Secrets#263, which asks for this design
+- [#263](https://github.com/NCodeGroup/Secrets/issues/263), which asks for this design

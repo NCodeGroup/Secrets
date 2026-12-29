@@ -26,18 +26,20 @@ release; and no release candidate or 1.x line is planned.**
    `RemoteKeyBinding.Provider` and `RemoteKeyResolution.Provider` go (ADR-1744), and the vendor types become internal
    (ADR-1746). No other member goes: the descriptor types named after a provider, such as
    `RemoteKeyProviderDescriptor`, describe data that a source publishes and keep their names.
-2. **Version.** The first story that breaks the API, NCodeGroup/Secrets#261, sets `version.json`'s `version` to
-   2.0.0, which moves the assembly version to 2.0.0.0, since `assemblyVersion` has `major` precision. It carries no
-   `Release:` line, nor does NCodeGroup/Secrets#262. NCodeGroup/Secrets#264 removes what decision 1 lists outside the
-   remote-key contracts, writes the upgrade guide, tries NCode.Jose and NCode.Identity against local packs, and
-   carries `Release: v2.0.0`.
+2. **Version.** The first story that breaks the API, [#261](https://github.com/NCodeGroup/Secrets/issues/261), sets
+   `version.json`'s `version` to 2.0.0, which moves the assembly version to 2.0.0.0, since `assemblyVersion` has
+   `major` precision. It carries no `Release:` line, nor does [#262](https://github.com/NCodeGroup/Secrets/issues/262).
+   [#264](https://github.com/NCodeGroup/Secrets/issues/264) removes what decision 1 lists outside the remote-key
+   contracts, writes the upgrade guide, tries NCode.Jose and NCode.Identity against local packs, and carries
+   `Release: v2.0.0`.
 3. **Package validation.** The baseline stays 1.16.0 until 2.0.0 is on nuget.org. Each story that breaks a package
    writes the package's `CompatibilitySuppressions.xml` with `ApiCompatGenerateSuppressionFile=true`, reviewed like its
    `PublicAPI` diff, whose `*REMOVED*` lines `version.json`'s major version allows. `NCode.Secrets.KeyRing` sets no
    baseline and needs none. Once `raise-baseline.yml` raises the baseline to 2.0.0, `./build/Update-Baseline.ps1`
    removes those suppressions (project-template ADR-0150).
-4. **No release candidate.** The trial against local packs in NCodeGroup/Secrets#264 tests what a candidate would;
-   project-template ADR-0934 lets a person still make one by hand.
+4. **No release candidate.** The trial against local packs in
+   [#264](https://github.com/NCodeGroup/Secrets/issues/264) tests what a candidate would; project-template ADR-0934
+   lets a person still make one by hand.
 5. **No 1.x line.** NCode.Identity takes 2.0 before its first release and NCode.Jose moves to it, so no protected
    branch takes 1.x fixes. 1.16.0 stays on nuget.org, and a fix 1.x needs is a branch a person makes from `v1.16.0`.
 
@@ -62,7 +64,7 @@ for.
 - A caller compiled against a moved type's old assembly, or calling the obsolete checks, fails on 2.0; the upgrade
   guide names each such type.
 - Smell: a `TypeForwardedTo` or an `[Obsolete]` in `src` at 2.0.0, a `CompatibilitySuppressions.xml` after the
-  baseline reaches 2.0.0, or a `Release:` line before NCodeGroup/Secrets#264.
+  baseline reaches 2.0.0, or a `Release:` line before [#264](https://github.com/NCodeGroup/Secrets/issues/264).
 
 ## References
 
