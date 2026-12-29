@@ -2467,7 +2467,6 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
     }
 
     [Theory]
-    [InlineData("")]
     [InlineData("arn:aws:iam::111122223333:user/my-user")]
     [InlineData("arn:aws:iam::1111:role/my-role")]
     [InlineData("arn:aws:iam::111122223333:role/")]
@@ -2481,10 +2480,18 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
 
         Assert.False(result);
         Assert.Equal("The identity is not the ARN of an IAM role.", failure);
-        if (identity.Length > 0)
-        {
-            Assert.DoesNotContain(identity, failure);
-        }
+        Assert.DoesNotContain(identity, failure);
+    }
+
+    [Fact]
+    public void TryValidateIdentity_EmptyIdentity_ReturnsFalse()
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var result = service.TryValidateIdentity(string.Empty, out var failure);
+
+        Assert.False(result);
+        Assert.Equal("The identity is not the ARN of an IAM role.", failure);
     }
 
     [Fact]

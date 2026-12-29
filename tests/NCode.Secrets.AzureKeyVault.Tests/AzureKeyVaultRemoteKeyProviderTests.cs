@@ -1795,7 +1795,6 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
     }
 
     [Theory]
-    [InlineData("")]
     [InlineData("localhost")]
     [InlineData("-bad.example.com")]
     [InlineData("bad-.example.com")]
@@ -1813,10 +1812,21 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
             "The identity is not the identifier or domain name of a Microsoft Entra directory.",
             failure
         );
-        if (identity.Length > 0)
-        {
-            Assert.DoesNotContain(identity, failure);
-        }
+        Assert.DoesNotContain(identity, failure);
+    }
+
+    [Fact]
+    public void TryValidateIdentity_EmptyIdentity_ReturnsFalse()
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var result = service.TryValidateIdentity(string.Empty, out var failure);
+
+        Assert.False(result);
+        Assert.Equal(
+            "The identity is not the identifier or domain name of a Microsoft Entra directory.",
+            failure
+        );
     }
 
     [Fact]

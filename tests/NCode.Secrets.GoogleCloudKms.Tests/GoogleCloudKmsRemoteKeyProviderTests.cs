@@ -2703,7 +2703,6 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     }
 
     [Theory]
-    [InlineData("")]
     [InlineData("user@example.com")]
     [InlineData("Signer@my-project.iam.gserviceaccount.com")]
     [InlineData("-signer@my-project.iam.gserviceaccount.com")]
@@ -2720,10 +2719,21 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
             "The identity is not the e-mail address of a Google Cloud service account.",
             failure
         );
-        if (identity.Length > 0)
-        {
-            Assert.DoesNotContain(identity, failure);
-        }
+        Assert.DoesNotContain(identity, failure);
+    }
+
+    [Fact]
+    public void TryValidateIdentity_EmptyIdentity_ReturnsFalse()
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var result = service.TryValidateIdentity(string.Empty, out var failure);
+
+        Assert.False(result);
+        Assert.Equal(
+            "The identity is not the e-mail address of a Google Cloud service account.",
+            failure
+        );
     }
 
     [Fact]
