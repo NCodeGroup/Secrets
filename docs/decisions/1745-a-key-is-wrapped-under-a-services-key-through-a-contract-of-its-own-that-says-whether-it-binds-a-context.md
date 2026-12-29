@@ -31,10 +31,12 @@ binds the caller's context where the service can and says where it can't, and sh
    takes it as additional authenticated data. Azure Key Vault's `RSA-OAEP-256` binds none: its `BindsContext` is
    `false`, it ignores the label and the context, and a caller that needs a bound context checks `BindsContext` first.
 4. **Access.** For a request with an access, AWS KMS assumes the IAM role the identity names, with the binding as the
-   external ID and the session name as the role session's name; Google Cloud KMS impersonates the service account the
-   identity names; Azure Key Vault requests tokens for the directory the identity names. A client is cached per
-   access: an identity that never works leaves nothing cached, a transient failure doesn't discard a working client,
-   and a client unused for a day expires. Every operation of ADR-1744 that takes an access reaches the key this way.
+   external ID and the session name as the role session's name, and throws `ArgumentException`, making no call, for
+   an access with no binding, so no role is assumed without the external ID that ties it to its owner. Google Cloud
+   KMS impersonates the service account the identity names, and Azure Key Vault requests tokens for the directory the
+   identity names; both ignore the binding. A client is cached per access: an identity that never works leaves
+   nothing cached, a transient failure doesn't discard a working client, and a client unused for a day expires. Every
+   operation of ADR-1744 that takes an access reaches the key this way.
 5. **Service rules.** AWS KMS and Google Cloud KMS wrap with a symmetric key, through `Encrypt` and `Decrypt`. Azure
    Key Vault wraps with `RSA-OAEP-256`, through `wrapKey` and `unwrapKey`, and refuses an RSA key under 3072 bits. It
    also refuses a key whose host doesn't end with a suffix of `AllowedHostSuffixes` (ADR-1746 decision 3), however

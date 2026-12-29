@@ -46,12 +46,14 @@ a contract the key ring doesn't implement; and every request that names a key ma
    so a sweep or an import passes over the key ring's keys. ADR-1568 decision 7's check of `CreatesKeys` still comes
    first.
 4. **Access.** A sealed `RemoteKeyAccess` holds a required `Identity`, an optional `Binding` and a required
-   `SessionName`. `RemotePublicKeyRequest`, `RemoteSignatureRequest`, `RemoteDecryptionRequest`,
-   `RemoteKeyAgreementRequest`, `RemoteDecapsulationRequest`, ADR-1745's `RemoteKeyWrapRequest` and `RemoteKeyBinding`
-   have an `Access`, which a binding passes to each request it makes. A null access is the host's own credentials, as
-   in 1.x. Each cloud service takes on the identity as ADR-1745 decision 4 says, for every operation; the key ring
-   throws `ArgumentException` for a request that names an access. Creation and listing name no key and take the host's
-   own credentials. No identity, binding or session name reaches telemetry.
+   `SessionName`. The host derives `Binding` on the server from the owner it acts for, such as a tenant, and never
+   takes it from a request's input, so no owner names the binding of another. `RemotePublicKeyRequest`,
+   `RemoteSignatureRequest`, `RemoteDecryptionRequest`, `RemoteKeyAgreementRequest`, `RemoteDecapsulationRequest`,
+   ADR-1745's `RemoteKeyWrapRequest` and `RemoteKeyBinding` have an `Access`, which a binding passes to each request it
+   makes. A null access is the host's own credentials, as in 1.x. Each cloud service takes on the identity as ADR-1745
+   decision 4 says, for every operation; the key ring throws `ArgumentException` for a request that names an access.
+   Creation and listing name no key and take the host's own credentials. No identity, binding or session name reaches
+   telemetry.
 5. **Checks without a call.** `TryValidateKeyId(keyId, out failure)` and `TryValidateIdentity(identity, out failure)`
    check syntax alone, make no call, and on `false` give a message that says what is wrong and holds no secret.
    `TryGetLocation(keyId, out location)` gives the region an AWS KMS key's ARN names or the location a Google Cloud
