@@ -20,7 +20,6 @@ using NCode.Secrets.GoogleCloudKms.Facades;
 using NCode.Secrets.GoogleCloudKms.Options;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.RemoteKeys;
-using static NCode.Secrets.GoogleCloudKms.GoogleCloudKmsCalls;
 using FieldMask = Google.Protobuf.WellKnownTypes.FieldMask;
 
 namespace NCode.Secrets.GoogleCloudKms;
@@ -374,7 +373,7 @@ internal partial class GoogleCloudKmsRemoteKeyProvider(
             signRequest.DataCrc32C = checksum;
         }
 
-        var callSettings = CreateCallSettings(
+        var callSettings = GoogleCloudKmsCalls.CreateCallSettings(
             GoogleCloudKmsCallSettings.Retrying,
             cancellationToken
         );
@@ -453,7 +452,7 @@ internal partial class GoogleCloudKmsRemoteKeyProvider(
             CiphertextCrc32C = GoogleCloudKmsChecksum.Compute(request.Ciphertext.Span),
         };
 
-        var callSettings = CreateCallSettings(
+        var callSettings = GoogleCloudKmsCalls.CreateCallSettings(
             GoogleCloudKmsCallSettings.Retrying,
             cancellationToken
         );
@@ -516,7 +515,7 @@ internal partial class GoogleCloudKmsRemoteKeyProvider(
             CiphertextCrc32C = GoogleCloudKmsChecksum.Compute(request.Ciphertext.Span),
         };
 
-        var callSettings = CreateCallSettings(
+        var callSettings = GoogleCloudKmsCalls.CreateCallSettings(
             GoogleCloudKmsCallSettings.Retrying,
             cancellationToken
         );
@@ -558,7 +557,7 @@ internal partial class GoogleCloudKmsRemoteKeyProvider(
         ThrowIfNotCryptoKeyVersionName(keyId, nameof(keyId));
 
         var destroyRequest = new DestroyCryptoKeyVersionRequest { Name = keyId };
-        var callSettings = CreateCallSettings(
+        var callSettings = GoogleCloudKmsCalls.CreateCallSettings(
             GoogleCloudKmsCallSettings.Retrying,
             cancellationToken
         );
@@ -608,7 +607,7 @@ internal partial class GoogleCloudKmsRemoteKeyProvider(
         var cryptoKeyName = GoogleCloudKmsKeyName.GetCryptoKeyName(keyId);
         var labelPrefix = GetLabelPrefix();
         var deploymentLabelKey = GetLabelKey(labelPrefix, DeploymentLabelName);
-        var callSettings = CreateCallSettings(
+        var callSettings = GoogleCloudKmsCalls.CreateCallSettings(
             GoogleCloudKmsCallSettings.Retrying,
             cancellationToken
         );
@@ -720,7 +719,7 @@ internal partial class GoogleCloudKmsRemoteKeyProvider(
         var labelPrefix = GetLabelPrefix();
         var deploymentLabelKey = GetLabelKey(labelPrefix, DeploymentLabelName);
         var groupLabelKey = GetLabelKey(labelPrefix, GroupLabelName);
-        var callSettings = CreateCallSettings(
+        var callSettings = GoogleCloudKmsCalls.CreateCallSettings(
             GoogleCloudKmsCallSettings.Retrying,
             cancellationToken
         );
@@ -910,7 +909,7 @@ internal partial class GoogleCloudKmsRemoteKeyProvider(
             Parent = cryptoKeyName,
             CryptoKeyVersion = new CryptoKeyVersion(),
         };
-        var callSettings = CreateCallSettings(
+        var callSettings = GoogleCloudKmsCalls.CreateCallSettings(
             GoogleCloudKmsCallSettings.Creating,
             cancellationToken
         );
@@ -989,7 +988,7 @@ internal partial class GoogleCloudKmsRemoteKeyProvider(
             CryptoKey = cryptoKey,
             SkipInitialVersionCreation = true,
         };
-        var callSettings = CreateCallSettings(
+        var callSettings = GoogleCloudKmsCalls.CreateCallSettings(
             GoogleCloudKmsCallSettings.Creating,
             cancellationToken
         );
@@ -1034,7 +1033,7 @@ internal partial class GoogleCloudKmsRemoteKeyProvider(
     )
     {
         var versionRequest = new GetCryptoKeyVersionRequest { Name = versionName };
-        var callSettings = CreateCallSettings(
+        var callSettings = GoogleCloudKmsCalls.CreateCallSettings(
             GoogleCloudKmsCallSettings.Retrying,
             cancellationToken
         );
@@ -1112,7 +1111,7 @@ internal partial class GoogleCloudKmsRemoteKeyProvider(
     )
     {
         var publicKeyRequest = new GetPublicKeyRequest { Name = versionName };
-        var callSettings = CreateCallSettings(
+        var callSettings = GoogleCloudKmsCalls.CreateCallSettings(
             GoogleCloudKmsCallSettings.Retrying,
             cancellationToken
         );
@@ -1196,7 +1195,7 @@ internal partial class GoogleCloudKmsRemoteKeyProvider(
             Name = versionName,
             PublicKeyFormat = PublicKey.Types.PublicKeyFormat.NistPqc,
         };
-        var callSettings = CreateCallSettings(
+        var callSettings = GoogleCloudKmsCalls.CreateCallSettings(
             GoogleCloudKmsCallSettings.Retrying,
             cancellationToken
         );
