@@ -4,7 +4,6 @@
 using System.Buffers;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using Amazon.KeyManagementService;
@@ -425,7 +424,7 @@ internal partial class AwsKmsRemoteKeyProvider(
         var region = AwsKmsKeyArn.GetRegion(keyId);
 
         // The SDK takes the message as a stream, so an array-backed input is wrapped without a copy.
-        using var message = CreateReadOnlyStream(request.Data);
+        using var message = AwsKmsCalls.CreateReadOnlyStream(request.Data);
 
         // An ML-DSA row has the service sign the message representative μ, and a row that names no digest has the
         // service receive the whole signing input.
@@ -454,25 +453,14 @@ internal partial class AwsKmsRemoteKeyProvider(
             )
             .ConfigureAwait(false);
 
-        if (!string.Equals(response.KeyId, keyId, StringComparison.Ordinal))
-        {
-            throw new IOException(
-                $"AWS KMS key '{keyId}' was asked to sign, but the service reports another key made the signature."
-            );
-        }
-
-        if (
-            !string.Equals(
-                response.SigningAlgorithm?.Value,
-                row.SigningAlgorithm,
-                StringComparison.Ordinal
-            )
-        )
-        {
-            throw new IOException(
-                $"AWS KMS key '{keyId}' was asked to sign with '{row.SigningAlgorithm}', but the service reports another algorithm made the signature."
-            );
-        }
+        AwsKmsCalls.CheckResponse(
+            keyId,
+            response.KeyId,
+            row.SigningAlgorithm,
+            response.SigningAlgorithm?.Value,
+            "sign",
+            "made the signature"
+        );
 
         var length = checked((int)response.Signature.Length);
         if (length > signature.Length)
@@ -514,7 +502,7 @@ internal partial class AwsKmsRemoteKeyProvider(
         var row = request.Algorithm;
         var region = AwsKmsKeyArn.GetRegion(keyId);
 
-        using var ciphertext = CreateReadOnlyStream(request.Ciphertext);
+        using var ciphertext = AwsKmsCalls.CreateReadOnlyStream(request.Ciphertext);
         var decryptRequest = new DecryptRequest
         {
             KeyId = keyId,
@@ -547,27 +535,16 @@ internal partial class AwsKmsRemoteKeyProvider(
 
         try
         {
-            if (!string.Equals(response.KeyId, keyId, StringComparison.Ordinal))
-            {
-                throw new IOException(
-                    $"AWS KMS key '{keyId}' was asked to decrypt, but the service reports another key decrypted the ciphertext."
-                );
-            }
+            AwsKmsCalls.CheckResponse(
+                keyId,
+                response.KeyId,
+                row.EncryptionAlgorithm,
+                response.EncryptionAlgorithm?.Value,
+                "decrypt",
+                "decrypted the ciphertext"
+            );
 
-            if (
-                !string.Equals(
-                    response.EncryptionAlgorithm?.Value,
-                    row.EncryptionAlgorithm,
-                    StringComparison.Ordinal
-                )
-            )
-            {
-                throw new IOException(
-                    $"AWS KMS key '{keyId}' was asked to decrypt with '{row.EncryptionAlgorithm}', but the service reports another algorithm decrypted the ciphertext."
-                );
-            }
-
-            return CopyResult(
+            return AwsKmsCalls.CopyResult(
                 response.Plaintext,
                 plaintext,
                 $"The plaintext of AWS KMS key '{keyId}'"
@@ -575,7 +552,7 @@ internal partial class AwsKmsRemoteKeyProvider(
         }
         finally
         {
-            ZeroStream(response.Plaintext);
+            AwsKmsCalls.ZeroStream(response.Plaintext);
         }
     }
 
@@ -607,7 +584,9 @@ internal partial class AwsKmsRemoteKeyProvider(
         var row = request.Algorithm;
         var region = AwsKmsKeyArn.GetRegion(keyId);
 
-        using var peerPublicKey = CreateReadOnlyStream(request.PeerSubjectPublicKeyInfo);
+        using var peerPublicKey = AwsKmsCalls.CreateReadOnlyStream(
+            request.PeerSubjectPublicKeyInfo
+        );
         var deriveRequest = new DeriveSharedSecretRequest
         {
             KeyId = keyId,
@@ -640,27 +619,16 @@ internal partial class AwsKmsRemoteKeyProvider(
 
         try
         {
-            if (!string.Equals(response.KeyId, keyId, StringComparison.Ordinal))
-            {
-                throw new IOException(
-                    $"AWS KMS key '{keyId}' was asked to agree a key, but the service reports another key derived the shared secret."
-                );
-            }
+            AwsKmsCalls.CheckResponse(
+                keyId,
+                response.KeyId,
+                row.KeyAgreementAlgorithm,
+                response.KeyAgreementAlgorithm?.Value,
+                "agree a key",
+                "derived the shared secret"
+            );
 
-            if (
-                !string.Equals(
-                    response.KeyAgreementAlgorithm?.Value,
-                    row.KeyAgreementAlgorithm,
-                    StringComparison.Ordinal
-                )
-            )
-            {
-                throw new IOException(
-                    $"AWS KMS key '{keyId}' was asked to agree a key with '{row.KeyAgreementAlgorithm}', but the service reports another algorithm derived the shared secret."
-                );
-            }
-
-            return CopyResult(
+            return AwsKmsCalls.CopyResult(
                 response.SharedSecret,
                 sharedSecret,
                 $"The shared secret of AWS KMS key '{keyId}'"
@@ -668,7 +636,7 @@ internal partial class AwsKmsRemoteKeyProvider(
         }
         finally
         {
-            ZeroStream(response.SharedSecret);
+            AwsKmsCalls.ZeroStream(response.SharedSecret);
         }
     }
 
@@ -708,7 +676,7 @@ internal partial class AwsKmsRemoteKeyProvider(
         var row = request.Algorithm;
         var region = AwsKmsKeyArn.GetRegion(keyId);
 
-        using var ciphertext = CreateReadOnlyStream(request.Ciphertext);
+        using var ciphertext = AwsKmsCalls.CreateReadOnlyStream(request.Ciphertext);
         var decapsulateRequest = new DecapsulateRequest
         {
             KeyId = keyId,
@@ -743,27 +711,16 @@ internal partial class AwsKmsRemoteKeyProvider(
 
         try
         {
-            if (!string.Equals(response.KeyId, keyId, StringComparison.Ordinal))
-            {
-                throw new IOException(
-                    $"AWS KMS key '{keyId}' was asked to decapsulate, but the service reports another key decapsulated the ciphertext."
-                );
-            }
+            AwsKmsCalls.CheckResponse(
+                keyId,
+                response.KeyId,
+                row.KeyEncapsulationAlgorithm,
+                response.EncapsulationAlgorithm?.Value,
+                "decapsulate",
+                "decapsulated the ciphertext"
+            );
 
-            if (
-                !string.Equals(
-                    response.EncapsulationAlgorithm?.Value,
-                    row.KeyEncapsulationAlgorithm,
-                    StringComparison.Ordinal
-                )
-            )
-            {
-                throw new IOException(
-                    $"AWS KMS key '{keyId}' was asked to decapsulate with '{row.KeyEncapsulationAlgorithm}', but the service reports another algorithm decapsulated the ciphertext."
-                );
-            }
-
-            return CopyResult(
+            return AwsKmsCalls.CopyResult(
                 response.SharedSecret,
                 sharedSecret,
                 $"The shared secret of AWS KMS key '{keyId}'"
@@ -771,70 +728,7 @@ internal partial class AwsKmsRemoteKeyProvider(
         }
         finally
         {
-            ZeroStream(response.SharedSecret);
-        }
-    }
-
-    /// <summary>
-    /// Wraps bytes in a read-only stream for the SDK, without a copy when the bytes are backed by an array.
-    /// </summary>
-    /// <param name="data">The bytes to wrap.</param>
-    /// <returns>
-    /// A stream over <paramref name="data"/>: read-only and sharing its array when it has one, otherwise a stream over
-    /// a copy of it.
-    /// </returns>
-    private static MemoryStream CreateReadOnlyStream(ReadOnlyMemory<byte> data)
-    {
-        if (MemoryMarshal.TryGetArray(data, out var segment) && segment.Array is { } array)
-        {
-            return new MemoryStream(array, segment.Offset, segment.Count, writable: false);
-        }
-
-        var copy = data.ToArray();
-        return new MemoryStream(copy);
-    }
-
-    /// <summary>
-    /// Copies the bytes of a stream that the service returned into a caller's buffer.
-    /// </summary>
-    /// <param name="source">The stream that the service returned, or <see langword="null"/> when it is missing.</param>
-    /// <param name="destination">The buffer to copy the bytes into.</param>
-    /// <param name="subject">The description of the value, which opens the message of a failure.</param>
-    /// <returns>The number of bytes copied.</returns>
-    /// <exception cref="CryptographicException">
-    /// Thrown when <paramref name="source"/> is <see langword="null"/> or does not fit in <paramref name="destination"/>.
-    /// </exception>
-    private static int CopyResult(MemoryStream? source, Memory<byte> destination, string subject)
-    {
-        if (source is null)
-        {
-            throw new CryptographicException($"{subject} is missing.");
-        }
-
-        var length = checked((int)source.Length);
-        if (length > destination.Length)
-        {
-            throw new CryptographicException($"{subject} does not fit in the buffer.");
-        }
-
-        source.Position = 0;
-        source.ReadExactly(destination.Span[..length]);
-        return length;
-    }
-
-    /// <summary>
-    /// Overwrites the buffer behind a stream with zeros, so a plaintext or a shared secret does not outlive its use.
-    /// </summary>
-    /// <param name="stream">
-    /// The stream to clear, or <see langword="null"/> for none. A stream whose buffer cannot be exposed is left as it
-    /// is.
-    /// </param>
-    private static void ZeroStream(MemoryStream? stream)
-    {
-        if (stream is not null && stream.TryGetBuffer(out var buffer))
-        {
-            var bufferSpan = buffer.AsSpan();
-            CryptographicOperations.ZeroMemory(bufferSpan);
+            AwsKmsCalls.ZeroStream(response.SharedSecret);
         }
     }
 
