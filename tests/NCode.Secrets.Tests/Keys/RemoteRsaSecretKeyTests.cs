@@ -39,7 +39,7 @@ public class RemoteRsaSecretKeyTests : BaseTests
             EncryptionAlgorithm = "RSAES_OAEP_SHA_256",
         };
 
-    private Mock<IRemotePublicKeyReader> Provider { get; }
+    private Mock<IRemotePublicKeyReader> PublicKeyReader { get; }
 
     private Mock<IRemoteKeySigner> Signer { get; }
 
@@ -49,9 +49,9 @@ public class RemoteRsaSecretKeyTests : BaseTests
 
     public RemoteRsaSecretKeyTests()
     {
-        Provider = CreateStrictMock<IRemotePublicKeyReader>();
-        Signer = Provider.As<IRemoteKeySigner>();
-        Decryptor = Provider.As<IRemoteKeyDecryptor>();
+        PublicKeyReader = CreateStrictMock<IRemotePublicKeyReader>();
+        Signer = PublicKeyReader.As<IRemoteKeySigner>();
+        Decryptor = PublicKeyReader.As<IRemoteKeyDecryptor>();
     }
 
     protected override void Dispose(bool disposing)
@@ -74,7 +74,7 @@ public class RemoteRsaSecretKeyTests : BaseTests
                 Services = new RemoteKeyServices
                 {
                     Name = RemoteKeyProviderNames.AwsKms,
-                    PublicKeyReader = Provider.Object,
+                    PublicKeyReader = PublicKeyReader.Object,
                     Signer = Signer.Object,
                     Decryptor = Decryptor.Object,
                 },

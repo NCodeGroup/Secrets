@@ -67,7 +67,7 @@ public class DefaultRemoteKeyResolverTests : BaseTests
             EncryptionAlgorithm = "RSAES_OAEP_SHA_256",
         };
 
-    private Mock<IRemotePublicKeyReader> Provider { get; }
+    private Mock<IRemotePublicKeyReader> PublicKeyReader { get; }
 
     private DefaultRemoteKeyResolver Resolver { get; }
 
@@ -87,8 +87,8 @@ public class DefaultRemoteKeyResolverTests : BaseTests
             new EccSecretKeyTypeDescriptor(secretKeyFactory, eccCurveCatalog),
         ]);
 
-        Provider = CreateStrictMock<IRemotePublicKeyReader>();
-        Provider.Setup(x => x.Name).Returns(RemoteKeyProviderNames.AwsKms).Verifiable();
+        PublicKeyReader = CreateStrictMock<IRemotePublicKeyReader>();
+        PublicKeyReader.Setup(x => x.Name).Returns(RemoteKeyProviderNames.AwsKms).Verifiable();
 
         var source = CreateStrictMock<IRemoteKeyDescriptorSource>();
         source
@@ -101,7 +101,7 @@ public class DefaultRemoteKeyResolverTests : BaseTests
             .Verifiable();
         var descriptorCatalog = new DefaultRemoteKeyDescriptorCatalog([source.Object]);
         var serviceCatalog = new DefaultRemoteKeyServiceCatalog(
-            [Provider.Object],
+            [PublicKeyReader.Object],
             descriptorCatalog
         );
 
@@ -141,7 +141,7 @@ public class DefaultRemoteKeyResolverTests : BaseTests
     }
 
     private RemoteKeyServices CreateServices(string name) =>
-        new() { Name = name, PublicKeyReader = Provider.Object };
+        new() { Name = name, PublicKeyReader = PublicKeyReader.Object };
 
     private RemoteKeyBinding CreateBinding(
         RemoteKeyAlgorithm row,
@@ -167,7 +167,7 @@ public class DefaultRemoteKeyResolverTests : BaseTests
     private Moq.Language.Flow.ISetup<IRemotePublicKeyReader, ValueTask> SetupGetPublicKeyCall(
         RemoteKeyAlgorithm row
     ) =>
-        Provider.Setup(x =>
+        PublicKeyReader.Setup(x =>
             x.GetPublicKeyAsync(
                 It.Is<RemotePublicKeyRequest>(request =>
                     request.KeyId == KeyId && ReferenceEquals(request.Algorithm, row)
@@ -237,7 +237,7 @@ public class DefaultRemoteKeyResolverTests : BaseTests
         var resolution = Resolver.Resolve(selector);
 
         Assert.Equal(RemoteKeyProviderNames.AwsKms, resolution.Services.Name);
-        Assert.Same(Provider.Object, resolution.Services.PublicKeyReader);
+        Assert.Same(PublicKeyReader.Object, resolution.Services.PublicKeyReader);
         Assert.Same(EccRow, resolution.Algorithm);
     }
 
@@ -394,7 +394,7 @@ public class DefaultRemoteKeyResolverTests : BaseTests
             SessionName = "reader",
         };
         var spki = CreateRsaSubjectPublicKeyInfo();
-        Provider
+        PublicKeyReader
             .Setup(x =>
                 x.GetPublicKeyAsync(
                     It.Is<RemotePublicKeyRequest>(request =>

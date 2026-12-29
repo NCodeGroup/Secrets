@@ -17,11 +17,11 @@ public class RemoteKeySigningTests : BaseTests
 
     private static byte[] SigningInput { get; } = "signing input"u8.ToArray();
 
-    private Mock<IRemoteKeySigner> Provider { get; }
+    private Mock<IRemoteKeySigner> Signer { get; }
 
     public RemoteKeySigningTests()
     {
-        Provider = CreateStrictMock<IRemoteKeySigner>();
+        Signer = CreateStrictMock<IRemoteKeySigner>();
     }
 
     private static RemoteSigningAlgorithm CreateRsaRow(HashAlgorithmName? digestAlgorithm) =>
@@ -55,7 +55,7 @@ public class RemoteKeySigningTests : BaseTests
         {
             Name = RemoteKeyProviderNames.AwsKms,
             PublicKeyReader = CreateStrictMock<IRemotePublicKeyReader>().Object,
-            Signer = withSigner ? Provider.Object : null,
+            Signer = withSigner ? Signer.Object : null,
         };
 
     private RemoteKeyBinding CreateBinding(
@@ -99,7 +99,7 @@ public class RemoteKeySigningTests : BaseTests
         var algorithm = CreateRsaRow(HashAlgorithmName.SHA256);
         var digest = SHA256.HashData(SigningInput);
         byte[] providerSignature = [1, 2, 3, 4];
-        Provider
+        Signer
             .Setup(x =>
                 x.SignAsync(
                     It.Is<RemoteSignatureRequest>(r => HasRequest(r, algorithm, digest)),
@@ -133,7 +133,7 @@ public class RemoteKeySigningTests : BaseTests
     {
         var algorithm = CreateRsaRow(digestAlgorithm: null);
         byte[] providerSignature = [9, 8, 7];
-        Provider
+        Signer
             .Setup(x =>
                 x.SignAsync(
                     It.Is<RemoteSignatureRequest>(r => HasRequest(r, algorithm, SigningInput)),
@@ -169,7 +169,7 @@ public class RemoteKeySigningTests : BaseTests
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var digest = SHA256.HashData(SigningInput);
         var der = ecdsa.SignHash(digest, DSASignatureFormat.Rfc3279DerSequence);
-        Provider
+        Signer
             .Setup(x =>
                 x.SignAsync(
                     It.Is<RemoteSignatureRequest>(r => HasRequest(r, algorithm, digest)),
@@ -214,7 +214,7 @@ public class RemoteKeySigningTests : BaseTests
             SHA256.HashData(SigningInput),
             DSASignatureFormat.Rfc3279DerSequence
         );
-        Provider
+        Signer
             .Setup(x =>
                 x.SignAsync(
                     It.IsAny<RemoteSignatureRequest>(),
@@ -249,7 +249,7 @@ public class RemoteKeySigningTests : BaseTests
         var algorithm = CreateRsaRow(digestAlgorithm: null);
         var signature = new byte[4];
         Memory<byte> received = default;
-        Provider
+        Signer
             .Setup(x =>
                 x.SignAsync(
                     It.IsAny<RemoteSignatureRequest>(),
@@ -283,7 +283,7 @@ public class RemoteKeySigningTests : BaseTests
     public async Task SignAsync_WhenTheProviderReportsMoreBytesThanTheBuffer_Throws()
     {
         var algorithm = CreateRsaRow(HashAlgorithmName.SHA256);
-        Provider
+        Signer
             .Setup(x =>
                 x.SignAsync(
                     It.IsAny<RemoteSignatureRequest>(),
@@ -309,7 +309,7 @@ public class RemoteKeySigningTests : BaseTests
     public async Task SignAsync_WhenTheProviderReportsMoreBytesThanTheBuffer_ClearsTheWholeBuffer()
     {
         var algorithm = CreateRsaRow(HashAlgorithmName.SHA256);
-        Provider
+        Signer
             .Setup(x =>
                 x.SignAsync(
                     It.IsAny<RemoteSignatureRequest>(),
@@ -345,7 +345,7 @@ public class RemoteKeySigningTests : BaseTests
     {
         var algorithm = CreateEcdsaRow();
         Memory<byte> received = default;
-        Provider
+        Signer
             .Setup(x =>
                 x.SignAsync(
                     It.IsAny<RemoteSignatureRequest>(),
@@ -386,7 +386,7 @@ public class RemoteKeySigningTests : BaseTests
             SHA256.HashData(SigningInput),
             DSASignatureFormat.Rfc3279DerSequence
         );
-        Provider
+        Signer
             .Setup(x =>
                 x.SignAsync(
                     It.IsAny<RemoteSignatureRequest>(),
@@ -442,7 +442,7 @@ public class RemoteKeySigningTests : BaseTests
     [Fact]
     public async Task SignAsync_RecordsTheCallWithTheSuccessOutcome()
     {
-        Provider
+        Signer
             .Setup(x =>
                 x.SignAsync(
                     It.IsAny<RemoteSignatureRequest>(),
@@ -469,7 +469,7 @@ public class RemoteKeySigningTests : BaseTests
     [Fact]
     public async Task SignAsync_WhenRowHasNoDigest_RecordsTheCallWithTheSuccessOutcome()
     {
-        Provider
+        Signer
             .Setup(x =>
                 x.SignAsync(
                     It.IsAny<RemoteSignatureRequest>(),
@@ -496,7 +496,7 @@ public class RemoteKeySigningTests : BaseTests
     [Fact]
     public async Task SignAsync_WhenTheProviderRefuses_RecordsTheRefusal()
     {
-        Provider
+        Signer
             .Setup(x =>
                 x.SignAsync(
                     It.IsAny<RemoteSignatureRequest>(),
@@ -561,7 +561,7 @@ public class RemoteKeySigningTests : BaseTests
             SessionName = "signer",
         };
         var algorithm = CreateRsaRow(HashAlgorithmName.SHA256);
-        Provider
+        Signer
             .Setup(x =>
                 x.SignAsync(
                     It.Is<RemoteSignatureRequest>(r => ReferenceEquals(r.Access, access)),

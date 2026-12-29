@@ -65,7 +65,7 @@ public class RemoteKeyDecryptionTests : BaseTests
             KeyEncapsulationAlgorithm = "ML_KEM",
         };
 
-    private Mock<IRemotePublicKeyReader> Provider { get; }
+    private Mock<IRemotePublicKeyReader> PublicKeyReader { get; }
 
     private Mock<IRemoteKeyDecryptor> Decryptor { get; }
 
@@ -75,17 +75,17 @@ public class RemoteKeyDecryptionTests : BaseTests
 
     public RemoteKeyDecryptionTests()
     {
-        Provider = CreateStrictMock<IRemotePublicKeyReader>();
-        Decryptor = Provider.As<IRemoteKeyDecryptor>();
-        KeyAgreement = Provider.As<IRemoteKeyAgreement>();
-        Decapsulator = Provider.As<IRemoteKeyDecapsulator>();
+        PublicKeyReader = CreateStrictMock<IRemotePublicKeyReader>();
+        Decryptor = PublicKeyReader.As<IRemoteKeyDecryptor>();
+        KeyAgreement = PublicKeyReader.As<IRemoteKeyAgreement>();
+        Decapsulator = PublicKeyReader.As<IRemoteKeyDecapsulator>();
     }
 
     private RemoteKeyServices CreateServices() =>
         new()
         {
             Name = RemoteKeyProviderNames.AwsKms,
-            PublicKeyReader = Provider.Object,
+            PublicKeyReader = PublicKeyReader.Object,
             Decryptor = Decryptor.Object,
             KeyAgreement = KeyAgreement.Object,
             Decapsulator = Decapsulator.Object,
@@ -93,7 +93,7 @@ public class RemoteKeyDecryptionTests : BaseTests
 
     // A service that has only the public-key reader.
     private RemoteKeyServices CreateReaderOnlyServices() =>
-        new() { Name = RemoteKeyProviderNames.AwsKms, PublicKeyReader = Provider.Object };
+        new() { Name = RemoteKeyProviderNames.AwsKms, PublicKeyReader = PublicKeyReader.Object };
 
     private RemoteKeyBinding CreateBinding(
         RemoteKeyAlgorithm algorithm,

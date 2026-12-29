@@ -41,7 +41,7 @@ public class RemoteEccSecretKeyTests : BaseTests
             KeyAgreementAlgorithm = "ECDH",
         };
 
-    private Mock<IRemotePublicKeyReader> Provider { get; }
+    private Mock<IRemotePublicKeyReader> PublicKeyReader { get; }
 
     private Mock<IRemoteKeySigner> Signer { get; }
 
@@ -51,9 +51,9 @@ public class RemoteEccSecretKeyTests : BaseTests
 
     public RemoteEccSecretKeyTests()
     {
-        Provider = CreateStrictMock<IRemotePublicKeyReader>();
-        Signer = Provider.As<IRemoteKeySigner>();
-        KeyAgreement = Provider.As<IRemoteKeyAgreement>();
+        PublicKeyReader = CreateStrictMock<IRemotePublicKeyReader>();
+        Signer = PublicKeyReader.As<IRemoteKeySigner>();
+        KeyAgreement = PublicKeyReader.As<IRemoteKeyAgreement>();
     }
 
     protected override void Dispose(bool disposing)
@@ -77,7 +77,7 @@ public class RemoteEccSecretKeyTests : BaseTests
                 Services = new RemoteKeyServices
                 {
                     Name = RemoteKeyProviderNames.AwsKms,
-                    PublicKeyReader = Provider.Object,
+                    PublicKeyReader = PublicKeyReader.Object,
                     Signer = Signer.Object,
                     KeyAgreement = KeyAgreement.Object,
                 },

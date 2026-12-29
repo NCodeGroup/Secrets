@@ -25,7 +25,7 @@ public class RemoteMlKemSecretKeyTests : BaseTests
             KeyEncapsulationAlgorithm = "ML_KEM",
         };
 
-    private Mock<IRemotePublicKeyReader> Provider { get; }
+    private Mock<IRemotePublicKeyReader> PublicKeyReader { get; }
 
     private Mock<IRemoteKeyDecapsulator> Decapsulator { get; }
 
@@ -37,8 +37,8 @@ public class RemoteMlKemSecretKeyTests : BaseTests
 
     public RemoteMlKemSecretKeyTests()
     {
-        Provider = CreateStrictMock<IRemotePublicKeyReader>();
-        Decapsulator = Provider.As<IRemoteKeyDecapsulator>();
+        PublicKeyReader = CreateStrictMock<IRemotePublicKeyReader>();
+        Decapsulator = PublicKeyReader.As<IRemoteKeyDecapsulator>();
     }
 
     private RemoteMlKemSecretKey CreateKey() => CreateKey(PublicKey);
@@ -54,7 +54,7 @@ public class RemoteMlKemSecretKeyTests : BaseTests
                 Services = new RemoteKeyServices
                 {
                     Name = RemoteKeyProviderNames.AwsKms,
-                    PublicKeyReader = Provider.Object,
+                    PublicKeyReader = PublicKeyReader.Object,
                     Decapsulator = Decapsulator.Object,
                 },
                 Reference = new RemoteKeyReference(RemoteKeyProviderNames.AwsKms, KeyId),

@@ -31,7 +31,7 @@ public class RemoteSlhDsaSecretKeyTests : BaseTests
             IsExternalMu = false,
         };
 
-    private Mock<IRemotePublicKeyReader> Provider { get; }
+    private Mock<IRemotePublicKeyReader> PublicKeyReader { get; }
 
     private Mock<IRemoteKeySigner> Signer { get; }
 
@@ -41,8 +41,8 @@ public class RemoteSlhDsaSecretKeyTests : BaseTests
 
     public RemoteSlhDsaSecretKeyTests()
     {
-        Provider = CreateStrictMock<IRemotePublicKeyReader>();
-        Signer = Provider.As<IRemoteKeySigner>();
+        PublicKeyReader = CreateStrictMock<IRemotePublicKeyReader>();
+        Signer = PublicKeyReader.As<IRemoteKeySigner>();
     }
 
     private RemoteSlhDsaSecretKey CreateKey() => CreateKey(PublicKey);
@@ -58,7 +58,7 @@ public class RemoteSlhDsaSecretKeyTests : BaseTests
                 Services = new RemoteKeyServices
                 {
                     Name = RemoteKeyProviderNames.GoogleCloudKms,
-                    PublicKeyReader = Provider.Object,
+                    PublicKeyReader = PublicKeyReader.Object,
                     Signer = Signer.Object,
                 },
                 Reference = new RemoteKeyReference(RemoteKeyProviderNames.GoogleCloudKms, KeyId),
