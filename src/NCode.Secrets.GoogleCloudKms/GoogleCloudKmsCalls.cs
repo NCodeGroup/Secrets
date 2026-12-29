@@ -51,7 +51,7 @@ internal static class GoogleCloudKmsCalls
         // Cloud KMS answers a request whose checksum doesn't match with INVALID_ARGUMENT and asks the client to retry a
         // limited number of times (https://docs.cloud.google.com/kms/docs/data-integrity-guidelines); a refused
         // ciphertext answers the same status, so one more attempt tells a request damaged on its way from a
-        // ciphertext the key refuses.
+        // ciphertext the key refuses (ADR-1749).
         for (var attempt = 1; ; attempt++)
         {
             try
