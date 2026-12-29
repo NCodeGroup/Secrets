@@ -500,6 +500,24 @@ public class DefaultSecretKeyFactoryTests : BaseTests
         );
     }
 
+    // A certificate whose key usage is key agreement alone holds a key .NET reads only as an ECDH key (#265).
+    [Fact]
+    public void Create_WhenKeyAgreementCertificateHasNoPrivateKey_ReturnsEccPublicKey()
+    {
+        var factory = CreateSecretKeyFactory();
+        using var ecdh = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+        using var certificate = KeyAgreementCertificates.Create(ecdh);
+
+        var key = Assert.IsAssignableFrom<EccSecretKey>(
+            factory.Create(new KeyMetadata(), certificate)
+        );
+
+        Assert.False(key.HasPrivateKey);
+        Assert.True(key.HasCertificate);
+        Assert.Equal(certificate.Thumbprint, key.KeyId);
+        Assert.Equal(ecdh.ExportSubjectPublicKeyInfo(), key.ExportSubjectPublicKeyInfo());
+    }
+
     // A CA, a certificate it issued with its private key, and the CA's public certificate.
     internal static (X509Certificate2 Leaf, X509Certificate2 Issuer) CreateIssuedCertificate(
         ECDsa leafKey
