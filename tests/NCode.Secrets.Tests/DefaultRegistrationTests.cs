@@ -64,6 +64,8 @@ public sealed class DefaultRegistrationTests : BaseTests
     {
         var providerMock = CreateStrictMock<IRemoteKeyProvider>();
         providerMock.Setup(x => x.Name).Returns(RemoteKeyProviderNames.AwsKms).Verifiable();
+        var readerMock = CreateStrictMock<IRemotePublicKeyReader>();
+        readerMock.Setup(x => x.Name).Returns(RemoteKeyProviderNames.AwsKms).Verifiable();
         var sourceMock = CreateStrictMock<IRemoteKeyDescriptorSource>();
         sourceMock
             .Setup(x => x.Providers)
@@ -72,16 +74,19 @@ public sealed class DefaultRegistrationTests : BaseTests
         sourceMock.Setup(x => x.Algorithms).Returns([]).Verifiable();
         var serviceCollection = new ServiceCollection();
         serviceCollection.AddSingleton(providerMock.Object);
+        serviceCollection.AddSingleton<IRemoteKeyService>(readerMock.Object);
         serviceCollection.AddSingleton(sourceMock.Object);
         serviceCollection.AddSecretsLibrary();
         await using var serviceProvider = serviceCollection.BuildServiceProvider();
 
         var descriptorCatalog = serviceProvider.GetRequiredService<IRemoteKeyDescriptorCatalog>();
         var providerCatalog = serviceProvider.GetRequiredService<IRemoteKeyProviderCatalog>();
+        var serviceCatalog = serviceProvider.GetRequiredService<IRemoteKeyServiceCatalog>();
         var resolver = serviceProvider.GetRequiredService<IRemoteKeyResolver>();
 
         Assert.IsType<DefaultRemoteKeyDescriptorCatalog>(descriptorCatalog);
         Assert.IsType<DefaultRemoteKeyProviderCatalog>(providerCatalog);
+        Assert.IsType<DefaultRemoteKeyServiceCatalog>(serviceCatalog);
         Assert.IsType<DefaultRemoteKeyResolver>(resolver);
         Assert.True(
             providerCatalog.TryGetProvider(RemoteKeyProviderNames.AwsKms, out var provider)

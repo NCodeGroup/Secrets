@@ -54,6 +54,8 @@ public static class DefaultRegistration
         /// providers and signing algorithm rows.</description></item>
         /// <item><description><see cref="IRemoteKeyProviderCatalog"/> - Lookup over the registered remote key
         /// providers.</description></item>
+        /// <item><description><see cref="IRemoteKeyServiceCatalog"/> - Lookup over the contracts of the registered
+        /// remote key services.</description></item>
         /// <item><description><see cref="IRemoteKeyResolver"/> - Resolves the provider and the row of a remote key and
         /// reads its public half.</description></item>
         /// </list>
@@ -127,6 +129,10 @@ public static class DefaultRegistration
             serviceCollection.TryAddSingleton<
                 IRemoteKeyProviderCatalog,
                 DefaultRemoteKeyProviderCatalog
+            >();
+            serviceCollection.TryAddSingleton<
+                IRemoteKeyServiceCatalog,
+                DefaultRemoteKeyServiceCatalog
             >();
 
             // The remote key resolver is the one path that resolves, reads and creates a remote key, for every caller
