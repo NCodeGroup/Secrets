@@ -22,9 +22,9 @@ damaged on its way from a ciphertext that the key refuses.
 `INVALID_ARGUMENT` fails with `CryptographicException`.**
 
 1. **The extra send.** `GoogleCloudKmsCalls.RunRefusableAsync` sends the call a second time when the first answers
-   `INVALID_ARGUMENT`, and maps a second `INVALID_ARGUMENT` to a `CryptographicException` that carries it. The provider's
-   `DecryptAsync` and `DecapsulateAsync` go through it, and so does a call that ADR-1745 decision 6 sends through the
-   same code.
+   `INVALID_ARGUMENT`, and maps a second `INVALID_ARGUMENT` to a `CryptographicException` that carries it. The
+   provider's `DecryptAsync` and `DecapsulateAsync`, whose decapsulation ADR-1655 decision 4 records, go through it, and
+   so does a call that ADR-1745 decision 6 sends through the same code.
 2. **On top of the client library's retry.** Each of the two sends keeps the retrying call settings of ADR-1568
    decision 8, so each can make up to 4 attempts on `RESOURCE_EXHAUSTED`, `UNAVAILABLE` or `DEADLINE_EXCEEDED`; a
    failure other than `INVALID_ARGUMENT` propagates from the first send unchanged and is not sent again.
