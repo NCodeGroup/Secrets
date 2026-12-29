@@ -3,7 +3,6 @@
 
 using Azure.Security.KeyVault.Keys;
 using Azure.Security.KeyVault.Keys.Cryptography;
-using JetBrains.Annotations;
 
 namespace NCode.Secrets.AzureKeyVault.Facades;
 
@@ -12,10 +11,8 @@ namespace NCode.Secrets.AzureKeyVault.Facades;
 /// Vault provider makes every call to the service through it, a host's own code that reaches the same service can
 /// build on it, and a test can replace it so that nothing calls Azure.
 /// </summary>
-/// <seealso href="/guides/use-azure-key-vault/"/>
 // See ADR-1569 decision 2.
-[PublicAPI]
-public interface IAzureKeyVaultClientFactory
+internal interface IAzureKeyVaultClientFactory
 {
     /// <summary>
     /// Runs an operation with the client for the specified key, with the deployment's own identity. The same client

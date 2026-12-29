@@ -3,7 +3,6 @@
 
 using System.Collections.Concurrent;
 using Amazon.KeyManagementService;
-using JetBrains.Annotations;
 
 namespace NCode.Secrets.AwsKms.Facades;
 
@@ -23,10 +22,8 @@ namespace NCode.Secrets.AwsKms.Facades;
 /// is stored is kept: the others are never stored, so <see cref="Dispose"/> cannot dispose them.
 /// </para>
 /// </remarks>
-/// <seealso href="/guides/use-aws-kms/"/>
 // See ADR-1569 decision 2.
-[PublicAPI]
-public sealed class DefaultAwsKmsClientFactory : IAwsKmsClientFactory, IDisposable
+internal sealed class DefaultAwsKmsClientFactory : IAwsKmsClientFactory, IDisposable
 {
     /// <summary>
     /// Gets the clients that retry a failed call as the SDK does, by region, created on first use.

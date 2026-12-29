@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using Amazon.KeyManagementService;
-using JetBrains.Annotations;
 
 namespace NCode.Secrets.AwsKms.Facades;
 
@@ -11,10 +10,8 @@ namespace NCode.Secrets.AwsKms.Facades;
 /// service through it, a host's own code that reaches the same service can build on it, and a test can replace it so
 /// that nothing calls AWS.
 /// </summary>
-/// <seealso href="/guides/use-aws-kms/"/>
 // See ADR-1569 decision 2.
-[PublicAPI]
-public interface IAwsKmsClientFactory
+internal interface IAwsKmsClientFactory
 {
     /// <summary>
     /// Runs an operation with the client for the specified region, with the credentials of the deployment. The same

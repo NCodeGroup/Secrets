@@ -3,7 +3,6 @@
 
 using System.Diagnostics.CodeAnalysis;
 using Google.Cloud.Kms.V1;
-using JetBrains.Annotations;
 
 namespace NCode.Secrets.GoogleCloudKms.Facades;
 
@@ -17,10 +16,8 @@ namespace NCode.Secrets.GoogleCloudKms.Facades;
 /// created, so the first call fails when no credentials are found. A failure is not cached, so the next call tries
 /// again.
 /// </remarks>
-/// <seealso href="/guides/use-google-cloud-kms/"/>
 // See ADR-1569.
-[PublicAPI]
-public sealed class DefaultGoogleCloudKmsClientFactory : IGoogleCloudKmsClientFactory
+internal sealed class DefaultGoogleCloudKmsClientFactory : IGoogleCloudKmsClientFactory
 {
     /// <summary>
     /// The deployment's client once a call has created it, or <see langword="null"/> before then; it is read and set

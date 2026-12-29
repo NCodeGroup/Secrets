@@ -4,7 +4,6 @@
 using Amazon;
 using Amazon.KeyManagementService;
 using Amazon.Runtime;
-using JetBrains.Annotations;
 
 namespace NCode.Secrets.AwsKms.Facades;
 
@@ -14,10 +13,8 @@ namespace NCode.Secrets.AwsKms.Facades;
 /// a call that creates a key, which never retries. Every caller of the service uses it, including a client that a host
 /// builds with other credentials.
 /// </summary>
-/// <seealso href="/guides/use-aws-kms/"/>
 // See ADR-1568 decision 8.
-[PublicAPI]
-public static class AwsKmsClientConfiguration
+internal static class AwsKmsClientConfiguration
 {
     /// <summary>
     /// The maximum number of times the SDK retries a failed call.

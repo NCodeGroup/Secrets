@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using Google.Cloud.Kms.V1;
-using JetBrains.Annotations;
 
 namespace NCode.Secrets.GoogleCloudKms.Facades;
 
@@ -10,10 +9,8 @@ namespace NCode.Secrets.GoogleCloudKms.Facades;
 /// Runs calls with the Google Cloud Key Management Service client, so the code that holds, signs with, decrypts with
 /// and decapsulates with keys can be tested without calling Google Cloud.
 /// </summary>
-/// <seealso href="/guides/use-google-cloud-kms/"/>
 // See ADR-1569.
-[PublicAPI]
-public interface IGoogleCloudKmsClientFactory
+internal interface IGoogleCloudKmsClientFactory
 {
     /// <summary>
     /// Runs an operation with the client of the deployment, which uses the deployment's own credentials. The same
