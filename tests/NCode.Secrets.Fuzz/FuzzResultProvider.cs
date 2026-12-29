@@ -42,18 +42,8 @@ internal sealed class FuzzResultProvider
     public string Name => ProviderName;
 
     /// <inheritdoc />
-    public bool TryValidateKeyId(string keyId, [NotNullWhen(false)] out string? failure)
-    {
-        ArgumentNullException.ThrowIfNull(keyId);
-        if (keyId.Length > 0)
-        {
-            failure = null;
-            return true;
-        }
-
-        failure = "The key identifier is empty.";
-        return false;
-    }
+    public bool TryValidateKeyId(string keyId, [NotNullWhen(false)] out string? failure) =>
+        FuzzKeyIds.TryValidate(keyId, out failure);
 
     /// <inheritdoc />
     public bool TryValidateIdentity(string identity, [NotNullWhen(false)] out string? failure)
