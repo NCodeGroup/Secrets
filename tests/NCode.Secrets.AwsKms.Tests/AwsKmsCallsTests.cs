@@ -74,7 +74,9 @@ public class AwsKmsCallsTests
     [Fact]
     public void ZeroStream_Null_DoesNothing()
     {
-        AwsKmsCalls.ZeroStream(null);
+        var exception = Record.Exception(() => AwsKmsCalls.ZeroStream(null));
+
+        Assert.Null(exception);
     }
 
     #endregion
@@ -136,7 +138,9 @@ public class AwsKmsCallsTests
             Result = "made the signature",
         };
 
-        AwsKmsCalls.CheckResponse(check);
+        var exception = Record.Exception(() => AwsKmsCalls.CheckResponse(check));
+
+        Assert.Null(exception);
     }
 
     #endregion
