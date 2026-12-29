@@ -1,7 +1,9 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Buffers;
 using System.Diagnostics;
+using System.Security.Cryptography;
 using NCode.Secrets.RemoteKeys;
 
 namespace NCode.Secrets.Tests.RemoteKeys;
@@ -43,7 +45,7 @@ public class DefaultRemoteKeyServiceCatalogTests : BaseTests
         var descriptorCatalog = CreateDescriptorCatalog(RemoteKeyProviderNames.AwsKms);
 
         var exception = Assert.Throws<InvalidOperationException>(() =>
-            new DefaultRemoteKeyServiceCatalog(services, descriptorCatalog)
+            new DefaultRemoteKeyServiceCatalog(services, descriptorCatalog, [])
         );
 
         Assert.Contains("more than once for IRemotePublicKeyReader", exception.Message);
@@ -58,7 +60,8 @@ public class DefaultRemoteKeyServiceCatalogTests : BaseTests
         var descriptorCatalog = CreateDescriptorCatalog(RemoteKeyProviderNames.AwsKms);
         var catalog = new DefaultRemoteKeyServiceCatalog(
             [readerMock.Object, signerMock.Object],
-            descriptorCatalog
+            descriptorCatalog,
+            []
         );
 
         Assert.True(catalog.TryGetServices(RemoteKeyProviderNames.AwsKms, out var services));
@@ -77,7 +80,11 @@ public class DefaultRemoteKeyServiceCatalogTests : BaseTests
         var decryptor = readerMock.As<IRemoteKeyDecryptor>();
         var agreement = readerMock.As<IRemoteKeyAgreement>();
         var descriptorCatalog = CreateDescriptorCatalog(RemoteKeyProviderNames.AwsKms);
-        var catalog = new DefaultRemoteKeyServiceCatalog([readerMock.Object], descriptorCatalog);
+        var catalog = new DefaultRemoteKeyServiceCatalog(
+            [readerMock.Object],
+            descriptorCatalog,
+            []
+        );
 
         Assert.True(catalog.TryGetServices(RemoteKeyProviderNames.AwsKms, out var services));
         Assert.Same(decryptor.Object, services.Decryptor);
@@ -92,7 +99,7 @@ public class DefaultRemoteKeyServiceCatalogTests : BaseTests
         var descriptorCatalog = CreateDescriptorCatalog(RemoteKeyProviderNames.AwsKms);
 
         var exception = Assert.Throws<InvalidOperationException>(() =>
-            new DefaultRemoteKeyServiceCatalog([signerMock.Object], descriptorCatalog)
+            new DefaultRemoteKeyServiceCatalog([signerMock.Object], descriptorCatalog, [])
         );
 
         Assert.Contains("has no public key reader", exception.Message);
@@ -111,7 +118,7 @@ public class DefaultRemoteKeyServiceCatalogTests : BaseTests
         var descriptorCatalog = CreateDescriptorCatalog(RemoteKeyProviderNames.AwsKms);
 
         var exception = Assert.Throws<InvalidOperationException>(() =>
-            new DefaultRemoteKeyServiceCatalog(services, descriptorCatalog)
+            new DefaultRemoteKeyServiceCatalog(services, descriptorCatalog, [])
         );
 
         Assert.Contains("is not valid", exception.Message);
@@ -124,7 +131,7 @@ public class DefaultRemoteKeyServiceCatalogTests : BaseTests
         var descriptorCatalog = CreateDescriptorCatalog();
 
         Assert.Throws<InvalidOperationException>(() =>
-            new DefaultRemoteKeyServiceCatalog(services, descriptorCatalog)
+            new DefaultRemoteKeyServiceCatalog(services, descriptorCatalog, [])
         );
     }
 
@@ -134,7 +141,7 @@ public class DefaultRemoteKeyServiceCatalogTests : BaseTests
         var descriptorCatalog = CreateDescriptorCatalog(RemoteKeyProviderNames.AwsKms);
 
         Assert.Throws<InvalidOperationException>(() =>
-            new DefaultRemoteKeyServiceCatalog([], descriptorCatalog)
+            new DefaultRemoteKeyServiceCatalog([], descriptorCatalog, [])
         );
     }
 
@@ -151,7 +158,11 @@ public class DefaultRemoteKeyServiceCatalogTests : BaseTests
             RemoteKeyProviderNames.AwsKms,
             RemoteKeyProviderNames.AzureKeyVault
         );
-        var catalog = new DefaultRemoteKeyServiceCatalog([aws, azure.Object], descriptorCatalog);
+        var catalog = new DefaultRemoteKeyServiceCatalog(
+            [aws, azure.Object],
+            descriptorCatalog,
+            []
+        );
 
         Assert.True(catalog.TryGetServices(RemoteKeyProviderNames.AzureKeyVault, out var services));
         Assert.Equal(RemoteKeyProviderNames.AzureKeyVault, services.Name);
@@ -165,7 +176,11 @@ public class DefaultRemoteKeyServiceCatalogTests : BaseTests
         var readerMock = CreateReaderMock(RemoteKeyProviderNames.AwsKms);
         var managerMock = readerMock.As<IRemoteKeyManager>();
         var descriptorCatalog = CreateDescriptorCatalog(RemoteKeyProviderNames.AwsKms);
-        var catalog = new DefaultRemoteKeyServiceCatalog([readerMock.Object], descriptorCatalog);
+        var catalog = new DefaultRemoteKeyServiceCatalog(
+            [readerMock.Object],
+            descriptorCatalog,
+            []
+        );
 
         Assert.True(catalog.TryGetServices(RemoteKeyProviderNames.AwsKms, out var services));
 
@@ -184,7 +199,11 @@ public class DefaultRemoteKeyServiceCatalogTests : BaseTests
             .Returns(ValueTask.CompletedTask)
             .Verifiable();
         var descriptorCatalog = CreateDescriptorCatalog(name);
-        var catalog = new DefaultRemoteKeyServiceCatalog([readerMock.Object], descriptorCatalog);
+        var catalog = new DefaultRemoteKeyServiceCatalog(
+            [readerMock.Object],
+            descriptorCatalog,
+            []
+        );
         Assert.True(catalog.TryGetServices(name, out var services));
         var manager = services.Manager;
         Assert.NotNull(manager);
@@ -202,7 +221,8 @@ public class DefaultRemoteKeyServiceCatalogTests : BaseTests
         var descriptorCatalog = CreateDescriptorCatalog(RemoteKeyProviderNames.AwsKms);
         var catalog = new DefaultRemoteKeyServiceCatalog(
             [CreateReader(RemoteKeyProviderNames.AwsKms)],
-            descriptorCatalog
+            descriptorCatalog,
+            []
         );
 
         Assert.False(
@@ -217,11 +237,131 @@ public class DefaultRemoteKeyServiceCatalogTests : BaseTests
         var descriptorCatalog = CreateDescriptorCatalog(RemoteKeyProviderNames.AwsKms);
         var catalog = new DefaultRemoteKeyServiceCatalog(
             [CreateReader(RemoteKeyProviderNames.AwsKms)],
-            descriptorCatalog
+            descriptorCatalog,
+            []
         );
 
         Assert.False(catalog.TryGetServices("AWS-KMS", out _));
     }
 
+    #endregion
+
+    #region TryGetWrapper Tests
+
+    private Mock<IRemoteKeyWrapper> CreateWrapperMock(string name)
+    {
+        var mock = CreateStrictMock<IRemoteKeyWrapper>();
+        mock.Setup(x => x.Name).Returns(name).Verifiable();
+        return mock;
+    }
+
+    [Fact]
+    public void TryGetWrapper_WhenRegistered_ReturnsItBehindTheRecordingWrapper()
+    {
+        var wrapperMock = CreateWrapperMock(RemoteKeyProviderNames.AwsKms);
+        var catalog = new DefaultRemoteKeyServiceCatalog(
+            [],
+            CreateDescriptorCatalog(),
+            [wrapperMock.Object]
+        );
+
+        Assert.True(catalog.TryGetWrapper(RemoteKeyProviderNames.AwsKms, out var wrapper));
+
+        var recording = Assert.IsType<RecordingRemoteKeyWrapper>(wrapper);
+        Assert.Same(wrapperMock.Object, recording.Inner);
+        Assert.False(catalog.TryGetServices(RemoteKeyProviderNames.AwsKms, out _));
+    }
+
+    [Fact]
+    public void TryGetWrapper_WhenNotRegistered_ReturnsFalse()
+    {
+        var catalog = new DefaultRemoteKeyServiceCatalog([], CreateDescriptorCatalog(), []);
+
+        Assert.False(catalog.TryGetWrapper(RemoteKeyProviderNames.AwsKms, out var wrapper));
+        Assert.Null(wrapper);
+    }
+
+    [Fact]
+    public void Constructor_WhenTwoWrappersHaveOneName_Throws()
+    {
+        var wrappers = new[]
+        {
+            CreateWrapperMock(RemoteKeyProviderNames.AwsKms).Object,
+            CreateWrapperMock(RemoteKeyProviderNames.AwsKms).Object,
+        };
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            new DefaultRemoteKeyServiceCatalog([], CreateDescriptorCatalog(), wrappers)
+        );
+
+        Assert.Contains("wrapper 'aws-kms' is registered more than once", exception.Message);
+    }
+
+    [Fact]
+    public void Constructor_WhenAWrapperNameIsInvalid_Throws()
+    {
+        var wrappers = new[] { CreateWrapperMock("Not Valid").Object };
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            new DefaultRemoteKeyServiceCatalog([], CreateDescriptorCatalog(), wrappers)
+        );
+
+        Assert.Contains("wrapper name 'Not Valid' is not valid", exception.Message);
+    }
+
+    [Fact]
+    public async Task TryGetWrapper_WhenTheWrapperWrapsAndUnwraps_RecordsEachCall()
+    {
+        const string name = "catalog-wrap-kms";
+        var request = new RemoteKeyWrapRequest { KeyId = "key-1", Label = "label" };
+        var writer = new ArrayBufferWriter<byte>();
+        var wrapperMock = CreateWrapperMock(name);
+        wrapperMock
+            .Setup(x =>
+                x.WrapAsync(
+                    request,
+                    It.IsAny<ReadOnlyMemory<byte>>(),
+                    writer,
+                    CancellationToken.None
+                )
+            )
+            .ReturnsAsync(new RemoteKeyWrapResult { KeyId = "key-1/1" })
+            .Verifiable();
+        wrapperMock
+            .Setup(x =>
+                x.UnwrapAsync(
+                    request,
+                    It.IsAny<ReadOnlyMemory<byte>>(),
+                    writer,
+                    CancellationToken.None
+                )
+            )
+            .ThrowsAsync(new CryptographicException())
+            .Verifiable();
+        var catalog = new DefaultRemoteKeyServiceCatalog(
+            [],
+            CreateDescriptorCatalog(),
+            [wrapperMock.Object]
+        );
+        Assert.True(catalog.TryGetWrapper(name, out var wrapper));
+        using var recorder = new RemoteKeyTelemetryRecorder(name);
+
+        var result = await wrapper.WrapAsync(request, new byte[32], writer, CancellationToken.None);
+        await Assert.ThrowsAsync<CryptographicException>(async () =>
+            await wrapper.UnwrapAsync(request, new byte[40], writer, CancellationToken.None)
+        );
+
+        Assert.Equal("key-1/1", result.KeyId);
+        Assert.Equal(2, recorder.Activities.Count);
+        Assert.Equal(
+            "wrap_key",
+            recorder.Activities[0].GetTagItem("ncode.secrets.remote_key.operation")
+        );
+        Assert.Equal(
+            "unwrap_key",
+            recorder.Activities[1].GetTagItem("ncode.secrets.remote_key.operation")
+        );
+        Assert.Null(recorder.Activities[0].GetTagItem("ncode.secrets.remote_key.algorithm"));
+    }
     #endregion
 }

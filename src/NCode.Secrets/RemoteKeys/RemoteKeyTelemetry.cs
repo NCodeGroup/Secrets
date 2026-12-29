@@ -107,6 +107,16 @@ internal static class RemoteKeyTelemetry
     /// </summary>
     public const string ListKeysOperation = "list_keys";
 
+    /// <summary>
+    /// The operation of a call that wraps a key through a wrapper the catalog returns.
+    /// </summary>
+    public const string WrapKeyOperation = "wrap_key";
+
+    /// <summary>
+    /// The operation of a call that unwraps a key through a wrapper the catalog returns.
+    /// </summary>
+    public const string UnwrapKeyOperation = "unwrap_key";
+
     // The values of the outcome tag.
 
     /// <summary>

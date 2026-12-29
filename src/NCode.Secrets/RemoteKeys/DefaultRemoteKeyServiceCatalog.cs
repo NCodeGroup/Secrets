@@ -11,16 +11,20 @@ namespace NCode.Secrets.RemoteKeys;
 /// registered <see cref="IRemoteKeyService"/> instances by name, each manager behind a
 /// <see cref="RecordingRemoteKeyManager"/> that records each call that creates, destroys or retags a key, and each
 /// listing of keys, and the registered services are exactly the services that
-/// <see cref="IRemoteKeyDescriptorCatalog"/> describes.
+/// <see cref="IRemoteKeyDescriptorCatalog"/> describes. It also holds the registered <see cref="IRemoteKeyWrapper"/>
+/// instances by name, each behind a <see cref="RecordingRemoteKeyWrapper"/>, which need no descriptor.
 /// </summary>
 /// <param name="services">The registered remote key services.</param>
 /// <param name="descriptorCatalog">The catalog of described remote key providers.</param>
+/// <param name="wrappers">The registered remote key wrappers.</param>
 /// <exception cref="InvalidOperationException">A service name is invalid, two services of one name implement one
-/// contract, a name has no public key reader or no descriptor, or a descriptor has no service.</exception>
-// See ADR-1744 decision 2.
+/// contract, a name has no public key reader or no descriptor, a descriptor has no service, a wrapper name is invalid,
+/// or two wrappers have one name.</exception>
+// See ADR-1744 decision 2 and ADR-1745 decision 7.
 internal sealed class DefaultRemoteKeyServiceCatalog(
     IEnumerable<IRemoteKeyService> services,
-    IRemoteKeyDescriptorCatalog descriptorCatalog
+    IRemoteKeyDescriptorCatalog descriptorCatalog,
+    IEnumerable<IRemoteKeyWrapper> wrappers
 ) : IRemoteKeyServiceCatalog
 {
     /// <summary>
@@ -33,6 +37,52 @@ internal sealed class DefaultRemoteKeyServiceCatalog(
     /// <inheritdoc />
     public bool TryGetServices(string name, [NotNullWhen(true)] out RemoteKeyServices? services) =>
         ServicesByName.TryGetValue(name, out services);
+
+    /// <summary>
+    /// Gets the registered wrappers by their names, each behind its recording wrapper, which
+    /// <see cref="TryGetWrapper"/> looks up.
+    /// </summary>
+    private FrozenDictionary<string, IRemoteKeyWrapper> WrappersByName { get; } =
+        IndexWrappers(wrappers);
+
+    /// <inheritdoc />
+    public bool TryGetWrapper(string name, [NotNullWhen(true)] out IRemoteKeyWrapper? wrapper) =>
+        WrappersByName.TryGetValue(name, out wrapper);
+
+    /// <summary>
+    /// Indexes the registered wrappers by name, each behind a <see cref="RecordingRemoteKeyWrapper"/>, after it checks
+    /// that each wrapper has a valid name and that no two wrappers have one name.
+    /// </summary>
+    /// <param name="wrappers">The registered remote key wrappers.</param>
+    /// <returns>The wrappers, each behind its recording wrapper, by their names.</returns>
+    /// <exception cref="InvalidOperationException">A wrapper name is invalid, or two wrappers have one
+    /// name.</exception>
+    private static FrozenDictionary<string, IRemoteKeyWrapper> IndexWrappers(
+        IEnumerable<IRemoteKeyWrapper> wrappers
+    )
+    {
+        var byName = new Dictionary<string, IRemoteKeyWrapper>(StringComparer.Ordinal);
+        foreach (var wrapper in wrappers)
+        {
+            var name = wrapper.Name;
+            if (!RemoteKeyReference.IsValidProviderName(name))
+            {
+                throw new InvalidOperationException(
+                    $"The remote key wrapper name '{name}' is not valid."
+                );
+            }
+
+            IRemoteKeyWrapper recording = new RecordingRemoteKeyWrapper(wrapper);
+            if (!byName.TryAdd(name, recording))
+            {
+                throw new InvalidOperationException(
+                    $"The remote key wrapper '{name}' is registered more than once."
+                );
+            }
+        }
+
+        return byName.ToFrozenDictionary(StringComparer.Ordinal);
+    }
 
     /// <summary>
     /// Takes a contract slot of a name's group for a service, or throws when another service took it.

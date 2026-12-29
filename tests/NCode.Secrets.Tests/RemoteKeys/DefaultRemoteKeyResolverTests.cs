@@ -102,7 +102,8 @@ public class DefaultRemoteKeyResolverTests : BaseTests
         var descriptorCatalog = new DefaultRemoteKeyDescriptorCatalog([source.Object]);
         var serviceCatalog = new DefaultRemoteKeyServiceCatalog(
             [PublicKeyReader.Object],
-            descriptorCatalog
+            descriptorCatalog,
+            []
         );
 
         Resolver = new DefaultRemoteKeyResolver(
