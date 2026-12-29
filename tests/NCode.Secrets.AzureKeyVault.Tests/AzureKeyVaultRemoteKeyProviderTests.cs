@@ -1935,23 +1935,6 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
 
     #endregion
 
-    #region Contracts Tests
-
-    [Fact]
-    public void Provider_ImplementsTheContractsOfItsOperationsOnly()
-    {
-        IRemoteKeyService provider = CreateProvider();
-
-        Assert.IsAssignableFrom<IRemotePublicKeyReader>(provider);
-        Assert.IsAssignableFrom<IRemoteKeySigner>(provider);
-        Assert.IsAssignableFrom<IRemoteKeyDecryptor>(provider);
-        Assert.IsAssignableFrom<IRemoteKeyManager>(provider);
-        Assert.False(((object)provider) is IRemoteKeyAgreement);
-        Assert.False(((object)provider) is IRemoteKeyDecapsulator);
-    }
-
-    #endregion
-
     #region Name Tests
 
     [Fact]

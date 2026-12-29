@@ -184,9 +184,11 @@ public class DefaultRemoteKeyServiceCatalogTests : BaseTests
         var descriptorCatalog = CreateDescriptorCatalog(name);
         var catalog = new DefaultRemoteKeyServiceCatalog([readerMock.Object], descriptorCatalog);
         Assert.True(catalog.TryGetServices(name, out var services));
+        var manager = services.Manager;
+        Assert.NotNull(manager);
         using var recorder = new RemoteKeyTelemetryRecorder(name);
 
-        await services.Manager!.DestroyKeyAsync("key-1", CancellationToken.None);
+        await manager.DestroyKeyAsync("key-1", CancellationToken.None);
 
         var tags = recorder.CreateTags("destroy_key", algorithm: null, "success");
         recorder.AssertSingleCall(tags, ActivityStatusCode.Unset);
