@@ -6,6 +6,7 @@ using Google.Cloud.Kms.V1;
 using Grpc.Core;
 using Moq;
 using NCode.Secrets.GoogleCloudKms.Facades;
+using NCode.Secrets.RemoteKeys;
 using Xunit;
 
 namespace NCode.Secrets.GoogleCloudKms.Tests;
@@ -56,6 +57,46 @@ public class GoogleCloudKmsCallsTests : BaseTests
     #region RunRefusableAsync Tests
 
     [Fact]
+    public async Task RunRefusableAsync_WithAnAccess_UsesTheClientOfTheAccess()
+    {
+        var access = new RemoteKeyAccess
+        {
+            Identity = "signer@my-project.iam.gserviceaccount.com",
+            SessionName = "session-1",
+        };
+        ClientFactory
+            .Setup(x =>
+                x.ExecuteAsync(
+                    access,
+                    It.IsAny<Func<KeyManagementServiceClient, CancellationToken, ValueTask<int>>>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .Returns(
+                (
+                    RemoteKeyAccess _,
+                    Func<KeyManagementServiceClient, CancellationToken, ValueTask<int>> operation,
+                    CancellationToken cancellationToken
+                ) => operation(Client.Object, cancellationToken)
+            )
+            .Verifiable();
+
+        var result = await GoogleCloudKmsCalls.RunRefusableAsync<int>(
+            ClientFactory.Object,
+            access,
+            (client, _) =>
+            {
+                Assert.Same(Client.Object, client);
+                return new ValueTask<int>(42);
+            },
+            KeyVersionId,
+            CancellationToken.None
+        );
+
+        Assert.Equal(42, result);
+    }
+
+    [Fact]
     public async Task RunRefusableAsync_WhenOnlyTheFirstAttemptAnswersInvalidArgument_ReturnsResult()
     {
         var rpcException = new RpcException(new Status(StatusCode.InvalidArgument, "bad"));
@@ -66,6 +107,7 @@ public class GoogleCloudKmsCallsTests : BaseTests
 
         var result = await GoogleCloudKmsCalls.RunRefusableAsync<int>(
             ClientFactory.Object,
+            null,
             (_, _) => new ValueTask<int>(1),
             KeyVersionId,
             CancellationToken.None
@@ -84,6 +126,7 @@ public class GoogleCloudKmsCallsTests : BaseTests
         var exception = await Assert.ThrowsAsync<CryptographicException>(async () =>
             await GoogleCloudKmsCalls.RunRefusableAsync<int>(
                 ClientFactory.Object,
+                null,
                 (_, _) => new ValueTask<int>(1),
                 KeyVersionId,
                 CancellationToken.None
@@ -107,6 +150,7 @@ public class GoogleCloudKmsCallsTests : BaseTests
         var exception = await Assert.ThrowsAsync<RpcException>(async () =>
             await GoogleCloudKmsCalls.RunRefusableAsync<int>(
                 ClientFactory.Object,
+                null,
                 (_, _) => new ValueTask<int>(1),
                 KeyVersionId,
                 CancellationToken.None
@@ -126,6 +170,7 @@ public class GoogleCloudKmsCallsTests : BaseTests
 
         var result = await GoogleCloudKmsCalls.RunRefusableAsync<int>(
             ClientFactory.Object,
+            null,
             (client, cancellationToken) =>
             {
                 Assert.Same(Client.Object, client);
@@ -149,6 +194,7 @@ public class GoogleCloudKmsCallsTests : BaseTests
         var exception = await Assert.ThrowsAsync<OperationCanceledException>(async () =>
             await GoogleCloudKmsCalls.RunRefusableAsync<int>(
                 ClientFactory.Object,
+                null,
                 (_, _) => new ValueTask<int>(1),
                 KeyVersionId,
                 CancellationToken.None
@@ -157,6 +203,41 @@ public class GoogleCloudKmsCallsTests : BaseTests
 
         Assert.Same(canceled, exception);
         Assert.Equal(1, Calls);
+    }
+
+    #endregion
+
+    #region ThrowIfAccessIsNotValid Tests
+
+    [Fact]
+    public void ThrowIfAccessIsNotValid_NoAccessOrAServiceAccount_DoesNotThrow()
+    {
+        GoogleCloudKmsCalls.ThrowIfAccessIsNotValid(null, "request");
+        GoogleCloudKmsCalls.ThrowIfAccessIsNotValid(
+            new RemoteKeyAccess
+            {
+                Identity = "signer@my-project.iam.gserviceaccount.com",
+                SessionName = "session-1",
+            },
+            "request"
+        );
+    }
+
+    [Fact]
+    public void ThrowIfAccessIsNotValid_NotAServiceAccount_ThrowsArgumentException()
+    {
+        var access = new RemoteKeyAccess
+        {
+            Identity = "arn:aws:iam::123456789012:role/signer",
+            SessionName = "session-1",
+        };
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            GoogleCloudKmsCalls.ThrowIfAccessIsNotValid(access, "request")
+        );
+
+        Assert.Equal("request", exception.ParamName);
+        Assert.StartsWith(GoogleCloudKmsCalls.NotServiceAccountMessage, exception.Message);
     }
 
     #endregion

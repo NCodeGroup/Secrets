@@ -230,6 +230,31 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
             )
             .Verifiable();
 
+    // The factory runs the operation with the client mock, as it runs it with the client of the access.
+    private void SetupAccessClient<TResult>(RemoteKeyAccess access) =>
+        ClientFactory
+            .Setup(x =>
+                x.ExecuteAsync(
+                    access,
+                    It.IsAny<
+                        Func<KeyManagementServiceClient, CancellationToken, ValueTask<TResult>>
+                    >(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .Returns(
+                (
+                    RemoteKeyAccess _,
+                    Func<
+                        KeyManagementServiceClient,
+                        CancellationToken,
+                        ValueTask<TResult>
+                    > operation,
+                    CancellationToken token
+                ) => operation(Client.Object, token)
+            )
+            .Verifiable();
+
     private void SetupCreateVersion(
         Func<int, Task<CryptoKeyVersion>> respond,
         Action<CreateCryptoKeyVersionRequest, CallSettings?>? capture = null
@@ -1202,14 +1227,43 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     }
 
     [Fact]
-    public async Task GetPublicKeyAsync_WithAnAccess_ThrowsArgumentException()
+    public async Task GetPublicKeyAsync_WithAnAccess_UsesTheClientOfTheAccess()
+    {
+        var access = CreateAccess();
+        var versionName = VersionName(CreateCreationRequest(Es256));
+        SetupAccessClient<CryptoKeyVersion>(access);
+        SetupAccessClient<PublicKey>(access);
+        SetupGetVersion(_ => CryptoKeyVersion.Types.CryptoKeyVersionState.Enabled);
+        SetupGetPublicKey(CreatePublicKey(versionName));
+        IRemotePublicKeyReader provider = CreateProvider();
+
+        var written = await ReadPublicKeyAsync(
+            provider,
+            new RemotePublicKeyRequest
+            {
+                KeyId = versionName,
+                Algorithm = Es256,
+                Access = access,
+            },
+            CancellationToken.None
+        );
+
+        Assert.Equal(PublicKeySpki, written);
+    }
+
+    [Fact]
+    public async Task GetPublicKeyAsync_WithAnAccessThatIsNotAServiceAccount_ThrowsArgumentException()
     {
         IRemotePublicKeyReader reader = CreateProvider();
         var request = new RemotePublicKeyRequest
         {
             KeyId = SignKeyName,
             Algorithm = Rs256,
-            Access = CreateAccess(),
+            Access = new RemoteKeyAccess
+            {
+                Identity = "arn:aws:iam::123456789012:role/signer",
+                SessionName = "session-1",
+            },
         };
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
@@ -1220,7 +1274,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
             )
         );
         Assert.Equal("request", exception.ParamName);
-        Assert.Contains("no access", exception.Message);
+        Assert.StartsWith(GoogleCloudKmsCalls.NotServiceAccountMessage, exception.Message);
     }
 
     #endregion
@@ -1584,22 +1638,28 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     }
 
     [Fact]
-    public async Task SignAsync_WithAnAccess_ThrowsArgumentException()
+    public async Task SignAsync_WithAnAccess_UsesTheClientOfTheAccess()
     {
+        var access = CreateAccess();
+        var signature = RandomNumberGenerator.GetBytes(384);
+        SetupAccessClient<AsymmetricSignResponse>(access);
+        SetupSign(CreateDigestSignResponse(signature));
         IRemoteKeySigner signer = CreateProvider();
-        var request = new RemoteSignatureRequest
-        {
-            KeyId = SignKeyName,
-            Algorithm = Rs256,
-            Data = new byte[32],
-            Access = CreateAccess(),
-        };
+        var buffer = new byte[512];
 
-        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
-            await signer.SignAsync(request, new byte[512], CancellationToken.None)
+        var written = await signer.SignAsync(
+            new RemoteSignatureRequest
+            {
+                KeyId = SignKeyName,
+                Algorithm = Rs256,
+                Data = new byte[32],
+                Access = access,
+            },
+            buffer,
+            CancellationToken.None
         );
-        Assert.Equal("request", exception.ParamName);
-        Assert.Contains("no access", exception.Message);
+
+        Assert.Equal(signature, buffer[..written]);
     }
 
     #endregion
@@ -1872,22 +1932,28 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     }
 
     [Fact]
-    public async Task DecryptAsync_WithAnAccess_ThrowsArgumentException()
+    public async Task DecryptAsync_WithAnAccess_UsesTheClientOfTheAccess()
     {
+        var access = CreateAccess();
+        var plaintext = RandomNumberGenerator.GetBytes(32);
+        SetupAccessClient<AsymmetricDecryptResponse>(access);
+        SetupDecrypt(CreateDecryptResponse(plaintext));
         IRemoteKeyDecryptor decryptor = CreateProvider();
-        var request = new RemoteDecryptionRequest
-        {
-            KeyId = SignKeyName,
-            Algorithm = RsaOaep256,
-            Ciphertext = new byte[384],
-            Access = CreateAccess(),
-        };
+        var buffer = new byte[64];
 
-        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
-            await decryptor.DecryptAsync(request, new byte[32], CancellationToken.None)
+        var written = await decryptor.DecryptAsync(
+            new RemoteDecryptionRequest
+            {
+                KeyId = SignKeyName,
+                Algorithm = RsaOaep256,
+                Ciphertext = new byte[384],
+                Access = access,
+            },
+            buffer,
+            CancellationToken.None
         );
-        Assert.Equal("request", exception.ParamName);
-        Assert.Contains("no access", exception.Message);
+
+        Assert.Equal(plaintext, buffer[..written]);
     }
 
     #endregion
@@ -2162,22 +2228,28 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     }
 
     [Fact]
-    public async Task DecapsulateAsync_WithAnAccess_ThrowsArgumentException()
+    public async Task DecapsulateAsync_WithAnAccess_UsesTheClientOfTheAccess()
     {
+        var access = CreateAccess();
+        var secret = RandomNumberGenerator.GetBytes(32);
+        SetupAccessClient<DecapsulateResponse>(access);
+        SetupDecapsulate(CreateDecapsulateResponse(secret));
         IRemoteKeyDecapsulator decapsulator = CreateProvider();
-        var request = new RemoteDecapsulationRequest
-        {
-            KeyId = SignKeyName,
-            Algorithm = MlKem768,
-            Ciphertext = new byte[1088],
-            Access = CreateAccess(),
-        };
+        var buffer = new byte[32];
 
-        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
-            await decapsulator.DecapsulateAsync(request, new byte[32], CancellationToken.None)
+        var written = await decapsulator.DecapsulateAsync(
+            new RemoteDecapsulationRequest
+            {
+                KeyId = SignKeyName,
+                Algorithm = MlKem768,
+                Ciphertext = new byte[1088],
+                Access = access,
+            },
+            buffer,
+            CancellationToken.None
         );
-        Assert.Equal("request", exception.ParamName);
-        Assert.Contains("no access", exception.Message);
+
+        Assert.Equal(secret, buffer[..written]);
     }
 
     #endregion

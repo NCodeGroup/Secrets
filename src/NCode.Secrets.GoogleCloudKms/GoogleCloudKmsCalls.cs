@@ -1,20 +1,99 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
+using System.Text.RegularExpressions;
 using Google.Api.Gax.Grpc;
 using Google.Cloud.Kms.V1;
 using Grpc.Core;
 using NCode.Secrets.GoogleCloudKms.Facades;
+using NCode.Secrets.RemoteKeys;
 
 namespace NCode.Secrets.GoogleCloudKms;
 
 /// <summary>
-/// Holds the call code that the Google Cloud KMS service's operations share: the settings of a call, the mapping of a
-/// refused ciphertext and the checks of a response against its integrity checksums.
+/// Holds the call code that the Google Cloud KMS service's operations and its key wrapper share: the checks of an
+/// access, the choice of the client for an access, the settings of a call, the mapping of a refused ciphertext and the
+/// checks of a response against its integrity checksums.
 /// </summary>
-internal static class GoogleCloudKmsCalls
+internal static partial class GoogleCloudKmsCalls
 {
+    /// <summary>
+    /// The message that says an identity is not that of a Google Cloud service account.
+    /// </summary>
+    internal const string NotServiceAccountMessage =
+        "The identity is not the e-mail address of a Google Cloud service account.";
+
+    /// <summary>
+    /// Gets the regular expression that a service account e-mail address must match: a local part of lowercase
+    /// letters, digits, <c>.</c>, <c>_</c> and <c>-</c> that starts with a letter or digit, and a domain of lowercase
+    /// labels that ends in <c>.gserviceaccount.com</c>.
+    /// </summary>
+    /// <returns>The generated <see cref="Regex"/> for a service account e-mail address.</returns>
+    [GeneratedRegex(
+        @"^[a-z0-9][a-z0-9._-]*@[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*\.gserviceaccount\.com\z"
+    )]
+    private static partial Regex ServiceAccountPattern();
+
+    /// <summary>
+    /// Checks that an identity is the e-mail address of a Google Cloud service account.
+    /// </summary>
+    /// <param name="identity">The identity to check.</param>
+    /// <param name="failure">The reason the identity is not valid, when it isn't.</param>
+    /// <returns><see langword="true"/> when the identity is valid.</returns>
+    internal static bool TryValidateIdentity(
+        string identity,
+        [NotNullWhen(false)] out string? failure
+    )
+    {
+        ArgumentNullException.ThrowIfNull(identity);
+
+        if (ServiceAccountPattern().IsMatch(identity))
+        {
+            failure = null;
+            return true;
+        }
+
+        failure = NotServiceAccountMessage;
+        return false;
+    }
+
+    /// <summary>
+    /// Throws when a request carries an access whose identity is not the e-mail address of a service account. The
+    /// service impersonates the service account, so it ignores the binding and the session name of the access.
+    /// </summary>
+    /// <param name="access">The access of the request, or <see langword="null"/>.</param>
+    /// <param name="paramName">The name of the request's parameter.</param>
+    /// <exception cref="ArgumentException">Thrown when the identity of the access is not valid.</exception>
+    // See ADR-1745 decision 4.
+    internal static void ThrowIfAccessIsNotValid(RemoteKeyAccess? access, string paramName)
+    {
+        if (access is not null && !TryValidateIdentity(access.Identity, out var failure))
+        {
+            throw new ArgumentException(failure, paramName);
+        }
+    }
+
+    /// <summary>
+    /// Runs an operation with the deployment's client, or with the client of an access when the request carries one.
+    /// </summary>
+    /// <typeparam name="TResult">The type of the result of the operation.</typeparam>
+    /// <param name="clientFactory">The factory of the clients.</param>
+    /// <param name="access">The access of the request, or <see langword="null"/> for the deployment's client.</param>
+    /// <param name="operation">The operation to run with the client.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The result of the operation.</returns>
+    internal static ValueTask<TResult> ExecuteAsync<TResult>(
+        IGoogleCloudKmsClientFactory clientFactory,
+        RemoteKeyAccess? access,
+        Func<KeyManagementServiceClient, CancellationToken, ValueTask<TResult>> operation,
+        CancellationToken cancellationToken
+    ) =>
+        access is null
+            ? clientFactory.ExecuteAsync(operation, cancellationToken)
+            : clientFactory.ExecuteAsync(access, operation, cancellationToken);
+
     /// <summary>
     /// The number of sends, the first included, that <see cref="RunRefusableAsync{TResult}"/> makes of a request the
     /// service answers with <c>InvalidArgument</c> (ADR-1749 decision 1).
@@ -42,6 +121,7 @@ internal static class GoogleCloudKmsCalls
     /// </summary>
     /// <typeparam name="TResult">The type of the result of the operation.</typeparam>
     /// <param name="clientFactory">The factory of the client that runs the operation.</param>
+    /// <param name="access">The access of the request, or <see langword="null"/> for the deployment's client.</param>
     /// <param name="operation">The operation to run with the client.</param>
     /// <param name="keyId">The resource name of the key version that was asked to process the ciphertext.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
@@ -49,6 +129,7 @@ internal static class GoogleCloudKmsCalls
     /// <exception cref="CryptographicException">The service refuses the ciphertext with <c>InvalidArgument</c>.</exception>
     internal static async ValueTask<TResult> RunRefusableAsync<TResult>(
         IGoogleCloudKmsClientFactory clientFactory,
+        RemoteKeyAccess? access,
         Func<KeyManagementServiceClient, CancellationToken, ValueTask<TResult>> operation,
         string keyId,
         CancellationToken cancellationToken
@@ -62,8 +143,7 @@ internal static class GoogleCloudKmsCalls
         {
             try
             {
-                return await clientFactory
-                    .ExecuteAsync(operation, cancellationToken)
+                return await ExecuteAsync(clientFactory, access, operation, cancellationToken)
                     .ConfigureAwait(false);
             }
             catch (RpcException exception) when (exception.StatusCode == StatusCode.InvalidArgument)
