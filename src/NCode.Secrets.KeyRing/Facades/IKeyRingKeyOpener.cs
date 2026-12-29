@@ -2,15 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Security.Cryptography;
-using JetBrains.Annotations;
 using NCode.Secrets.KeyRing.Options;
 
 namespace NCode.Secrets.KeyRing.Facades;
 
 /// <summary>
 /// Opens a key that a key store of the operating system holds, as the .NET object that signs, decrypts or agrees keys
-/// with it. The key-ring provider opens every key through it, a host can replace it to supply a PIN its own way, and a
-/// test can replace it so that no key store is needed.
+/// with it. The key-ring provider opens every key through it, and a test can replace it so that no key store is
+/// needed.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -23,10 +22,8 @@ namespace NCode.Secrets.KeyRing.Facades;
 /// key-ring provider keeps each object for its own life and uses it one call at a time.
 /// </para>
 /// </remarks>
-/// <seealso href="/guides/use-a-key-ring/"/>
 // See ADR-1710 decisions 6 and 7.
-[PublicAPI]
-public interface IKeyRingKeyOpener
+internal interface IKeyRingKeyOpener
 {
     /// <summary>
     /// Opens an RSA key.

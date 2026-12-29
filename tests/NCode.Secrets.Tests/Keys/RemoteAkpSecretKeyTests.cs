@@ -39,7 +39,9 @@ public class RemoteAkpSecretKeyTests : BaseTests
             IsExternalMu = false,
         };
 
-    private Mock<IRemoteKeyProvider> Provider { get; }
+    private Mock<IRemotePublicKeyReader> PublicKeyReader { get; }
+
+    private Mock<IRemoteKeySigner> Signer { get; }
 
     private byte[] PublicKey { get; } = RandomNumberGenerator.GetBytes(1312);
 
@@ -47,7 +49,8 @@ public class RemoteAkpSecretKeyTests : BaseTests
 
     public RemoteAkpSecretKeyTests()
     {
-        Provider = CreateStrictMock<IRemoteKeyProvider>();
+        PublicKeyReader = CreateStrictMock<IRemotePublicKeyReader>();
+        Signer = PublicKeyReader.As<IRemoteKeySigner>();
     }
 
     private RemoteAkpSecretKey CreateKey() => CreateKey(Row, PublicKey);
@@ -60,7 +63,12 @@ public class RemoteAkpSecretKeyTests : BaseTests
             SubjectPublicKeyInfo,
             new RemoteKeyBinding
             {
-                Provider = Provider.Object,
+                Services = new RemoteKeyServices
+                {
+                    Name = RemoteKeyProviderNames.AwsKms,
+                    PublicKeyReader = PublicKeyReader.Object,
+                    Signer = Signer.Object,
+                },
                 Reference = new RemoteKeyReference(RemoteKeyProviderNames.AwsKms, KeyId),
                 Algorithm = row,
             }
@@ -166,7 +174,7 @@ public class RemoteAkpSecretKeyTests : BaseTests
         var mu = new byte[MlDsaExternalMu.SizeInBytes];
         MlDsaExternalMu.Compute(PublicKey, signingInput, mu);
         var providerSignature = RandomNumberGenerator.GetBytes(2420);
-        Provider
+        Signer
             .Setup(x =>
                 x.SignAsync(
                     It.Is<RemoteSignatureRequest>(r =>

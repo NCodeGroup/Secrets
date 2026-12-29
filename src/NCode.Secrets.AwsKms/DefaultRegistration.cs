@@ -25,7 +25,7 @@ public static class DefaultRegistration
     extension(IServiceBuilder<SecretsLibrary> builder)
     {
         /// <summary>
-        /// Registers the AWS Key Management Service <see cref="IRemoteKeyProvider"/>, which creates keys that never
+        /// Registers the AWS Key Management Service <see cref="IRemoteKeyService"/>, which creates keys that never
         /// leave the service, signs, decrypts, agrees and decapsulates with them, and schedules them for deletion,
         /// together with the <see cref="IRemoteKeyDescriptorSource"/> that describes the provider and maps each JOSE
         /// algorithm, or a post-quantum key's parameter set, to the key specification and algorithm of the service. The
@@ -64,7 +64,7 @@ public static class DefaultRegistration
             serviceCollection.TryAddSingleton<IAwsKmsClientFactory, DefaultAwsKmsClientFactory>();
 
             serviceCollection.TryAddEnumerableSingleton<
-                IRemoteKeyProvider,
+                IRemoteKeyService,
                 AwsKmsRemoteKeyProvider
             >();
 
@@ -77,7 +77,7 @@ public static class DefaultRegistration
         }
 
         /// <summary>
-        /// Registers the AWS Key Management Service <see cref="IRemoteKeyProvider"/> and its
+        /// Registers the AWS Key Management Service <see cref="IRemoteKeyService"/> and its
         /// <see cref="IRemoteKeyDescriptorSource"/> as <c>AddAwsKmsRemoteKeyProvider</c> does, but only when the
         /// <c>SecretProtection:RemoteKeyProviders:AwsKms</c> section exists. A section without a region registers a
         /// provider that creates no keys.

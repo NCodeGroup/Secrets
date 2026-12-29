@@ -295,6 +295,9 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         Assert.Equal("deployment-1", options.Tags[DeploymentTag]);
     }
 
+    private static RemoteKeyAccess CreateAccess() =>
+        new() { Identity = "contoso.onmicrosoft.com", SessionName = "session-1" };
+
     #region CreateKeyAsync Tests
 
     [Fact]
@@ -310,7 +313,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         SetupCreateRsaKey(CreateKey(keyId, new JsonWebKey(rsa, false, null)), captured =>
             sent = captured
         );
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         var result = await provider.CreateKeyAsync(request, CancellationToken.None);
 
@@ -336,7 +339,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
             CreateKey(keyId, new JsonWebKey(rsa, false, UnwrapOperations)),
             captured => sent = captured
         );
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         var result = await provider.CreateKeyAsync(request, CancellationToken.None);
 
@@ -350,7 +353,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
     [Fact]
     public async Task CreateKeyAsync_KeyAgreementRow_Throws()
     {
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
         var row = new RemoteKeyAgreementAlgorithm
         {
             Provider = RemoteKeyProviderNames.AzureKeyVault,
@@ -382,7 +385,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         SetupCreateRsaKey(CreateKey(keyId, new JsonWebKey(rsa, false, null)), captured =>
             sent = captured
         );
-        var provider = CreateProvider(hardwareProtected: false);
+        IRemoteKeyManager provider = CreateProvider(hardwareProtected: false);
 
         var result = await provider.CreateKeyAsync(request, CancellationToken.None);
 
@@ -405,7 +408,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         SetupCreateEcKey(CreateKey(keyId, new JsonWebKey(ecdsa, false, null)), captured =>
             sent = captured
         );
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         var result = await provider.CreateKeyAsync(request, CancellationToken.None);
 
@@ -429,7 +432,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
             CreateKey($"{VaultUri}/keys/{request.GroupName}-h", new JsonWebKey(rsa, false, null)),
             _ => { }
         );
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         await Assert.ThrowsAsync<CryptographicException>(() =>
             provider.CreateKeyAsync(request, CancellationToken.None).AsTask()
@@ -454,7 +457,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         SetupCreateRsaKey(CreateKey(keyId, new JsonWebKey(rsa, false, null)), captured =>
             sent = captured
         );
-        var provider = CreateProvider(maxKeyVersions: 2);
+        IRemoteKeyManager provider = CreateProvider(maxKeyVersions: 2);
 
         var result = await provider.CreateKeyAsync(request, CancellationToken.None);
 
@@ -484,7 +487,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
             )
             .ThrowsAsync(new RequestFailedException(409, "Conflict."))
             .Verifiable();
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         var result = await provider.CreateKeyAsync(request, CancellationToken.None);
 
@@ -504,7 +507,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         SetupCreateRsaKey(CreateKey(keyId, new JsonWebKey(rsa, false, null)), captured =>
             sent = captured
         );
-        var provider = CreateProvider(maxKeyVersions: 2);
+        IRemoteKeyManager provider = CreateProvider(maxKeyVersions: 2);
 
         var result = await provider.CreateKeyAsync(request, CancellationToken.None);
 
@@ -532,7 +535,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         SetupCreateRsaKey(CreateKey(keyId, new JsonWebKey(rsa, false, null)), captured =>
             sent = captured
         );
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         var result = await provider.CreateKeyAsync(request, CancellationToken.None);
 
@@ -550,7 +553,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
             )
             .Returns(() => CreatePageable(CreateVersion(enabled: true)))
             .Verifiable();
-        var provider = CreateProvider(maxKeyVersions: 1);
+        IRemoteKeyManager provider = CreateProvider(maxKeyVersions: 1);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             provider.CreateKeyAsync(CreateCreationRequest(Rs256), CancellationToken.None).AsTask()
@@ -569,7 +572,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
     [Fact]
     public async Task CreateKeyAsync_VaultUriUnset_Throws()
     {
-        var provider = CreateProvider(vaultUri: null);
+        IRemoteKeyManager provider = CreateProvider(vaultUri: null);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             provider.CreateKeyAsync(CreateCreationRequest(Rs256), CancellationToken.None).AsTask()
@@ -579,7 +582,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
     [Fact]
     public async Task CreateKeyAsync_TagPrefixUnset_Throws()
     {
-        var provider = CreateProvider(tagPrefix: null);
+        IRemoteKeyManager provider = CreateProvider(tagPrefix: null);
 
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             provider.CreateKeyAsync(CreateCreationRequest(Rs256), CancellationToken.None).AsTask()
@@ -591,7 +594,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
     [Fact]
     public async Task CreateKeyAsync_SecretTypeOfAnotherFamily_Throws()
     {
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(() =>
             provider
@@ -608,7 +611,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
     [Fact]
     public async Task CreateKeyAsync_EllipticCurveRowWithoutCurve_Throws()
     {
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(() =>
             provider
@@ -632,7 +635,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         using var rsa = RSA.Create(2048);
         SetupKeyClient<Response<KeyVaultKey>>(VaultUri);
         SetupGetKey(CreateKey(KeyVersionId, new JsonWebKey(rsa, false, SigningOperations)));
-        var provider = CreateProvider();
+        IRemotePublicKeyReader provider = CreateProvider();
         var writer = new ArrayBufferWriter<byte>();
 
         await provider.GetPublicKeyAsync(
@@ -650,7 +653,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         using var rsa = RSA.Create(2048);
         SetupKeyClient<Response<KeyVaultKey>>(VaultUri);
         SetupGetKey(CreateKey(KeyVersionId, new JsonWebKey(rsa, false, UnwrapOperations)));
-        var provider = CreateProvider();
+        IRemotePublicKeyReader provider = CreateProvider();
         var writer = new ArrayBufferWriter<byte>();
 
         await provider.GetPublicKeyAsync(
@@ -668,7 +671,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         using var rsa = RSA.Create(2048);
         SetupKeyClient<Response<KeyVaultKey>>(VaultUri);
         SetupGetKey(CreateKey(KeyVersionId, new JsonWebKey(rsa, false, SigningOperations)));
-        var provider = CreateProvider();
+        IRemotePublicKeyReader provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<CryptographicException>(() =>
             provider
@@ -690,7 +693,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         using var rsa = RSA.Create(2048);
         SetupKeyClient<Response<KeyVaultKey>>(VaultUri);
         SetupGetKey(CreateKey(KeyVersionId, new JsonWebKey(rsa, false, UnwrapOperations)));
-        var provider = CreateProvider();
+        IRemotePublicKeyReader provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<CryptographicException>(() =>
             provider
@@ -712,7 +715,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         SetupKeyClient<Response<KeyVaultKey>>(VaultUri);
         SetupGetKey(CreateKey(KeyVersionId, new JsonWebKey(ecdsa, false, SigningOperations)));
-        var provider = CreateProvider();
+        IRemotePublicKeyReader provider = CreateProvider();
         var writer = new ArrayBufferWriter<byte>();
 
         await provider.GetPublicKeyAsync(
@@ -727,7 +730,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
     [Fact]
     public async Task GetPublicKeyAsync_KeyIdWithoutVersion_Throws()
     {
-        var provider = CreateProvider();
+        IRemotePublicKeyReader provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(() =>
             provider
@@ -748,7 +751,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         using var rsa = RSA.Create(2048);
         SetupKeyClient<Response<KeyVaultKey>>(VaultUri);
         SetupGetKey(CreateKey(OtherKeyVersionId, new JsonWebKey(rsa, false, SigningOperations)));
-        var provider = CreateProvider();
+        IRemotePublicKeyReader provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<IOException>(() =>
             provider
@@ -768,7 +771,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
     {
         SetupKeyClient<Response<KeyVaultKey>>(VaultUri);
         SetupGetKey(CreateKey(KeyVersionId, null));
-        var provider = CreateProvider();
+        IRemotePublicKeyReader provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<CryptographicException>(() =>
             provider
@@ -789,7 +792,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         using var aes = Aes.Create();
         SetupKeyClient<Response<KeyVaultKey>>(VaultUri);
         SetupGetKey(CreateKey(KeyVersionId, new JsonWebKey(aes, SigningOperations)));
-        var provider = CreateProvider();
+        IRemotePublicKeyReader provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<CryptographicException>(() =>
             provider
@@ -814,7 +817,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
                 KeyModelFactory.JsonWebKey(KeyType.Rsa, keyOps: SigningOperations, e: [1, 0, 1])
             )
         );
-        var provider = CreateProvider();
+        IRemotePublicKeyReader provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<CryptographicException>(() =>
             provider
@@ -827,6 +830,28 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         );
 
         Assert.Contains(KeyVersionId, exception.Message);
+    }
+
+    [Fact]
+    public async Task GetPublicKeyAsync_WithAnAccess_ThrowsArgumentException()
+    {
+        IRemotePublicKeyReader reader = CreateProvider();
+        var request = new RemotePublicKeyRequest
+        {
+            KeyId = KeyVersionId,
+            Algorithm = Rs256,
+            Access = CreateAccess(),
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await reader.GetPublicKeyAsync(
+                request,
+                new ArrayBufferWriter<byte>(),
+                CancellationToken.None
+            )
+        );
+        Assert.Equal("request", exception.ParamName);
+        Assert.Contains("no access", exception.Message);
     }
 
     #endregion
@@ -844,7 +869,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
             CryptographyModelFactory.SignResult(KeyVersionId, signature, Rs256Algorithm),
             sent => sentDigest = sent
         );
-        var provider = CreateProvider();
+        IRemoteKeySigner provider = CreateProvider();
         var buffer = new byte[512];
 
         var written = await provider.SignAsync(
@@ -873,7 +898,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
                 Rs256Algorithm
             )
         );
-        var provider = CreateProvider();
+        IRemoteKeySigner provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<CryptographicException>(() =>
             provider
@@ -900,7 +925,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         SetupSign(
             CryptographyModelFactory.SignResult(OtherKeyVersionId, [1, 2, 3], Rs256Algorithm)
         );
-        var provider = CreateProvider();
+        IRemoteKeySigner provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<IOException>(() =>
             provider
@@ -931,7 +956,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
                 new KvSignatureAlgorithm("PS256")
             )
         );
-        var provider = CreateProvider();
+        IRemoteKeySigner provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<IOException>(() =>
             provider
@@ -954,7 +979,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
     [Fact]
     public async Task SignAsync_KeyIdWithoutVersion_Throws()
     {
-        var provider = CreateProvider();
+        IRemoteKeySigner provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(() =>
             provider
@@ -977,7 +1002,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
     [Fact]
     public async Task SignAsync_RowWithoutDigest_Throws()
     {
-        var provider = CreateProvider();
+        IRemoteKeySigner provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(() =>
             provider
@@ -995,6 +1020,25 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         );
 
         Assert.Equal("request", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task SignAsync_WithAnAccess_ThrowsArgumentException()
+    {
+        IRemoteKeySigner signer = CreateProvider();
+        var request = new RemoteSignatureRequest
+        {
+            KeyId = KeyVersionId,
+            Algorithm = Rs256,
+            Data = new byte[32],
+            Access = CreateAccess(),
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await signer.SignAsync(request, new byte[512], CancellationToken.None)
+        );
+        Assert.Equal("request", exception.ParamName);
+        Assert.Contains("no access", exception.Message);
     }
 
     #endregion
@@ -1024,7 +1068,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
             CryptographyModelFactory.UnwrapResult(KeyVersionId, contentKey, RsaOaep256Algorithm),
             sent => sentCiphertext = sent
         );
-        var provider = CreateProvider();
+        IRemoteKeyDecryptor provider = CreateProvider();
         var buffer = new byte[64];
 
         var written = await provider.DecryptAsync(
@@ -1044,7 +1088,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         var failure = new RequestFailedException(400, "Bad ciphertext.");
         SetupCryptographyClient<UnwrapResult>(KeyVersionId);
         SetupUnwrapKeyFailure(failure);
-        var provider = CreateProvider();
+        IRemoteKeyDecryptor provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<CryptographicException>(() =>
             provider
@@ -1066,7 +1110,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         var failure = new RequestFailedException(503, "Unavailable.");
         SetupCryptographyClient<UnwrapResult>(KeyVersionId);
         SetupUnwrapKeyFailure(failure);
-        var provider = CreateProvider();
+        IRemoteKeyDecryptor provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<RequestFailedException>(() =>
             provider
@@ -1093,7 +1137,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
                 RsaOaep256Algorithm
             )
         );
-        var provider = CreateProvider();
+        IRemoteKeyDecryptor provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<IOException>(() =>
             provider
@@ -1121,7 +1165,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
                 new KeyWrapAlgorithm("RSA-OAEP")
             )
         );
-        var provider = CreateProvider();
+        IRemoteKeyDecryptor provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<IOException>(() =>
             provider
@@ -1145,7 +1189,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         SetupUnwrapKey(
             CryptographyModelFactory.UnwrapResult(KeyVersionId, contentKey, RsaOaep256Algorithm)
         );
-        var provider = CreateProvider();
+        IRemoteKeyDecryptor provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<CryptographicException>(() =>
             provider
@@ -1164,7 +1208,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
     [Fact]
     public async Task DecryptAsync_KeyIdWithoutVersion_Throws()
     {
-        var provider = CreateProvider();
+        IRemoteKeyDecryptor provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(() =>
             provider
@@ -1179,72 +1223,40 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         Assert.Equal("request", exception.ParamName);
     }
 
-    #endregion
-
-    #region DeriveSharedSecretAsync Tests
-
     [Fact]
-    public async Task DeriveSharedSecretAsync_Always_ThrowsNotSupportedException()
+    public async Task DecryptAsync_WithAnAccess_ThrowsArgumentException()
     {
-        var provider = CreateProvider();
+        IRemoteKeyDecryptor decryptor = CreateProvider();
+        var request = new RemoteDecryptionRequest
+        {
+            KeyId = KeyVersionId,
+            Algorithm = RsaOaep256,
+            Ciphertext = new byte[384],
+            Access = CreateAccess(),
+        };
 
-        await Assert.ThrowsAsync<NotSupportedException>(() =>
-            provider
-                .DeriveSharedSecretAsync(
-                    new RemoteKeyAgreementRequest
-                    {
-                        KeyId = KeyVersionId,
-                        Algorithm = new RemoteKeyAgreementAlgorithm
-                        {
-                            Provider = RemoteKeyProviderNames.AzureKeyVault,
-                            Algorithm = "ECDH-ES",
-                            SecretType = SecretKeyTypes.Ecc,
-                            KeySizeBits = 256,
-                            Curve = "P-256",
-                            KeySpec = "EC",
-                            KeyAgreementAlgorithm = "ECDH",
-                        },
-                        PeerSubjectPublicKeyInfo = new byte[91],
-                    },
-                    new byte[32],
-                    CancellationToken.None
-                )
-                .AsTask()
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await decryptor.DecryptAsync(request, new byte[32], CancellationToken.None)
         );
+        Assert.Equal("request", exception.ParamName);
+        Assert.Contains("no access", exception.Message);
     }
 
     #endregion
 
-    #region DecapsulateAsync Tests
+    #region Contracts Tests
 
     [Fact]
-    public async Task DecapsulateAsync_Always_ThrowsNotSupportedException()
+    public void Contracts_Always_AreTheServicesOperations()
     {
-        var provider = CreateProvider();
+        IRemoteKeyService provider = CreateProvider();
 
-        await Assert.ThrowsAsync<NotSupportedException>(() =>
-            provider
-                .DecapsulateAsync(
-                    new RemoteDecapsulationRequest
-                    {
-                        KeyId = KeyVersionId,
-                        Algorithm = new RemoteKeyEncapsulationAlgorithm
-                        {
-                            Provider = RemoteKeyProviderNames.AzureKeyVault,
-                            Algorithm = "ML-KEM-768",
-                            SecretType = SecretKeyTypes.MlKem,
-                            KeySizeBits = 9472,
-                            Curve = "ML-KEM-768",
-                            KeySpec = "ML_KEM_768",
-                            KeyEncapsulationAlgorithm = "ML_KEM",
-                        },
-                        Ciphertext = new byte[1088],
-                    },
-                    new byte[32],
-                    CancellationToken.None
-                )
-                .AsTask()
-        );
+        Assert.IsAssignableFrom<IRemotePublicKeyReader>(provider);
+        Assert.IsAssignableFrom<IRemoteKeySigner>(provider);
+        Assert.IsAssignableFrom<IRemoteKeyDecryptor>(provider);
+        Assert.IsAssignableFrom<IRemoteKeyManager>(provider);
+        Assert.IsNotAssignableFrom<IRemoteKeyAgreement>(provider);
+        Assert.IsNotAssignableFrom<IRemoteKeyDecapsulator>(provider);
     }
 
     #endregion
@@ -1321,7 +1333,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         SetupUpdateKeyProperties(captured => sent = captured);
         SetupKeyClient<bool>(VaultUri);
         SetupGetPropertiesOfKeyVersions("ncode-key", CreateVersion(), CreateVersion(enabled: true));
-        var provider = CreateProvider(vaultUri: "https://other.vault.azure.net");
+        IRemoteKeyManager provider = CreateProvider(vaultUri: "https://other.vault.azure.net");
 
         await provider.DestroyKeyAsync(KeyVersionId, CancellationToken.None);
 
@@ -1340,7 +1352,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         SetupGetPropertiesOfKeyVersions("ncode-key", CreateVersion(), CreateVersion());
         SetupKeyClient<DeleteKeyOperation>(VaultUri);
         SetupStartDeleteKey();
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         await provider.DestroyKeyAsync(KeyVersionId, CancellationToken.None);
     }
@@ -1352,7 +1364,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         SetupUpdateKeyProperties();
         SetupKeyClient<bool>(VaultUri);
         SetupGetPropertiesOfKeyVersions("ncode-key", CreateVersion(enabled: null));
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         await provider.DestroyKeyAsync(KeyVersionId, CancellationToken.None);
 
@@ -1369,7 +1381,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         SetupUpdateKeyProperties();
         SetupKeyClient<bool>(VaultUri);
         SetupGetPropertiesOfKeyVersions("ncode-key");
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         await provider.DestroyKeyAsync(KeyVersionId, CancellationToken.None);
 
@@ -1388,7 +1400,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         SetupUpdateKeyProperties();
         SetupKeyClient<bool>(VaultUri);
         SetupGetPropertiesOfKeyVersions("ncode-key", CreateVersion(recoveryLevel: recoveryLevel));
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         await provider.DestroyKeyAsync(KeyVersionId, CancellationToken.None);
     }
@@ -1407,7 +1419,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
             )
             .Throws(new RequestFailedException(status, "Refused."))
             .Verifiable();
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         await provider.DestroyKeyAsync(KeyVersionId, CancellationToken.None);
     }
@@ -1424,7 +1436,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         SetupGetPropertiesOfKeyVersions("ncode-key", CreateVersion());
         SetupKeyClient<DeleteKeyOperation>(VaultUri);
         SetupStartDeleteKey(new RequestFailedException(status, "Refused."));
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         await provider.DestroyKeyAsync(KeyVersionId, CancellationToken.None);
     }
@@ -1439,7 +1451,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         SetupGetPropertiesOfKeyVersions("ncode-key", CreateVersion());
         SetupKeyClient<DeleteKeyOperation>(VaultUri);
         SetupStartDeleteKey(failure);
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<RequestFailedException>(() =>
             provider.DestroyKeyAsync(KeyVersionId, CancellationToken.None).AsTask()
@@ -1453,7 +1465,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
     {
         SetupKeyClient<Response<KeyVaultKey>>(VaultUri);
         SetupUpdateKeyProperties(exception: new RequestFailedException(404, "Not found."));
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         await provider.DestroyKeyAsync(KeyVersionId, CancellationToken.None);
     }
@@ -1464,7 +1476,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         var failure = new RequestFailedException(503, "Unavailable.");
         SetupKeyClient<Response<KeyVaultKey>>(VaultUri);
         SetupUpdateKeyProperties(exception: failure);
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<RequestFailedException>(() =>
             provider.DestroyKeyAsync(KeyVersionId, CancellationToken.None).AsTask()
@@ -1476,7 +1488,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
     [Fact]
     public async Task DestroyKeyAsync_KeyIdWithoutVersion_Throws()
     {
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(() =>
             provider.DestroyKeyAsync(VaultUri + "/keys/ncode-key", CancellationToken.None).AsTask()
@@ -1502,7 +1514,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         SetupKeyClient<Response<KeyVaultKey>>(VaultUri);
         SetupGetKey(CreateKey(KeyVersionId, null));
         SetupUpdateKeyProperties(captured => sent = captured);
-        var provider = CreateProvider(vaultUri: "https://other.vault.azure.net");
+        IRemoteKeyManager provider = CreateProvider(vaultUri: "https://other.vault.azure.net");
 
         await provider.RetagKeyAsync(KeyVersionId, "deployment-2", CancellationToken.None);
 
@@ -1522,7 +1534,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         SetupKeyClient<Response<KeyVaultKey>>(VaultUri);
         SetupGetKey(key);
         SetupUpdateKeyProperties(captured => sent = captured);
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         await provider.RetagKeyAsync(KeyVersionId, "deployment-2", CancellationToken.None);
 
@@ -1537,7 +1549,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
     {
         SetupKeyClient<Response<KeyVaultKey>>(VaultUri);
         SetupGetKeyFailure(new RequestFailedException(404, "Not found."));
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         await provider.RetagKeyAsync(KeyVersionId, "deployment-2", CancellationToken.None);
     }
@@ -1548,7 +1560,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         SetupKeyClient<Response<KeyVaultKey>>(VaultUri);
         SetupGetKey(CreateKey(KeyVersionId, null));
         SetupUpdateKeyProperties(exception: new RequestFailedException(404, "Not found."));
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         await provider.RetagKeyAsync(KeyVersionId, "deployment-2", CancellationToken.None);
     }
@@ -1559,7 +1571,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         var failure = new RequestFailedException(503, "Unavailable.");
         SetupKeyClient<Response<KeyVaultKey>>(VaultUri);
         SetupGetKeyFailure(failure);
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<RequestFailedException>(() =>
             provider.RetagKeyAsync(KeyVersionId, "deployment-2", CancellationToken.None).AsTask()
@@ -1571,7 +1583,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
     [Fact]
     public async Task RetagKeyAsync_KeyIdWithoutVersion_Throws()
     {
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(() =>
             provider
@@ -1585,7 +1597,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
     [Fact]
     public async Task RetagKeyAsync_TagPrefixUnset_Throws()
     {
-        var provider = CreateProvider(tagPrefix: null);
+        IRemoteKeyManager provider = CreateProvider(tagPrefix: null);
 
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             provider.RetagKeyAsync(KeyVersionId, "deployment-2", CancellationToken.None).AsTask()
@@ -1608,7 +1620,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         bool expected
     )
     {
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         Assert.Equal(expected, provider.IsInLocation(keyId));
     }
@@ -1616,7 +1628,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
     [Fact]
     public void IsInLocation_WhenNoVaultIsConfigured_IsFalse()
     {
-        var provider = CreateProvider(vaultUri: null);
+        IRemoteKeyManager provider = CreateProvider(vaultUri: null);
 
         Assert.False(provider.IsInLocation(KeyVersionId));
     }
@@ -1628,7 +1640,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
     private static DateTimeOffset CreatedOn { get; } = new(2026, 1, 2, 3, 4, 5, TimeSpan.Zero);
 
     private static async ValueTask<List<RemoteKeyListing>> ListAsync(
-        AzureKeyVaultRemoteKeyProvider provider,
+        IRemoteKeyManager provider,
         CancellationToken cancellationToken
     )
     {
@@ -1711,7 +1723,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         SetupKeyClient<List<KeyProperties>>(VaultUri);
         SetupGetPropertiesOfKeys("group-1-h");
         SetupGetPropertiesOfKeyVersions("group-1-h", CreateProperties("group-1-h"));
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         var listings = await ListAsync(provider, CancellationToken.None);
 
@@ -1730,7 +1742,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         SetupKeyClient<List<KeyProperties>>(VaultUri);
         SetupGetPropertiesOfKeys("group-1-h");
         SetupGetPropertiesOfKeyVersions("group-1-h", CreateProperties("group-1-h", enabled: false));
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         var listings = await ListAsync(provider, CancellationToken.None);
 
@@ -1747,7 +1759,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
             "group-1-h",
             CreateProperties("group-1-h", deployment: "deployment-2")
         );
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         var listings = await ListAsync(provider, CancellationToken.None);
 
@@ -1759,7 +1771,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
     {
         SetupKeyClient<List<string>>(VaultUri);
         SetupGetPropertiesOfKeys("other-key", groupTag: "other-app-group");
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         var listings = await ListAsync(provider, CancellationToken.None);
 
@@ -1769,7 +1781,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
     [Fact]
     public async Task ListKeysAsync_VaultUriUnset_Throws()
     {
-        var provider = CreateProvider(vaultUri: null);
+        IRemoteKeyManager provider = CreateProvider(vaultUri: null);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             ListAsync(provider, CancellationToken.None).AsTask()
@@ -1779,7 +1791,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
     [Fact]
     public async Task ListKeysAsync_TagPrefixUnset_Throws()
     {
-        var provider = CreateProvider(tagPrefix: null);
+        IRemoteKeyManager provider = CreateProvider(tagPrefix: null);
 
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             ListAsync(provider, CancellationToken.None).AsTask()
@@ -1790,12 +1802,153 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
 
     #endregion
 
+    #region TryValidateKeyId Tests
+
+    [Fact]
+    public void TryValidateKeyId_KeyVersionId_ReturnsTrue()
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var result = service.TryValidateKeyId(KeyVersionId, out var failure);
+
+        Assert.True(result);
+        Assert.Null(failure);
+    }
+
+    [Fact]
+    public void TryValidateKeyId_KeyIdWithoutVersion_ReturnsFalseWithoutTheValue()
+    {
+        IRemoteKeyService service = CreateProvider();
+        const string keyId = VaultUri + "/keys/secret-key-name";
+
+        var result = service.TryValidateKeyId(keyId, out var failure);
+
+        Assert.False(result);
+        Assert.NotNull(failure);
+        Assert.DoesNotContain(keyId, failure);
+    }
+
+    [Fact]
+    public void TryValidateKeyId_NullKeyId_Throws()
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            service.TryValidateKeyId(null!, out _)
+        );
+        Assert.Equal("keyId", exception.ParamName);
+    }
+
+    #endregion
+
+    #region TryValidateIdentity Tests
+
+    [Theory]
+    [InlineData("11111111-2222-3333-4444-555555555555")]
+    [InlineData("contoso.onmicrosoft.com")]
+    [InlineData("my-tenant.example.org")]
+    public void TryValidateIdentity_DirectoryIdentifier_ReturnsTrue(string identity)
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var result = service.TryValidateIdentity(identity, out var failure);
+
+        Assert.True(result);
+        Assert.Null(failure);
+    }
+
+    [Theory]
+    [InlineData("localhost")]
+    [InlineData("-bad.example.com")]
+    [InlineData("bad-.example.com")]
+    [InlineData("not a domain.com")]
+    [InlineData("{11111111-2222-3333-4444-555555555555}")]
+    [InlineData("contoso.com\n")]
+    public void TryValidateIdentity_NotADirectory_ReturnsFalseWithoutTheValue(string identity)
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var result = service.TryValidateIdentity(identity, out var failure);
+
+        Assert.False(result);
+        Assert.Equal(
+            "The identity is not the identifier or domain name of a Microsoft Entra directory.",
+            failure
+        );
+        Assert.DoesNotContain(identity, failure);
+    }
+
+    [Fact]
+    public void TryValidateIdentity_EmptyIdentity_ReturnsFalse()
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var result = service.TryValidateIdentity(string.Empty, out var failure);
+
+        Assert.False(result);
+        Assert.Equal(
+            "The identity is not the identifier or domain name of a Microsoft Entra directory.",
+            failure
+        );
+    }
+
+    [Fact]
+    public void TryValidateIdentity_DomainNameTooLong_ReturnsFalse()
+    {
+        IRemoteKeyService service = CreateProvider();
+        var identity = string.Join('.', Enumerable.Repeat("abcdefghi", 30));
+
+        var result = service.TryValidateIdentity(identity, out _);
+
+        Assert.True(identity.Length > 253);
+        Assert.False(result);
+    }
+
+    [Fact]
+    public void TryValidateIdentity_NullIdentity_Throws()
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            service.TryValidateIdentity(null!, out _)
+        );
+        Assert.Equal("identity", exception.ParamName);
+    }
+
+    #endregion
+
+    #region TryGetLocation Tests
+
+    [Fact]
+    public void TryGetLocation_KeyVersionId_ReturnsFalse()
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var result = service.TryGetLocation(KeyVersionId, out var location);
+
+        Assert.False(result);
+        Assert.Null(location);
+    }
+
+    [Fact]
+    public void TryGetLocation_NullKeyId_Throws()
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            service.TryGetLocation(null!, out _)
+        );
+        Assert.Equal("keyId", exception.ParamName);
+    }
+
+    #endregion
+
     #region Name Tests
 
     [Fact]
     public void Name_IsTheAzureKeyVaultProviderName()
     {
-        var provider = CreateProvider();
+        IRemoteKeyService provider = CreateProvider();
 
         Assert.Equal(RemoteKeyProviderNames.AzureKeyVault, provider.Name);
     }

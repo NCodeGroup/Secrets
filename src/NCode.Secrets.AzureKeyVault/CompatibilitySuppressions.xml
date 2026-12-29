@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- https://learn.microsoft.com/dotnet/fundamentals/package-validation/diagnostic-ids -->
+<Suppressions
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+>
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:NCode.Secrets.AzureKeyVault.AzureKeyVaultKeyId</Target>
+    <Left>lib/net10.0/NCode.Secrets.AzureKeyVault.dll</Left>
+    <Right>lib/net10.0/NCode.Secrets.AzureKeyVault.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:NCode.Secrets.AzureKeyVault.Facades.AzureDirectoryClients</Target>
+    <Left>lib/net10.0/NCode.Secrets.AzureKeyVault.dll</Left>
+    <Right>lib/net10.0/NCode.Secrets.AzureKeyVault.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:NCode.Secrets.AzureKeyVault.Facades.DefaultAzureKeyVaultClientFactory</Target>
+    <Left>lib/net10.0/NCode.Secrets.AzureKeyVault.dll</Left>
+    <Right>lib/net10.0/NCode.Secrets.AzureKeyVault.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:NCode.Secrets.AzureKeyVault.Facades.IAzureKeyVaultClientFactory</Target>
+    <Left>lib/net10.0/NCode.Secrets.AzureKeyVault.dll</Left>
+    <Right>lib/net10.0/NCode.Secrets.AzureKeyVault.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+</Suppressions>

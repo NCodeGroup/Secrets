@@ -6,7 +6,7 @@ using JetBrains.Annotations;
 namespace NCode.Secrets.RemoteKeys;
 
 /// <summary>
-/// Describes the public half of a key for a <see cref="IRemoteKeyProvider"/> to read.
+/// Describes the public half of a key for a <see cref="IRemotePublicKeyReader"/> to read.
 /// </summary>
 /// <seealso href="/guides/write-a-remote-key-provider/"/>
 // See ADR-1568.
@@ -18,6 +18,12 @@ public sealed class RemotePublicKeyRequest
     /// Gets the key management service's identifier for the key whose public half to read.
     /// </summary>
     public required string KeyId { get; init; }
+
+    /// <summary>
+    /// Gets the access through which the service reaches the key, or <see langword="null"/> for the host's own
+    /// credentials.
+    /// </summary>
+    public RemoteKeyAccess? Access { get; init; }
 
     /// <summary>
     /// Gets the row of the mapping vocabulary that selects the key's type, size and curve, which the public half must

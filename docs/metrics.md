@@ -47,10 +47,12 @@ One row per span; an empty table means NCode.Secrets starts none.
 
 ## Remote Key Call Attributes
 
-Each call that a remote key or `IRemoteKeyResolver` makes to a key management service, and each call that creates,
-destroys or retags a key, and each listing of keys, through a provider that `IRemoteKeyProviderCatalog.TryGetProvider`
-returns or a `RemoteKeyResolution` holds, carries these attributes on its count, its duration and its span, and no
-other. A listing is one call, from the request for its first listing to its end, whatever pages it reads
+Each call that a remote key or `IRemoteKeyResolver` makes to a key management service carries these attributes on its
+count, its duration and its span, and no other. The catalog records the four operations of `IRemoteKeyManager`, which
+creates, destroys and retags a key and lists keys, through a manager that `IRemoteKeyServiceCatalog.TryGetManager`
+returns or a `RemoteKeyResolution` holds; the key model records the other five, which read a public key, sign,
+decrypt, agree keys and decapsulate. A listing is one call, from the request for its first listing to its end,
+whatever pages it reads
 ([ADR-1599](decisions/1599-remote-key-calls-are-traced-and-measured-through-one-static-activity-source-and-meter-and-no-secret-reaches-telemetry.md),
 [ADR-1656](decisions/1656-the-provider-catalogs-providers-record-key-creation-destruction-and-retagging-tagged-without-a-key-identifier.md),
 [ADR-1669](decisions/1669-the-provider-catalogs-providers-record-each-key-listing-as-one-call-without-an-algorithm.md)):

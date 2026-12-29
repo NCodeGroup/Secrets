@@ -55,10 +55,10 @@ public class RemoteKeyListingTelemetryTests : BaseTests
         return services.BuildServiceProvider();
     }
 
-    private static IRemoteKeyProvider GetProvider(ServiceProvider services)
+    private static IRemoteKeyManager GetProvider(ServiceProvider services)
     {
-        var catalog = services.GetRequiredService<IRemoteKeyProviderCatalog>();
-        Assert.True(catalog.TryGetProvider(RemoteKeyProviderNames.AzureKeyVault, out var provider));
+        var catalog = services.GetRequiredService<IRemoteKeyServiceCatalog>();
+        Assert.True(catalog.TryGetManager(RemoteKeyProviderNames.AzureKeyVault, out var provider));
         return provider;
     }
 

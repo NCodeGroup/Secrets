@@ -172,8 +172,10 @@ public class GoogleCloudKmsPostQuantumKeyTests : BaseTests
             )
             .ReturnsAsync(publicKey)
             .Verifiable();
+        var manager = resolution.Services.Manager;
+        Assert.NotNull(manager);
 
-        var created = await resolution.Provider.CreateKeyAsync(
+        var created = await manager.CreateKeyAsync(
             new RemoteKeyCreationRequest
             {
                 OwnerId = "tenant-1",

@@ -3,6 +3,7 @@
 
 using System.Buffers;
 using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using Microsoft.Extensions.Options;
 using NCode.Secrets.KeyRing.Facades;
@@ -13,10 +14,11 @@ using NCode.Secrets.RemoteKeys;
 namespace NCode.Secrets.KeyRing;
 
 /// <summary>
-/// Provides an implementation of <see cref="IRemoteKeyProvider"/> that signs, decrypts and agrees keys with RSA and
-/// elliptic-curve keys that a key store of the operating system holds, a Windows CNG key storage provider or an
-/// OpenSSL provider, so the private half of a key never leaves the device. An operator provisions every key: the
-/// provider creates, lists, retags and destroys none.
+/// Provides an implementation of <see cref="IRemoteKeyService"/>, <see cref="IRemotePublicKeyReader"/>,
+/// <see cref="IRemoteKeySigner"/>, <see cref="IRemoteKeyDecryptor"/> and <see cref="IRemoteKeyAgreement"/> that signs,
+/// decrypts and agrees keys with RSA and elliptic-curve keys that a key store of the operating system holds, a Windows
+/// CNG key storage provider or an OpenSSL provider, so the private half of a key never leaves the device. An operator
+/// provisions every key: the provider implements no manager, so it creates, lists, retags and destroys none.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -39,8 +41,24 @@ namespace NCode.Secrets.KeyRing;
 internal sealed class KeyRingRemoteKeyProvider(
     IOptions<KeyRingRemoteKeyProviderOptions> options,
     IKeyRingKeyOpener opener
-) : IRemoteKeyProvider, IDisposable
+) : IRemotePublicKeyReader, IRemoteKeySigner, IRemoteKeyDecryptor, IRemoteKeyAgreement, IDisposable
 {
+    /// <summary>
+    /// The message of the <see cref="ArgumentException"/> for a request that carries an access, which the service
+    /// takes on no access for.
+    /// </summary>
+    private const string NoAccessMessage = "The key-ring service takes on no access.";
+
+    /// <summary>
+    /// The message that says a key identifier is not <c>&lt;store&gt;/&lt;key&gt;</c>.
+    /// </summary>
+    private const string NotStoreAndKeyMessage = "The key identifier is not <store>/<key>.";
+
+    /// <summary>
+    /// The message that says the service takes on no identity.
+    /// </summary>
+    private const string NoIdentityMessage = "The key-ring service takes on no identity.";
+
     /// <summary>
     /// The JOSE algorithm of the OAEP decryption over SHA-256, whose rows use that digest where the other row uses
     /// SHA-1.
@@ -81,6 +99,20 @@ internal sealed class KeyRingRemoteKeyProvider(
     private const bool PublicKeyOnly = true;
 
     /// <summary>
+    /// Throws when a request carries an access, which the service takes on none of.
+    /// </summary>
+    /// <param name="access">The access of the request.</param>
+    /// <param name="paramName">The name of the request's parameter.</param>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="access"/> isn't <see langword="null"/>.</exception>
+    private static void ThrowIfAccess(RemoteKeyAccess? access, string paramName)
+    {
+        if (access is not null)
+        {
+            throw new ArgumentException(NoAccessMessage, paramName);
+        }
+    }
+
+    /// <summary>
     /// Gets the curves that the provider's elliptic-curve rows name, by the JWK names that the rows carry.
     /// </summary>
     private static EccCurveSpecification[] RowCurves { get; } =
@@ -111,16 +143,37 @@ internal sealed class KeyRingRemoteKeyProvider(
     public string Name => RemoteKeyProviderNames.KeyRing;
 
     /// <inheritdoc />
-    /// <exception cref="InvalidOperationException">
-    /// Always thrown: the provider creates no keys, since the operator provisions them in the device.
-    /// </exception>
-    public ValueTask<RemoteKeyCreationResult> CreateKeyAsync(
-        RemoteKeyCreationRequest request,
-        CancellationToken cancellationToken
-    ) =>
-        throw new InvalidOperationException(
-            "The key-ring provider creates no keys: the operator provisions them in the device."
-        );
+    public bool TryValidateKeyId(string keyId, [NotNullWhen(false)] out string? failure)
+    {
+        ArgumentNullException.ThrowIfNull(keyId);
+
+        if (KeyRingKeyId.TryParse(keyId, out _, out _))
+        {
+            failure = null;
+            return true;
+        }
+
+        failure = NotStoreAndKeyMessage;
+        return false;
+    }
+
+    /// <inheritdoc />
+    public bool TryValidateIdentity(string identity, [NotNullWhen(false)] out string? failure)
+    {
+        ArgumentNullException.ThrowIfNull(identity);
+
+        failure = NoIdentityMessage;
+        return false;
+    }
+
+    /// <inheritdoc />
+    public bool TryGetLocation(string keyId, [NotNullWhen(true)] out string? location)
+    {
+        ArgumentNullException.ThrowIfNull(keyId);
+
+        location = null;
+        return false;
+    }
 
     /// <inheritdoc />
     /// <exception cref="ArgumentException">
@@ -139,6 +192,7 @@ internal sealed class KeyRingRemoteKeyProvider(
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(subjectPublicKeyInfo);
+        ThrowIfAccess(request.Access, nameof(request));
 
         var (store, gate, keyName) = Resolve(request.KeyId, nameof(request));
         var row = request.Algorithm;
@@ -202,6 +256,7 @@ internal sealed class KeyRingRemoteKeyProvider(
     )
     {
         ArgumentNullException.ThrowIfNull(request);
+        ThrowIfAccess(request.Access, nameof(request));
 
         var (store, gate, keyName) = Resolve(request.KeyId, nameof(request));
         var row = request.Algorithm;
@@ -276,6 +331,7 @@ internal sealed class KeyRingRemoteKeyProvider(
     )
     {
         ArgumentNullException.ThrowIfNull(request);
+        ThrowIfAccess(request.Access, nameof(request));
 
         var (store, gate, keyName) = Resolve(request.KeyId, nameof(request));
         var ciphertext = request.Ciphertext;
@@ -323,6 +379,7 @@ internal sealed class KeyRingRemoteKeyProvider(
     )
     {
         ArgumentNullException.ThrowIfNull(request);
+        ThrowIfAccess(request.Access, nameof(request));
 
         var (store, gate, keyName) = Resolve(request.KeyId, nameof(request));
         var part = new KeyRingKeyPart(keyName, FullKey);
@@ -335,55 +392,6 @@ internal sealed class KeyRingRemoteKeyProvider(
             )
             .ConfigureAwait(false);
     }
-
-    /// <inheritdoc />
-    /// <exception cref="NotSupportedException">
-    /// Always thrown: no row selects decapsulation, since a key of a key store of the operating system never
-    /// decapsulates.
-    /// </exception>
-    // See ADR-1604 decision 6.
-    public ValueTask<int> DecapsulateAsync(
-        RemoteDecapsulationRequest request,
-        Memory<byte> sharedSecret,
-        CancellationToken cancellationToken
-    ) => throw new NotSupportedException("The key-ring provider holds no key that decapsulates.");
-
-    /// <inheritdoc />
-    /// <exception cref="InvalidOperationException">
-    /// Always thrown: the provider destroys no keys, since the operator who provisioned a key removes it.
-    /// </exception>
-    public ValueTask DestroyKeyAsync(string keyId, CancellationToken cancellationToken) =>
-        throw new InvalidOperationException(
-            "The key-ring provider destroys no keys: the operator who provisioned a key removes it."
-        );
-
-    /// <inheritdoc />
-    /// <exception cref="InvalidOperationException">
-    /// Always thrown: the provider tags no keys.
-    /// </exception>
-    public ValueTask RetagKeyAsync(
-        string keyId,
-        string deployment,
-        CancellationToken cancellationToken
-    ) => throw new InvalidOperationException("The key-ring provider tags no keys.");
-
-    /// <inheritdoc />
-    public bool IsInLocation(string keyId)
-    {
-        ArgumentNullException.ThrowIfNull(keyId);
-
-        // The provider lists no keys, so no key lies in a location that a sweep reaches.
-        return false;
-    }
-
-    /// <inheritdoc />
-    /// <exception cref="InvalidOperationException">
-    /// Always thrown: the provider creates no keys to list.
-    /// </exception>
-    public IAsyncEnumerable<RemoteKeyListing> ListKeysAsync(
-        RemoteKeyListRequest request,
-        CancellationToken cancellationToken
-    ) => throw new InvalidOperationException("The key-ring provider creates no keys to list.");
 
     /// <summary>
     /// Disposes the gate of every store, and with each the objects that its calls opened, so that no later call opens a

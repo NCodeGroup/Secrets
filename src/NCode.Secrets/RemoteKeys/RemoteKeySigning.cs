@@ -7,8 +7,8 @@ using NCode.Buffers;
 namespace NCode.Secrets.RemoteKeys;
 
 /// <summary>
-/// Signs through the <see cref="IRemoteKeyProvider"/> of a <see cref="RemoteKeyBinding"/> and returns the signature in
-/// the form that JOSE and COSE carry.
+/// Signs through the <see cref="IRemoteKeySigner"/> of a <see cref="RemoteKeyBinding"/>'s services and returns the
+/// signature in the form that JOSE and COSE carry.
 /// </summary>
 // See ADR-1575.
 internal static class RemoteKeySigning
@@ -131,12 +131,17 @@ internal static class RemoteKeySigning
             KeyId = binding.Reference.KeyId,
             Algorithm = algorithm,
             Data = data,
+            Access = binding.Access,
         };
+        var signer = binding.Services.Signer
+            ?? throw new NotSupportedException(
+                $"The remote key service '{binding.Services.Name}' has no signing operation."
+            );
 
         if (!algorithm.IsDerEncodedSignature)
         {
-            var written = await binding
-                .Provider.SignAsync(request, signature, cancellationToken)
+            var written = await signer
+                .SignAsync(request, signature, cancellationToken)
                 .ConfigureAwait(false);
             return RemoteKeyResultLength.Check(written, signature.Span, SignatureName);
         }
@@ -149,8 +154,8 @@ internal static class RemoteKeySigning
             isSensitive: false,
             out Memory<byte> der
         );
-        var derWritten = await binding
-            .Provider.SignAsync(request, der, cancellationToken)
+        var derWritten = await signer
+            .SignAsync(request, der, cancellationToken)
             .ConfigureAwait(false);
         derWritten = RemoteKeyResultLength.Check(derWritten, der.Span, SignatureName);
 

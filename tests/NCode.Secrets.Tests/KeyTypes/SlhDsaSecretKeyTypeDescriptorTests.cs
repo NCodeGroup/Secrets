@@ -28,7 +28,11 @@ public class SlhDsaSecretKeyTypeDescriptorTests : BaseTests
         );
         var binding = new RemoteKeyBinding
         {
-            Provider = CreateStrictMock<IRemoteKeyProvider>().Object,
+            Services = new RemoteKeyServices
+            {
+                Name = RemoteKeyProviderNames.AwsKms,
+                PublicKeyReader = CreateStrictMock<IRemotePublicKeyReader>().Object,
+            },
             Reference = new RemoteKeyReference(RemoteKeyProviderNames.GoogleCloudKms, "key-1"),
             Algorithm = new RemoteSigningAlgorithm
             {

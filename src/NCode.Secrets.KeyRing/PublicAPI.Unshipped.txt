@@ -1,1 +1,16 @@
 #nullable enable
+*REMOVED*NCode.Secrets.KeyRing.Facades.DefaultKeyRingKeyOpener
+*REMOVED*NCode.Secrets.KeyRing.Facades.DefaultKeyRingKeyOpener.DefaultKeyRingKeyOpener() -> void
+*REMOVED*NCode.Secrets.KeyRing.Facades.DefaultKeyRingKeyOpener.OpenEcdh(NCode.Secrets.KeyRing.Options.KeyRingStoreOptions! store, string! keyName) -> System.Security.Cryptography.ECDiffieHellman!
+*REMOVED*NCode.Secrets.KeyRing.Facades.DefaultKeyRingKeyOpener.OpenEcdhPublicKey(NCode.Secrets.KeyRing.Options.KeyRingStoreOptions! store, string! keyName) -> System.Security.Cryptography.ECDiffieHellman!
+*REMOVED*NCode.Secrets.KeyRing.Facades.DefaultKeyRingKeyOpener.OpenEcdsa(NCode.Secrets.KeyRing.Options.KeyRingStoreOptions! store, string! keyName) -> System.Security.Cryptography.ECDsa!
+*REMOVED*NCode.Secrets.KeyRing.Facades.DefaultKeyRingKeyOpener.OpenEcdsaPublicKey(NCode.Secrets.KeyRing.Options.KeyRingStoreOptions! store, string! keyName) -> System.Security.Cryptography.ECDsa!
+*REMOVED*NCode.Secrets.KeyRing.Facades.DefaultKeyRingKeyOpener.OpenRsa(NCode.Secrets.KeyRing.Options.KeyRingStoreOptions! store, string! keyName) -> System.Security.Cryptography.RSA!
+*REMOVED*NCode.Secrets.KeyRing.Facades.DefaultKeyRingKeyOpener.OpenRsaPublicKey(NCode.Secrets.KeyRing.Options.KeyRingStoreOptions! store, string! keyName) -> System.Security.Cryptography.RSA!
+*REMOVED*NCode.Secrets.KeyRing.Facades.IKeyRingKeyOpener
+*REMOVED*NCode.Secrets.KeyRing.Facades.IKeyRingKeyOpener.OpenEcdh(NCode.Secrets.KeyRing.Options.KeyRingStoreOptions! store, string! keyName) -> System.Security.Cryptography.ECDiffieHellman!
+*REMOVED*NCode.Secrets.KeyRing.Facades.IKeyRingKeyOpener.OpenEcdhPublicKey(NCode.Secrets.KeyRing.Options.KeyRingStoreOptions! store, string! keyName) -> System.Security.Cryptography.ECDiffieHellman!
+*REMOVED*NCode.Secrets.KeyRing.Facades.IKeyRingKeyOpener.OpenEcdsa(NCode.Secrets.KeyRing.Options.KeyRingStoreOptions! store, string! keyName) -> System.Security.Cryptography.ECDsa!
+*REMOVED*NCode.Secrets.KeyRing.Facades.IKeyRingKeyOpener.OpenEcdsaPublicKey(NCode.Secrets.KeyRing.Options.KeyRingStoreOptions! store, string! keyName) -> System.Security.Cryptography.ECDsa!
+*REMOVED*NCode.Secrets.KeyRing.Facades.IKeyRingKeyOpener.OpenRsa(NCode.Secrets.KeyRing.Options.KeyRingStoreOptions! store, string! keyName) -> System.Security.Cryptography.RSA!
+*REMOVED*NCode.Secrets.KeyRing.Facades.IKeyRingKeyOpener.OpenRsaPublicKey(NCode.Secrets.KeyRing.Options.KeyRingStoreOptions! store, string! keyName) -> System.Security.Cryptography.RSA!

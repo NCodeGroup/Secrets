@@ -3,7 +3,6 @@
 
 using Azure.Security.KeyVault.Keys;
 using Azure.Security.KeyVault.Keys.Cryptography;
-using JetBrains.Annotations;
 
 namespace NCode.Secrets.AzureKeyVault.Facades;
 
@@ -21,10 +20,8 @@ namespace NCode.Secrets.AzureKeyVault.Facades;
 /// <c>DefaultAzureCredential</c> honors the <c>AZURE_TOKEN_CREDENTIALS</c> environment variable: a host that sets it to
 /// <c>WorkloadIdentityCredential</c> has exactly one credential tried.
 /// </remarks>
-/// <seealso href="/guides/use-azure-key-vault/"/>
 // See ADR-1569 decision 2.
-[PublicAPI]
-public sealed class DefaultAzureKeyVaultClientFactory : IAzureKeyVaultClientFactory
+internal sealed class DefaultAzureKeyVaultClientFactory : IAzureKeyVaultClientFactory
 {
     /// <summary>
     /// Gets the credential and clients of the deployment's own identity, created on first use.

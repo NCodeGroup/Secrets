@@ -132,7 +132,11 @@ internal static class RemoteTarget
     private static RemoteKeyBinding CreateBinding(RemoteKeyAlgorithm row) =>
         new()
         {
-            Provider = KeyProvider,
+            Services = new RemoteKeyServices
+            {
+                Name = FuzzRemoteKeyProvider.ProviderName,
+                PublicKeyReader = KeyProvider,
+            },
             Reference = new RemoteKeyReference(
                 FuzzRemoteKeyProvider.ProviderName,
                 FuzzImport.KeyId

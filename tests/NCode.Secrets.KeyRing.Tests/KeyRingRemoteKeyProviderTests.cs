@@ -151,12 +151,15 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
             Data = Digest(hash, SigningInput),
         };
 
+    private static RemoteKeyAccess CreateAccess() =>
+        new() { Identity = "an-identity", SessionName = "session-1" };
+
     #region GetPublicKeyAsync Tests
 
     [Fact]
     public async Task GetPublicKeyAsync_RsaRow_WritesTheKeysSubjectPublicKeyInfo()
     {
-        var provider = CreateProvider();
+        IRemotePublicKeyReader provider = CreateProvider();
         var row = Row<RemoteSigningAlgorithm>("RS256", 2048);
         var writer = new ArrayBufferWriter<byte>();
 
@@ -173,7 +176,7 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
     [Fact]
     public async Task GetPublicKeyAsync_EccSigningRow_WritesTheKeysSubjectPublicKeyInfo()
     {
-        var provider = CreateProvider();
+        IRemotePublicKeyReader provider = CreateProvider();
         var row = Row<RemoteSigningAlgorithm>("ES256", 256);
         var writer = new ArrayBufferWriter<byte>();
 
@@ -189,7 +192,7 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
     [Fact]
     public async Task GetPublicKeyAsync_EccAgreementRow_WritesTheKeysSubjectPublicKeyInfo()
     {
-        var provider = CreateProvider();
+        IRemotePublicKeyReader provider = CreateProvider();
         var row = Row<RemoteKeyAgreementAlgorithm>("ECDH-ES", 256);
         var writer = new ArrayBufferWriter<byte>();
 
@@ -205,7 +208,7 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
     [Fact]
     public async Task GetPublicKeyAsync_RowOfAnotherSize_Throws()
     {
-        var provider = CreateProvider();
+        IRemotePublicKeyReader provider = CreateProvider();
         var row = Row<RemoteSigningAlgorithm>("RS256", 3072);
         var writer = new ArrayBufferWriter<byte>();
 
@@ -231,7 +234,7 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
     )
     {
         using var opener = new InMemoryKeyOpener(ECCurve.NamedCurves.brainpoolP256r1);
-        var provider = CreateProvider(opener: opener);
+        IRemotePublicKeyReader provider = CreateProvider(opener: opener);
         var row = Rows.Single(x => x.Algorithm == algorithm);
         var writer = new ArrayBufferWriter<byte>();
         Assert.Equal(256, opener.Ecdsa.KeySize);
@@ -258,7 +261,7 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
         string expectedMessage
     )
     {
-        var provider = CreateProvider();
+        IRemotePublicKeyReader provider = CreateProvider();
         var row = Row<RemoteSigningAlgorithm>("RS256", 2048);
         var writer = new ArrayBufferWriter<byte>();
 
@@ -277,7 +280,7 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
     [Fact]
     public async Task GetPublicKeyAsync_MissingKey_Throws()
     {
-        var provider = CreateProvider();
+        IRemotePublicKeyReader provider = CreateProvider();
         var row = Row<RemoteSigningAlgorithm>("RS256", 2048);
         var writer = new ArrayBufferWriter<byte>();
 
@@ -290,6 +293,30 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
         );
 
         Assert.Equal("The store holds no such key.", exception.Message);
+    }
+
+    [Fact]
+    public async Task GetPublicKeyAsync_WithAnAccess_ThrowsArgumentException()
+    {
+        IRemotePublicKeyReader reader = CreateProvider();
+        var request = new RemotePublicKeyRequest
+        {
+            KeyId = KeyId,
+            Algorithm = Row<RemoteSigningAlgorithm>("RS256", 2048),
+            Access = CreateAccess(),
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await reader.GetPublicKeyAsync(
+                request,
+                new ArrayBufferWriter<byte>(),
+                CancellationToken.None
+            )
+        );
+
+        Assert.Equal("request", exception.ParamName);
+        Assert.Contains("no access", exception.Message);
+        Assert.Equal(0, Opener.PublicKeyOpens);
     }
 
     #endregion
@@ -309,7 +336,7 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
         bool isPss
     )
     {
-        var provider = CreateProvider();
+        IRemoteKeySigner provider = CreateProvider();
         var hash = new HashAlgorithmName(hashName);
         var request = CreateSignatureRequest(algorithm, 2048, hash);
         var signature = new byte[256];
@@ -324,7 +351,7 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
     [Fact]
     public async Task SignAsync_EccRow_WritesAFixedSizeSignatureThatVerifies()
     {
-        var provider = CreateProvider();
+        IRemoteKeySigner provider = CreateProvider();
         var request = CreateSignatureRequest("ES256", 256, HashAlgorithmName.SHA256);
         var signature = new byte[64];
 
@@ -339,7 +366,7 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
     [InlineData("ES256", 256)]
     public async Task SignAsync_BufferTooSmall_Throws(string algorithm, int keySizeBits)
     {
-        var provider = CreateProvider();
+        IRemoteKeySigner provider = CreateProvider();
         var request = CreateSignatureRequest(algorithm, keySizeBits, HashAlgorithmName.SHA256);
         var signature = new byte[16];
 
@@ -353,7 +380,7 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
     [Fact]
     public async Task SignAsync_ConcurrentCalls_OpenNoMoreObjectsThanTheStoresPermits()
     {
-        var provider = CreateProvider(maxConcurrency: 2);
+        IRemoteKeySigner provider = CreateProvider(maxConcurrency: 2);
         var request = CreateSignatureRequest("ES256", 256, HashAlgorithmName.SHA256);
         var tasks = new List<Task<int>>();
         for (var i = 0; i < 16; i++)
@@ -372,7 +399,7 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
     [Fact]
     public async Task SignAsync_CanceledToken_ThrowsAndOpensNothing()
     {
-        var provider = CreateProvider();
+        IRemoteKeySigner provider = CreateProvider();
         var request = CreateSignatureRequest("ES256", 256, HashAlgorithmName.SHA256);
         var signature = new byte[64];
         using var source = new CancellationTokenSource();
@@ -388,16 +415,37 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
     [Fact]
     public async Task SignAsync_ProviderDisposed_ThrowsObjectDisposedExceptionAndOpensNothing()
     {
-        var provider = CreateProvider();
+        var disposable = CreateProvider();
+        IRemoteKeySigner provider = disposable;
         var request = CreateSignatureRequest("ES256", 256, HashAlgorithmName.SHA256);
         var signature = new byte[64];
-        provider.Dispose();
+        disposable.Dispose();
 
         await Assert.ThrowsAsync<ObjectDisposedException>(async () =>
             await provider.SignAsync(request, signature, CancellationToken.None)
         );
 
         Assert.Equal(0, Opener.Opens);
+    }
+
+    [Fact]
+    public async Task SignAsync_WithAnAccess_ThrowsArgumentException()
+    {
+        IRemoteKeySigner signer = CreateProvider();
+        var request = new RemoteSignatureRequest
+        {
+            KeyId = KeyId,
+            Algorithm = Row<RemoteSigningAlgorithm>("RS256", 2048),
+            Data = new byte[32],
+            Access = CreateAccess(),
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await signer.SignAsync(request, new byte[256], CancellationToken.None)
+        );
+
+        Assert.Equal("request", exception.ParamName);
+        Assert.Contains("no access", exception.Message);
     }
 
     #endregion
@@ -412,7 +460,7 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
         bool isSha256
     )
     {
-        var provider = CreateProvider();
+        IRemoteKeyDecryptor provider = CreateProvider();
         var padding = isSha256 ? RSAEncryptionPadding.OaepSHA256 : RSAEncryptionPadding.OaepSHA1;
         var plaintext = "a content key"u8.ToArray();
         var request = new RemoteDecryptionRequest
@@ -431,7 +479,7 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
     [Fact]
     public async Task DecryptAsync_BufferTooSmall_Throws()
     {
-        var provider = CreateProvider();
+        IRemoteKeyDecryptor provider = CreateProvider();
         var plaintext = "a content key"u8.ToArray();
         var request = new RemoteDecryptionRequest
         {
@@ -448,6 +496,26 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
         Assert.Equal("The plaintext does not fit in the buffer.", exception.Message);
     }
 
+    [Fact]
+    public async Task DecryptAsync_WithAnAccess_ThrowsArgumentException()
+    {
+        IRemoteKeyDecryptor decryptor = CreateProvider();
+        var request = new RemoteDecryptionRequest
+        {
+            KeyId = KeyId,
+            Algorithm = Row<RemoteDecryptionAlgorithm>("RSA-OAEP-256", 2048),
+            Ciphertext = new byte[256],
+            Access = CreateAccess(),
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await decryptor.DecryptAsync(request, new byte[32], CancellationToken.None)
+        );
+
+        Assert.Equal("request", exception.ParamName);
+        Assert.Contains("no access", exception.Message);
+    }
+
     #endregion
 
     #region DeriveSharedSecretAsync Tests
@@ -455,7 +523,7 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
     [Fact]
     public async Task DeriveSharedSecretAsync_EcdhRow_WritesTheRawSecretThatThePeerDerives()
     {
-        var provider = CreateProvider();
+        IRemoteKeyAgreement provider = CreateProvider();
         using var peer = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
         using var publicHalf = Opener.Ecdh.PublicKey;
         var expected = peer.DeriveRawSecretAgreement(publicHalf);
@@ -480,7 +548,7 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
     [Fact]
     public async Task DeriveSharedSecretAsync_BufferTooSmall_Throws()
     {
-        var provider = CreateProvider();
+        IRemoteKeyAgreement provider = CreateProvider();
         using var peer = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
         var request = new RemoteKeyAgreementRequest
         {
@@ -500,7 +568,7 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
     [Fact]
     public async Task DeriveSharedSecretAsync_PeerOnACurveOfAnotherSize_ThrowsCryptographicException()
     {
-        var provider = CreateProvider();
+        IRemoteKeyAgreement provider = CreateProvider();
         using var peer = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP384);
         var request = new RemoteKeyAgreementRequest
         {
@@ -520,7 +588,7 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
     [Fact]
     public async Task DeriveSharedSecretAsync_PeerPointOffTheCurve_ThrowsCryptographicException()
     {
-        var provider = CreateProvider();
+        IRemoteKeyAgreement provider = CreateProvider();
         using var peer = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
         var peerSubjectPublicKeyInfo = peer.ExportSubjectPublicKeyInfo();
         // The last byte belongs to the point's y coordinate, so changing it moves the point off the curve.
@@ -543,7 +611,7 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
     [Fact]
     public async Task DeriveSharedSecretAsync_PeerOnAnotherCurveOfTheSameSize_ThrowsCryptographicException()
     {
-        var provider = CreateProvider();
+        IRemoteKeyAgreement provider = CreateProvider();
         using var peer = ECDiffieHellman.Create(ECCurve.NamedCurves.brainpoolP256r1);
         var request = new RemoteKeyAgreementRequest
         {
@@ -561,112 +629,137 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
         Assert.Equal(PeerKeyRefusedMessage, exception.Message);
     }
 
-    #endregion
-
-    #region CreateKeyAsync Tests
-
     [Fact]
-    public async Task CreateKeyAsync_AnyRequest_ThrowsInvalidOperationException()
+    public async Task DeriveSharedSecretAsync_WithAnAccess_ThrowsArgumentException()
     {
-        var provider = CreateProvider();
-        var request = new RemoteKeyCreationRequest
-        {
-            OwnerId = "owner",
-            SecretId = "secret",
-            Algorithm = Row<RemoteSigningAlgorithm>("ES256", 256),
-            GroupName = "group",
-            Deployment = "deployment",
-        };
-
-        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
-            await provider.CreateKeyAsync(request, CancellationToken.None)
-        );
-    }
-
-    #endregion
-
-    #region ListKeysAsync Tests
-
-    [Fact]
-    public void ListKeysAsync_AnyRequest_ThrowsInvalidOperationException()
-    {
-        var provider = CreateProvider();
-        var request = new RemoteKeyListRequest { Deployment = "deployment" };
-
-        Assert.Throws<InvalidOperationException>(() =>
-            provider.ListKeysAsync(request, CancellationToken.None)
-        );
-    }
-
-    #endregion
-
-    #region RetagKeyAsync Tests
-
-    [Fact]
-    public async Task RetagKeyAsync_AnyKey_ThrowsInvalidOperationException()
-    {
-        var provider = CreateProvider();
-
-        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
-            await provider.RetagKeyAsync(KeyId, "deployment", CancellationToken.None)
-        );
-    }
-
-    #endregion
-
-    #region DestroyKeyAsync Tests
-
-    [Fact]
-    public async Task DestroyKeyAsync_AnyKey_ThrowsInvalidOperationException()
-    {
-        var provider = CreateProvider();
-
-        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
-            await provider.DestroyKeyAsync(KeyId, CancellationToken.None)
-        );
-    }
-
-    #endregion
-
-    #region DecapsulateAsync Tests
-
-    [Fact]
-    public async Task DecapsulateAsync_AnyRequest_ThrowsNotSupportedException()
-    {
-        var provider = CreateProvider();
-        var request = new RemoteDecapsulationRequest
+        IRemoteKeyAgreement agreement = CreateProvider();
+        var request = new RemoteKeyAgreementRequest
         {
             KeyId = KeyId,
-            Algorithm = new RemoteKeyEncapsulationAlgorithm
-            {
-                Provider = RemoteKeyProviderNames.KeyRing,
-                Algorithm = "ML-KEM-768",
-                SecretType = SecretKeyTypes.MlKem,
-                KeySizeBits = 9344,
-                KeySpec = "ML_KEM_768",
-                KeyEncapsulationAlgorithm = "ML_KEM",
-            },
-            Ciphertext = new byte[32],
+            Algorithm = Row<RemoteKeyAgreementAlgorithm>("ECDH-ES", 256),
+            PeerSubjectPublicKeyInfo = new byte[91],
+            Access = CreateAccess(),
         };
-        var buffer = new byte[32];
 
-        await Assert.ThrowsAsync<NotSupportedException>(async () =>
-            await provider.DecapsulateAsync(request, buffer, CancellationToken.None)
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await agreement.DeriveSharedSecretAsync(request, new byte[32], CancellationToken.None)
         );
+
+        Assert.Equal("request", exception.ParamName);
+        Assert.Contains("no access", exception.Message);
     }
 
     #endregion
 
-    #region IsInLocation Tests
+    #region Contracts Tests
 
     [Fact]
-    public void IsInLocation_AnyKey_ReturnsFalse()
+    public void Contracts_Always_AreTheServicesOperations()
     {
-        var provider = CreateProvider();
+        IRemoteKeyService provider = CreateProvider();
 
-        var result = provider.IsInLocation(KeyId);
+        Assert.IsAssignableFrom<IRemotePublicKeyReader>(provider);
+        Assert.IsAssignableFrom<IRemoteKeySigner>(provider);
+        Assert.IsAssignableFrom<IRemoteKeyDecryptor>(provider);
+        Assert.IsAssignableFrom<IRemoteKeyAgreement>(provider);
+        Assert.IsNotAssignableFrom<IRemoteKeyDecapsulator>(provider);
+        Assert.IsNotAssignableFrom<IRemoteKeyManager>(provider);
+    }
+
+    #endregion
+
+    #region TryValidateKeyId Tests
+
+    [Fact]
+    public void TryValidateKeyId_StoreAndKey_ReturnsTrue()
+    {
+        IRemoteKeyService provider = CreateProvider();
+
+        var result = provider.TryValidateKeyId(KeyId, out var failure);
+
+        Assert.True(result);
+        Assert.Null(failure);
+    }
+
+    [Fact]
+    public void TryValidateKeyId_NotStoreAndKey_ReturnsFalseWithoutTheRefusedValue()
+    {
+        IRemoteKeyService provider = CreateProvider();
+        const string refused = "secret-key-name";
+
+        var result = provider.TryValidateKeyId(refused, out var failure);
 
         Assert.False(result);
+        Assert.NotNull(failure);
+        Assert.DoesNotContain(refused, failure);
+    }
+
+    [Fact]
+    public void TryValidateKeyId_NullKeyId_ThrowsArgumentNullException()
+    {
+        IRemoteKeyService provider = CreateProvider();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            provider.TryValidateKeyId(null!, out _)
+        );
+
+        Assert.Equal("keyId", exception.ParamName);
+    }
+
+    #endregion
+
+    #region TryValidateIdentity Tests
+
+    [Fact]
+    public void TryValidateIdentity_AnyIdentity_ReturnsFalseWithoutTheRefusedValue()
+    {
+        IRemoteKeyService provider = CreateProvider();
+        const string refused = "an-identity";
+
+        var result = provider.TryValidateIdentity(refused, out var failure);
+
+        Assert.False(result);
+        Assert.Equal("The key-ring service takes on no identity.", failure);
+        Assert.DoesNotContain(refused, failure);
+    }
+
+    [Fact]
+    public void TryValidateIdentity_NullIdentity_ThrowsArgumentNullException()
+    {
+        IRemoteKeyService provider = CreateProvider();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            provider.TryValidateIdentity(null!, out _)
+        );
+
+        Assert.Equal("identity", exception.ParamName);
+    }
+
+    #endregion
+
+    #region TryGetLocation Tests
+
+    [Fact]
+    public void TryGetLocation_AnyKey_ReturnsFalse()
+    {
+        IRemoteKeyService provider = CreateProvider();
+
+        var result = provider.TryGetLocation(KeyId, out var location);
+
+        Assert.False(result);
+        Assert.Null(location);
+    }
+
+    [Fact]
+    public void TryGetLocation_NullKeyId_ThrowsArgumentNullException()
+    {
+        IRemoteKeyService provider = CreateProvider();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            provider.TryGetLocation(null!, out _)
+        );
+
+        Assert.Equal("keyId", exception.ParamName);
     }
 
     #endregion
@@ -676,7 +769,7 @@ public class KeyRingRemoteKeyProviderTests : IDisposable
     [Fact]
     public void Name_AnyProvider_IsKeyRing()
     {
-        var provider = CreateProvider();
+        IRemoteKeyService provider = CreateProvider();
 
         Assert.Equal("key-ring", provider.Name);
     }

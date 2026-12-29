@@ -266,6 +266,26 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
         string keyId = KeyArn
     ) => new() { KeyId = keyId, Algorithm = row };
 
+    private static RemoteKeyAccess CreateAccess() =>
+        new() { Identity = "arn:aws:iam::111122223333:role/my-role", SessionName = "session-1" };
+
+    #region Contracts Tests
+
+    [Fact]
+    public void Contracts_Always_AreTheServicesOperations()
+    {
+        IRemoteKeyService provider = CreateProvider();
+
+        Assert.IsAssignableFrom<IRemotePublicKeyReader>(provider);
+        Assert.IsAssignableFrom<IRemoteKeySigner>(provider);
+        Assert.IsAssignableFrom<IRemoteKeyDecryptor>(provider);
+        Assert.IsAssignableFrom<IRemoteKeyAgreement>(provider);
+        Assert.IsAssignableFrom<IRemoteKeyDecapsulator>(provider);
+        Assert.IsAssignableFrom<IRemoteKeyManager>(provider);
+    }
+
+    #endregion
+
     #region CreateKeyAsync Tests
 
     [Fact]
@@ -275,7 +295,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
         CreateKeyRequest? sent = null;
         SetupClientWithoutRetry<CreateKeyResponse>("us-west-2");
         SetupCreateKey(KeyArn, captured => sent = captured);
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         var result = await provider.CreateKeyAsync(request, CancellationToken.None);
 
@@ -299,7 +319,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
         CreateKeyRequest? sent = null;
         SetupClientWithoutRetry<CreateKeyResponse>("us-west-2");
         SetupCreateKey(KeyArn, captured => sent = captured);
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         await provider.CreateKeyAsync(request, CancellationToken.None);
 
@@ -314,7 +334,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
         CreateKeyRequest? sent = null;
         SetupClientWithoutRetry<CreateKeyResponse>("us-west-2");
         SetupCreateKey(KeyArn, captured => sent = captured);
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         await provider.CreateKeyAsync(request, CancellationToken.None);
 
@@ -331,7 +351,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
         CreateKeyRequest? sent = null;
         SetupClientWithoutRetry<CreateKeyResponse>("us-west-2");
         SetupCreateKey(KeyArn, captured => sent = captured);
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         await provider.CreateKeyAsync(request, CancellationToken.None);
 
@@ -348,7 +368,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
         CreateKeyRequest? sent = null;
         SetupClientWithoutRetry<CreateKeyResponse>("us-west-2");
         SetupCreateKey(KeyArn, captured => sent = captured);
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         await provider.CreateKeyAsync(request, CancellationToken.None);
 
@@ -365,7 +385,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
         CreateKeyRequest? sent = null;
         SetupClientWithoutRetry<CreateKeyResponse>("us-west-2");
         SetupCreateKey(KeyArn, captured => sent = captured);
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         await provider.CreateKeyAsync(request, CancellationToken.None);
 
@@ -378,7 +398,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
     [Fact]
     public async Task CreateKeyAsync_RegionUnset_Throws()
     {
-        var provider = CreateProvider(region: null);
+        IRemoteKeyManager provider = CreateProvider(region: null);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             provider.CreateKeyAsync(CreateCreationRequest(Rs256), CancellationToken.None).AsTask()
@@ -388,7 +408,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
     [Fact]
     public async Task CreateKeyAsync_TagPrefixUnset_Throws()
     {
-        var provider = CreateProvider(tagPrefix: null);
+        IRemoteKeyManager provider = CreateProvider(tagPrefix: null);
 
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             provider.CreateKeyAsync(CreateCreationRequest(Rs256), CancellationToken.None).AsTask()
@@ -402,7 +422,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
     {
         SetupClientWithoutRetry<CreateKeyResponse>("us-west-2");
         SetupCreateKey("not-an-arn");
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         await Assert.ThrowsAsync<CryptographicException>(() =>
             provider.CreateKeyAsync(CreateCreationRequest(Rs256), CancellationToken.None).AsTask()
@@ -422,7 +442,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
         var spki = RandomNumberGenerator.GetBytes(91);
         SetupClient<GetPublicKeyResponse>("eu-central-1");
         SetupGetPublicKey(CreatePublicKey(Es256, spki, OtherRegionKeyArn), OtherRegionKeyArn);
-        var provider = CreateProvider(region: "us-west-2");
+        IRemotePublicKeyReader provider = CreateProvider(region: "us-west-2");
         var writer = new ArrayBufferWriter<byte>();
 
         await provider.GetPublicKeyAsync(
@@ -437,7 +457,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
     [Fact]
     public async Task GetPublicKeyAsync_KeyIdIsNotAnArn_Throws()
     {
-        var provider = CreateProvider();
+        IRemotePublicKeyReader provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(() =>
             provider
@@ -457,7 +477,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
     {
         SetupClient<GetPublicKeyResponse>("us-west-2");
         SetupGetPublicKey(CreatePublicKey(Rs256, [1, 2, 3], OtherKeyArn), KeyArn);
-        var provider = CreateProvider();
+        IRemotePublicKeyReader provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<IOException>(() =>
             provider
@@ -477,7 +497,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
     {
         SetupClient<GetPublicKeyResponse>("us-west-2");
         SetupGetPublicKey(CreatePublicKey(Rs256, [1, 2, 3], keySpec: "RSA_2048"), KeyArn);
-        var provider = CreateProvider();
+        IRemotePublicKeyReader provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<CryptographicException>(() =>
             provider
@@ -500,7 +520,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
             CreatePublicKey(Rs256, [1, 2, 3], usage: KeyUsageType.ENCRYPT_DECRYPT),
             KeyArn
         );
-        var provider = CreateProvider();
+        IRemotePublicKeyReader provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<CryptographicException>(() =>
             provider
@@ -523,7 +543,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
             CreatePublicKey(Rs256, [1, 2, 3], signingAlgorithms: ["RSASSA_PSS_SHA_256"]),
             KeyArn
         );
-        var provider = CreateProvider();
+        IRemotePublicKeyReader provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<CryptographicException>(() =>
             provider
@@ -544,7 +564,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
         var spki = RandomNumberGenerator.GetBytes(294);
         SetupClient<GetPublicKeyResponse>("us-west-2");
         SetupGetPublicKey(CreatePublicKey(RsaOaep256, spki), KeyArn);
-        var provider = CreateProvider();
+        IRemotePublicKeyReader provider = CreateProvider();
         var writer = new ArrayBufferWriter<byte>();
 
         await provider.GetPublicKeyAsync(
@@ -564,7 +584,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
             CreatePublicKey(RsaOaep256, [1, 2, 3], usage: KeyUsageType.SIGN_VERIFY),
             KeyArn
         );
-        var provider = CreateProvider();
+        IRemotePublicKeyReader provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<CryptographicException>(() =>
             provider
@@ -587,7 +607,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
             CreatePublicKey(RsaOaep256, [1, 2, 3], encryptionAlgorithms: ["RSAES_OAEP_SHA_1"]),
             KeyArn
         );
-        var provider = CreateProvider();
+        IRemotePublicKeyReader provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<CryptographicException>(() =>
             provider
@@ -608,7 +628,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
         var spki = RandomNumberGenerator.GetBytes(1206);
         SetupClient<GetPublicKeyResponse>("us-west-2");
         SetupGetPublicKey(CreatePublicKey(MlKem768, spki), KeyArn);
-        var provider = CreateProvider();
+        IRemotePublicKeyReader provider = CreateProvider();
         var writer = new ArrayBufferWriter<byte>();
 
         await provider.GetPublicKeyAsync(
@@ -628,7 +648,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
             CreatePublicKey(MlKem768, [1, 2, 3], usage: KeyUsageType.ENCRYPT_DECRYPT),
             KeyArn
         );
-        var provider = CreateProvider();
+        IRemotePublicKeyReader provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<CryptographicException>(() =>
             provider
@@ -651,7 +671,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
             CreatePublicKey(MlKem768, [1, 2, 3], encapsulationAlgorithms: []),
             KeyArn
         );
-        var provider = CreateProvider();
+        IRemotePublicKeyReader provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<CryptographicException>(() =>
             provider
@@ -674,7 +694,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
             CreatePublicKey(MlDsa65, [1, 2, 3], signingAlgorithms: ["ECDSA_SHA_256"]),
             KeyArn
         );
-        var provider = CreateProvider();
+        IRemotePublicKeyReader provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<CryptographicException>(() =>
             provider
@@ -697,7 +717,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
             CreatePublicKey(EcdhEs, [1, 2, 3], usage: KeyUsageType.ENCRYPT_DECRYPT),
             KeyArn
         );
-        var provider = CreateProvider();
+        IRemotePublicKeyReader provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<CryptographicException>(() =>
             provider
@@ -720,7 +740,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
             CreatePublicKey(EcdhEs, [1, 2, 3], keyAgreementAlgorithms: ["OTHER"]),
             KeyArn
         );
-        var provider = CreateProvider();
+        IRemotePublicKeyReader provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<CryptographicException>(() =>
             provider
@@ -740,7 +760,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
     {
         SetupClient<GetPublicKeyResponse>("us-west-2");
         SetupGetPublicKey(CreatePublicKey(Rs256, publicKey: null), KeyArn);
-        var provider = CreateProvider();
+        IRemotePublicKeyReader provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<CryptographicException>(() =>
             provider
@@ -753,6 +773,28 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
         );
 
         Assert.Contains(KeyArn, exception.Message);
+    }
+
+    [Fact]
+    public async Task GetPublicKeyAsync_WithAnAccess_ThrowsArgumentException()
+    {
+        IRemotePublicKeyReader reader = CreateProvider();
+        var request = new RemotePublicKeyRequest
+        {
+            KeyId = KeyArn,
+            Algorithm = Rs256,
+            Access = CreateAccess(),
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await reader.GetPublicKeyAsync(
+                request,
+                new ArrayBufferWriter<byte>(),
+                CancellationToken.None
+            )
+        );
+        Assert.Equal("request", exception.ParamName);
+        Assert.Contains("no access", exception.Message);
     }
 
     #endregion
@@ -785,7 +827,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
                 }
             )
             .Verifiable();
-        var provider = CreateProvider(region: "us-west-2");
+        IRemoteKeySigner provider = CreateProvider(region: "us-west-2");
         var buffer = new byte[512];
 
         var written = await provider.SignAsync(
@@ -827,7 +869,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
                 }
             )
             .Verifiable();
-        var provider = CreateProvider();
+        IRemoteKeySigner provider = CreateProvider();
         var buffer = new byte[512];
 
         var written = await provider.SignAsync(
@@ -871,7 +913,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
                 }
             )
             .Verifiable();
-        var provider = CreateProvider();
+        IRemoteKeySigner provider = CreateProvider();
         var buffer = new byte[4096];
 
         var written = await provider.SignAsync(
@@ -918,7 +960,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
                 }
             )
             .Verifiable();
-        var provider = CreateProvider();
+        IRemoteKeySigner provider = CreateProvider();
 
         await provider.SignAsync(
             new RemoteSignatureRequest
@@ -951,7 +993,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
                 }
             )
             .Verifiable();
-        var provider = CreateProvider();
+        IRemoteKeySigner provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<CryptographicException>(() =>
             provider
@@ -986,7 +1028,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
                 }
             )
             .Verifiable();
-        var provider = CreateProvider();
+        IRemoteKeySigner provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<IOException>(() =>
             provider
@@ -1021,7 +1063,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
                 }
             )
             .Verifiable();
-        var provider = CreateProvider();
+        IRemoteKeySigner provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<IOException>(() =>
             provider
@@ -1044,7 +1086,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
     [Fact]
     public async Task SignAsync_KeyIdIsNotAnArn_Throws()
     {
-        var provider = CreateProvider();
+        IRemoteKeySigner provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(() =>
             provider
@@ -1062,6 +1104,25 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
         );
 
         Assert.Equal("request", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task SignAsync_WithAnAccess_ThrowsArgumentException()
+    {
+        IRemoteKeySigner signer = CreateProvider();
+        var request = new RemoteSignatureRequest
+        {
+            KeyId = KeyArn,
+            Algorithm = Rs256,
+            Data = new byte[32],
+            Access = CreateAccess(),
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await signer.SignAsync(request, new byte[512], CancellationToken.None)
+        );
+        Assert.Equal("request", exception.ParamName);
+        Assert.Contains("no access", exception.Message);
     }
 
     #endregion
@@ -1107,7 +1168,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
                 sentCiphertext = request.CiphertextBlob.ToArray();
             }
         );
-        var provider = CreateProvider(region: "us-west-2");
+        IRemoteKeyDecryptor provider = CreateProvider(region: "us-west-2");
         var buffer = new byte[64];
 
         var written = await provider.DecryptAsync(
@@ -1143,7 +1204,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
                 sentCiphertext = request.CiphertextBlob.ToArray();
             }
         );
-        var provider = CreateProvider();
+        IRemoteKeyDecryptor provider = CreateProvider();
 
         await provider.DecryptAsync(
             CreateDecryptionRequest(data.AsMemory(4, 32)),
@@ -1176,7 +1237,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
                 ),
             }
         );
-        var provider = CreateProvider();
+        IRemoteKeyDecryptor provider = CreateProvider();
         var buffer = new byte[64];
 
         var written = await provider.DecryptAsync(
@@ -1197,7 +1258,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
             .Setup(x => x.DecryptAsync(It.IsAny<DecryptRequest>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidCiphertextException("invalid"))
             .Verifiable();
-        var provider = CreateProvider();
+        IRemoteKeyDecryptor provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<CryptographicException>(() =>
             provider
@@ -1225,7 +1286,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
                 Plaintext = new MemoryStream([1, 2, 3]),
             }
         );
-        var provider = CreateProvider();
+        IRemoteKeyDecryptor provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<IOException>(() =>
             provider
@@ -1252,7 +1313,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
                 Plaintext = new MemoryStream([1, 2, 3]),
             }
         );
-        var provider = CreateProvider();
+        IRemoteKeyDecryptor provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<IOException>(() =>
             provider
@@ -1279,7 +1340,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
                 Plaintext = new MemoryStream(RandomNumberGenerator.GetBytes(32)),
             }
         );
-        var provider = CreateProvider();
+        IRemoteKeyDecryptor provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<CryptographicException>(() =>
             provider
@@ -1305,7 +1366,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
                 EncryptionAlgorithm = EncryptionAlgorithmSpec.RSAES_OAEP_SHA_256,
             }
         );
-        var provider = CreateProvider();
+        IRemoteKeyDecryptor provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<CryptographicException>(() =>
             provider
@@ -1323,7 +1384,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
     [Fact]
     public async Task DecryptAsync_KeyIdIsNotAnArn_Throws()
     {
-        var provider = CreateProvider();
+        IRemoteKeyDecryptor provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(() =>
             provider
@@ -1336,6 +1397,25 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
         );
 
         Assert.Equal("request", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task DecryptAsync_WithAnAccess_ThrowsArgumentException()
+    {
+        IRemoteKeyDecryptor decryptor = CreateProvider();
+        var request = new RemoteDecryptionRequest
+        {
+            KeyId = KeyArn,
+            Algorithm = RsaOaep256,
+            Ciphertext = new byte[256],
+            Access = CreateAccess(),
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await decryptor.DecryptAsync(request, new byte[32], CancellationToken.None)
+        );
+        Assert.Equal("request", exception.ParamName);
+        Assert.Contains("no access", exception.Message);
     }
 
     #endregion
@@ -1391,7 +1471,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
                 sentPeerKey = request.PublicKey.ToArray();
             }
         );
-        var provider = CreateProvider(region: "us-west-2");
+        IRemoteKeyAgreement provider = CreateProvider(region: "us-west-2");
         var buffer = new byte[64];
 
         var written = await provider.DeriveSharedSecretAsync(
@@ -1427,7 +1507,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
                 ),
             }
         );
-        var provider = CreateProvider();
+        IRemoteKeyAgreement provider = CreateProvider();
         var buffer = new byte[64];
 
         var written = await provider.DeriveSharedSecretAsync(
@@ -1453,7 +1533,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
             )
             .ThrowsAsync(new InvalidKeyUsageException("invalid"))
             .Verifiable();
-        var provider = CreateProvider();
+        IRemoteKeyAgreement provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<CryptographicException>(() =>
             provider
@@ -1481,7 +1561,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
                 SharedSecret = new MemoryStream([1, 2, 3]),
             }
         );
-        var provider = CreateProvider();
+        IRemoteKeyAgreement provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<IOException>(() =>
             provider
@@ -1508,7 +1588,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
                 SharedSecret = new MemoryStream([1, 2, 3]),
             }
         );
-        var provider = CreateProvider();
+        IRemoteKeyAgreement provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<IOException>(() =>
             provider
@@ -1535,7 +1615,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
                 SharedSecret = new MemoryStream(RandomNumberGenerator.GetBytes(32)),
             }
         );
-        var provider = CreateProvider();
+        IRemoteKeyAgreement provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<CryptographicException>(() =>
             provider
@@ -1561,7 +1641,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
                 KeyAgreementAlgorithm = KeyAgreementAlgorithmSpec.ECDH,
             }
         );
-        var provider = CreateProvider();
+        IRemoteKeyAgreement provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<CryptographicException>(() =>
             provider
@@ -1579,7 +1659,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
     [Fact]
     public async Task DeriveSharedSecretAsync_KeyIdIsNotAnArn_Throws()
     {
-        var provider = CreateProvider();
+        IRemoteKeyAgreement provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(() =>
             provider
@@ -1592,6 +1672,25 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
         );
 
         Assert.Equal("request", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task DeriveSharedSecretAsync_WithAnAccess_ThrowsArgumentException()
+    {
+        IRemoteKeyAgreement agreement = CreateProvider();
+        var request = new RemoteKeyAgreementRequest
+        {
+            KeyId = KeyArn,
+            Algorithm = EcdhEs,
+            PeerSubjectPublicKeyInfo = new byte[91],
+            Access = CreateAccess(),
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await agreement.DeriveSharedSecretAsync(request, new byte[32], CancellationToken.None)
+        );
+        Assert.Equal("request", exception.ParamName);
+        Assert.Contains("no access", exception.Message);
     }
 
     #endregion
@@ -1644,7 +1743,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
                 sentCiphertext = request.SharedSecretCiphertextBlob.ToArray();
             }
         );
-        var provider = CreateProvider(region: "us-west-2");
+        IRemoteKeyDecapsulator provider = CreateProvider(region: "us-west-2");
         var buffer = new byte[64];
 
         var written = await provider.DecapsulateAsync(
@@ -1680,7 +1779,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
                 ),
             }
         );
-        var provider = CreateProvider();
+        IRemoteKeyDecapsulator provider = CreateProvider();
         var buffer = new byte[64];
 
         var written = await provider.DecapsulateAsync(
@@ -1703,7 +1802,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
             )
             .ThrowsAsync(new InvalidCiphertextException("invalid"))
             .Verifiable();
-        var provider = CreateProvider();
+        IRemoteKeyDecapsulator provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<CryptographicException>(() =>
             provider
@@ -1731,7 +1830,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
                 SharedSecret = new MemoryStream([1, 2, 3]),
             }
         );
-        var provider = CreateProvider();
+        IRemoteKeyDecapsulator provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<IOException>(() =>
             provider
@@ -1758,7 +1857,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
                 SharedSecret = new MemoryStream([1, 2, 3]),
             }
         );
-        var provider = CreateProvider();
+        IRemoteKeyDecapsulator provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<IOException>(() =>
             provider
@@ -1785,7 +1884,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
                 SharedSecret = new MemoryStream(RandomNumberGenerator.GetBytes(32)),
             }
         );
-        var provider = CreateProvider();
+        IRemoteKeyDecapsulator provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<CryptographicException>(() =>
             provider
@@ -1811,7 +1910,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
                 EncapsulationAlgorithm = EncapsulationAlgorithmSpec.ML_KEM,
             }
         );
-        var provider = CreateProvider();
+        IRemoteKeyDecapsulator provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<CryptographicException>(() =>
             provider
@@ -1829,7 +1928,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
     [Fact]
     public async Task DecapsulateAsync_KeyIdIsNotAnArn_Throws()
     {
-        var provider = CreateProvider();
+        IRemoteKeyDecapsulator provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(() =>
             provider
@@ -1842,6 +1941,25 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
         );
 
         Assert.Equal("request", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task DecapsulateAsync_WithAnAccess_ThrowsArgumentException()
+    {
+        IRemoteKeyDecapsulator decapsulator = CreateProvider();
+        var request = new RemoteDecapsulationRequest
+        {
+            KeyId = KeyArn,
+            Algorithm = MlKem768,
+            Ciphertext = new byte[1088],
+            Access = CreateAccess(),
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await decapsulator.DecapsulateAsync(request, new byte[32], CancellationToken.None)
+        );
+        Assert.Equal("request", exception.ParamName);
+        Assert.Contains("no access", exception.Message);
     }
 
     #endregion
@@ -1863,7 +1981,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
             .Callback<ScheduleKeyDeletionRequest, CancellationToken>((request, _) => sent = request)
             .ReturnsAsync(new ScheduleKeyDeletionResponse())
             .Verifiable();
-        var provider = CreateProvider(pendingWindowInDays: 14);
+        IRemoteKeyManager provider = CreateProvider(pendingWindowInDays: 14);
 
         await provider.DestroyKeyAsync(OtherRegionKeyArn, CancellationToken.None);
 
@@ -1885,7 +2003,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
             )
             .ThrowsAsync(new NotFoundException("missing"))
             .Verifiable();
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         await provider.DestroyKeyAsync(KeyArn, CancellationToken.None);
     }
@@ -1918,7 +2036,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
                 }
             )
             .Verifiable();
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         await provider.DestroyKeyAsync(KeyArn, CancellationToken.None);
     }
@@ -1952,7 +2070,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
                 }
             )
             .Verifiable();
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<KMSInvalidStateException>(() =>
             provider.DestroyKeyAsync(KeyArn, CancellationToken.None).AsTask()
@@ -1974,7 +2092,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
             )
             .ThrowsAsync(new KMSInternalException("outage"))
             .Verifiable();
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         await Assert.ThrowsAsync<KMSInternalException>(() =>
             provider.DestroyKeyAsync(KeyArn, CancellationToken.None).AsTask()
@@ -1984,7 +2102,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
     [Fact]
     public async Task DestroyKeyAsync_KeyIdIsNotAnArn_Throws()
     {
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(() =>
             provider.DestroyKeyAsync("not-an-arn", CancellationToken.None).AsTask()
@@ -2009,7 +2127,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
             .Callback<TagResourceRequest, CancellationToken>((request, _) => sent = request)
             .ReturnsAsync(new TagResourceResponse())
             .Verifiable();
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         await provider.RetagKeyAsync(OtherRegionKeyArn, "deployment-2", CancellationToken.None);
 
@@ -2030,7 +2148,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
             )
             .ThrowsAsync(new NotFoundException("missing"))
             .Verifiable();
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         await provider.RetagKeyAsync(KeyArn, "deployment-2", CancellationToken.None);
     }
@@ -2045,7 +2163,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
             )
             .ThrowsAsync(new KMSInternalException("outage"))
             .Verifiable();
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         await Assert.ThrowsAsync<KMSInternalException>(() =>
             provider.RetagKeyAsync(KeyArn, "deployment-2", CancellationToken.None).AsTask()
@@ -2055,7 +2173,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
     [Fact]
     public async Task RetagKeyAsync_KeyIdIsNotAnArn_Throws()
     {
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(() =>
             provider.RetagKeyAsync("not-an-arn", "deployment-2", CancellationToken.None).AsTask()
@@ -2067,7 +2185,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
     [Fact]
     public async Task RetagKeyAsync_TagPrefixUnset_Throws()
     {
-        var provider = CreateProvider(tagPrefix: null);
+        IRemoteKeyManager provider = CreateProvider(tagPrefix: null);
 
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             provider.RetagKeyAsync(KeyArn, "deployment-2", CancellationToken.None).AsTask()
@@ -2089,7 +2207,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
         bool expected
     )
     {
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         Assert.Equal(expected, provider.IsInLocation(keyId));
     }
@@ -2097,7 +2215,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
     [Fact]
     public void IsInLocation_WhenNoRegionIsConfigured_IsFalse()
     {
-        var provider = CreateProvider(region: null);
+        IRemoteKeyManager provider = CreateProvider(region: null);
 
         Assert.False(provider.IsInLocation(KeyArn));
     }
@@ -2109,7 +2227,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
     private static DateTime CreationDate { get; } = new(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
 
     private static async ValueTask<List<RemoteKeyListing>> ListAsync(
-        AwsKmsRemoteKeyProvider provider,
+        IRemoteKeyManager provider,
         CancellationToken cancellationToken
     )
     {
@@ -2199,7 +2317,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
             (SecretTag, "secret-1")
         );
         SetupDescribe(KeyArn, KeyManagerType.CUSTOMER, KeyState.Enabled);
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         var listings = await ListAsync(provider, CancellationToken.None);
 
@@ -2218,7 +2336,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
         SetupClient<ListResourceTagsResponse>("us-west-2");
         SetupListKeys(null, CreateKeysPage(null, KeyArn));
         SetupListTags(KeyArn, (GroupTag, "group-1"), (DeploymentTag, "deployment-2"));
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         var listings = await ListAsync(provider, CancellationToken.None);
 
@@ -2236,7 +2354,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
             ("other-app:group", "group-1"),
             ("other-app:deployment", "deployment-1")
         );
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         var listings = await ListAsync(provider, CancellationToken.None);
 
@@ -2250,7 +2368,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
         SetupClient<ListResourceTagsResponse>("us-west-2");
         SetupListKeys(null, CreateKeysPage(null, KeyArn));
         SetupListTags(KeyArn);
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         var listings = await ListAsync(provider, CancellationToken.None);
 
@@ -2266,7 +2384,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
         SetupListKeys(null, CreateKeysPage(null, KeyArn));
         SetupListTags(KeyArn, (GroupTag, "group-1"), (DeploymentTag, "deployment-1"));
         SetupDescribe(KeyArn, KeyManagerType.CUSTOMER, KeyState.PendingDeletion);
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         var listings = await ListAsync(provider, CancellationToken.None);
 
@@ -2282,7 +2400,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
         SetupListKeys(null, CreateKeysPage(null, KeyArn));
         SetupListTags(KeyArn, (GroupTag, "group-1"), (DeploymentTag, "deployment-1"));
         SetupDescribe(KeyArn, KeyManagerType.AWS, KeyState.Enabled);
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         var listings = await ListAsync(provider, CancellationToken.None);
 
@@ -2309,7 +2427,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
                 }
             )
             .Verifiable();
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         var listings = await ListAsync(provider, CancellationToken.None);
 
@@ -2331,7 +2449,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
             )
             .ThrowsAsync(new NotFoundException("missing"))
             .Verifiable();
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         var listings = await ListAsync(provider, CancellationToken.None);
 
@@ -2351,7 +2469,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
             SetupListTags(arn, (GroupTag, "group-1"), (DeploymentTag, "deployment-1"));
             SetupDescribe(arn, KeyManagerType.CUSTOMER, KeyState.Enabled);
         }
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         var listings = await ListAsync(provider, CancellationToken.None);
 
@@ -2363,7 +2481,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
     {
         SetupClient<ListKeysResponse>("us-west-2");
         SetupListKeys(null, new ListKeysResponse { Keys = null, Truncated = null });
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         var listings = await ListAsync(provider, CancellationToken.None);
 
@@ -2373,7 +2491,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
     [Fact]
     public async Task ListKeysAsync_RegionUnset_Throws()
     {
-        var provider = CreateProvider(region: null);
+        IRemoteKeyManager provider = CreateProvider(region: null);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             ListAsync(provider, CancellationToken.None).AsTask()
@@ -2383,7 +2501,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
     [Fact]
     public async Task ListKeysAsync_TagPrefixUnset_Throws()
     {
-        var provider = CreateProvider(tagPrefix: null);
+        IRemoteKeyManager provider = CreateProvider(tagPrefix: null);
 
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             ListAsync(provider, CancellationToken.None).AsTask()
@@ -2394,12 +2512,145 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
 
     #endregion
 
+    #region TryValidateKeyId Tests
+
+    [Fact]
+    public void TryValidateKeyId_KeyArn_ReturnsTrue()
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var result = service.TryValidateKeyId(KeyArn, out var failure);
+
+        Assert.True(result);
+        Assert.Null(failure);
+    }
+
+    [Fact]
+    public void TryValidateKeyId_NotAnArn_ReturnsFalseWithoutTheValue()
+    {
+        IRemoteKeyService service = CreateProvider();
+        const string keyId = "not-an-arn-secret-value";
+
+        var result = service.TryValidateKeyId(keyId, out var failure);
+
+        Assert.False(result);
+        Assert.NotNull(failure);
+        Assert.DoesNotContain(keyId, failure);
+    }
+
+    [Fact]
+    public void TryValidateKeyId_NullKeyId_Throws()
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            service.TryValidateKeyId(null!, out _)
+        );
+        Assert.Equal("keyId", exception.ParamName);
+    }
+
+    #endregion
+
+    #region TryValidateIdentity Tests
+
+    [Theory]
+    [InlineData("arn:aws:iam::111122223333:role/my-role")]
+    [InlineData("arn:aws:iam::111122223333:role/path/to/my-role")]
+    [InlineData("arn:aws-cn:iam::111122223333:role/my_role+=,.@-")]
+    public void TryValidateIdentity_RoleArn_ReturnsTrue(string identity)
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var result = service.TryValidateIdentity(identity, out var failure);
+
+        Assert.True(result);
+        Assert.Null(failure);
+    }
+
+    [Theory]
+    [InlineData("arn:aws:iam::111122223333:user/my-user")]
+    [InlineData("arn:aws:iam::1111:role/my-role")]
+    [InlineData("arn:aws:iam::111122223333:role/")]
+    [InlineData("arn:azure:iam::111122223333:role/my-role")]
+    [InlineData("arn:aws:iam::111122223333:role/my-role\n")]
+    public void TryValidateIdentity_NotARoleArn_ReturnsFalseWithoutTheValue(string identity)
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var result = service.TryValidateIdentity(identity, out var failure);
+
+        Assert.False(result);
+        Assert.Equal("The identity is not the ARN of an IAM role.", failure);
+        Assert.DoesNotContain(identity, failure);
+    }
+
+    [Fact]
+    public void TryValidateIdentity_EmptyIdentity_ReturnsFalse()
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var result = service.TryValidateIdentity(string.Empty, out var failure);
+
+        Assert.False(result);
+        Assert.Equal("The identity is not the ARN of an IAM role.", failure);
+    }
+
+    [Fact]
+    public void TryValidateIdentity_NullIdentity_Throws()
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            service.TryValidateIdentity(null!, out _)
+        );
+        Assert.Equal("identity", exception.ParamName);
+    }
+
+    #endregion
+
+    #region TryGetLocation Tests
+
+    [Fact]
+    public void TryGetLocation_KeyArn_ReturnsTheRegion()
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var result = service.TryGetLocation(OtherRegionKeyArn, out var location);
+
+        Assert.True(result);
+        Assert.Equal("eu-central-1", location);
+    }
+
+    [Fact]
+    public void TryGetLocation_NotAnArn_ReturnsFalse()
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var result = service.TryGetLocation("not-an-arn", out var location);
+
+        Assert.False(result);
+        Assert.Null(location);
+    }
+
+    [Fact]
+    public void TryGetLocation_NullKeyId_Throws()
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            service.TryGetLocation(null!, out _)
+        );
+        Assert.Equal("keyId", exception.ParamName);
+    }
+
+    #endregion
+
     #region Name Tests
 
     [Fact]
     public void Name_IsAwsKms()
     {
-        var provider = CreateProvider();
+        IRemoteKeyService provider = CreateProvider();
 
         Assert.Equal(RemoteKeyProviderNames.AwsKms, provider.Name);
     }

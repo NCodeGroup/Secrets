@@ -9,7 +9,7 @@ import { Pitfalls } from '@ncodegroup/docs/components';
 
 Your application needs a kind of key that the library doesn't ship, or keeps its keys in a key management service that
 no NCode.Secrets package reaches. The key model has a seam for each, and neither needs a change to the library: a key
-type is one registered `ISecretKeyTypeDescriptor`, and a key management service is one registered `IRemoteKeyProvider`
+type is one registered `ISecretKeyTypeDescriptor`, and a key management service is one registered `IRemoteKeyService`
 with the `IRemoteKeyDescriptorSource` that describes it.
 
 ## Add a key type
@@ -55,7 +55,8 @@ instead, which takes an `ISecretKeyFactory`. A type whose keys a key management 
 ## Add a key management service
 
 A key management service that no NCode.Secrets package reaches takes a remote key provider of your own: one
-`IRemoteKeyProvider` and the `IRemoteKeyDescriptorSource` that describes it, registered after `AddSecretsLibrary()`.
+`IRemoteKeyService`, with the contract of each operation it has, and the `IRemoteKeyDescriptorSource` that describes it,
+registered after `AddSecretsLibrary()`.
 [Write a remote key provider](/guides/write-a-remote-key-provider/) builds one, from its members and rows to its
 registration and its test.
 

@@ -10,17 +10,17 @@ namespace NCode.Secrets.RemoteKeys;
 
 /// <summary>
 /// Provides the default implementation of <see cref="IRemoteKeyResolver"/>. It finds the descriptor of a secret type
-/// that a key management service can hold, the registered provider and the provider's row without calling the service,
-/// reads the public half of a key through <see cref="IRemoteKeyProvider.GetPublicKeyAsync"/>, and creates the
+/// that a key management service can hold, the registered service and the service's row without calling the service,
+/// reads the public half of a key through <see cref="IRemotePublicKeyReader.GetPublicKeyAsync"/>, and creates the
 /// <see cref="IRemoteSecretKey"/> through the secret type's <see cref="IRemoteSecretKeyTypeDescriptor"/>.
 /// </summary>
 /// <param name="secretKeyTypeCatalog">The catalog of secret key-type descriptors.</param>
-/// <param name="remoteKeyProviderCatalog">The catalog of registered remote key providers.</param>
+/// <param name="remoteKeyServiceCatalog">The catalog of registered remote key services.</param>
 /// <param name="remoteKeyDescriptorCatalog">The catalog of the rows of the mapping vocabulary.</param>
 // See ADR-1578 decisions 1 and 2.
 internal sealed class DefaultRemoteKeyResolver(
     ISecretKeyTypeCatalog secretKeyTypeCatalog,
-    IRemoteKeyProviderCatalog remoteKeyProviderCatalog,
+    IRemoteKeyServiceCatalog remoteKeyServiceCatalog,
     IRemoteKeyDescriptorCatalog remoteKeyDescriptorCatalog
 ) : IRemoteKeyResolver
 {
@@ -30,9 +30,9 @@ internal sealed class DefaultRemoteKeyResolver(
     private ISecretKeyTypeCatalog SecretKeyTypeCatalog { get; } = secretKeyTypeCatalog;
 
     /// <summary>
-    /// Gets the catalog of registered remote key providers, which finds the provider that a selector names.
+    /// Gets the catalog of registered remote key services, which finds the services that a selector names.
     /// </summary>
-    private IRemoteKeyProviderCatalog RemoteKeyProviderCatalog { get; } = remoteKeyProviderCatalog;
+    private IRemoteKeyServiceCatalog RemoteKeyServiceCatalog { get; } = remoteKeyServiceCatalog;
 
     /// <summary>
     /// Gets the catalog of the rows of the mapping vocabulary, which finds the row that a selector names.
@@ -45,7 +45,7 @@ internal sealed class DefaultRemoteKeyResolver(
     {
         _ = GetDescriptor(selector.SecretType);
 
-        if (!RemoteKeyProviderCatalog.TryGetProvider(selector.Provider, out var provider))
+        if (!RemoteKeyServiceCatalog.TryGetServices(selector.Provider, out var services))
         {
             throw new RemoteKeyRefusedException(
                 $"The remote key provider '{selector.Provider}' is not registered."
@@ -60,7 +60,7 @@ internal sealed class DefaultRemoteKeyResolver(
             );
         }
 
-        return new RemoteKeyResolution { Provider = provider, Algorithm = algorithm };
+        return new RemoteKeyResolution { Services = services, Algorithm = algorithm };
     }
 
     /// <inheritdoc />
@@ -83,9 +83,9 @@ internal sealed class DefaultRemoteKeyResolver(
     }
 
     /// <summary>
-    /// Reads the key's public half through its provider and creates the key from it.
+    /// Reads the key's public half through its service and creates the key from it.
     /// </summary>
-    /// <param name="binding">The remote key, its provider and its row.</param>
+    /// <param name="binding">The remote key, its services and its row.</param>
     /// <param name="metadata">The key's metadata.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The remote key.</returns>
@@ -104,9 +104,14 @@ internal sealed class DefaultRemoteKeyResolver(
         {
             KeyId = binding.Reference.KeyId,
             Algorithm = binding.Algorithm,
+            Access = binding.Access,
         };
         await binding
-            .Provider.GetPublicKeyAsync(publicKeyRequest, publicKeyBuffer, cancellationToken)
+            .Services.PublicKeyReader.GetPublicKeyAsync(
+                publicKeyRequest,
+                publicKeyBuffer,
+                cancellationToken
+            )
             .ConfigureAwait(false);
 
         // The written span is read after the last await.

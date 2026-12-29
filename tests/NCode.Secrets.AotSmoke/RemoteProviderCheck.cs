@@ -38,7 +38,7 @@ internal static class RemoteProviderCheck
     public static bool Run(IServiceProvider services)
     {
         var names = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var provider in services.GetServices<IRemoteKeyProvider>())
+        foreach (var provider in services.GetServices<IRemoteKeyService>())
         {
             names.Add(provider.Name);
         }

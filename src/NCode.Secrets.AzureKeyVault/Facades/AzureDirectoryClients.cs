@@ -5,7 +5,6 @@ using System.Collections.Concurrent;
 using Azure.Identity;
 using Azure.Security.KeyVault.Keys;
 using Azure.Security.KeyVault.Keys.Cryptography;
-using JetBrains.Annotations;
 
 namespace NCode.Secrets.AzureKeyVault.Facades;
 
@@ -22,11 +21,9 @@ namespace NCode.Secrets.AzureKeyVault.Facades;
 /// A client first requests a token on its first call, so creating a client never fails for lack of credentials; the
 /// first call that uses one does.
 /// </remarks>
-/// <seealso href="/guides/use-azure-key-vault/"/>
 // Each client's retry comes from AzureKeyVaultClientOptions.
 // See ADR-1569 decision 2.
-[PublicAPI]
-public sealed class AzureDirectoryClients
+internal sealed class AzureDirectoryClients
 {
     /// <summary>
     /// Gets the credential that every client of the directory requests its tokens with.

@@ -3,7 +3,6 @@
 
 using System.Runtime.Versioning;
 using System.Security.Cryptography;
-using JetBrains.Annotations;
 using NCode.Secrets.KeyRing.Options;
 
 namespace NCode.Secrets.KeyRing.Facades;
@@ -27,10 +26,8 @@ namespace NCode.Secrets.KeyRing.Facades;
 /// On any other platform every method throws <see cref="PlatformNotSupportedException"/>.
 /// </para>
 /// </remarks>
-/// <seealso href="/guides/use-a-key-ring/"/>
 // See ADR-1710 decisions 6, 7 and 9.
-[PublicAPI]
-public sealed class DefaultKeyRingKeyOpener : IKeyRingKeyOpener
+internal sealed class DefaultKeyRingKeyOpener : IKeyRingKeyOpener
 {
     /// <summary>
     /// The message of the exception that each method throws on a platform other than Windows and Linux.

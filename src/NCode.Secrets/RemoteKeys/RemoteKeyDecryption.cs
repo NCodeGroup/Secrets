@@ -6,8 +6,8 @@ using System.Security.Cryptography;
 namespace NCode.Secrets.RemoteKeys;
 
 /// <summary>
-/// Decrypts, agrees keys and decapsulates through the <see cref="IRemoteKeyProvider"/> of a
-/// <see cref="RemoteKeyBinding"/>.
+/// Decrypts, agrees keys and decapsulates through the contracts of a
+/// <see cref="RemoteKeyBinding"/>'s services.
 /// </summary>
 // See ADR-1575 and ADR-1604.
 internal static class RemoteKeyDecryption
@@ -47,6 +47,7 @@ internal static class RemoteKeyDecryption
             KeyId = binding.Reference.KeyId,
             Algorithm = algorithm,
             Ciphertext = ciphertext,
+            Access = binding.Access,
         };
 
         // Each call to the service is traced and measured (ADR-1599).
@@ -56,8 +57,12 @@ internal static class RemoteKeyDecryption
                 binding,
                 async token =>
                 {
-                    var written = await binding
-                        .Provider.DecryptAsync(request, plaintext, token)
+                    var decryptor = binding.Services.Decryptor
+                        ?? throw new NotSupportedException(
+                            $"The remote key service '{binding.Services.Name}' has no decryption operation."
+                        );
+                    var written = await decryptor
+                        .DecryptAsync(request, plaintext, token)
                         .ConfigureAwait(false);
                     return RemoteKeyResultLength.Check(written, plaintext.Span, "plaintext");
                 },
@@ -98,6 +103,7 @@ internal static class RemoteKeyDecryption
             KeyId = binding.Reference.KeyId,
             Algorithm = algorithm,
             PeerSubjectPublicKeyInfo = peerSubjectPublicKeyInfo,
+            Access = binding.Access,
         };
 
         // Each call to the service is traced and measured (ADR-1599).
@@ -107,8 +113,12 @@ internal static class RemoteKeyDecryption
                 binding,
                 async token =>
                 {
-                    var written = await binding
-                        .Provider.DeriveSharedSecretAsync(request, sharedSecret, token)
+                    var keyAgreement = binding.Services.KeyAgreement
+                        ?? throw new NotSupportedException(
+                            $"The remote key service '{binding.Services.Name}' has no key agreement operation."
+                        );
+                    var written = await keyAgreement
+                        .DeriveSharedSecretAsync(request, sharedSecret, token)
                         .ConfigureAwait(false);
                     return RemoteKeyResultLength.Check(written, sharedSecret.Span, "shared secret");
                 },
@@ -150,6 +160,7 @@ internal static class RemoteKeyDecryption
             KeyId = binding.Reference.KeyId,
             Algorithm = algorithm,
             Ciphertext = ciphertext,
+            Access = binding.Access,
         };
 
         // Each call to the service is traced and measured (ADR-1599).
@@ -159,8 +170,12 @@ internal static class RemoteKeyDecryption
                 binding,
                 async token =>
                 {
-                    var written = await binding
-                        .Provider.DecapsulateAsync(request, sharedSecret, token)
+                    var decapsulator = binding.Services.Decapsulator
+                        ?? throw new NotSupportedException(
+                            $"The remote key service '{binding.Services.Name}' has no decapsulation operation."
+                        );
+                    var written = await decapsulator
+                        .DecapsulateAsync(request, sharedSecret, token)
                         .ConfigureAwait(false);
                     written = RemoteKeyResultLength.Check(
                         written,

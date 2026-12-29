@@ -1,28 +1,40 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Buffers;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 
 namespace NCode.Secrets.RemoteKeys;
 
 /// <summary>
-/// Forwards every member to a registered <see cref="IRemoteKeyProvider"/> and records each call that creates, destroys
-/// or retags a key, and each listing of keys, as a span, a count and a duration tagged with the provider's name, the
+/// Forwards every member to a registered <see cref="IRemoteKeyManager"/> and records each call that creates, destroys
+/// or retags a key, and each listing of keys, as a span, a count and a duration tagged with the service's name, the
 /// operation and the outcome.
 /// </summary>
-/// <param name="inner">The registered provider that every member forwards to.</param>
+/// <param name="inner">The registered manager that every member forwards to.</param>
 // See ADR-1656: no tag carries a key identifier, a deployment, a group, an owner or a secret identifier.
 // See ADR-1669: a listing is one call, from its first request to its end, and carries no algorithm tag.
-internal sealed class RecordingRemoteKeyProvider(IRemoteKeyProvider inner) : IRemoteKeyProvider
+internal sealed class RecordingRemoteKeyManager(IRemoteKeyManager inner) : IRemoteKeyManager
 {
     /// <summary>
-    /// Gets the registered provider that every member forwards to.
+    /// Gets the registered manager that every member forwards to.
     /// </summary>
-    public IRemoteKeyProvider Inner { get; } = inner;
+    public IRemoteKeyManager Inner { get; } = inner;
 
     /// <inheritdoc />
     public string Name => Inner.Name;
+
+    /// <inheritdoc />
+    public bool TryValidateKeyId(string keyId, [NotNullWhen(false)] out string? failure) =>
+        Inner.TryValidateKeyId(keyId, out failure);
+
+    /// <inheritdoc />
+    public bool TryValidateIdentity(string identity, [NotNullWhen(false)] out string? failure) =>
+        Inner.TryValidateIdentity(identity, out failure);
+
+    /// <inheritdoc />
+    public bool TryGetLocation(string keyId, [NotNullWhen(true)] out string? location) =>
+        Inner.TryGetLocation(keyId, out location);
 
     /// <inheritdoc />
     public ValueTask<RemoteKeyCreationResult> CreateKeyAsync(
@@ -40,41 +52,6 @@ internal sealed class RecordingRemoteKeyProvider(IRemoteKeyProvider inner) : IRe
             cancellationToken
         );
     }
-
-    /// <inheritdoc />
-    public ValueTask GetPublicKeyAsync(
-        RemotePublicKeyRequest request,
-        IBufferWriter<byte> subjectPublicKeyInfo,
-        CancellationToken cancellationToken
-    ) => Inner.GetPublicKeyAsync(request, subjectPublicKeyInfo, cancellationToken);
-
-    /// <inheritdoc />
-    public ValueTask<int> SignAsync(
-        RemoteSignatureRequest request,
-        Memory<byte> signature,
-        CancellationToken cancellationToken
-    ) => Inner.SignAsync(request, signature, cancellationToken);
-
-    /// <inheritdoc />
-    public ValueTask<int> DecryptAsync(
-        RemoteDecryptionRequest request,
-        Memory<byte> plaintext,
-        CancellationToken cancellationToken
-    ) => Inner.DecryptAsync(request, plaintext, cancellationToken);
-
-    /// <inheritdoc />
-    public ValueTask<int> DeriveSharedSecretAsync(
-        RemoteKeyAgreementRequest request,
-        Memory<byte> sharedSecret,
-        CancellationToken cancellationToken
-    ) => Inner.DeriveSharedSecretAsync(request, sharedSecret, cancellationToken);
-
-    /// <inheritdoc />
-    public ValueTask<int> DecapsulateAsync(
-        RemoteDecapsulationRequest request,
-        Memory<byte> sharedSecret,
-        CancellationToken cancellationToken
-    ) => Inner.DecapsulateAsync(request, sharedSecret, cancellationToken);
 
     /// <inheritdoc />
     public ValueTask DestroyKeyAsync(string keyId, CancellationToken cancellationToken)
@@ -124,13 +101,13 @@ internal sealed class RecordingRemoteKeyProvider(IRemoteKeyProvider inner) : IRe
     }
 
     /// <summary>
-    /// Lists the keys through the registered provider and records the whole listing as one call: from the request for
+    /// Lists the keys through the registered manager and records the whole listing as one call: from the request for
     /// its first listing to its end, with the outcome of the exception that ends it, or <c>success</c> when it ends or
     /// its caller stops reading it.
     /// </summary>
     /// <param name="request">The request that selects the keys to list.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    /// <returns>The listings of the registered provider, in its order.</returns>
+    /// <returns>The listings of the registered manager, in its order.</returns>
     private async IAsyncEnumerable<RemoteKeyListing> ListAndRecordAsync(
         RemoteKeyListRequest request,
         [EnumeratorCancellation] CancellationToken cancellationToken

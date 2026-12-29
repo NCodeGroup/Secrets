@@ -25,7 +25,7 @@ public static class DefaultRegistration
     extension(IServiceBuilder<SecretsLibrary> builder)
     {
         /// <summary>
-        /// Registers the Google Cloud Key Management Service <see cref="IRemoteKeyProvider"/>, which creates keys that
+        /// Registers the Google Cloud Key Management Service <see cref="IRemoteKeyService"/>, which creates keys that
         /// never leave the service, signs, decrypts and decapsulates with them, and destroys them, together with the
         /// <see cref="IRemoteKeyDescriptorSource"/> that describes the provider and maps each JOSE algorithm, or for a
         /// post-quantum key its parameter set, to the crypto key version algorithm of the service. Cloud KMS agrees no
@@ -69,7 +69,7 @@ public static class DefaultRegistration
             >();
 
             serviceCollection.TryAddEnumerableSingleton<
-                IRemoteKeyProvider,
+                IRemoteKeyService,
                 GoogleCloudKmsRemoteKeyProvider
             >();
 
@@ -82,7 +82,7 @@ public static class DefaultRegistration
         }
 
         /// <summary>
-        /// Registers the Google Cloud Key Management Service <see cref="IRemoteKeyProvider"/> and its
+        /// Registers the Google Cloud Key Management Service <see cref="IRemoteKeyService"/> and its
         /// <see cref="IRemoteKeyDescriptorSource"/> as <c>AddGoogleCloudKmsRemoteKeyProvider</c> does, but only when
         /// the <c>SecretProtection:RemoteKeyProviders:GoogleCloudKms</c> section exists. A section without a key ring
         /// registers a provider that creates no keys.

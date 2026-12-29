@@ -3,7 +3,6 @@
 
 using System.Diagnostics.CodeAnalysis;
 using System.Text.RegularExpressions;
-using JetBrains.Annotations;
 
 namespace NCode.Secrets.AzureKeyVault;
 
@@ -11,10 +10,8 @@ namespace NCode.Secrets.AzureKeyVault;
 /// Contains the rules for the identifier of a key in Azure Key Vault or Managed HSM: whether a value is one, and
 /// whether it names a key version.
 /// </summary>
-/// <seealso href="/guides/use-azure-key-vault/"/>
 // See ADR-1569.
-[PublicAPI]
-public static partial class AzureKeyVaultKeyId
+internal static partial class AzureKeyVaultKeyId
 {
     /// <summary>
     /// Gets the regular expression that the identifier of a key must match: the HTTPS address of a vault or managed

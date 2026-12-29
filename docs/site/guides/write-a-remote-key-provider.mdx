@@ -9,41 +9,51 @@ sidebar:
 import { Pitfalls } from '@ncodegroup/docs/components';
 
 Your keys live in a key management service that no NCode.Secrets package reaches, such as an on-premises hardware
-security module behind a service of your own. One `IRemoteKeyProvider` and one `IRemoteKeyDescriptorSource` reach it,
-and with them its keys resolve, read and sign through the key model as the built-in providers' do, traced and
-measured, with no change to the library. [Remote keys](/concepts/remote-keys/) explains how a provider, its rows and the
-resolver fit together.
+security module behind a service of your own. One `IRemoteKeyService`, with the contract of each operation it has, and
+one `IRemoteKeyDescriptorSource` reach it, and with them its keys resolve, read and sign through the key model as the
+built-in providers' do, traced and measured, with no change to the library. [Remote keys](/concepts/remote-keys/)
+explains how a provider, its rows and the resolver fit together.
 
 The samples build `example-kms`, a provider that reads the public half of a key and signs with it through the service.
 The service is `ExampleKmsService`, a stand-in that holds one P-256 key, so the samples run without a real one.
 
 ## The provider
 
-`ExampleKmsProvider` implements the two members its service offers: `GetPublicKeyAsync` and `SignAsync`.
+`ExampleKmsProvider` implements `IRemoteKeyService`, which every provider does, and the two contracts of the operations
+its service offers: `IRemotePublicKeyReader` with `GetPublicKeyAsync`, and `IRemoteKeySigner` with `SignAsync`.
 
 ```cs snippet=SiteRemoteKeyProvider
 ```
 
-The rest of the provider is in the second part of the class, in
-[the sample's file](https://github.com/NCodeGroup/Secrets/blob/main/tests/NCode.Secrets.Tests/Site/ExampleKmsProvider.Unsupported.cs).
-Each member of `IRemoteKeyProvider`, and when it is called:
+A service implements the contract of each operation it has and no other, so it never throws a `NotSupportedException`
+for one it lacks: `example-kms` neither decrypts, agrees keys, decapsulates nor manages keys, so it implements none of
+`IRemoteKeyDecryptor`, `IRemoteKeyAgreement`, `IRemoteKeyDecapsulator` and `IRemoteKeyManager`. The library finds the
+contracts a service implements through `IRemoteKeyServiceCatalog.TryGetServices`, which gives its `RemoteKeyServices`.
+The members of `IRemoteKeyService` and of the contracts, and when they are called:
 
 - `Name`: the provider's name, which a `RemoteKeyReference` and each row name, and by which the resolver finds it.
-- `GetPublicKeyAsync`: when the resolver reads a key, to write its DER `SubjectPublicKeyInfo` and to check that the key
-  suits the request's row. It throws a `CryptographicException` for a key whose usage, specification or algorithms
-  don't match the row.
-- `SignAsync`, `DecryptAsync`, `DeriveSharedSecretAsync` and `DecapsulateAsync`: when a remote key signs, decrypts,
-  agrees keys or decapsulates, to write the result into the caller's buffer and return its length.
-- `CreateKeyAsync`: when a host creates a key in the service. It makes one call that is never retried and returns the
-  key's identifier as soon as the service names it.
-- `ListKeysAsync`, `RetagKeyAsync` and `IsInLocation`: when a host's own job lists, moves or reclaims the keys it
-  created. `IsInLocation` reads only the identifier and the options, and never calls the service.
-- `DestroyKeyAsync`: when a host destroys a key. It completes for a key that is missing or already destroyed. A
-  provider whose keys an operator removes, such as `key-ring`'s, throws an `InvalidOperationException`.
+- `TryValidateKeyId`, `TryValidateIdentity` and `TryGetLocation`, the three checks: when a host looks at a key
+  identifier, the identity of a `RemoteKeyAccess` or the location an identifier names, without a call to the service.
+  `TryValidateKeyId` says whether the service's key operations accept the identifier, `TryValidateIdentity` whether
+  the service can take on an identity written that way, and `TryGetLocation` which location the identifier names, or
+  `false` when the service's identifiers name none. Their failure messages hold neither the identifier nor the
+  identity. `example-kms` takes on no identity, so its `TryValidateIdentity` returns `false`.
+- `GetPublicKeyAsync` of `IRemotePublicKeyReader`: when the resolver reads a key, to write its DER
+  `SubjectPublicKeyInfo` and to check that the key suits the request's row. It throws a `CryptographicException` for a
+  key whose usage, specification or algorithms don't match the row.
+- `SignAsync` of `IRemoteKeySigner`, `DecryptAsync` of `IRemoteKeyDecryptor`, `DeriveSharedSecretAsync` of
+  `IRemoteKeyAgreement` and `DecapsulateAsync` of `IRemoteKeyDecapsulator`: when a remote key signs, decrypts, agrees
+  keys or decapsulates, to write the result into the caller's buffer and return its length.
+- `CreateKeyAsync` of `IRemoteKeyManager`: when a host creates a key in the service. It makes one call that is never
+  retried and returns the key's identifier as soon as the service names it.
+- `ListKeysAsync`, `RetagKeyAsync` and `IsInLocation` of `IRemoteKeyManager`: when a host's own job lists, moves or
+  reclaims the keys it created. `IsInLocation` reads only the identifier and the options, and never calls the service.
+- `DestroyKeyAsync` of `IRemoteKeyManager`: when a host destroys a key. It completes for a key that is missing or
+  already destroyed. A service whose keys an operator removes, such as `key-ring`'s, has no manager.
 
-`example-kms` creates no keys, so its members that create, list, retag and destroy keys throw an
-`InvalidOperationException`. Its service neither decrypts, agrees keys nor decapsulates, so `DecryptAsync`,
-`DeriveSharedSecretAsync` and `DecapsulateAsync` throw a `NotSupportedException`, and `IsInLocation` returns `false`.
+Each request that names a key has an `Access`, the `RemoteKeyAccess` the binding passes, which is `null` for a call
+with the host's own credentials. A service that can't take on an access throws an `ArgumentException` before any call;
+`example-kms` ignores it, as its service takes on no identity.
 
 ## The source and its rows
 
@@ -107,12 +117,13 @@ The rules a provider and its registration follow:
 
 - A provider's name is lowercase letters and digits in groups separated by single hyphens, such as `example-kms`.
 - Each registered provider has a source that describes it, and each described provider is registered, under one name
-  each. Otherwise the provider catalog, and the resolver that reads it, throw an `InvalidOperationException` when they
+  each. Otherwise the service catalog, and the resolver that reads it, throw an `InvalidOperationException` when they
   are first resolved.
 - A provider's constructor does no I/O, reads no options value and creates no client, so resolving the catalogs never
   reaches the service.
-- A member whose service lacks the operation throws a `NotSupportedException`, and no row selects it. A member the
-  provider's configuration rules out, such as creating keys without a location, throws an `InvalidOperationException`.
+- A member of `IRemoteKeyService` or of a contract validates what it can without a call, and a service whose operation
+  doesn't exist implements no contract for it, so no row selects it. A member the provider's configuration rules out,
+  such as creating keys without a location, throws an `InvalidOperationException`.
 
 ## Test it
 
@@ -130,8 +141,8 @@ The registration test beside it gives an `http` endpoint and checks that reading
 
 A provider gets the library's traces and metrics with no code of its own: each call a remote key or the resolver makes
 through it is a span, a count and a duration, tagged with the provider's name, and so is each call a host makes to
-create, destroy or retag a key, and each listing of keys a host reads, through a provider that
-`IRemoteKeyProviderCatalog.TryGetProvider` returns or a `RemoteKeyResolution` holds, as
+create, destroy or retag a key, and each listing of keys a host reads, through a manager that
+`IRemoteKeyServiceCatalog.TryGetManager` returns or a `RemoteKeyResolution` holds, as
 [Trace and measure remote key calls](/guides/trace-remote-key-calls/) describes.
 
 ## Pitfalls
@@ -139,19 +150,21 @@ create, destroy or retag a key, and each listing of keys a host reads, through a
 <Pitfalls>
 
 - **Registering a provider without its source.**
-  - *You write* the `IRemoteKeyProvider` registration alone.
-  - *What happens:* the provider catalog throws an `InvalidOperationException` that says no
+  - *You write* the `IRemoteKeyService` registration alone.
+  - *What happens:* the service catalog throws an `InvalidOperationException` that says no
     `IRemoteKeyDescriptorSource` describes the provider.
   - *Write instead:* register a source whose `Providers` names the provider, with a row for each algorithm it serves.
 - **Creating the service's client in the constructor.**
   - *You write* a constructor that reads the options and connects to the service.
-  - *What happens:* each resolution of the provider catalog constructs the provider, so code that only looks up a
+  - *What happens:* each resolution of the service catalog constructs the provider, so code that only looks up a
     provider reaches the service, and fails while the service is down.
   - *Write instead:* create the client on the first call that needs it, and validate the options at the start.
-- **Throwing `InvalidOperationException` for an operation the service lacks.**
-  - *You write* `throw new InvalidOperationException()` in `DecryptAsync` of a service that never decrypts.
-  - *What happens:* a caller can't tell a service that lacks the operation from a provider that is set up wrong.
-  - *Write instead:* throw a `NotSupportedException`, and describe no decryption row.
+- **Throwing for an operation the service lacks.**
+  - *You write* a `DecryptAsync` that throws a `NotSupportedException` or an `InvalidOperationException` in a service
+    that never decrypts.
+  - *What happens:* the service implements `IRemoteKeyDecryptor`, so the catalog offers the operation, and a caller
+    can't tell a service that lacks it from one that fails.
+  - *Write instead:* leave `IRemoteKeyDecryptor` out, and describe no decryption row.
 - **Binding the options by reflection.**
   - *You write* `section.BindStrictly(options)` with NCode.Registration, or call `Bind` in a project without
     `EnableConfigurationBindingGenerator`.
@@ -160,11 +173,11 @@ create, destroy or retag a key, and each listing of keys a host reads, through a
     binder sets.
   - *Write instead:* turn on the generator in the provider's project and call `Bind` with
     `ErrorOnUnknownConfiguration`, as the registration above does.
-- **Testing the type of the provider the catalog returns.**
-  - *You write* `provider is ExampleKmsProvider` on the provider that `TryGetProvider` returns.
-  - *What happens:* it is `false`: the catalog holds your provider behind one that records each call that creates,
+- **Testing the type of the manager the catalog returns.**
+  - *You write* `manager is MyKmsProvider` on the manager that `TryGetManager` returns.
+  - *What happens:* it is `false`: the catalog holds your manager behind one that records each call that creates,
     destroys or retags a key, and each listing of keys, and forwards every call to yours.
-  - *Write instead:* call the members of `IRemoteKeyProvider` on the provider the catalog returns, which reach yours.
+  - *Write instead:* call the members of `IRemoteKeyManager` on the manager the catalog returns, which reach yours.
 
 </Pitfalls>
 

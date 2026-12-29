@@ -25,7 +25,11 @@ public class EccSecretKeyTypeDescriptorTests : BaseTests
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var binding = new RemoteKeyBinding
         {
-            Provider = CreateStrictMock<IRemoteKeyProvider>().Object,
+            Services = new RemoteKeyServices
+            {
+                Name = RemoteKeyProviderNames.AwsKms,
+                PublicKeyReader = CreateStrictMock<IRemotePublicKeyReader>().Object,
+            },
             Reference = new RemoteKeyReference(RemoteKeyProviderNames.AwsKms, "key-1"),
             Algorithm = new RemoteSigningAlgorithm
             {

@@ -41,18 +41,23 @@ implements `IRemoteSecretKey`
   into, so the refused secret doesn't stay there. A decapsulated shared secret of another length than 32 bytes throws
   an `IOException`, and a ciphertext made for another key decapsulates to a pseudo-random secret rather than an error,
   so the caller authenticates the secret by what it keys.
-- Its `Binding` names the provider, the reference and the row it stands for. Its stored form is the reference, which
-  holds no private material.
+- Its `Binding` names the provider, the reference and the row it stands for, reaches the key through its `Services`,
+  and passes its `Access`, if any, with each request. Its stored form is the reference, which holds no private
+  material.
 
 AWS KMS holds ML-DSA and ML-KEM keys, and Google Cloud KMS holds ML-DSA, SLH-DSA and ML-KEM keys. The Azure Key Vault
 provider holds no post-quantum key, as [Post-quantum keys](/concepts/post-quantum-keys/#what-it-does-not-do-yet) says.
 
 ## Providers, sources and rows
 
-A provider, an `IRemoteKeyProvider`, reaches one key management service. Its `Name` selects it, such as the constants
-of `RemoteKeyProviderNames`: `aws-kms`, `azure-key-vault`, `google-cloud-kms` and `key-ring`. It reads a key's public
-half, signs, decrypts, agrees keys and decapsulates through the service, and creates, lists, retags and destroys keys
-there ([ADR-1568](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1568-a-remote-key-provider-is-described-by-data-and-reads-signs-and-decrypts-by-key-identifier.md)).
+A provider, an `IRemoteKeyService`, reaches one key management service. Its `Name` selects it, such as the constants
+of `RemoteKeyProviderNames`: `aws-kms`, `azure-key-vault`, `google-cloud-kms` and `key-ring`. It checks a key
+identifier, an identity and a location without a call, and implements the contract of each operation its service has,
+and no other: `IRemotePublicKeyReader` reads a key's public half, `IRemoteKeySigner` signs, `IRemoteKeyDecryptor`
+decrypts, `IRemoteKeyAgreement` agrees keys, `IRemoteKeyDecapsulator` decapsulates, and `IRemoteKeyManager` creates,
+lists, retags and destroys keys there. A service never throws a `NotSupportedException` for an operation it lacks; it
+leaves that contract out
+([ADR-1568](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1568-a-remote-key-provider-is-described-by-data-and-reads-signs-and-decrypts-by-key-identifier.md)).
 
 A source, an `IRemoteKeyDescriptorSource`, describes providers and their rows as data, so code that only reads what
 exists never constructs a provider:
@@ -64,9 +69,10 @@ exists never constructs a provider:
   one of four kinds: a `RemoteSigningAlgorithm` signs, a `RemoteDecryptionAlgorithm` decrypts a content key, a
   `RemoteKeyAgreementAlgorithm` agrees a shared secret, and a `RemoteKeyEncapsulationAlgorithm` decapsulates one.
 
-`IRemoteKeyDescriptorCatalog` holds every described provider and row, and `IRemoteKeyProviderCatalog` holds the
-registered providers. Each registered provider has a source that describes it, and each described provider is
-registered, or the catalogs throw an `InvalidOperationException` when they are first resolved.
+`IRemoteKeyDescriptorCatalog` holds every described provider and row, and `IRemoteKeyServiceCatalog` holds the
+registered services: `TryGetServices` gives the `RemoteKeyServices` of a name, with each contract the service
+implements, and `TryGetManager` gives its manager. Each registered provider has a source that describes it, and each
+described provider is registered, or the catalogs throw an `InvalidOperationException` when they are first resolved.
 
 ## Resolve, bind and read
 
@@ -104,10 +110,9 @@ A provider whose options name a location creates keys there and looks after them
   destruction of its version.
 
 A provider without a location creates and lists no keys, and still reads, signs with, decrypts with, agrees with,
-decapsulates with and destroys the keys each identifier names, each as far as its service offers it. Its
-`CreateKeyAsync` and `ListKeysAsync` throw an `InvalidOperationException`. The provider of a key store that an operator
-manages, `key-ring`, creates, lists, retags and destroys no key, so each of those members throws an
-`InvalidOperationException`.
+decapsulates with and destroys the keys each identifier names, each as far as its service offers it. Its manager's
+`CreateKeyAsync` and `ListKeysAsync` throw an `InvalidOperationException`. The provider of a key store that an
+operator manages, `key-ring`, creates, lists, retags and destroys no key, so it has no manager.
 
 ## Refusals
 
@@ -121,7 +126,7 @@ caller as they are, and an `IOException` says the call can be retried.
 
 Each call that a remote key or the resolver makes to the service is a span, a count and a duration, under the
 activity source and meter named `NCode.Secrets`, and so is each call that creates, destroys or retags a key, and each
-listing of keys, through a provider that `IRemoteKeyProviderCatalog.TryGetProvider` returns or a `RemoteKeyResolution`
+listing of keys, through a manager that `IRemoteKeyServiceCatalog.TryGetManager` returns or a `RemoteKeyResolution`
 holds. No secret, key identifier or deployment reaches them
 ([ADR-1599](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1599-remote-key-calls-are-traced-and-measured-through-one-static-activity-source-and-meter-and-no-secret-reaches-telemetry.md),
 [ADR-1656](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1656-the-provider-catalogs-providers-record-key-creation-destruction-and-retagging-tagged-without-a-key-identifier.md),

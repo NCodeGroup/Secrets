@@ -17,11 +17,11 @@ public class RemoteKeySigningTests : BaseTests
 
     private static byte[] SigningInput { get; } = "signing input"u8.ToArray();
 
-    private Mock<IRemoteKeyProvider> Provider { get; }
+    private Mock<IRemoteKeySigner> Signer { get; }
 
     public RemoteKeySigningTests()
     {
-        Provider = CreateStrictMock<IRemoteKeyProvider>();
+        Signer = CreateStrictMock<IRemoteKeySigner>();
     }
 
     private static RemoteSigningAlgorithm CreateRsaRow(HashAlgorithmName? digestAlgorithm) =>
@@ -50,19 +50,34 @@ public class RemoteKeySigningTests : BaseTests
             IsDerEncodedSignature = true,
         };
 
-    private RemoteKeyBinding CreateBinding(RemoteKeyAlgorithm algorithm) =>
+    private RemoteKeyServices CreateServices(bool withSigner = true) =>
         new()
         {
-            Provider = Provider.Object,
+            Name = RemoteKeyProviderNames.AwsKms,
+            PublicKeyReader = CreateStrictMock<IRemotePublicKeyReader>().Object,
+            Signer = withSigner ? Signer.Object : null,
+        };
+
+    private RemoteKeyBinding CreateBinding(
+        RemoteKeyAlgorithm algorithm,
+        RemoteKeyAccess? access = null
+    ) =>
+        new()
+        {
+            Services = CreateServices(),
+            Access = access,
             Reference = new RemoteKeyReference(RemoteKeyProviderNames.AwsKms, KeyId),
             Algorithm = algorithm,
         };
 
     // A provider name of its own keeps the calls of tests that run at the same time out of the recorder.
-    private RemoteKeyBinding CreateTelemetryBinding(RemoteKeyAlgorithm algorithm) =>
+    private RemoteKeyBinding CreateTelemetryBinding(
+        RemoteKeyAlgorithm algorithm,
+        bool withSigner = true
+    ) =>
         new()
         {
-            Provider = Provider.Object,
+            Services = CreateServices(withSigner),
             Reference = new RemoteKeyReference("signing-telemetry-kms", KeyId),
             Algorithm = algorithm,
         };
@@ -84,7 +99,7 @@ public class RemoteKeySigningTests : BaseTests
         var algorithm = CreateRsaRow(HashAlgorithmName.SHA256);
         var digest = SHA256.HashData(SigningInput);
         byte[] providerSignature = [1, 2, 3, 4];
-        Provider
+        Signer
             .Setup(x =>
                 x.SignAsync(
                     It.Is<RemoteSignatureRequest>(r => HasRequest(r, algorithm, digest)),
@@ -118,7 +133,7 @@ public class RemoteKeySigningTests : BaseTests
     {
         var algorithm = CreateRsaRow(digestAlgorithm: null);
         byte[] providerSignature = [9, 8, 7];
-        Provider
+        Signer
             .Setup(x =>
                 x.SignAsync(
                     It.Is<RemoteSignatureRequest>(r => HasRequest(r, algorithm, SigningInput)),
@@ -154,7 +169,7 @@ public class RemoteKeySigningTests : BaseTests
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var digest = SHA256.HashData(SigningInput);
         var der = ecdsa.SignHash(digest, DSASignatureFormat.Rfc3279DerSequence);
-        Provider
+        Signer
             .Setup(x =>
                 x.SignAsync(
                     It.Is<RemoteSignatureRequest>(r => HasRequest(r, algorithm, digest)),
@@ -199,7 +214,7 @@ public class RemoteKeySigningTests : BaseTests
             SHA256.HashData(SigningInput),
             DSASignatureFormat.Rfc3279DerSequence
         );
-        Provider
+        Signer
             .Setup(x =>
                 x.SignAsync(
                     It.IsAny<RemoteSignatureRequest>(),
@@ -234,7 +249,7 @@ public class RemoteKeySigningTests : BaseTests
         var algorithm = CreateRsaRow(digestAlgorithm: null);
         var signature = new byte[4];
         Memory<byte> received = default;
-        Provider
+        Signer
             .Setup(x =>
                 x.SignAsync(
                     It.IsAny<RemoteSignatureRequest>(),
@@ -268,7 +283,7 @@ public class RemoteKeySigningTests : BaseTests
     public async Task SignAsync_WhenTheProviderReportsMoreBytesThanTheBuffer_Throws()
     {
         var algorithm = CreateRsaRow(HashAlgorithmName.SHA256);
-        Provider
+        Signer
             .Setup(x =>
                 x.SignAsync(
                     It.IsAny<RemoteSignatureRequest>(),
@@ -294,7 +309,7 @@ public class RemoteKeySigningTests : BaseTests
     public async Task SignAsync_WhenTheProviderReportsMoreBytesThanTheBuffer_ClearsTheWholeBuffer()
     {
         var algorithm = CreateRsaRow(HashAlgorithmName.SHA256);
-        Provider
+        Signer
             .Setup(x =>
                 x.SignAsync(
                     It.IsAny<RemoteSignatureRequest>(),
@@ -330,7 +345,7 @@ public class RemoteKeySigningTests : BaseTests
     {
         var algorithm = CreateEcdsaRow();
         Memory<byte> received = default;
-        Provider
+        Signer
             .Setup(x =>
                 x.SignAsync(
                     It.IsAny<RemoteSignatureRequest>(),
@@ -371,7 +386,7 @@ public class RemoteKeySigningTests : BaseTests
             SHA256.HashData(SigningInput),
             DSASignatureFormat.Rfc3279DerSequence
         );
-        Provider
+        Signer
             .Setup(x =>
                 x.SignAsync(
                     It.IsAny<RemoteSignatureRequest>(),
@@ -427,7 +442,7 @@ public class RemoteKeySigningTests : BaseTests
     [Fact]
     public async Task SignAsync_RecordsTheCallWithTheSuccessOutcome()
     {
-        Provider
+        Signer
             .Setup(x =>
                 x.SignAsync(
                     It.IsAny<RemoteSignatureRequest>(),
@@ -454,7 +469,7 @@ public class RemoteKeySigningTests : BaseTests
     [Fact]
     public async Task SignAsync_WhenRowHasNoDigest_RecordsTheCallWithTheSuccessOutcome()
     {
-        Provider
+        Signer
             .Setup(x =>
                 x.SignAsync(
                     It.IsAny<RemoteSignatureRequest>(),
@@ -481,7 +496,7 @@ public class RemoteKeySigningTests : BaseTests
     [Fact]
     public async Task SignAsync_WhenTheProviderRefuses_RecordsTheRefusal()
     {
-        Provider
+        Signer
             .Setup(x =>
                 x.SignAsync(
                     It.IsAny<RemoteSignatureRequest>(),
@@ -535,6 +550,61 @@ public class RemoteKeySigningTests : BaseTests
 
         Assert.Empty(recorder.Activities);
         Assert.Empty(recorder.Measurements);
+    }
+
+    [Fact]
+    public async Task SignAsync_BindingWithAnAccess_PassesTheAccessToTheRequest()
+    {
+        var access = new RemoteKeyAccess
+        {
+            Identity = "arn:aws:iam::123456789012:role/signer",
+            SessionName = "signer",
+        };
+        var algorithm = CreateRsaRow(HashAlgorithmName.SHA256);
+        Signer
+            .Setup(x =>
+                x.SignAsync(
+                    It.Is<RemoteSignatureRequest>(r => ReferenceEquals(r.Access, access)),
+                    It.IsAny<Memory<byte>>(),
+                    CancellationToken.None
+                )
+            )
+            .ReturnsAsync(3)
+            .Verifiable();
+
+        await RemoteKeySigning.SignAsync(
+            CreateBinding(algorithm, access),
+            SigningInput,
+            new byte[8],
+            CancellationToken.None
+        );
+    }
+
+    [Fact]
+    public async Task SignAsync_WhenTheServicesHaveNoSigner_ThrowsAndRecordsTheFailure()
+    {
+        var binding = CreateTelemetryBinding(
+            CreateRsaRow(HashAlgorithmName.SHA256),
+            withSigner: false
+        );
+        using var recorder = new RemoteKeyTelemetryRecorder("signing-telemetry-kms");
+
+        var exception = await Assert.ThrowsAsync<NotSupportedException>(async () =>
+            await RemoteKeySigning.SignAsync(
+                binding,
+                SigningInput,
+                new byte[8],
+                CancellationToken.None
+            )
+        );
+
+        Assert.Equal(
+            $"The remote key service '{RemoteKeyProviderNames.AwsKms}' has no signing operation.",
+            exception.Message
+        );
+        var tags = recorder.CreateTags("sign", "PS256", "failure");
+        tags["error.type"] = "System.NotSupportedException";
+        recorder.AssertSingleCall(tags, ActivityStatusCode.Error);
     }
 
     #endregion

@@ -133,10 +133,7 @@ key replaced in place at the device therefore keeps its old object until the hos
 key under another name, and bind that. The provider holds up to `MaxConcurrency` open objects for each key's public
 half and as many for the whole key, for every key the host has used, until the host stops.
 
-The provider opens every key through an `IKeyRingKeyOpener`. `DefaultKeyRingKeyOpener` uses a CNG key storage provider
-on Windows and an OpenSSL provider on Linux, and the registration adds it with `TryAddSingleton`, so a host that
-registers its own opener replaces it, such as to supply a PIN its own way through `CngKey.SetProperty` or a
-`pin-source` file it writes.
+The provider opens every key through a CNG key storage provider on Windows and an OpenSSL provider on Linux.
 
 ## Algorithms
 
@@ -202,10 +199,11 @@ Why SoftHSM2 fails the OAEP and agreement rows isn't established, so another tok
     code sets, so the provider runs without the setting.
   - *Write instead:* set the variable in the environment of the process before it starts, such as in the service's unit
     or the container's environment.
-- **Destroying a key through the provider.**
+- **Destroying a key through the key ring.**
   - *You write* a `DestroyKeyAsync` call for a key of the key ring.
-  - *What happens:* the provider throws an `InvalidOperationException`: the key-ring provider destroys no keys, and the
-    operator who provisioned a key removes it. A removal at the device is final, and the keys are the operator's.
+  - *What happens:* there is none to call: the key-ring service has no `IRemoteKeyManager`, so `TryGetManager` returns
+    `false`. It destroys no keys, and the operator who provisioned a key removes it. A removal at the device is final,
+    and the keys are the operator's.
   - *Write instead:* let the operator remove the key in the device, and rotate by provisioning a key under another
     name.
 - **Reading an elliptic-curve key from an HSM without a `PublicKeyUriTemplate`.**

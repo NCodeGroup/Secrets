@@ -65,29 +65,62 @@ public class RemoteKeyDecryptionTests : BaseTests
             KeyEncapsulationAlgorithm = "ML_KEM",
         };
 
-    private Mock<IRemoteKeyProvider> Provider { get; }
+    private Mock<IRemotePublicKeyReader> PublicKeyReader { get; }
+
+    private Mock<IRemoteKeyDecryptor> Decryptor { get; }
+
+    private Mock<IRemoteKeyAgreement> KeyAgreement { get; }
+
+    private Mock<IRemoteKeyDecapsulator> Decapsulator { get; }
 
     public RemoteKeyDecryptionTests()
     {
-        Provider = CreateStrictMock<IRemoteKeyProvider>();
+        PublicKeyReader = CreateStrictMock<IRemotePublicKeyReader>();
+        Decryptor = PublicKeyReader.As<IRemoteKeyDecryptor>();
+        KeyAgreement = PublicKeyReader.As<IRemoteKeyAgreement>();
+        Decapsulator = PublicKeyReader.As<IRemoteKeyDecapsulator>();
     }
 
-    private RemoteKeyBinding CreateBinding(RemoteKeyAlgorithm algorithm) =>
+    private RemoteKeyServices CreateServices() =>
         new()
         {
-            Provider = Provider.Object,
+            Name = RemoteKeyProviderNames.AwsKms,
+            PublicKeyReader = PublicKeyReader.Object,
+            Decryptor = Decryptor.Object,
+            KeyAgreement = KeyAgreement.Object,
+            Decapsulator = Decapsulator.Object,
+        };
+
+    // A service that has only the public-key reader.
+    private RemoteKeyServices CreateReaderOnlyServices() =>
+        new() { Name = RemoteKeyProviderNames.AwsKms, PublicKeyReader = PublicKeyReader.Object };
+
+    private RemoteKeyBinding CreateBinding(
+        RemoteKeyAlgorithm algorithm,
+        RemoteKeyAccess? access = null
+    ) =>
+        new()
+        {
+            Services = CreateServices(),
+            Access = access,
             Reference = new RemoteKeyReference(RemoteKeyProviderNames.AwsKms, KeyId),
             Algorithm = algorithm,
         };
 
     // A provider name of its own keeps the calls of tests that run at the same time out of the recorder.
-    private RemoteKeyBinding CreateTelemetryBinding(RemoteKeyAlgorithm algorithm) =>
+    private RemoteKeyBinding CreateTelemetryBinding(
+        RemoteKeyAlgorithm algorithm,
+        bool readerOnly = false
+    ) =>
         new()
         {
-            Provider = Provider.Object,
+            Services = readerOnly ? CreateReaderOnlyServices() : CreateServices(),
             Reference = new RemoteKeyReference("decryption-telemetry-kms", KeyId),
             Algorithm = algorithm,
         };
+
+    private static RemoteKeyAccess CreateAccess() =>
+        new() { Identity = "arn:aws:iam::123456789012:role/reader", SessionName = "reader" };
 
     #region DecryptAsync Tests
 
@@ -95,7 +128,7 @@ public class RemoteKeyDecryptionTests : BaseTests
     public async Task DecryptAsync_WhenRowDecrypts_CallsTheProviderWithTheKeyAndRow()
     {
         byte[] providerPlaintext = [9, 8, 7];
-        Provider
+        Decryptor
             .Setup(x =>
                 x.DecryptAsync(
                     It.Is<RemoteDecryptionRequest>(r =>
@@ -131,7 +164,7 @@ public class RemoteKeyDecryptionTests : BaseTests
     [Fact]
     public async Task DecryptAsync_WhenProviderReportsMoreThanTheBuffer_ThrowsCryptographicException()
     {
-        Provider
+        Decryptor
             .Setup(x =>
                 x.DecryptAsync(
                     It.IsAny<RemoteDecryptionRequest>(),
@@ -155,7 +188,7 @@ public class RemoteKeyDecryptionTests : BaseTests
     [Fact]
     public async Task DecryptAsync_WhenProviderReportsMoreThanTheBuffer_ClearsTheWholeBuffer()
     {
-        Provider
+        Decryptor
             .Setup(x =>
                 x.DecryptAsync(
                     It.IsAny<RemoteDecryptionRequest>(),
@@ -201,7 +234,7 @@ public class RemoteKeyDecryptionTests : BaseTests
     [Fact]
     public async Task DecryptAsync_RecordsTheCallWithTheSuccessOutcome()
     {
-        Provider
+        Decryptor
             .Setup(x =>
                 x.DecryptAsync(
                     It.IsAny<RemoteDecryptionRequest>(),
@@ -228,7 +261,7 @@ public class RemoteKeyDecryptionTests : BaseTests
     [Fact]
     public async Task DecryptAsync_WhenProviderReportsMoreThanTheBuffer_RecordsTheFailure()
     {
-        Provider
+        Decryptor
             .Setup(x =>
                 x.DecryptAsync(
                     It.IsAny<RemoteDecryptionRequest>(),
@@ -274,6 +307,53 @@ public class RemoteKeyDecryptionTests : BaseTests
         Assert.Empty(recorder.Measurements);
     }
 
+    [Fact]
+    public async Task DecryptAsync_BindingWithAnAccess_PassesTheAccessToTheRequest()
+    {
+        var access = CreateAccess();
+        Decryptor
+            .Setup(x =>
+                x.DecryptAsync(
+                    It.Is<RemoteDecryptionRequest>(r => ReferenceEquals(r.Access, access)),
+                    It.IsAny<Memory<byte>>(),
+                    CancellationToken.None
+                )
+            )
+            .ReturnsAsync(3)
+            .Verifiable();
+
+        await RemoteKeyDecryption.DecryptAsync(
+            CreateBinding(DecryptionRow, access),
+            Ciphertext,
+            new byte[8],
+            CancellationToken.None
+        );
+    }
+
+    [Fact]
+    public async Task DecryptAsync_WhenTheServicesHaveNoDecryptor_ThrowsAndRecordsTheFailure()
+    {
+        var binding = CreateTelemetryBinding(DecryptionRow, readerOnly: true);
+        using var recorder = new RemoteKeyTelemetryRecorder("decryption-telemetry-kms");
+
+        var exception = await Assert.ThrowsAsync<NotSupportedException>(async () =>
+            await RemoteKeyDecryption.DecryptAsync(
+                binding,
+                Ciphertext,
+                new byte[8],
+                CancellationToken.None
+            )
+        );
+
+        Assert.Equal(
+            $"The remote key service '{RemoteKeyProviderNames.AwsKms}' has no decryption operation.",
+            exception.Message
+        );
+        var tags = recorder.CreateTags("decrypt", "RSA-OAEP-256", "failure");
+        tags["error.type"] = "System.NotSupportedException";
+        recorder.AssertSingleCall(tags, ActivityStatusCode.Error);
+    }
+
     #endregion
 
     #region DeriveSharedSecretAsync Tests
@@ -282,7 +362,7 @@ public class RemoteKeyDecryptionTests : BaseTests
     public async Task DeriveSharedSecretAsync_WhenRowAgrees_CallsTheProviderWithTheKeyAndRow()
     {
         byte[] providerSecret = [4, 3, 2, 1];
-        Provider
+        KeyAgreement
             .Setup(x =>
                 x.DeriveSharedSecretAsync(
                     It.Is<RemoteKeyAgreementRequest>(r =>
@@ -318,7 +398,7 @@ public class RemoteKeyDecryptionTests : BaseTests
     [Fact]
     public async Task DeriveSharedSecretAsync_WhenProviderReportsMoreThanTheBuffer_ThrowsCryptographicException()
     {
-        Provider
+        KeyAgreement
             .Setup(x =>
                 x.DeriveSharedSecretAsync(
                     It.IsAny<RemoteKeyAgreementRequest>(),
@@ -342,7 +422,7 @@ public class RemoteKeyDecryptionTests : BaseTests
     [Fact]
     public async Task DeriveSharedSecretAsync_WhenProviderReportsANegativeLength_ClearsTheWholeBuffer()
     {
-        Provider
+        KeyAgreement
             .Setup(x =>
                 x.DeriveSharedSecretAsync(
                     It.IsAny<RemoteKeyAgreementRequest>(),
@@ -388,7 +468,7 @@ public class RemoteKeyDecryptionTests : BaseTests
     [Fact]
     public async Task DeriveSharedSecretAsync_RecordsTheCallWithTheSuccessOutcome()
     {
-        Provider
+        KeyAgreement
             .Setup(x =>
                 x.DeriveSharedSecretAsync(
                     It.IsAny<RemoteKeyAgreementRequest>(),
@@ -416,7 +496,7 @@ public class RemoteKeyDecryptionTests : BaseTests
     public async Task DeriveSharedSecretAsync_WhenTheCallerCancels_RecordsTheCancellation()
     {
         var canceled = new CancellationToken(canceled: true);
-        Provider
+        KeyAgreement
             .Setup(x =>
                 x.DeriveSharedSecretAsync(
                     It.IsAny<RemoteKeyAgreementRequest>(),
@@ -446,7 +526,7 @@ public class RemoteKeyDecryptionTests : BaseTests
     [Fact]
     public async Task DeriveSharedSecretAsync_WhenTheProviderTimesOut_RecordsTheFailure()
     {
-        Provider
+        KeyAgreement
             .Setup(x =>
                 x.DeriveSharedSecretAsync(
                     It.IsAny<RemoteKeyAgreementRequest>(),
@@ -492,15 +572,109 @@ public class RemoteKeyDecryptionTests : BaseTests
         Assert.Empty(recorder.Measurements);
     }
 
+    [Fact]
+    public async Task DeriveSharedSecretAsync_BindingWithAnAccess_PassesTheAccessToTheRequest()
+    {
+        var access = CreateAccess();
+        KeyAgreement
+            .Setup(x =>
+                x.DeriveSharedSecretAsync(
+                    It.Is<RemoteKeyAgreementRequest>(r => ReferenceEquals(r.Access, access)),
+                    It.IsAny<Memory<byte>>(),
+                    CancellationToken.None
+                )
+            )
+            .ReturnsAsync(3)
+            .Verifiable();
+
+        await RemoteKeyDecryption.DeriveSharedSecretAsync(
+            CreateBinding(AgreementRow, access),
+            PeerPublicKey,
+            new byte[8],
+            CancellationToken.None
+        );
+    }
+
+    [Fact]
+    public async Task DeriveSharedSecretAsync_WhenTheServicesHaveNoKeyAgreement_ThrowsAndRecordsTheFailure()
+    {
+        var binding = CreateTelemetryBinding(AgreementRow, readerOnly: true);
+        using var recorder = new RemoteKeyTelemetryRecorder("decryption-telemetry-kms");
+
+        var exception = await Assert.ThrowsAsync<NotSupportedException>(async () =>
+            await RemoteKeyDecryption.DeriveSharedSecretAsync(
+                binding,
+                PeerPublicKey,
+                new byte[8],
+                CancellationToken.None
+            )
+        );
+
+        Assert.Equal(
+            $"The remote key service '{RemoteKeyProviderNames.AwsKms}' has no key agreement operation.",
+            exception.Message
+        );
+        var tags = recorder.CreateTags("derive_shared_secret", "ECDH-ES", "failure");
+        tags["error.type"] = "System.NotSupportedException";
+        recorder.AssertSingleCall(tags, ActivityStatusCode.Error);
+    }
+
     #endregion
 
     #region DecapsulateAsync Tests
 
     [Fact]
+    public async Task DecapsulateAsync_BindingWithAnAccess_PassesTheAccessToTheRequest()
+    {
+        var access = CreateAccess();
+        Decapsulator
+            .Setup(x =>
+                x.DecapsulateAsync(
+                    It.Is<RemoteDecapsulationRequest>(r => ReferenceEquals(r.Access, access)),
+                    It.IsAny<Memory<byte>>(),
+                    CancellationToken.None
+                )
+            )
+            .ReturnsAsync(32)
+            .Verifiable();
+
+        await RemoteKeyDecryption.DecapsulateAsync(
+            CreateBinding(EncapsulationRow, access),
+            Ciphertext,
+            new byte[32],
+            CancellationToken.None
+        );
+    }
+
+    [Fact]
+    public async Task DecapsulateAsync_WhenTheServicesHaveNoDecapsulator_ThrowsAndRecordsTheFailure()
+    {
+        var binding = CreateTelemetryBinding(EncapsulationRow, readerOnly: true);
+        using var recorder = new RemoteKeyTelemetryRecorder("decryption-telemetry-kms");
+
+        var exception = await Assert.ThrowsAsync<NotSupportedException>(async () =>
+            await RemoteKeyDecryption.DecapsulateAsync(
+                binding,
+                Ciphertext,
+                new byte[32],
+                CancellationToken.None
+            )
+        );
+
+        Assert.Equal(
+            $"The remote key service '{RemoteKeyProviderNames.AwsKms}' has no decapsulation operation.",
+            exception.Message
+        );
+        var tags = recorder.CreateTags("decapsulate", "ML-KEM-768", "failure");
+        tags["error.type"] = "System.NotSupportedException";
+        recorder.AssertSingleCall(tags, ActivityStatusCode.Error);
+    }
+
+    [Fact]
     public async Task DecapsulateAsync_WhenRowDecapsulates_CallsTheProviderWithTheKeyAndRow()
     {
         var providerSecret = Enumerable.Range(1, 32).Select(i => (byte)i).ToArray();
-        Provider
+        Decapsulator
             .Setup(x =>
                 x.DecapsulateAsync(
                     It.Is<RemoteDecapsulationRequest>(r =>
@@ -537,7 +711,7 @@ public class RemoteKeyDecryptionTests : BaseTests
     [Fact]
     public async Task DecapsulateAsync_WhenProviderReportsAnotherLength_ThrowsIOExceptionAndClearsTheSecret()
     {
-        Provider
+        Decapsulator
             .Setup(x =>
                 x.DecapsulateAsync(
                     It.IsAny<RemoteDecapsulationRequest>(),
@@ -570,7 +744,7 @@ public class RemoteKeyDecryptionTests : BaseTests
     [Fact]
     public async Task DecapsulateAsync_WhenProviderReportsAnotherLength_ClearsTheWholeBuffer()
     {
-        Provider
+        Decapsulator
             .Setup(x =>
                 x.DecapsulateAsync(
                     It.IsAny<RemoteDecapsulationRequest>(),
@@ -603,7 +777,7 @@ public class RemoteKeyDecryptionTests : BaseTests
     [Fact]
     public async Task DecapsulateAsync_WhenProviderReportsMoreThanTheBuffer_ClearsTheWholeBuffer()
     {
-        Provider
+        Decapsulator
             .Setup(x =>
                 x.DecapsulateAsync(
                     It.IsAny<RemoteDecapsulationRequest>(),
@@ -649,7 +823,7 @@ public class RemoteKeyDecryptionTests : BaseTests
     [Fact]
     public async Task DecapsulateAsync_RecordsTheCallWithTheSuccessOutcome()
     {
-        Provider
+        Decapsulator
             .Setup(x =>
                 x.DecapsulateAsync(
                     It.IsAny<RemoteDecapsulationRequest>(),

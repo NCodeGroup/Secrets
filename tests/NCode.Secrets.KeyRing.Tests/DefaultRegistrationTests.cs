@@ -70,7 +70,7 @@ public class DefaultRegistrationTests
         var serviceCollection = AddKeyRingRemote(CreateConfiguration(ValidStore()));
 
         await using var provider = serviceCollection.BuildServiceProvider();
-        var providers = provider.GetServices<IRemoteKeyProvider>().ToList();
+        var providers = provider.GetServices<IRemoteKeyService>().ToList();
         var sources = provider.GetServices<IRemoteKeyDescriptorSource>().ToList();
         var opener = provider.GetRequiredService<IKeyRingKeyOpener>();
         var options = provider
@@ -92,13 +92,32 @@ public class DefaultRegistrationTests
         var serviceCollection = AddKeyRingRemote(CreateConfiguration(ValidStore()));
 
         await using var provider = serviceCollection.BuildServiceProvider();
-        var catalog = provider.GetRequiredService<IRemoteKeyProviderCatalog>();
+        var catalog = provider.GetRequiredService<IRemoteKeyServiceCatalog>();
         var descriptorCatalog = provider.GetRequiredService<IRemoteKeyDescriptorCatalog>();
 
-        Assert.True(catalog.TryGetProvider(RemoteKeyProviderNames.KeyRing, out var remoteProvider));
-        Assert.Equal(RemoteKeyProviderNames.KeyRing, remoteProvider.Name);
+        Assert.False(catalog.TryGetManager(RemoteKeyProviderNames.KeyRing, out _));
+        Assert.True(catalog.TryGetServices(RemoteKeyProviderNames.KeyRing, out var services));
+        Assert.Equal(RemoteKeyProviderNames.KeyRing, services.Name);
         var descriptor = Assert.Single(descriptorCatalog.Providers);
         Assert.False(descriptor.CreatesKeys);
+    }
+
+    [Fact]
+    public async Task AddKeyRingRemoteKeyProvider_ValidStore_ResolvesItsServicesThroughTheServiceCatalog()
+    {
+        var serviceCollection = AddKeyRingRemote(CreateConfiguration(ValidStore()));
+
+        await using var provider = serviceCollection.BuildServiceProvider();
+        var catalog = provider.GetRequiredService<IRemoteKeyServiceCatalog>();
+
+        Assert.True(catalog.TryGetServices(RemoteKeyProviderNames.KeyRing, out var services));
+        Assert.Equal(RemoteKeyProviderNames.KeyRing, services.Name);
+        Assert.IsType<KeyRingRemoteKeyProvider>(services.PublicKeyReader);
+        Assert.NotNull(services.Signer);
+        Assert.NotNull(services.Decryptor);
+        Assert.NotNull(services.KeyAgreement);
+        Assert.Null(services.Decapsulator);
+        Assert.Null(services.Manager);
     }
 
     [Fact]
@@ -118,7 +137,7 @@ public class DefaultRegistrationTests
         var serviceCollection = AddKeyRingRemote(CreateConfiguration(ValidStore()), times: 2);
 
         Assert.Single(serviceCollection, x =>
-            x.ServiceType == typeof(IRemoteKeyProvider)
+            x.ServiceType == typeof(IRemoteKeyService)
             && x.ImplementationType == typeof(KeyRingRemoteKeyProvider)
         );
         Assert.Single(serviceCollection, x =>
@@ -268,7 +287,7 @@ public class DefaultRegistrationTests
             .AddKeyRingRemoteKeyProviderIfConfigured(CreateConfiguration(ValidStore()));
 
         await using var provider = serviceCollection.BuildServiceProvider();
-        var providers = provider.GetServices<IRemoteKeyProvider>().ToList();
+        var providers = provider.GetServices<IRemoteKeyService>().ToList();
         var sources = provider.GetServices<IRemoteKeyDescriptorSource>().ToList();
 
         Assert.Contains(providers, x => x is KeyRingRemoteKeyProvider);
@@ -286,7 +305,7 @@ public class DefaultRegistrationTests
 
         await using var provider = serviceCollection.BuildServiceProvider();
 
-        Assert.DoesNotContain(provider.GetServices<IRemoteKeyProvider>(), x =>
+        Assert.DoesNotContain(provider.GetServices<IRemoteKeyService>(), x =>
             x is KeyRingRemoteKeyProvider
         );
         Assert.DoesNotContain(provider.GetServices<IRemoteKeyDescriptorSource>(), x =>

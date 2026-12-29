@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Buffers;
+using System.Diagnostics.CodeAnalysis;
 using NCode.Secrets.RemoteKeys;
 
 namespace NCode.Secrets.Fuzz;
@@ -11,7 +12,11 @@ namespace NCode.Secrets.Fuzz;
 /// with the result and the length the target sets, as a service that returns any response would.
 /// </summary>
 // See ADR-1724 decision 1.
-internal sealed class FuzzResultProvider : IRemoteKeyProvider
+internal sealed class FuzzResultProvider
+    : IRemotePublicKeyReader,
+        IRemoteKeySigner,
+        IRemoteKeyDecryptor,
+        IRemoteKeyDecapsulator
 {
     /// <summary>
     /// The provider's name, which the remote result target's mapping rows and references name.
@@ -37,17 +42,24 @@ internal sealed class FuzzResultProvider : IRemoteKeyProvider
     public string Name => ProviderName;
 
     /// <inheritdoc />
-    public ValueTask<RemoteKeyCreationResult> CreateKeyAsync(
-        RemoteKeyCreationRequest request,
-        CancellationToken cancellationToken
-    ) => throw new NotSupportedException(NotAnswered);
+    public bool TryValidateKeyId(string keyId, [NotNullWhen(false)] out string? failure) =>
+        FuzzKeyIds.TryValidate(keyId, out failure);
 
     /// <inheritdoc />
+    public bool TryValidateIdentity(string identity, [NotNullWhen(false)] out string? failure) =>
+        FuzzKeyIds.TryValidateIdentity(identity, out failure);
+
+    /// <inheritdoc />
+    public bool TryGetLocation(string keyId, [NotNullWhen(true)] out string? location) =>
+        FuzzKeyIds.TryGetLocation(keyId, out location);
+
+    /// <inheritdoc />
+    /// <exception cref="InvalidOperationException">Always; the fuzz harness never reads a public key.</exception>
     public ValueTask GetPublicKeyAsync(
         RemotePublicKeyRequest request,
         IBufferWriter<byte> subjectPublicKeyInfo,
         CancellationToken cancellationToken
-    ) => throw new NotSupportedException(NotAnswered);
+    ) => throw new InvalidOperationException(NotAnswered);
 
     /// <inheritdoc />
     public ValueTask<int> SignAsync(
@@ -64,38 +76,11 @@ internal sealed class FuzzResultProvider : IRemoteKeyProvider
     ) => ValueTask.FromResult(Answer(plaintext));
 
     /// <inheritdoc />
-    public ValueTask<int> DeriveSharedSecretAsync(
-        RemoteKeyAgreementRequest request,
-        Memory<byte> sharedSecret,
-        CancellationToken cancellationToken
-    ) => throw new NotSupportedException(NotAnswered);
-
-    /// <inheritdoc />
     public ValueTask<int> DecapsulateAsync(
         RemoteDecapsulationRequest request,
         Memory<byte> sharedSecret,
         CancellationToken cancellationToken
     ) => ValueTask.FromResult(Answer(sharedSecret));
-
-    /// <inheritdoc />
-    public ValueTask DestroyKeyAsync(string keyId, CancellationToken cancellationToken) =>
-        throw new NotSupportedException(NotAnswered);
-
-    /// <inheritdoc />
-    public ValueTask RetagKeyAsync(
-        string keyId,
-        string deployment,
-        CancellationToken cancellationToken
-    ) => throw new NotSupportedException(NotAnswered);
-
-    /// <inheritdoc />
-    public bool IsInLocation(string keyId) => false;
-
-    /// <inheritdoc />
-    public IAsyncEnumerable<RemoteKeyListing> ListKeysAsync(
-        RemoteKeyListRequest request,
-        CancellationToken cancellationToken
-    ) => throw new NotSupportedException(NotAnswered);
 
     /// <summary>
     /// Writes as much of <see cref="Result"/> as fits the buffer.

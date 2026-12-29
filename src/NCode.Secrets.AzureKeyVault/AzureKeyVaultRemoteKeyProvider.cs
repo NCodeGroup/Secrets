@@ -2,10 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Buffers;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Net;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
+using System.Text.RegularExpressions;
 using Azure;
 using Azure.Security.KeyVault.Keys;
 using Azure.Security.KeyVault.Keys.Cryptography;
@@ -19,9 +21,11 @@ using KvSignatureAlgorithm = Azure.Security.KeyVault.Keys.Cryptography.Signature
 namespace NCode.Secrets.AzureKeyVault;
 
 /// <summary>
-/// Provides an implementation of <see cref="IRemoteKeyProvider"/> that creates signing and decryption keys in Azure Key
-/// Vault or Managed HSM, signs and unwraps content keys with them, and disables them, so the private half of a key
-/// never leaves the service. The provider reaches the service with the credentials of the deployment.
+/// Provides an implementation of <see cref="IRemoteKeyService"/>, <see cref="IRemotePublicKeyReader"/>,
+/// <see cref="IRemoteKeySigner"/>, <see cref="IRemoteKeyDecryptor"/> and <see cref="IRemoteKeyManager"/> that creates
+/// signing and decryption keys in Azure Key Vault or Managed HSM, signs and unwraps content keys with them, and
+/// disables them, so the private half of a key never leaves the service. The provider reaches the service with the
+/// credentials of the deployment.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -44,11 +48,28 @@ namespace NCode.Secrets.AzureKeyVault;
 /// </para>
 /// </remarks>
 // See ADR-1576.
-internal class AzureKeyVaultRemoteKeyProvider(
+internal partial class AzureKeyVaultRemoteKeyProvider(
     IAzureKeyVaultClientFactory clientFactory,
     IOptions<AzureKeyVaultRemoteKeyProviderOptions> options
-) : IRemoteKeyProvider
+) : IRemotePublicKeyReader, IRemoteKeySigner, IRemoteKeyDecryptor, IRemoteKeyManager
 {
+    /// <summary>
+    /// The most characters a domain name has.
+    /// </summary>
+    private const int MaxDomainNameLength = 253;
+
+    /// <summary>
+    /// The message of the <see cref="ArgumentException"/> for a request that carries an access, which the service
+    /// can't take on yet.
+    /// </summary>
+    private const string NoAccessMessage = "The Azure Key Vault service takes on no access yet.";
+
+    /// <summary>
+    /// The message that says an identity is not that of a Microsoft Entra directory.
+    /// </summary>
+    private const string NotDirectoryMessage =
+        "The identity is not the identifier or domain name of a Microsoft Entra directory.";
+
     /// <summary>
     /// The suffix of the name of a hardware-protected key.
     /// </summary>
@@ -105,6 +126,30 @@ internal class AzureKeyVaultRemoteKeyProvider(
     private const int SubjectPublicKeyInfoInitialSizeHint = 512;
 
     /// <summary>
+    /// Gets the regular expression that a domain name must match: at least two labels of ASCII letters, digits and
+    /// inner hyphens.
+    /// </summary>
+    /// <returns>The generated <see cref="Regex"/> for a domain name.</returns>
+    [GeneratedRegex(
+        @"^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)+\z"
+    )]
+    private static partial Regex DomainNamePattern();
+
+    /// <summary>
+    /// Throws when a request carries an access, which the service can't take on yet.
+    /// </summary>
+    /// <param name="access">The access of the request.</param>
+    /// <param name="paramName">The name of the request's parameter.</param>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="access"/> isn't <see langword="null"/>.</exception>
+    private static void ThrowIfAccess(RemoteKeyAccess? access, string paramName)
+    {
+        if (access is not null)
+        {
+            throw new ArgumentException(NoAccessMessage, paramName);
+        }
+    }
+
+    /// <summary>
     /// Gets the name of a tag: the configured tag prefix, a hyphen and the tag's own name, such as <c>my-app-owner</c>.
     /// </summary>
     /// <param name="tagPrefix">The configured tag prefix.</param>
@@ -125,6 +170,49 @@ internal class AzureKeyVaultRemoteKeyProvider(
 
     /// <inheritdoc />
     public string Name => RemoteKeyProviderNames.AzureKeyVault;
+
+    /// <inheritdoc />
+    public bool TryValidateKeyId(string keyId, [NotNullWhen(false)] out string? failure)
+    {
+        ArgumentNullException.ThrowIfNull(keyId);
+
+        if (AzureKeyVaultKeyId.IsKeyVersionId(keyId))
+        {
+            failure = null;
+            return true;
+        }
+
+        failure = NotKeyVersionIdMessage;
+        return false;
+    }
+
+    /// <inheritdoc />
+    public bool TryValidateIdentity(string identity, [NotNullWhen(false)] out string? failure)
+    {
+        ArgumentNullException.ThrowIfNull(identity);
+
+        if (
+            Guid.TryParseExact(identity, "D", out _)
+            || (identity.Length <= MaxDomainNameLength && DomainNamePattern().IsMatch(identity))
+        )
+        {
+            failure = null;
+            return true;
+        }
+
+        failure = NotDirectoryMessage;
+        return false;
+    }
+
+    /// <inheritdoc />
+    public bool TryGetLocation(string keyId, [NotNullWhen(true)] out string? location)
+    {
+        ArgumentNullException.ThrowIfNull(keyId);
+
+        // A Key Vault identifier names a vault, not a region.
+        location = null;
+        return false;
+    }
 
     /// <inheritdoc />
     /// <exception cref="InvalidOperationException">
@@ -228,6 +316,7 @@ internal class AzureKeyVaultRemoteKeyProvider(
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(subjectPublicKeyInfo);
+        ThrowIfAccess(request.Access, nameof(request));
 
         var keyId = request.KeyId;
         if (!AzureKeyVaultKeyId.IsKeyVersionId(keyId))
@@ -292,6 +381,7 @@ internal class AzureKeyVaultRemoteKeyProvider(
     )
     {
         ArgumentNullException.ThrowIfNull(request);
+        ThrowIfAccess(request.Access, nameof(request));
 
         var keyId = request.KeyId;
         if (!AzureKeyVaultKeyId.IsKeyVersionId(keyId))
@@ -371,6 +461,7 @@ internal class AzureKeyVaultRemoteKeyProvider(
     )
     {
         ArgumentNullException.ThrowIfNull(request);
+        ThrowIfAccess(request.Access, nameof(request));
 
         var keyId = request.KeyId;
         if (!AzureKeyVaultKeyId.IsKeyVersionId(keyId))
@@ -379,94 +470,21 @@ internal class AzureKeyVaultRemoteKeyProvider(
         }
 
         var row = request.Algorithm;
-        var algorithm = new KeyWrapAlgorithm(row.EncryptionAlgorithm);
 
         // The SDK takes an array, so the ciphertext is copied.
         var encryptedKey = request.Ciphertext.ToArray();
 
-        UnwrapResult result;
-        try
-        {
-            result = await ClientFactory
-                .ExecuteAsync(
-                    keyId,
-                    (client, token) =>
-                    {
-                        var unwrapTask = client.UnwrapKeyAsync(algorithm, encryptedKey, token);
-                        return new ValueTask<UnwrapResult>(unwrapTask);
-                    },
-                    cancellationToken
-                )
-                .ConfigureAwait(false);
-        }
-        catch (RequestFailedException exception)
-            when (exception.Status == (int)HttpStatusCode.BadRequest)
-        {
-            throw new CryptographicException(
-                $"Azure Key Vault key '{keyId}' refused the ciphertext.",
-                exception
-            );
-        }
-
-        // The SDK hands over an array that nothing else references and leaves the unwrapped key in it, so it is
-        // zeroed once copied.
-        var key = result.Key;
-        try
-        {
-            if (
-                result.KeyId is not { } resultKeyId
-                || !AzureKeyVaultKeyId.IsVersionOf(resultKeyId, keyId)
+        return await AzureKeyVaultCalls
+            .UnwrapKeyAsync(
+                ClientFactory,
+                keyId,
+                row.EncryptionAlgorithm,
+                encryptedKey,
+                plaintext,
+                cancellationToken
             )
-            {
-                throw new IOException(
-                    $"Azure Key Vault key '{keyId}' was asked to unwrap a key, but the service reports another key unwrapped it."
-                );
-            }
-
-            if (result.Algorithm != algorithm)
-            {
-                throw new IOException(
-                    $"Azure Key Vault key '{keyId}' was asked to unwrap with '{row.EncryptionAlgorithm}', but the service reports another algorithm unwrapped it."
-                );
-            }
-
-            var length = key.Length;
-            if (length > plaintext.Length)
-            {
-                throw new CryptographicException(
-                    $"The content key of Azure Key Vault key '{keyId}' does not fit in the buffer."
-                );
-            }
-
-            key.CopyTo(plaintext);
-            return length;
-        }
-        finally
-        {
-            CryptographicOperations.ZeroMemory(key);
-        }
+            .ConfigureAwait(false);
     }
-
-    /// <inheritdoc />
-    /// <exception cref="NotSupportedException">
-    /// Always thrown, because Azure Key Vault agrees no keys.
-    /// </exception>
-    public ValueTask<int> DeriveSharedSecretAsync(
-        RemoteKeyAgreementRequest request,
-        Memory<byte> sharedSecret,
-        CancellationToken cancellationToken
-    ) => throw new NotSupportedException("Azure Key Vault agrees no keys.");
-
-    /// <inheritdoc />
-    /// <exception cref="NotSupportedException">
-    /// Always thrown, because Azure Key Vault holds no key encapsulation key.
-    /// </exception>
-    // See ADR-1604 decision 6.
-    public ValueTask<int> DecapsulateAsync(
-        RemoteDecapsulationRequest request,
-        Memory<byte> sharedSecret,
-        CancellationToken cancellationToken
-    ) => throw new NotSupportedException("Azure Key Vault holds no key encapsulation key.");
 
     /// <inheritdoc />
     /// <exception cref="ArgumentException">

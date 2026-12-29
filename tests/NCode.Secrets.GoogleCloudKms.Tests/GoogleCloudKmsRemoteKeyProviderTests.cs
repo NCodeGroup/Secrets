@@ -363,7 +363,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     }
 
     private static async ValueTask<byte[]> ReadPublicKeyAsync(
-        GoogleCloudKmsRemoteKeyProvider provider,
+        IRemotePublicKeyReader provider,
         RemotePublicKeyRequest request,
         CancellationToken cancellationToken
     )
@@ -372,6 +372,9 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
         await provider.GetPublicKeyAsync(request, writer, cancellationToken);
         return writer.WrittenSpan.ToArray();
     }
+
+    private static RemoteKeyAccess CreateAccess() =>
+        new() { Identity = "signer@my-project.iam.gserviceaccount.com", SessionName = "session-1" };
 
     #region CreateKeyAsync Tests
 
@@ -391,7 +394,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
                 sentSettings = settings;
             }
         );
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         var result = await provider.CreateKeyAsync(request, cancellationSource.Token);
 
@@ -411,7 +414,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
             _ => Task.FromResult(new CryptoKeyVersion { Name = VersionName(request, 's') }),
             (versionRequest, _) => sent = versionRequest
         );
-        var provider = CreateProvider(hardwareProtected: false);
+        IRemoteKeyManager provider = CreateProvider(hardwareProtected: false);
 
         var result = await provider.CreateKeyAsync(request, CancellationToken.None);
 
@@ -450,7 +453,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
                 sentSettings = settings;
             }
         );
-        var provider = CreateProvider(hardwareProtected: hardwareProtected);
+        IRemoteKeyManager provider = CreateProvider(hardwareProtected: hardwareProtected);
 
         var result = await provider.CreateKeyAsync(request, cancellationSource.Token);
 
@@ -489,7 +492,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
             () => Task.FromResult(new CryptoKey()),
             (cryptoKeyRequest, _) => sentCryptoKey = cryptoKeyRequest
         );
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         var result = await provider.CreateKeyAsync(request, CancellationToken.None);
 
@@ -517,7 +520,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
         SetupCreateCryptoKey(() =>
             Task.FromException<CryptoKey>(CreateRpcException(StatusCode.AlreadyExists))
         );
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         var result = await provider.CreateKeyAsync(request, CancellationToken.None);
 
@@ -536,7 +539,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
         SetupCreateCryptoKey(() =>
             Task.FromException<CryptoKey>(CreateRpcException(StatusCode.PermissionDenied))
         );
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<RpcException>(() =>
             provider.CreateKeyAsync(request, CancellationToken.None).AsTask()
@@ -553,7 +556,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
         SetupCreateVersion(_ =>
             Task.FromException<CryptoKeyVersion>(CreateRpcException(StatusCode.PermissionDenied))
         );
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<RpcException>(() =>
             provider.CreateKeyAsync(request, CancellationToken.None).AsTask()
@@ -568,7 +571,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     [InlineData("projects/my-project/locations/us-central1")]
     public async Task CreateKeyAsync_InvalidKeyRing_Throws(string? keyRing)
     {
-        var provider = CreateProvider(keyRing: keyRing);
+        IRemoteKeyManager provider = CreateProvider(keyRing: keyRing);
 
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             provider.CreateKeyAsync(CreateCreationRequest(Es256), CancellationToken.None).AsTask()
@@ -580,7 +583,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     [Fact]
     public async Task CreateKeyAsync_LabelPrefixUnset_Throws()
     {
-        var provider = CreateProvider(labelPrefix: null);
+        IRemoteKeyManager provider = CreateProvider(labelPrefix: null);
 
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             provider.CreateKeyAsync(CreateCreationRequest(Es256), CancellationToken.None).AsTask()
@@ -592,7 +595,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     [Fact]
     public async Task CreateKeyAsync_UnknownKeySpec_Throws()
     {
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(() =>
             provider
@@ -613,7 +616,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
         SetupCreateVersion(_ =>
             Task.FromResult(new CryptoKeyVersion { Name = OtherCryptoKeyVersionName })
         );
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<IOException>(() =>
             provider.CreateKeyAsync(CreateCreationRequest(Es256), CancellationToken.None).AsTask()
@@ -636,7 +639,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
             SecretKeyTypes.SlhDsa => SlhDsaSha2128s,
             _ => MlKem768,
         };
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             provider.CreateKeyAsync(CreateCreationRequest(row), CancellationToken.None).AsTask()
@@ -676,7 +679,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
             () => Task.FromResult(new CryptoKey()),
             (cryptoKeyRequest, _) => sentCryptoKey = cryptoKeyRequest
         );
-        var provider = CreateProvider(hardwareProtected: false);
+        IRemoteKeyManager provider = CreateProvider(hardwareProtected: false);
 
         var result = await provider.CreateKeyAsync(request, CancellationToken.None);
 
@@ -719,7 +722,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
             () => Task.FromResult(new CryptoKey()),
             (cryptoKeyRequest, _) => sentCryptoKey = cryptoKeyRequest
         );
-        var provider = CreateProvider(hardwareProtected: false);
+        IRemoteKeyManager provider = CreateProvider(hardwareProtected: false);
 
         var result = await provider.CreateKeyAsync(request, CancellationToken.None);
 
@@ -740,7 +743,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     {
         var versionName = VersionName(CreateCreationRequest(Es256));
         SetupReadOfAnEnabledVersion(CreatePublicKey(versionName));
-        var provider = CreateProvider();
+        IRemotePublicKeyReader provider = CreateProvider();
 
         var written = await ReadPublicKeyAsync(
             provider,
@@ -766,7 +769,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
             (_, settings) => sentSettings = settings
         );
         SetupGetPublicKey(CreatePublicKey(versionName));
-        var provider = CreateProvider();
+        IRemotePublicKeyReader provider = CreateProvider();
 
         var task = ReadPublicKeyAsync(
                 provider,
@@ -825,7 +828,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
         var versionName = VersionName(CreateCreationRequest(Es256));
         SetupClient<CryptoKeyVersion>();
         SetupGetVersion(_ => CryptoKeyVersion.Types.CryptoKeyVersionState.GenerationFailed);
-        var provider = CreateProvider();
+        IRemotePublicKeyReader provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             ReadPublicKeyAsync(
@@ -845,7 +848,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
         var versionName = VersionName(CreateCreationRequest(Es256));
         SetupClient<CryptoKeyVersion>();
         SetupGetVersion(_ => CryptoKeyVersion.Types.CryptoKeyVersionState.PendingGeneration);
-        var provider = CreateProvider();
+        IRemotePublicKeyReader provider = CreateProvider();
         var started = TimeProvider.GetUtcNow();
 
         var task = ReadPublicKeyAsync(
@@ -877,7 +880,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
             sent = publicKeyRequest;
             sentSettings = settings;
         });
-        var provider = CreateProvider();
+        IRemotePublicKeyReader provider = CreateProvider();
 
         await ReadPublicKeyAsync(
             provider,
@@ -894,7 +897,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     {
         var versionName = VersionName(CreateCreationRequest(Es256));
         SetupReadOfAnEnabledVersion(CreatePublicKey(versionName, name: OtherCryptoKeyVersionName));
-        var provider = CreateProvider();
+        IRemotePublicKeyReader provider = CreateProvider();
 
         await Assert.ThrowsAsync<IOException>(() =>
             ReadPublicKeyAsync(
@@ -911,7 +914,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     {
         var versionName = VersionName(CreateCreationRequest(Es256));
         SetupReadOfAnEnabledVersion(CreatePublicKey(versionName, pemCrc32C: 1));
-        var provider = CreateProvider();
+        IRemotePublicKeyReader provider = CreateProvider();
 
         await Assert.ThrowsAsync<IOException>(() =>
             ReadPublicKeyAsync(
@@ -933,7 +936,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
                 algorithm: CryptoKeyVersion.Types.CryptoKeyVersionAlgorithm.EcSignP384Sha384
             )
         );
-        var provider = CreateProvider();
+        IRemotePublicKeyReader provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<CryptographicException>(() =>
             ReadPublicKeyAsync(
@@ -955,7 +958,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     {
         var versionName = VersionName(CreateCreationRequest(Es256));
         SetupReadOfAnEnabledVersion(CreatePublicKey(versionName, pem: pem));
-        var provider = CreateProvider();
+        IRemotePublicKeyReader provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<CryptographicException>(() =>
             ReadPublicKeyAsync(
@@ -976,7 +979,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     [Fact]
     public async Task GetPublicKeyAsync_KeyIdIsNotAVersionName_Throws()
     {
-        var provider = CreateProvider();
+        IRemotePublicKeyReader provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(() =>
             ReadPublicKeyAsync(
@@ -993,7 +996,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     [Fact]
     public async Task GetPublicKeyAsync_UnknownKeySpec_Throws()
     {
-        var provider = CreateProvider();
+        IRemotePublicKeyReader provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(() =>
             ReadPublicKeyAsync(
@@ -1056,7 +1059,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
             CreatePostQuantumPublicKey(versionName, rawPublicKey, algorithm),
             (publicKeyRequest, _) => sent = publicKeyRequest
         );
-        var provider = CreateProvider(hardwareProtected: false);
+        IRemotePublicKeyReader provider = CreateProvider(hardwareProtected: false);
 
         var written = await ReadPublicKeyAsync(
             provider,
@@ -1099,7 +1102,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
             CreatePostQuantumPublicKey(versionName, rawPublicKey, algorithm),
             (publicKeyRequest, _) => sent = publicKeyRequest
         );
-        var provider = CreateProvider(hardwareProtected: false);
+        IRemotePublicKeyReader provider = CreateProvider(hardwareProtected: false);
 
         var written = await ReadPublicKeyAsync(
             provider,
@@ -1132,7 +1135,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
                 crc32C: 1
             )
         );
-        var provider = CreateProvider(hardwareProtected: false);
+        IRemotePublicKeyReader provider = CreateProvider(hardwareProtected: false);
 
         await Assert.ThrowsAsync<IOException>(() =>
             ReadPublicKeyAsync(
@@ -1156,7 +1159,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
                 CryptoKeyVersion.Types.CryptoKeyVersionAlgorithm.PqSignMlDsa65
             )
         );
-        var provider = CreateProvider(hardwareProtected: false);
+        IRemotePublicKeyReader provider = CreateProvider(hardwareProtected: false);
 
         var exception = await Assert.ThrowsAsync<CryptographicException>(() =>
             ReadPublicKeyAsync(
@@ -1183,7 +1186,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
                 format: PublicKey.Types.PublicKeyFormat.Pem
             )
         );
-        var provider = CreateProvider(hardwareProtected: false);
+        IRemotePublicKeyReader provider = CreateProvider(hardwareProtected: false);
 
         var exception = await Assert.ThrowsAsync<CryptographicException>(() =>
             ReadPublicKeyAsync(
@@ -1196,6 +1199,28 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
 
         Assert.Contains(versionName, exception.Message);
         Assert.Contains("NIST_PQC", exception.Message);
+    }
+
+    [Fact]
+    public async Task GetPublicKeyAsync_WithAnAccess_ThrowsArgumentException()
+    {
+        IRemotePublicKeyReader reader = CreateProvider();
+        var request = new RemotePublicKeyRequest
+        {
+            KeyId = SignKeyName,
+            Algorithm = Rs256,
+            Access = CreateAccess(),
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await reader.GetPublicKeyAsync(
+                request,
+                new ArrayBufferWriter<byte>(),
+                CancellationToken.None
+            )
+        );
+        Assert.Equal("request", exception.ParamName);
+        Assert.Contains("no access", exception.Message);
     }
 
     #endregion
@@ -1252,7 +1277,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
             sent = request;
             sentSettings = settings;
         });
-        var provider = CreateProvider();
+        IRemoteKeySigner provider = CreateProvider();
         var buffer = new byte[512];
 
         var written = await provider.SignAsync(
@@ -1285,7 +1310,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
         SetupSign(CreateDigestSignResponse([1, 2, 3]), (request, _) =>
             sentDigest = request.Digest.Sha256.ToByteArray()
         );
-        var provider = CreateProvider();
+        IRemoteKeySigner provider = CreateProvider();
 
         await provider.SignAsync(
             new RemoteSignatureRequest
@@ -1306,7 +1331,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     {
         SetupClient<AsymmetricSignResponse>();
         SetupSign(CreateDigestSignResponse([1, 2, 3, 4]));
-        var provider = CreateProvider();
+        IRemoteKeySigner provider = CreateProvider();
 
         await Assert.ThrowsAsync<CryptographicException>(() =>
             provider
@@ -1347,7 +1372,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
                 sentData = request.Data.ToByteArray();
             }
         );
-        var provider = CreateProvider();
+        IRemoteKeySigner provider = CreateProvider();
         var buffer = new byte[512];
 
         var written = await provider.SignAsync(
@@ -1374,7 +1399,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     {
         SetupClient<AsymmetricSignResponse>();
         SetupSign(CreateDigestSignResponse([1, 2, 3], verifiedDigest: false));
-        var provider = CreateProvider();
+        IRemoteKeySigner provider = CreateProvider();
 
         await Assert.ThrowsAsync<IOException>(() =>
             provider
@@ -1407,7 +1432,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
                 VerifiedDataCrc32C = false,
             }
         );
-        var provider = CreateProvider();
+        IRemoteKeySigner provider = CreateProvider();
 
         await Assert.ThrowsAsync<IOException>(() =>
             provider
@@ -1430,7 +1455,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     {
         SetupClient<AsymmetricSignResponse>();
         SetupSign(CreateDigestSignResponse([1, 2, 3], signatureCrc32C: 1));
-        var provider = CreateProvider();
+        IRemoteKeySigner provider = CreateProvider();
 
         await Assert.ThrowsAsync<IOException>(() =>
             provider
@@ -1453,7 +1478,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     {
         SetupClient<AsymmetricSignResponse>();
         SetupSign(CreateDigestSignResponse([1, 2, 3], name: OtherCryptoKeyVersionName));
-        var provider = CreateProvider();
+        IRemoteKeySigner provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<IOException>(() =>
             provider
@@ -1476,7 +1501,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     [Fact]
     public async Task SignAsync_KeyIdIsNotAVersionName_Throws()
     {
-        var provider = CreateProvider();
+        IRemoteKeySigner provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(() =>
             provider
@@ -1499,7 +1524,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     [Fact]
     public async Task SignAsync_DigestOfAnotherHashAlgorithm_Throws()
     {
-        var provider = CreateProvider();
+        IRemoteKeySigner provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(() =>
             provider
@@ -1533,7 +1558,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
             sent = request;
             sentSettings = settings;
         });
-        var provider = CreateProvider();
+        IRemoteKeySigner provider = CreateProvider();
         var buffer = new byte[3400];
 
         var written = await provider.SignAsync(
@@ -1556,6 +1581,25 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
         Assert.Equal(0, request.Data.Length);
         Assert.Null(request.DataCrc32C);
         AssertSettings(sentSettings, GoogleCloudKmsCallSettings.Retrying, cancellationSource.Token);
+    }
+
+    [Fact]
+    public async Task SignAsync_WithAnAccess_ThrowsArgumentException()
+    {
+        IRemoteKeySigner signer = CreateProvider();
+        var request = new RemoteSignatureRequest
+        {
+            KeyId = SignKeyName,
+            Algorithm = Rs256,
+            Data = new byte[32],
+            Access = CreateAccess(),
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await signer.SignAsync(request, new byte[512], CancellationToken.None)
+        );
+        Assert.Equal("request", exception.ParamName);
+        Assert.Contains("no access", exception.Message);
     }
 
     #endregion
@@ -1613,7 +1657,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
             sent = request;
             sentSettings = settings;
         });
-        var provider = CreateProvider();
+        IRemoteKeyDecryptor provider = CreateProvider();
         var buffer = new byte[64];
 
         var written = await provider.DecryptAsync(
@@ -1635,7 +1679,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     {
         SetupClient<AsymmetricDecryptResponse>();
         SetupDecrypt(CreateDecryptResponse([1, 2, 3], verifiedCiphertext: false));
-        var provider = CreateProvider();
+        IRemoteKeyDecryptor provider = CreateProvider();
 
         await Assert.ThrowsAsync<IOException>(() =>
             provider
@@ -1653,7 +1697,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     {
         SetupClient<AsymmetricDecryptResponse>();
         SetupDecrypt(CreateDecryptResponse([1, 2, 3], plaintextCrc32C: 1));
-        var provider = CreateProvider();
+        IRemoteKeyDecryptor provider = CreateProvider();
 
         await Assert.ThrowsAsync<IOException>(() =>
             provider
@@ -1667,7 +1711,48 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     }
 
     [Fact]
-    public async Task DecryptAsync_InvalidArgument_ThrowsCryptographicException()
+    public async Task DecryptAsync_WhenOnlyTheFirstAttemptAnswersInvalidArgument_WritesThePlaintext()
+    {
+        var plaintext = RandomNumberGenerator.GetBytes(32);
+        var attempts = 0;
+        SetupClient<AsymmetricDecryptResponse>();
+        Client
+            .Setup(x =>
+                x.AsymmetricDecryptAsync(
+                    It.IsAny<AsymmetricDecryptRequest>(),
+                    It.IsAny<CallSettings>()
+                )
+            )
+            .Returns(() =>
+                ++attempts == 1
+                    ? Task.FromException<AsymmetricDecryptResponse>(
+                        CreateRpcException(StatusCode.InvalidArgument)
+                    )
+                    : Task.FromResult(CreateDecryptResponse(plaintext))
+            )
+            .Verifiable();
+        IRemoteKeyDecryptor provider = CreateProvider();
+        var buffer = new byte[64];
+
+        var written = await provider.DecryptAsync(
+            CreateDecryptionRequest(new byte[384]),
+            buffer,
+            CancellationToken.None
+        );
+
+        Assert.Equal(plaintext, buffer[..written]);
+        Client.Verify(
+            x =>
+                x.AsymmetricDecryptAsync(
+                    It.IsAny<AsymmetricDecryptRequest>(),
+                    It.IsAny<CallSettings>()
+                ),
+            Times.Exactly(2)
+        );
+    }
+
+    [Fact]
+    public async Task DecryptAsync_WhenBothAttemptsAnswerInvalidArgument_ThrowsCryptographicException()
     {
         SetupClient<AsymmetricDecryptResponse>();
         Client
@@ -1683,7 +1768,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
                 )
             )
             .Verifiable();
-        var provider = CreateProvider();
+        IRemoteKeyDecryptor provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<CryptographicException>(() =>
             provider
@@ -1697,6 +1782,14 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
 
         Assert.Contains(SignKeyName, exception.Message);
         Assert.IsType<RpcException>(exception.InnerException);
+        Client.Verify(
+            x =>
+                x.AsymmetricDecryptAsync(
+                    It.IsAny<AsymmetricDecryptRequest>(),
+                    It.IsAny<CallSettings>()
+                ),
+            Times.Exactly(2)
+        );
     }
 
     [Fact]
@@ -1704,7 +1797,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     {
         SetupClient<AsymmetricDecryptResponse>();
         SetupDecrypt(CreateDecryptResponse([1, 2, 3, 4]));
-        var provider = CreateProvider();
+        IRemoteKeyDecryptor provider = CreateProvider();
 
         await Assert.ThrowsAsync<CryptographicException>(() =>
             provider
@@ -1723,7 +1816,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
         var response = CreateDecryptResponse([1, 2, 3]);
         SetupClient<AsymmetricDecryptResponse>();
         SetupDecrypt(response);
-        var provider = CreateProvider();
+        IRemoteKeyDecryptor provider = CreateProvider();
 
         await provider.DecryptAsync(
             CreateDecryptionRequest(new byte[384]),
@@ -1740,7 +1833,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
         var response = CreateDecryptResponse([1, 2, 3, 4]);
         SetupClient<AsymmetricDecryptResponse>();
         SetupDecrypt(response);
-        var provider = CreateProvider();
+        IRemoteKeyDecryptor provider = CreateProvider();
 
         await Assert.ThrowsAsync<CryptographicException>(() =>
             provider
@@ -1758,7 +1851,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     [Fact]
     public async Task DecryptAsync_KeyIdIsNotAVersionName_Throws()
     {
-        var provider = CreateProvider();
+        IRemoteKeyDecryptor provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(() =>
             provider
@@ -1778,38 +1871,40 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
         Assert.Equal("request", exception.ParamName);
     }
 
+    [Fact]
+    public async Task DecryptAsync_WithAnAccess_ThrowsArgumentException()
+    {
+        IRemoteKeyDecryptor decryptor = CreateProvider();
+        var request = new RemoteDecryptionRequest
+        {
+            KeyId = SignKeyName,
+            Algorithm = RsaOaep256,
+            Ciphertext = new byte[384],
+            Access = CreateAccess(),
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await decryptor.DecryptAsync(request, new byte[32], CancellationToken.None)
+        );
+        Assert.Equal("request", exception.ParamName);
+        Assert.Contains("no access", exception.Message);
+    }
+
     #endregion
 
-    #region DeriveSharedSecretAsync Tests
+    #region Contracts Tests
 
     [Fact]
-    public async Task DeriveSharedSecretAsync_Always_ThrowsNotSupportedException()
+    public void Contracts_Always_AreTheServicesOperations()
     {
-        var provider = CreateProvider();
+        IRemoteKeyService provider = CreateProvider();
 
-        await Assert.ThrowsAsync<NotSupportedException>(() =>
-            provider
-                .DeriveSharedSecretAsync(
-                    new RemoteKeyAgreementRequest
-                    {
-                        KeyId = SignKeyName,
-                        Algorithm = new RemoteKeyAgreementAlgorithm
-                        {
-                            Provider = RemoteKeyProviderNames.GoogleCloudKms,
-                            Algorithm = "ECDH-ES",
-                            SecretType = SecretKeyTypes.Ecc,
-                            KeySizeBits = 256,
-                            Curve = "P-256",
-                            KeySpec = "EC_SIGN_P256_SHA256",
-                            KeyAgreementAlgorithm = "ECDH",
-                        },
-                        PeerSubjectPublicKeyInfo = PublicKeySpki,
-                    },
-                    new byte[32],
-                    CancellationToken.None
-                )
-                .AsTask()
-        );
+        Assert.IsAssignableFrom<IRemotePublicKeyReader>(provider);
+        Assert.IsAssignableFrom<IRemoteKeySigner>(provider);
+        Assert.IsAssignableFrom<IRemoteKeyDecryptor>(provider);
+        Assert.IsAssignableFrom<IRemoteKeyDecapsulator>(provider);
+        Assert.IsAssignableFrom<IRemoteKeyManager>(provider);
+        Assert.IsNotAssignableFrom<IRemoteKeyAgreement>(provider);
     }
 
     #endregion
@@ -1875,7 +1970,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
             sent = request;
             sentSettings = settings;
         });
-        var provider = CreateProvider();
+        IRemoteKeyDecapsulator provider = CreateProvider();
         var buffer = new byte[32];
 
         var written = await provider.DecapsulateAsync(
@@ -1902,7 +1997,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     {
         SetupClient<DecapsulateResponse>();
         SetupDecapsulate(response);
-        var provider = CreateProvider(hardwareProtected: false);
+        IRemoteKeyDecapsulator provider = CreateProvider(hardwareProtected: false);
 
         return await Assert.ThrowsAsync<TException>(() =>
             provider
@@ -1976,7 +2071,41 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     }
 
     [Fact]
-    public async Task DecapsulateAsync_InvalidArgument_ThrowsCryptographicException()
+    public async Task DecapsulateAsync_WhenOnlyTheFirstAttemptAnswersInvalidArgument_WritesTheSharedSecret()
+    {
+        var secret = RandomNumberGenerator.GetBytes(32);
+        var attempts = 0;
+        SetupClient<DecapsulateResponse>();
+        Client
+            .Setup(x =>
+                x.DecapsulateAsync(It.IsAny<DecapsulateRequest>(), It.IsAny<CallSettings>())
+            )
+            .Returns(() =>
+                ++attempts == 1
+                    ? Task.FromException<DecapsulateResponse>(
+                        CreateRpcException(StatusCode.InvalidArgument)
+                    )
+                    : Task.FromResult(CreateDecapsulateResponse(secret))
+            )
+            .Verifiable();
+        IRemoteKeyDecapsulator provider = CreateProvider(hardwareProtected: false);
+        var buffer = new byte[32];
+
+        var written = await provider.DecapsulateAsync(
+            CreateDecapsulationRequest(new byte[1088]),
+            buffer,
+            CancellationToken.None
+        );
+
+        Assert.Equal(secret, buffer[..written]);
+        Client.Verify(
+            x => x.DecapsulateAsync(It.IsAny<DecapsulateRequest>(), It.IsAny<CallSettings>()),
+            Times.Exactly(2)
+        );
+    }
+
+    [Fact]
+    public async Task DecapsulateAsync_WhenBothAttemptsAnswerInvalidArgument_ThrowsCryptographicException()
     {
         SetupClient<DecapsulateResponse>();
         Client
@@ -1989,7 +2118,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
                 )
             )
             .Verifiable();
-        var provider = CreateProvider(hardwareProtected: false);
+        IRemoteKeyDecapsulator provider = CreateProvider(hardwareProtected: false);
 
         var exception = await Assert.ThrowsAsync<CryptographicException>(() =>
             provider
@@ -2003,12 +2132,16 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
 
         Assert.Contains(SignKeyName, exception.Message);
         Assert.IsType<RpcException>(exception.InnerException);
+        Client.Verify(
+            x => x.DecapsulateAsync(It.IsAny<DecapsulateRequest>(), It.IsAny<CallSettings>()),
+            Times.Exactly(2)
+        );
     }
 
     [Fact]
     public async Task DecapsulateAsync_KeyIdIsNotAVersionName_Throws()
     {
-        var provider = CreateProvider(hardwareProtected: false);
+        IRemoteKeyDecapsulator provider = CreateProvider(hardwareProtected: false);
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(() =>
             provider
@@ -2026,6 +2159,25 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
         );
 
         Assert.Equal("request", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task DecapsulateAsync_WithAnAccess_ThrowsArgumentException()
+    {
+        IRemoteKeyDecapsulator decapsulator = CreateProvider();
+        var request = new RemoteDecapsulationRequest
+        {
+            KeyId = SignKeyName,
+            Algorithm = MlKem768,
+            Ciphertext = new byte[1088],
+            Access = CreateAccess(),
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await decapsulator.DecapsulateAsync(request, new byte[32], CancellationToken.None)
+        );
+        Assert.Equal("request", exception.ParamName);
+        Assert.Contains("no access", exception.Message);
     }
 
     #endregion
@@ -2064,7 +2216,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
                 sentSettings = settings;
             }
         );
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         await provider.DestroyKeyAsync(SignKeyName, cancellationSource.Token);
 
@@ -2081,7 +2233,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     {
         SetupClient<CryptoKeyVersion>();
         SetupDestroy(() => Task.FromException<CryptoKeyVersion>(CreateRpcException(statusCode)));
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         await provider.DestroyKeyAsync(SignKeyName, CancellationToken.None);
     }
@@ -2093,7 +2245,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
         SetupDestroy(() =>
             Task.FromException<CryptoKeyVersion>(CreateRpcException(StatusCode.PermissionDenied))
         );
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<RpcException>(() =>
             provider.DestroyKeyAsync(SignKeyName, CancellationToken.None).AsTask()
@@ -2105,7 +2257,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     [Fact]
     public async Task DestroyKeyAsync_KeyIdIsNotAVersionName_Throws()
     {
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(() =>
             provider.DestroyKeyAsync("not-a-version", CancellationToken.None).AsTask()
@@ -2173,7 +2325,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
                 sentSettings = settings;
             }
         );
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         await provider.RetagKeyAsync(SignKeyName, "deployment-2", cancellationSource.Token);
 
@@ -2201,7 +2353,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
             () => Task.FromResult(new CryptoKey()),
             (request, _) => sent = request
         );
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         await provider.RetagKeyAsync(SignKeyName, "deployment-2", CancellationToken.None);
 
@@ -2218,7 +2370,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
         SetupGetCryptoKey(() =>
             Task.FromException<CryptoKey>(CreateRpcException(StatusCode.NotFound))
         );
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         await provider.RetagKeyAsync(SignKeyName, "deployment-2", CancellationToken.None);
     }
@@ -2231,7 +2383,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
         SetupUpdateCryptoKey(() =>
             Task.FromException<CryptoKey>(CreateRpcException(StatusCode.NotFound))
         );
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         await provider.RetagKeyAsync(SignKeyName, "deployment-2", CancellationToken.None);
     }
@@ -2243,7 +2395,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
         SetupGetCryptoKey(() =>
             Task.FromException<CryptoKey>(CreateRpcException(StatusCode.PermissionDenied))
         );
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<RpcException>(() =>
             provider.RetagKeyAsync(SignKeyName, "deployment-2", CancellationToken.None).AsTask()
@@ -2255,7 +2407,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     [Fact]
     public async Task RetagKeyAsync_KeyIdIsNotAVersionName_Throws()
     {
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(() =>
             provider.RetagKeyAsync("not-a-version", "deployment-2", CancellationToken.None).AsTask()
@@ -2267,7 +2419,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     [Fact]
     public async Task RetagKeyAsync_LabelPrefixUnset_Throws()
     {
-        var provider = CreateProvider(labelPrefix: null);
+        IRemoteKeyManager provider = CreateProvider(labelPrefix: null);
 
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             provider.RetagKeyAsync(SignKeyName, "deployment-2", CancellationToken.None).AsTask()
@@ -2296,7 +2448,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
         bool expected
     )
     {
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         Assert.Equal(expected, provider.IsInLocation(keyId));
     }
@@ -2304,7 +2456,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     [Fact]
     public void IsInLocation_WhenNoKeyRingIsConfigured_IsFalse()
     {
-        var provider = CreateProvider(keyRing: null);
+        IRemoteKeyManager provider = CreateProvider(keyRing: null);
 
         Assert.False(provider.IsInLocation(SignKeyName));
     }
@@ -2316,7 +2468,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     private static DateTimeOffset CreatedWhen { get; } = new(2026, 1, 2, 3, 4, 5, TimeSpan.Zero);
 
     private static async ValueTask<List<RemoteKeyListing>> ListAsync(
-        GoogleCloudKmsRemoteKeyProvider provider,
+        IRemoteKeyManager provider,
         CancellationToken cancellationToken
     )
     {
@@ -2397,7 +2549,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
         SetupClient<List<CryptoKeyVersion>>();
         SetupListCryptoKeys([cryptoKey]);
         SetupListCryptoKeyVersions([version]);
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         var listings = await ListAsync(provider, CancellationToken.None);
 
@@ -2429,7 +2581,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
             sentVersions = request;
             sentVersionSettings = settings;
         });
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         await ListAsync(provider, CancellationToken.None);
 
@@ -2459,7 +2611,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
         SetupClient<List<CryptoKeyVersion>>();
         SetupListCryptoKeys([cryptoKey]);
         SetupListCryptoKeyVersions([version]);
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         var listings = await ListAsync(provider, CancellationToken.None);
 
@@ -2471,7 +2623,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     {
         SetupClient<List<CryptoKey>>();
         SetupListCryptoKeys([CreateCryptoKey("group-1-h", deployment: "deployment-2")]);
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         var listings = await ListAsync(provider, CancellationToken.None);
 
@@ -2492,7 +2644,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
         };
         SetupClient<List<CryptoKey>>();
         SetupListCryptoKeys([cryptoKey]);
-        var provider = CreateProvider();
+        IRemoteKeyManager provider = CreateProvider();
 
         var listings = await ListAsync(provider, CancellationToken.None);
 
@@ -2505,7 +2657,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     [InlineData("projects/my-project/locations/us-central1")]
     public async Task ListKeysAsync_InvalidKeyRing_Throws(string? keyRing)
     {
-        var provider = CreateProvider(keyRing: keyRing);
+        IRemoteKeyManager provider = CreateProvider(keyRing: keyRing);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             ListAsync(provider, CancellationToken.None).AsTask()
@@ -2515,7 +2667,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     [Fact]
     public async Task ListKeysAsync_LabelPrefixUnset_Throws()
     {
-        var provider = CreateProvider(labelPrefix: null);
+        IRemoteKeyManager provider = CreateProvider(labelPrefix: null);
 
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             ListAsync(provider, CancellationToken.None).AsTask()
@@ -2577,12 +2729,151 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
 
     #endregion
 
+    #region TryValidateKeyId Tests
+
+    [Fact]
+    public void TryValidateKeyId_CryptoKeyVersionName_ReturnsTrue()
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var result = service.TryValidateKeyId(SignKeyName, out var failure);
+
+        Assert.True(result);
+        Assert.Null(failure);
+    }
+
+    [Fact]
+    public void TryValidateKeyId_CryptoKeyNameWithoutVersion_ReturnsFalseWithoutTheValue()
+    {
+        IRemoteKeyService service = CreateProvider();
+        const string keyId = KeyRing + "/cryptoKeys/signing";
+
+        var result = service.TryValidateKeyId(keyId, out var failure);
+
+        Assert.False(result);
+        Assert.NotNull(failure);
+        Assert.DoesNotContain(keyId, failure);
+    }
+
+    [Fact]
+    public void TryValidateKeyId_NullKeyId_Throws()
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            service.TryValidateKeyId(null!, out _)
+        );
+        Assert.Equal("keyId", exception.ParamName);
+    }
+
+    #endregion
+
+    #region TryValidateIdentity Tests
+
+    [Theory]
+    [InlineData("signer@my-project.iam.gserviceaccount.com")]
+    [InlineData("1234-compute@developer.gserviceaccount.com")]
+    [InlineData("a.b_c-d@proj.gserviceaccount.com")]
+    public void TryValidateIdentity_ServiceAccount_ReturnsTrue(string identity)
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var result = service.TryValidateIdentity(identity, out var failure);
+
+        Assert.True(result);
+        Assert.Null(failure);
+    }
+
+    [Theory]
+    [InlineData("user@example.com")]
+    [InlineData("Signer@my-project.iam.gserviceaccount.com")]
+    [InlineData("-signer@my-project.iam.gserviceaccount.com")]
+    [InlineData("signer@gserviceaccount.com")]
+    [InlineData("signer@my-project.iam.gserviceaccount.com\n")]
+    public void TryValidateIdentity_NotAServiceAccount_ReturnsFalseWithoutTheValue(string identity)
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var result = service.TryValidateIdentity(identity, out var failure);
+
+        Assert.False(result);
+        Assert.Equal(
+            "The identity is not the e-mail address of a Google Cloud service account.",
+            failure
+        );
+        Assert.DoesNotContain(identity, failure);
+    }
+
+    [Fact]
+    public void TryValidateIdentity_EmptyIdentity_ReturnsFalse()
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var result = service.TryValidateIdentity(string.Empty, out var failure);
+
+        Assert.False(result);
+        Assert.Equal(
+            "The identity is not the e-mail address of a Google Cloud service account.",
+            failure
+        );
+    }
+
+    [Fact]
+    public void TryValidateIdentity_NullIdentity_Throws()
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            service.TryValidateIdentity(null!, out _)
+        );
+        Assert.Equal("identity", exception.ParamName);
+    }
+
+    #endregion
+
+    #region TryGetLocation Tests
+
+    [Fact]
+    public void TryGetLocation_CryptoKeyVersionName_ReturnsTheLocation()
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var result = service.TryGetLocation(SignKeyName, out var location);
+
+        Assert.True(result);
+        Assert.Equal("us-central1", location);
+    }
+
+    [Fact]
+    public void TryGetLocation_NotACryptoKeyVersionName_ReturnsFalse()
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var result = service.TryGetLocation("not-a-key", out var location);
+
+        Assert.False(result);
+        Assert.Null(location);
+    }
+
+    [Fact]
+    public void TryGetLocation_NullKeyId_Throws()
+    {
+        IRemoteKeyService service = CreateProvider();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            service.TryGetLocation(null!, out _)
+        );
+        Assert.Equal("keyId", exception.ParamName);
+    }
+
+    #endregion
+
     #region Name Tests
 
     [Fact]
     public void Name_IsGoogleCloudKms()
     {
-        var provider = CreateProvider();
+        IRemoteKeyService provider = CreateProvider();
 
         Assert.Equal(RemoteKeyProviderNames.GoogleCloudKms, provider.Name);
     }

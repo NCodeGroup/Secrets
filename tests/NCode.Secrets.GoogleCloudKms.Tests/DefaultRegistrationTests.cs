@@ -58,7 +58,7 @@ public class DefaultRegistrationTests : BaseTests
         );
 
         await using var provider = serviceCollection.BuildServiceProvider();
-        var providers = provider.GetServices<IRemoteKeyProvider>().ToList();
+        var providers = provider.GetServices<IRemoteKeyService>().ToList();
         var sources = provider.GetServices<IRemoteKeyDescriptorSource>().ToList();
         var options = provider
             .GetRequiredService<IOptions<GoogleCloudKmsRemoteKeyProviderOptions>>()
@@ -85,13 +85,11 @@ public class DefaultRegistrationTests : BaseTests
         );
 
         await using var provider = serviceCollection.BuildServiceProvider();
-        var catalog = provider.GetRequiredService<IRemoteKeyProviderCatalog>();
+        var catalog = provider.GetRequiredService<IRemoteKeyServiceCatalog>();
         var descriptorCatalog = provider.GetRequiredService<IRemoteKeyDescriptorCatalog>();
 
-        Assert.True(
-            catalog.TryGetProvider(RemoteKeyProviderNames.GoogleCloudKms, out var remoteProvider)
-        );
-        Assert.Equal(RemoteKeyProviderNames.GoogleCloudKms, remoteProvider.Name);
+        Assert.True(catalog.TryGetManager(RemoteKeyProviderNames.GoogleCloudKms, out var manager));
+        Assert.Equal(RemoteKeyProviderNames.GoogleCloudKms, manager.Name);
         Assert.True(
             descriptorCatalog.TryGetAlgorithm(
                 new RemoteKeyAlgorithmSelector
@@ -110,6 +108,33 @@ public class DefaultRegistrationTests : BaseTests
     }
 
     [Fact]
+    public async Task AddGoogleCloudKmsRemoteKeyProvider_ServiceCatalog_GivesTheContractsOfItsOperations()
+    {
+        var clientFactory = CreateStrictMock<IGoogleCloudKmsClientFactory>();
+        var serviceCollection = AddGoogleCloudKmsRemote(
+            CreateConfiguration(
+                ("SecretProtection:RemoteKeyProviders:GoogleCloudKms:KeyRing", KeyRing),
+                ("SecretProtection:RemoteKeyProviders:GoogleCloudKms:LabelPrefix", "my-app")
+            ),
+            clientFactory.Object
+        );
+
+        await using var provider = serviceCollection.BuildServiceProvider();
+        var catalog = provider.GetRequiredService<IRemoteKeyServiceCatalog>();
+
+        Assert.True(
+            catalog.TryGetServices(RemoteKeyProviderNames.GoogleCloudKms, out var services)
+        );
+        Assert.Equal(RemoteKeyProviderNames.GoogleCloudKms, services.Name);
+        Assert.IsType<GoogleCloudKmsRemoteKeyProvider>(services.PublicKeyReader);
+        Assert.NotNull(services.Signer);
+        Assert.NotNull(services.Decryptor);
+        Assert.Null(services.KeyAgreement);
+        Assert.NotNull(services.Decapsulator);
+        Assert.NotNull(services.Manager);
+    }
+
+    [Fact]
     public void AddGoogleCloudKmsRemoteKeyProvider_CalledTwice_AddsEachServiceOnce()
     {
         var clientFactory = CreateStrictMock<IGoogleCloudKmsClientFactory>();
@@ -123,7 +148,7 @@ public class DefaultRegistrationTests : BaseTests
         );
 
         Assert.Single(serviceCollection, x =>
-            x.ServiceType == typeof(IRemoteKeyProvider)
+            x.ServiceType == typeof(IRemoteKeyService)
             && x.ImplementationType == typeof(GoogleCloudKmsRemoteKeyProvider)
         );
         Assert.Single(serviceCollection, x =>
@@ -258,7 +283,7 @@ public class DefaultRegistrationTests : BaseTests
             );
 
         await using var provider = serviceCollection.BuildServiceProvider();
-        var providers = provider.GetServices<IRemoteKeyProvider>().ToList();
+        var providers = provider.GetServices<IRemoteKeyService>().ToList();
         var sources = provider.GetServices<IRemoteKeyDescriptorSource>().ToList();
 
         Assert.Contains(providers, x => x is GoogleCloudKmsRemoteKeyProvider);
@@ -278,7 +303,7 @@ public class DefaultRegistrationTests : BaseTests
 
         await using var provider = serviceCollection.BuildServiceProvider();
 
-        Assert.DoesNotContain(provider.GetServices<IRemoteKeyProvider>(), x =>
+        Assert.DoesNotContain(provider.GetServices<IRemoteKeyService>(), x =>
             x is GoogleCloudKmsRemoteKeyProvider
         );
         Assert.DoesNotContain(provider.GetServices<IRemoteKeyDescriptorSource>(), x =>

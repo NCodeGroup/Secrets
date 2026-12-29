@@ -25,7 +25,9 @@ public class RemoteMlKemSecretKeyTests : BaseTests
             KeyEncapsulationAlgorithm = "ML_KEM",
         };
 
-    private Mock<IRemoteKeyProvider> Provider { get; }
+    private Mock<IRemotePublicKeyReader> PublicKeyReader { get; }
+
+    private Mock<IRemoteKeyDecapsulator> Decapsulator { get; }
 
     private byte[] PublicKey { get; } = RandomNumberGenerator.GetBytes(1184);
 
@@ -35,7 +37,8 @@ public class RemoteMlKemSecretKeyTests : BaseTests
 
     public RemoteMlKemSecretKeyTests()
     {
-        Provider = CreateStrictMock<IRemoteKeyProvider>();
+        PublicKeyReader = CreateStrictMock<IRemotePublicKeyReader>();
+        Decapsulator = PublicKeyReader.As<IRemoteKeyDecapsulator>();
     }
 
     private RemoteMlKemSecretKey CreateKey() => CreateKey(PublicKey);
@@ -48,7 +51,12 @@ public class RemoteMlKemSecretKeyTests : BaseTests
             SubjectPublicKeyInfo,
             new RemoteKeyBinding
             {
-                Provider = Provider.Object,
+                Services = new RemoteKeyServices
+                {
+                    Name = RemoteKeyProviderNames.AwsKms,
+                    PublicKeyReader = PublicKeyReader.Object,
+                    Decapsulator = Decapsulator.Object,
+                },
                 Reference = new RemoteKeyReference(RemoteKeyProviderNames.AwsKms, KeyId),
                 Algorithm = Row,
             }
@@ -94,7 +102,7 @@ public class RemoteMlKemSecretKeyTests : BaseTests
     public async Task DecapsulateAsync_WhenAlgorithmIsTheRows_DecapsulatesThroughTheProvider()
     {
         var providerSecret = RandomNumberGenerator.GetBytes(32);
-        Provider
+        Decapsulator
             .Setup(x =>
                 x.DecapsulateAsync(
                     It.Is<RemoteDecapsulationRequest>(r =>

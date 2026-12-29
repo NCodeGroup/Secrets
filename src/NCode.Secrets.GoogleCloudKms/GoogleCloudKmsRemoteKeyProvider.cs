@@ -3,12 +3,13 @@
 
 using System.Buffers;
 using System.Collections.Frozen;
+using System.Diagnostics.CodeAnalysis;
 using System.Formats.Asn1;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
-using Google.Api.Gax.Grpc;
+using System.Text.RegularExpressions;
 using Google.Cloud.Kms.V1;
 using Google.Protobuf;
 using Google.Protobuf.Reflection;
@@ -24,10 +25,11 @@ using FieldMask = Google.Protobuf.WellKnownTypes.FieldMask;
 namespace NCode.Secrets.GoogleCloudKms;
 
 /// <summary>
-/// Provides an implementation of <see cref="IRemoteKeyProvider"/> that creates signing, decryption and key
-/// encapsulation keys in Google Cloud Key Management Service, signs, decrypts and decapsulates with them, and
-/// destroys them, so the private half of a key never leaves the service. The provider reaches the service with the
-/// credentials of the deployment.
+/// Provides an implementation of <see cref="IRemoteKeyService"/>, <see cref="IRemotePublicKeyReader"/>,
+/// <see cref="IRemoteKeySigner"/>, <see cref="IRemoteKeyDecryptor"/>, <see cref="IRemoteKeyDecapsulator"/> and
+/// <see cref="IRemoteKeyManager"/> that creates signing, decryption and key encapsulation keys in Google Cloud Key
+/// Management Service, signs, decrypts and decapsulates with them, and destroys them, so the private half of a key
+/// never leaves the service. The provider reaches the service with the credentials of the deployment.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -49,18 +51,35 @@ namespace NCode.Secrets.GoogleCloudKms;
 /// fails its check fails with an <see cref="IOException"/>, because the call can be retried. Reads, signing,
 /// decryption, decapsulation and destruction are retried by the client library with jittered back-off; a call that
 /// creates a crypto key or a crypto key version is made once and never retried. A ciphertext that the service refuses
-/// fails with a <see cref="CryptographicException"/>. Cloud KMS agrees no keys, so the provider holds no key agreement
-/// key. Logs and messages carry identifiers only, never the signing input, a digest, a signature, a ciphertext, a
-/// content key or a shared secret.
+/// is sent twice, and fails with a <see cref="CryptographicException"/> when both attempts are refused. Cloud KMS
+/// agrees no keys, so the provider holds no key agreement key. Logs and messages carry identifiers only, never the
+/// signing input, a digest, a signature, a ciphertext, a content key or a shared secret.
 /// </para>
 /// </remarks>
 // See ADR-1576 and ADR-1655.
-internal class GoogleCloudKmsRemoteKeyProvider(
+internal partial class GoogleCloudKmsRemoteKeyProvider(
     IGoogleCloudKmsClientFactory clientFactory,
     IOptions<GoogleCloudKmsRemoteKeyProviderOptions> options,
     TimeProvider timeProvider
-) : IRemoteKeyProvider
+)
+    : IRemotePublicKeyReader,
+        IRemoteKeySigner,
+        IRemoteKeyDecryptor,
+        IRemoteKeyDecapsulator,
+        IRemoteKeyManager
 {
+    /// <summary>
+    /// The message of the <see cref="ArgumentException"/> for a request that carries an access, which the service
+    /// can't take on yet.
+    /// </summary>
+    private const string NoAccessMessage = "The Google Cloud KMS service takes on no access yet.";
+
+    /// <summary>
+    /// The message that says an identity is not that of a Google Cloud service account.
+    /// </summary>
+    private const string NotServiceAccountMessage =
+        "The identity is not the e-mail address of a Google Cloud service account.";
+
     /// <summary>
     /// The name of the label that carries the group of a crypto key.
     /// </summary>
@@ -82,6 +101,31 @@ internal class GoogleCloudKmsRemoteKeyProvider(
     /// </summary>
     private const string NotCryptoKeyVersionNameMessage =
         "The key identifier is not the name of a Cloud KMS crypto key version.";
+
+    /// <summary>
+    /// Gets the regular expression that a service account e-mail address must match: a local part of lowercase
+    /// letters, digits, <c>.</c>, <c>_</c> and <c>-</c> that starts with a letter or digit, and a domain of lowercase
+    /// labels that ends in <c>.gserviceaccount.com</c>.
+    /// </summary>
+    /// <returns>The generated <see cref="Regex"/> for a service account e-mail address.</returns>
+    [GeneratedRegex(
+        @"^[a-z0-9][a-z0-9._-]*@[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*\.gserviceaccount\.com\z"
+    )]
+    private static partial Regex ServiceAccountPattern();
+
+    /// <summary>
+    /// Throws when a request carries an access, which the service can't take on yet.
+    /// </summary>
+    /// <param name="access">The access of the request.</param>
+    /// <param name="paramName">The name of the request's parameter.</param>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="access"/> isn't <see langword="null"/>.</exception>
+    private static void ThrowIfAccess(RemoteKeyAccess? access, string paramName)
+    {
+        if (access is not null)
+        {
+            throw new ArgumentException(NoAccessMessage, paramName);
+        }
+    }
 
     /// <summary>
     /// Gets the key of a label: the configured label prefix, a hyphen and the label's name, such as
@@ -245,6 +289,7 @@ internal class GoogleCloudKmsRemoteKeyProvider(
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(subjectPublicKeyInfo);
+        ThrowIfAccess(request.Access, nameof(request));
 
         var keyId = request.KeyId;
         ThrowIfNotCryptoKeyVersionName(keyId, nameof(request));
@@ -296,6 +341,7 @@ internal class GoogleCloudKmsRemoteKeyProvider(
     )
     {
         ArgumentNullException.ThrowIfNull(request);
+        ThrowIfAccess(request.Access, nameof(request));
 
         var keyId = request.KeyId;
         ThrowIfNotCryptoKeyVersionName(keyId, nameof(request));
@@ -327,7 +373,7 @@ internal class GoogleCloudKmsRemoteKeyProvider(
             signRequest.DataCrc32C = checksum;
         }
 
-        var callSettings = CreateCallSettings(
+        var callSettings = GoogleCloudKmsCalls.CreateCallSettings(
             GoogleCloudKmsCallSettings.Retrying,
             cancellationToken
         );
@@ -393,6 +439,7 @@ internal class GoogleCloudKmsRemoteKeyProvider(
     )
     {
         ArgumentNullException.ThrowIfNull(request);
+        ThrowIfAccess(request.Access, nameof(request));
 
         var keyId = request.KeyId;
         ThrowIfNotCryptoKeyVersionName(keyId, nameof(request));
@@ -405,40 +452,28 @@ internal class GoogleCloudKmsRemoteKeyProvider(
             CiphertextCrc32C = GoogleCloudKmsChecksum.Compute(request.Ciphertext.Span),
         };
 
-        var callSettings = CreateCallSettings(
+        var callSettings = GoogleCloudKmsCalls.CreateCallSettings(
             GoogleCloudKmsCallSettings.Retrying,
             cancellationToken
         );
 
-        AsymmetricDecryptResponse response;
-        try
-        {
-            response = await ClientFactory
-                .ExecuteAsync(
-                    (client, _) =>
-                    {
-                        var decryptTask = client.AsymmetricDecryptAsync(
-                            decryptRequest,
-                            callSettings
-                        );
-                        return new ValueTask<AsymmetricDecryptResponse>(decryptTask);
-                    },
-                    cancellationToken
-                )
-                .ConfigureAwait(false);
-        }
-        catch (RpcException exception) when (exception.StatusCode == StatusCode.InvalidArgument)
-        {
-            throw new CryptographicException(
-                $"Google Cloud KMS key version '{keyId}' refused the ciphertext.",
-                exception
-            );
-        }
+        var response = await GoogleCloudKmsCalls
+            .RunRefusableAsync(
+                ClientFactory,
+                (client, _) =>
+                {
+                    var decryptTask = client.AsymmetricDecryptAsync(decryptRequest, callSettings);
+                    return new ValueTask<AsymmetricDecryptResponse>(decryptTask);
+                },
+                keyId,
+                cancellationToken
+            )
+            .ConfigureAwait(false);
 
         var content = response.Plaintext;
         try
         {
-            return CopyPlaintext(keyId, response, plaintext);
+            return GoogleCloudKmsCalls.CopyPlaintext(keyId, response, plaintext);
         }
         finally
         {
@@ -447,16 +482,6 @@ internal class GoogleCloudKmsRemoteKeyProvider(
             CryptographicOperations.ZeroMemory(contentMemory.Span);
         }
     }
-
-    /// <inheritdoc />
-    /// <exception cref="NotSupportedException">
-    /// Always thrown, because Google Cloud KMS agrees no keys.
-    /// </exception>
-    public ValueTask<int> DeriveSharedSecretAsync(
-        RemoteKeyAgreementRequest request,
-        Memory<byte> sharedSecret,
-        CancellationToken cancellationToken
-    ) => throw new NotSupportedException("Google Cloud KMS agrees no keys.");
 
     /// <inheritdoc />
     /// <exception cref="ArgumentException">
@@ -477,6 +502,7 @@ internal class GoogleCloudKmsRemoteKeyProvider(
     )
     {
         ArgumentNullException.ThrowIfNull(request);
+        ThrowIfAccess(request.Access, nameof(request));
 
         var keyId = request.KeyId;
         ThrowIfNotCryptoKeyVersionName(keyId, nameof(request));
@@ -489,40 +515,28 @@ internal class GoogleCloudKmsRemoteKeyProvider(
             CiphertextCrc32C = GoogleCloudKmsChecksum.Compute(request.Ciphertext.Span),
         };
 
-        var callSettings = CreateCallSettings(
+        var callSettings = GoogleCloudKmsCalls.CreateCallSettings(
             GoogleCloudKmsCallSettings.Retrying,
             cancellationToken
         );
 
-        DecapsulateResponse response;
-        try
-        {
-            response = await ClientFactory
-                .ExecuteAsync(
-                    (client, _) =>
-                    {
-                        var decapsulateTask = client.DecapsulateAsync(
-                            decapsulateRequest,
-                            callSettings
-                        );
-                        return new ValueTask<DecapsulateResponse>(decapsulateTask);
-                    },
-                    cancellationToken
-                )
-                .ConfigureAwait(false);
-        }
-        catch (RpcException exception) when (exception.StatusCode == StatusCode.InvalidArgument)
-        {
-            throw new CryptographicException(
-                $"Google Cloud KMS key version '{keyId}' refused the ciphertext.",
-                exception
-            );
-        }
+        var response = await GoogleCloudKmsCalls
+            .RunRefusableAsync(
+                ClientFactory,
+                (client, _) =>
+                {
+                    var decapsulateTask = client.DecapsulateAsync(decapsulateRequest, callSettings);
+                    return new ValueTask<DecapsulateResponse>(decapsulateTask);
+                },
+                keyId,
+                cancellationToken
+            )
+            .ConfigureAwait(false);
 
         var secret = response.SharedSecret;
         try
         {
-            return CopySharedSecret(keyId, response, sharedSecret);
+            return GoogleCloudKmsCalls.CopySharedSecret(keyId, response, sharedSecret);
         }
         finally
         {
@@ -543,7 +557,7 @@ internal class GoogleCloudKmsRemoteKeyProvider(
         ThrowIfNotCryptoKeyVersionName(keyId, nameof(keyId));
 
         var destroyRequest = new DestroyCryptoKeyVersionRequest { Name = keyId };
-        var callSettings = CreateCallSettings(
+        var callSettings = GoogleCloudKmsCalls.CreateCallSettings(
             GoogleCloudKmsCallSettings.Retrying,
             cancellationToken
         );
@@ -593,7 +607,7 @@ internal class GoogleCloudKmsRemoteKeyProvider(
         var cryptoKeyName = GoogleCloudKmsKeyName.GetCryptoKeyName(keyId);
         var labelPrefix = GetLabelPrefix();
         var deploymentLabelKey = GetLabelKey(labelPrefix, DeploymentLabelName);
-        var callSettings = CreateCallSettings(
+        var callSettings = GoogleCloudKmsCalls.CreateCallSettings(
             GoogleCloudKmsCallSettings.Retrying,
             cancellationToken
         );
@@ -633,6 +647,51 @@ internal class GoogleCloudKmsRemoteKeyProvider(
     }
 
     /// <inheritdoc />
+    public bool TryValidateKeyId(string keyId, [NotNullWhen(false)] out string? failure)
+    {
+        ArgumentNullException.ThrowIfNull(keyId);
+
+        if (GoogleCloudKmsKeyName.IsCryptoKeyVersionName(keyId))
+        {
+            failure = null;
+            return true;
+        }
+
+        failure = NotCryptoKeyVersionNameMessage;
+        return false;
+    }
+
+    /// <inheritdoc />
+    public bool TryValidateIdentity(string identity, [NotNullWhen(false)] out string? failure)
+    {
+        ArgumentNullException.ThrowIfNull(identity);
+
+        if (ServiceAccountPattern().IsMatch(identity))
+        {
+            failure = null;
+            return true;
+        }
+
+        failure = NotServiceAccountMessage;
+        return false;
+    }
+
+    /// <inheritdoc />
+    public bool TryGetLocation(string keyId, [NotNullWhen(true)] out string? location)
+    {
+        ArgumentNullException.ThrowIfNull(keyId);
+
+        if (GoogleCloudKmsKeyName.IsCryptoKeyVersionName(keyId))
+        {
+            location = GoogleCloudKmsKeyName.GetLocation(keyId);
+            return true;
+        }
+
+        location = null;
+        return false;
+    }
+
+    /// <inheritdoc />
     public bool IsInLocation(string keyId)
     {
         ArgumentNullException.ThrowIfNull(keyId);
@@ -660,7 +719,7 @@ internal class GoogleCloudKmsRemoteKeyProvider(
         var labelPrefix = GetLabelPrefix();
         var deploymentLabelKey = GetLabelKey(labelPrefix, DeploymentLabelName);
         var groupLabelKey = GetLabelKey(labelPrefix, GroupLabelName);
-        var callSettings = CreateCallSettings(
+        var callSettings = GoogleCloudKmsCalls.CreateCallSettings(
             GoogleCloudKmsCallSettings.Retrying,
             cancellationToken
         );
@@ -850,7 +909,7 @@ internal class GoogleCloudKmsRemoteKeyProvider(
             Parent = cryptoKeyName,
             CryptoKeyVersion = new CryptoKeyVersion(),
         };
-        var callSettings = CreateCallSettings(
+        var callSettings = GoogleCloudKmsCalls.CreateCallSettings(
             GoogleCloudKmsCallSettings.Creating,
             cancellationToken
         );
@@ -929,7 +988,7 @@ internal class GoogleCloudKmsRemoteKeyProvider(
             CryptoKey = cryptoKey,
             SkipInitialVersionCreation = true,
         };
-        var callSettings = CreateCallSettings(
+        var callSettings = GoogleCloudKmsCalls.CreateCallSettings(
             GoogleCloudKmsCallSettings.Creating,
             cancellationToken
         );
@@ -974,7 +1033,7 @@ internal class GoogleCloudKmsRemoteKeyProvider(
     )
     {
         var versionRequest = new GetCryptoKeyVersionRequest { Name = versionName };
-        var callSettings = CreateCallSettings(
+        var callSettings = GoogleCloudKmsCalls.CreateCallSettings(
             GoogleCloudKmsCallSettings.Retrying,
             cancellationToken
         );
@@ -1052,7 +1111,7 @@ internal class GoogleCloudKmsRemoteKeyProvider(
     )
     {
         var publicKeyRequest = new GetPublicKeyRequest { Name = versionName };
-        var callSettings = CreateCallSettings(
+        var callSettings = GoogleCloudKmsCalls.CreateCallSettings(
             GoogleCloudKmsCallSettings.Retrying,
             cancellationToken
         );
@@ -1136,7 +1195,7 @@ internal class GoogleCloudKmsRemoteKeyProvider(
             Name = versionName,
             PublicKeyFormat = PublicKey.Types.PublicKeyFormat.NistPqc,
         };
-        var callSettings = CreateCallSettings(
+        var callSettings = GoogleCloudKmsCalls.CreateCallSettings(
             GoogleCloudKmsCallSettings.Retrying,
             cancellationToken
         );
@@ -1221,92 +1280,6 @@ internal class GoogleCloudKmsRemoteKeyProvider(
         };
 
     /// <summary>
-    /// Checks a decryption's response against its integrity checksums, and copies its plaintext into the caller's
-    /// buffer.
-    /// </summary>
-    /// <param name="keyId">The resource name of the key version that was asked to decrypt.</param>
-    /// <param name="response">The service's response.</param>
-    /// <param name="plaintext">The buffer that receives the plaintext.</param>
-    /// <returns>The number of bytes written to <paramref name="plaintext"/>.</returns>
-    /// <exception cref="IOException">The service does not confirm the integrity of the request and
-    /// response.</exception>
-    /// <exception cref="CryptographicException">The content key does not fit in the buffer.</exception>
-    private static int CopyPlaintext(
-        string keyId,
-        AsymmetricDecryptResponse response,
-        Memory<byte> plaintext
-    )
-    {
-        var bytes = response.Plaintext.Span;
-        if (
-            !response.VerifiedCiphertextCrc32C
-            || response.PlaintextCrc32C != GoogleCloudKmsChecksum.Compute(bytes)
-        )
-        {
-            throw new IOException(
-                $"Google Cloud KMS did not confirm the integrity of the decryption for '{keyId}'; the call can be retried."
-            );
-        }
-
-        if (bytes.Length > plaintext.Length)
-        {
-            throw new CryptographicException(
-                $"The content key of Google Cloud KMS key version '{keyId}' does not fit in the buffer."
-            );
-        }
-
-        bytes.CopyTo(plaintext.Span);
-        return bytes.Length;
-    }
-
-    /// <summary>
-    /// Checks a decapsulation's response against its integrity checksums and the name of the key version, and copies
-    /// its shared secret into the caller's buffer.
-    /// </summary>
-    /// <param name="keyId">The resource name of the key version that was asked to decapsulate.</param>
-    /// <param name="response">The service's response.</param>
-    /// <param name="sharedSecret">The buffer that receives the shared secret.</param>
-    /// <returns>The number of bytes written to <paramref name="sharedSecret"/>.</returns>
-    /// <exception cref="IOException">The service does not confirm the integrity of the request and response, or
-    /// reports that another key version decapsulated the ciphertext.</exception>
-    /// <exception cref="CryptographicException">The shared secret does not fit in the buffer.</exception>
-    private static int CopySharedSecret(
-        string keyId,
-        DecapsulateResponse response,
-        Memory<byte> sharedSecret
-    )
-    {
-        var bytes = response.SharedSecret.Span;
-        if (
-            !response.VerifiedCiphertextCrc32C
-            || !response.HasSharedSecretCrc32C
-            || response.SharedSecretCrc32C != GoogleCloudKmsChecksum.Compute(bytes)
-        )
-        {
-            throw new IOException(
-                $"Google Cloud KMS did not confirm the integrity of the decapsulation for '{keyId}'; the call can be retried."
-            );
-        }
-
-        if (!string.Equals(response.Name, keyId, StringComparison.Ordinal))
-        {
-            throw new IOException(
-                $"Google Cloud KMS key version '{keyId}' was asked to decapsulate, but the service reports that '{response.Name}' decapsulated the ciphertext; the call can be retried."
-            );
-        }
-
-        if (bytes.Length > sharedSecret.Length)
-        {
-            throw new CryptographicException(
-                $"The shared secret of Google Cloud KMS key version '{keyId}' does not fit in the buffer."
-            );
-        }
-
-        bytes.CopyTo(sharedSecret.Span);
-        return bytes.Length;
-    }
-
-    /// <summary>
     /// Throws when a key identifier is not the name of a Cloud KMS crypto key version.
     /// </summary>
     /// <param name="keyId">The key identifier.</param>
@@ -1353,21 +1326,6 @@ internal class GoogleCloudKmsRemoteKeyProvider(
             $"Cloud KMS does not sign a digest made with '{digestAlgorithm}'.",
             nameof(digestAlgorithm)
         );
-    }
-
-    /// <summary>
-    /// Merges the settings of a call with a cancellation token.
-    /// </summary>
-    /// <param name="settings">The settings of the call, such as <see cref="GoogleCloudKmsCallSettings.Retrying"/>.</param>
-    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    /// <returns>The settings with the cancellation token.</returns>
-    private static CallSettings CreateCallSettings(
-        CallSettings settings,
-        CancellationToken cancellationToken
-    )
-    {
-        var tokenSettings = CallSettings.FromCancellationToken(cancellationToken);
-        return settings.MergedWith(tokenSettings);
     }
 
     /// <summary>

@@ -1,6 +1,6 @@
 # 1744. One contract per remote-key operation, found by the service's name, and every call may name an access
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1748)
 - **Date:** 2026-12-29
 - **Deciders:** NCode Group
 - **Amends:** 1568, 1577, 1578, 1599, 1604, 1656
