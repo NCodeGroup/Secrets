@@ -492,6 +492,58 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
     }
 
     [Fact]
+    public async Task CreateKeyAsync_VersionListingForbidden_CreatesUnderTheGroupName()
+    {
+        using var rsa = RSA.Create(2048);
+        var request = CreateCreationRequest(Rs256);
+        var keyId = GetKeyVersionId(request, "-h");
+        CreateRsaKeyOptions? sent = null;
+        SetupKeyClient<int>(VaultUri);
+        KeyClient
+            .Setup(x =>
+                x.GetPropertiesOfKeyVersionsAsync("group-1-h", It.IsAny<CancellationToken>())
+            )
+            .Throws(new RequestFailedException(403, "Forbidden."))
+            .Verifiable();
+        SetupKeyClientWithoutRetry<Response<KeyVaultKey>>(VaultUri);
+        SetupCreateRsaKey(CreateKey(keyId, new JsonWebKey(rsa, false, null)), captured =>
+            sent = captured
+        );
+        var provider = CreateProvider();
+
+        var result = await provider.CreateKeyAsync(request, CancellationToken.None);
+
+        Assert.Equal(keyId, result.KeyId);
+        Assert.Equal("group-1-h", Assert.IsType<CreateRsaKeyOptions>(sent).Name);
+    }
+
+    [Fact]
+    public async Task CreateKeyAsync_EveryNameHoldsTheMostVersions_Throws()
+    {
+        SetupKeyClient<int>(VaultUri);
+        KeyClient
+            .Setup(x =>
+                x.GetPropertiesOfKeyVersionsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())
+            )
+            .Returns(() => CreatePageable(CreateVersion(enabled: true)))
+            .Verifiable();
+        var provider = CreateProvider(maxKeyVersions: 1);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            provider.CreateKeyAsync(CreateCreationRequest(Rs256), CancellationToken.None).AsTask()
+        );
+
+        KeyClient.Verify(
+            x =>
+                x.GetPropertiesOfKeyVersionsAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Exactly(100)
+        );
+    }
+
+    [Fact]
     public async Task CreateKeyAsync_VaultUriUnset_Throws()
     {
         var provider = CreateProvider(vaultUri: null);
