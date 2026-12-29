@@ -196,7 +196,7 @@ public class AsymmetricSecretKeyExtensionsTests : BaseTests
     }
 
     // .NET reads a certificate whose key usage is key agreement alone only as an ECDH key, so the binding pairs the
-    // key through ECDiffieHellman (#265).
+    // key through ECDiffieHellman.
     [Fact]
     public void ExportCertificateWithPrivateKey_WhenEccKeyAgreementCertificate_BindsTheKeysPrivateHalf()
     {

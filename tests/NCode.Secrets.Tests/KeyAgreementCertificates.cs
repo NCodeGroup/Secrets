@@ -7,7 +7,7 @@ using System.Security.Cryptography.X509Certificates;
 namespace NCode.Secrets.Tests;
 
 // Issues certificates whose key usage is key agreement alone, which .NET reads only as an ECDH key: GetECDsaPublicKey
-// returns null for one, and CopyWithPrivateKey(ECDsa) refuses it (#265).
+// returns null for one, and CopyWithPrivateKey(ECDsa) refuses it.
 internal static class KeyAgreementCertificates
 {
     // Issues a public certificate for key, signed by a new ECDSA issuer, since an ECDH key can't sign its own.

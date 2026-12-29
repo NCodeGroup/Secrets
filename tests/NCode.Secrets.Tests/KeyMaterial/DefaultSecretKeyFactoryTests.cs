@@ -500,7 +500,7 @@ public class DefaultSecretKeyFactoryTests : BaseTests
         );
     }
 
-    // A certificate whose key usage is key agreement alone holds a key .NET reads only as an ECDH key (#265).
+    // A certificate whose key usage is key agreement alone holds a key .NET reads only as an ECDH key.
     [Fact]
     public void Create_WhenKeyAgreementCertificateHasNoPrivateKey_ReturnsEccPublicKey()
     {

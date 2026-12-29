@@ -377,7 +377,7 @@ internal class DefaultSecretKeyFactory(
         if (ecDsa != null)
             return CreateEccPublicKey(metadata, ecDsa, certificate);
 
-        // .NET reads a certificate whose key usage is key agreement alone only as an ECDH key (#265).
+        // .NET reads a certificate whose key usage is key agreement alone only as an ECDH key.
         using var ecDiffieHellman = certificate.GetECDiffieHellmanPublicKey();
         if (ecDiffieHellman != null)
             return CreateEccPublicKey(metadata, ecDiffieHellman, certificate);

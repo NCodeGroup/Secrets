@@ -82,7 +82,7 @@ internal sealed class EccSecretKeyTypeDescriptor(
         out int keySizeBits
     )
     {
-        // .NET reads a certificate whose key usage is key agreement alone only as an ECDH key (#265).
+        // .NET reads a certificate whose key usage is key agreement alone only as an ECDH key.
         using ECAlgorithm? publicKey = certificate.GetECDsaPublicKey()
             ?? (ECAlgorithm?)certificate.GetECDiffieHellmanPublicKey();
         keySizeBits = publicKey?.KeySize ?? 0;

@@ -169,9 +169,9 @@ public class AsymmetricSecretKeyImportExportTests : BaseTests
 
     #region ECC import
 
-    // A certificate whose key usage is key agreement alone holds a key .NET reads only as an ECDH key (#265).
+    // A certificate whose key usage is key agreement alone holds a key .NET reads only as an ECDH key.
     [Fact]
-    public void Ecc_ImportKeyAgreementCertificate_ProducesX509Material()
+    public void Ecc_WhenImportingKeyAgreementCertificate_ProducesX509Material()
     {
         using var ecdh = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP384);
         using var certificate = KeyAgreementCertificates.Create(ecdh);
