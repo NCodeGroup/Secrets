@@ -13,8 +13,8 @@ when the checksum doesn't match, answers `INVALID_ARGUMENT` and asks the client 
 ([data integrity guidelines](https://docs.cloud.google.com/kms/docs/data-integrity-guidelines)). A ciphertext that the
 key refuses answers the same status. The client library's retry, `GoogleCloudKmsCallSettings.Retrying`, repeats a call
 only on `RESOURCE_EXHAUSTED`, `UNAVAILABLE` and `DEADLINE_EXCEEDED`, so it never repeats a call that answered
-`INVALID_ARGUMENT`. Issue #261 asks the provider to tell a request damaged on its way from a ciphertext that the key
-refuses.
+`INVALID_ARGUMENT`. Issue [#261](https://github.com/NCodeGroup/Secrets/issues/261) asks the provider to tell a request
+damaged on its way from a ciphertext that the key refuses.
 
 ## Decision
 
