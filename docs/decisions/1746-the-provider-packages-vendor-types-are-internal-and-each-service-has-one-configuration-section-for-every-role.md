@@ -57,8 +57,8 @@ This amends ADR-1569 decision 2 and ADR-1710 decision 7, which made those types 
 
 ## Consequences
 
-- NCode.Identity's own AWS KMS and Azure Key Vault packages stop compiling against 2.0, as the prototype showed
-  (`CS0122`), and go once it wraps through ADR-1745's contract.
+- NCode.Identity's own AWS KMS and Azure Key Vault packages, which use the vendor types, stop compiling against 2.0
+  and go once it wraps through ADR-1745's contract.
 - A change to a vendor's SDK, such as a new client type, changes no public type of NCode.Secrets.
 - Smell: a public type in a provider package other than its `DefaultRegistration` and options classes, or a second
   configuration section for one service.

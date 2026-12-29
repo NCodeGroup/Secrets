@@ -65,16 +65,16 @@ permissions of each call, and ADR-1599 decision 2, which lists the operations a 
 
 - **Wrap through `IRemoteKeyDecryptor` and an added encryption.** Rejected: a decryption request names a row that the
   descriptor catalog resolves, and binds no context; a wrapped key names its key alone and needs one.
-- **A request type for each direction.** Rejected by the prototype: wrapping and unwrapping under a configured key and
-  under a key a tenant names carried the same four members both ways.
+- **A request type for each direction.** Rejected: an unwrap names the same key, access, label and context as its
+  wrap, under a configured key and under a key a tenant names alike, so the two types would hold the same members.
 - **Azure Key Vault throws for a context.** Rejected: a caller whose design accepts an unbound context couldn't use
   Azure Key Vault at all; `BindsContext` lets each caller decide.
 - **A contract of its own, with one request type (chosen).**
 
 ## Consequences
 
-- NCode.Identity's adapter, which implements its own key wrapper over `IRemoteKeyWrapper`, compiled in the prototype
-  for both its configured key and a key a tenant names, and its three wrapping packages can go.
+- NCode.Identity implements its own key wrapper over `IRemoteKeyWrapper`, for both its configured key and a key a
+  tenant names, and its three wrapping packages can go.
 - A host that wraps registers a wrapper and grants its identity the wrapping permissions; one that only signs does
   neither.
 - Smell: a wrapper that reads a location setting, binds a context in Azure Key Vault, reports an outage as a

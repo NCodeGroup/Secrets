@@ -90,15 +90,12 @@ decision 1, whose `RecordingRemoteKeyProvider` becomes the per-contract decorato
   that signs would hold a contract that destroys.
 - **An access on wrapping alone.** Rejected: a key a tenant grants is signed or decrypted with as well, and adding
   the access to the other requests later breaks them again.
-- **Checks that return only `true` or `false`.** Rejected by the prototype: NCode.Identity's key wrapper reports why
+- **Checks that return only `true` or `false`.** Rejected: a caller such as NCode.Identity's key wrapper reports why
   it refuses a key identifier or an identity.
 - **One contract per operation, a catalog by name, and an access on every request (chosen).**
 
 ## Consequences
 
-- The prototype changed the design in five ways: the checks give a failure message; a binding holds the bundle of a
-  service's contracts, not one contract; management is found through `TryGetManager`, and the key ring has none;
-  wrapping and unwrapping share one request type (ADR-1745); and the telemetry decorator is one per contract.
 - NCode.Jose's library code reaches a service only through `IRemoteSecretKey` and a binding's reference and
   algorithm, so it compiles unchanged; its tests mock a contract, such as `IRemoteKeySigner`, instead of
   `IRemoteKeyProvider`. NCode.Identity's sweep, import, destroyer and key generator call `IRemoteKeyManager`.
@@ -112,4 +109,4 @@ decision 1, whose `RecordingRemoteKeyProvider` becomes the per-contract decorato
 - ADR-1568, ADR-1577, ADR-1578, ADR-1599, ADR-1604 and ADR-1656, which this record amends
 - ADR-1710, the key ring
 - ADR-1745, ADR-1746 and ADR-1747, the rest of NCode.Secrets 2.0's design
-- NCodeGroup/Secrets#263, whose pull request says what the prototype found
+- NCodeGroup/Secrets#263, which asks for this design
