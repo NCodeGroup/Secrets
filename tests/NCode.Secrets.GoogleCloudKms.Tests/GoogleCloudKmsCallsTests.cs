@@ -140,5 +140,24 @@ public class GoogleCloudKmsCallsTests : BaseTests
         Assert.Equal(1, Calls);
     }
 
+    [Fact]
+    public async Task RunRefusableAsync_Canceled_PropagatesTheCancellation()
+    {
+        var canceled = new OperationCanceledException();
+        SetupFactory((_, _) => ValueTask.FromException<int>(canceled));
+
+        var exception = await Assert.ThrowsAsync<OperationCanceledException>(async () =>
+            await GoogleCloudKmsCalls.RunRefusableAsync<int>(
+                ClientFactory.Object,
+                (_, _) => new ValueTask<int>(1),
+                KeyVersionId,
+                CancellationToken.None
+            )
+        );
+
+        Assert.Same(canceled, exception);
+        Assert.Equal(1, Calls);
+    }
+
     #endregion
 }

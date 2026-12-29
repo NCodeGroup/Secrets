@@ -203,5 +203,46 @@ public class AzureKeyVaultCallsTests : BaseTests
         Assert.All(contentKey, x => Assert.Equal(0, x));
     }
 
+    [Fact]
+    public async Task UnwrapKeyAsync_Canceled_PropagatesTheCancellation()
+    {
+        var canceled = new OperationCanceledException();
+        SetupCryptographyClient();
+        CryptographyClient
+            .Setup(x =>
+                x.UnwrapKeyAsync(
+                    It.Is<KeyWrapAlgorithm>(a => a == Algorithm),
+                    It.IsAny<byte[]>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ThrowsAsync(canceled)
+            .Verifiable();
+
+        var exception = await Assert.ThrowsAsync<OperationCanceledException>(() =>
+            AzureKeyVaultCalls
+                .UnwrapKeyAsync(
+                    ClientFactory.Object,
+                    KeyVersionId,
+                    AlgorithmName,
+                    new byte[384],
+                    new byte[64],
+                    CancellationToken.None
+                )
+                .AsTask()
+        );
+
+        Assert.Same(canceled, exception);
+        CryptographyClient.Verify(
+            x =>
+                x.UnwrapKeyAsync(
+                    It.IsAny<KeyWrapAlgorithm>(),
+                    It.IsAny<byte[]>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once()
+        );
+    }
+
     #endregion
 }
