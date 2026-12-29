@@ -78,6 +78,34 @@ public static class DefaultRegistration
         }
 
         /// <summary>
+        /// Registers the AWS Key Management Service <see cref="IRemoteKeyWrapper"/>, which wraps and unwraps keys with
+        /// a symmetric KMS key that the request names by its ARN, and binds the request's context to the wrapped key in
+        /// the encryption context. It needs no configuration, as every request names its key, and no client is created
+        /// before the first wrap or unwrap. A host that only signs doesn't call it. Credentials come from the default
+        /// credential chain of the AWS SDK, or from the IAM role that a request's access names.
+        /// </summary>
+        /// <returns>The same <c>IServiceBuilder&lt;T&gt;</c> so that calls can be chained.</returns>
+        /// <seealso href="/guides/wrap-a-key/"/>
+        // See ADR-1745 decision 7.
+        [PublicAPI]
+        public IServiceBuilder<SecretsLibrary> AddAwsKmsRemoteKeyWrapper()
+        {
+            ArgumentNullException.ThrowIfNull(builder);
+
+            var serviceCollection = builder.ServiceCollection;
+
+            serviceCollection.TryAddSingleton(TimeProvider.System);
+            serviceCollection.TryAddSingleton<IAwsKmsClientFactory, DefaultAwsKmsClientFactory>();
+
+            serviceCollection.TryAddEnumerableSingleton<
+                IRemoteKeyWrapper,
+                AwsKmsRemoteKeyWrapper
+            >();
+
+            return builder;
+        }
+
+        /// <summary>
         /// Registers the AWS Key Management Service <see cref="IRemoteKeyService"/> and its
         /// <see cref="IRemoteKeyDescriptorSource"/> as <c>AddAwsKmsRemoteKeyProvider</c> does, but only when the
         /// <c>SecretProtection:RemoteKeyProviders:AwsKms</c> section exists. A section without a region registers a

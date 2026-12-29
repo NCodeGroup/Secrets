@@ -14,3 +14,5 @@
 *REMOVED*static NCode.Secrets.AwsKms.AwsKmsKeyArn.IsValid(string? value) -> bool
 *REMOVED*static NCode.Secrets.AwsKms.Facades.AwsKmsClientConfiguration.Create(string! region) -> Amazon.KeyManagementService.AmazonKeyManagementServiceConfig!
 *REMOVED*static NCode.Secrets.AwsKms.Facades.AwsKmsClientConfiguration.CreateWithoutRetry(string! region) -> Amazon.KeyManagementService.AmazonKeyManagementServiceConfig!
+NCode.Secrets.AwsKms.DefaultRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!).AddAwsKmsRemoteKeyWrapper() -> NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!
+static NCode.Secrets.AwsKms.DefaultRegistration.AddAwsKmsRemoteKeyWrapper(this NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>! builder) -> NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!
