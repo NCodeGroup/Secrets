@@ -16,6 +16,12 @@ namespace NCode.Secrets.GoogleCloudKms;
 internal static class GoogleCloudKmsCalls
 {
     /// <summary>
+    /// The number of sends, the first included, that <see cref="RunRefusableAsync{TResult}"/> makes of a request the
+    /// service answers with <c>InvalidArgument</c> (ADR-1749 decision 1).
+    /// </summary>
+    private const int RefusableMaxSends = 2;
+
+    /// <summary>
     /// Merges the settings of a call with a cancellation token.
     /// </summary>
     /// <param name="settings">The settings of the call, such as <see cref="GoogleCloudKmsCallSettings.Retrying"/>.</param>
@@ -62,7 +68,7 @@ internal static class GoogleCloudKmsCalls
             }
             catch (RpcException exception) when (exception.StatusCode == StatusCode.InvalidArgument)
             {
-                if (attempt < 2)
+                if (attempt < RefusableMaxSends)
                 {
                     continue;
                 }
