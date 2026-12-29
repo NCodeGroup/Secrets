@@ -112,7 +112,7 @@ public class DefaultRegistrationTests
 
         Assert.True(catalog.TryGetServices(RemoteKeyProviderNames.KeyRing, out var services));
         Assert.Equal(RemoteKeyProviderNames.KeyRing, services.Name);
-        Assert.NotNull(services.PublicKeyReader);
+        Assert.IsType<KeyRingRemoteKeyProvider>(services.PublicKeyReader);
         Assert.NotNull(services.Signer);
         Assert.NotNull(services.Decryptor);
         Assert.NotNull(services.KeyAgreement);

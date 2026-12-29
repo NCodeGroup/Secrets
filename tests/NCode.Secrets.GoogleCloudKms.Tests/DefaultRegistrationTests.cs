@@ -126,7 +126,7 @@ public class DefaultRegistrationTests : BaseTests
             catalog.TryGetServices(RemoteKeyProviderNames.GoogleCloudKms, out var services)
         );
         Assert.Equal(RemoteKeyProviderNames.GoogleCloudKms, services.Name);
-        Assert.NotNull(services.PublicKeyReader);
+        Assert.IsType<GoogleCloudKmsRemoteKeyProvider>(services.PublicKeyReader);
         Assert.NotNull(services.Signer);
         Assert.NotNull(services.Decryptor);
         Assert.Null(services.KeyAgreement);

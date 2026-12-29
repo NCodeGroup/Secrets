@@ -124,7 +124,7 @@ public class DefaultRegistrationTests : BaseTests
 
         Assert.True(catalog.TryGetServices(RemoteKeyProviderNames.AzureKeyVault, out var services));
         Assert.Equal(RemoteKeyProviderNames.AzureKeyVault, services.Name);
-        Assert.NotNull(services.PublicKeyReader);
+        Assert.IsType<AzureKeyVaultRemoteKeyProvider>(services.PublicKeyReader);
         Assert.NotNull(services.Signer);
         Assert.NotNull(services.Decryptor);
         Assert.Null(services.KeyAgreement);

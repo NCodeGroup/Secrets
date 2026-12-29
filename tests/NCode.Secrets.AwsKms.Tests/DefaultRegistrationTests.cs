@@ -119,7 +119,7 @@ public class DefaultRegistrationTests : BaseTests
 
         Assert.True(catalog.TryGetServices(RemoteKeyProviderNames.AwsKms, out var services));
         Assert.Equal(RemoteKeyProviderNames.AwsKms, services.Name);
-        Assert.NotNull(services.PublicKeyReader);
+        Assert.IsType<AwsKmsRemoteKeyProvider>(services.PublicKeyReader);
         Assert.NotNull(services.Signer);
         Assert.NotNull(services.Decryptor);
         Assert.NotNull(services.KeyAgreement);
