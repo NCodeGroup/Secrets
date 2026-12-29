@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Buffers;
+using System.Diagnostics.CodeAnalysis;
 using NCode.Secrets.RemoteKeys;
 
 namespace NCode.Secrets.Fuzz;
@@ -11,7 +12,12 @@ namespace NCode.Secrets.Fuzz;
 /// with the result and the length the target sets, as a service that returns any response would.
 /// </summary>
 // See ADR-1724 decision 1.
-internal sealed class FuzzResultProvider : IRemoteKeyProvider
+internal sealed class FuzzResultProvider
+    : IRemoteKeyProvider,
+        IRemotePublicKeyReader,
+        IRemoteKeySigner,
+        IRemoteKeyDecryptor,
+        IRemoteKeyDecapsulator
 {
     /// <summary>
     /// The provider's name, which the remote result target's mapping rows and references name.
@@ -37,17 +43,48 @@ internal sealed class FuzzResultProvider : IRemoteKeyProvider
     public string Name => ProviderName;
 
     /// <inheritdoc />
+    public bool TryValidateKeyId(string keyId, [NotNullWhen(false)] out string? failure)
+    {
+        ArgumentNullException.ThrowIfNull(keyId);
+        if (keyId.Length > 0)
+        {
+            failure = null;
+            return true;
+        }
+
+        failure = "The key identifier is empty.";
+        return false;
+    }
+
+    /// <inheritdoc />
+    public bool TryValidateIdentity(string identity, [NotNullWhen(false)] out string? failure)
+    {
+        ArgumentNullException.ThrowIfNull(identity);
+        failure = "The fuzz service takes on no identity.";
+        return false;
+    }
+
+    /// <inheritdoc />
+    public bool TryGetLocation(string keyId, [NotNullWhen(true)] out string? location)
+    {
+        ArgumentNullException.ThrowIfNull(keyId);
+        location = null;
+        return false;
+    }
+
+    /// <inheritdoc />
     public ValueTask<RemoteKeyCreationResult> CreateKeyAsync(
         RemoteKeyCreationRequest request,
         CancellationToken cancellationToken
     ) => throw new NotSupportedException(NotAnswered);
 
     /// <inheritdoc />
+    /// <exception cref="InvalidOperationException">Always; the fuzz harness never reads a public key.</exception>
     public ValueTask GetPublicKeyAsync(
         RemotePublicKeyRequest request,
         IBufferWriter<byte> subjectPublicKeyInfo,
         CancellationToken cancellationToken
-    ) => throw new NotSupportedException(NotAnswered);
+    ) => throw new InvalidOperationException(NotAnswered);
 
     /// <inheritdoc />
     public ValueTask<int> SignAsync(

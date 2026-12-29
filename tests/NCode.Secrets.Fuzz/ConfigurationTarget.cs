@@ -179,6 +179,7 @@ internal static class ConfigurationTarget
         builder.Configuration.AddInMemoryCollection(settings);
         builder.Services.AddSecretsLibrary().AddConfiguredSecretKeys(builder.Configuration);
         builder.Services.AddSingleton<IRemoteKeyProvider>(RemoteKeyProvider);
+        builder.Services.AddSingleton<IRemoteKeyService>(RemoteKeyProvider);
         builder.Services.AddSingleton<IRemoteKeyDescriptorSource>(RemoteKeyDescriptors);
         using var host = builder.Build();
         try

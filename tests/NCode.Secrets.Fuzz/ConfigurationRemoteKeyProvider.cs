@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Buffers;
+using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using NCode.Secrets.RemoteKeys;
 
@@ -14,7 +15,7 @@ namespace NCode.Secrets.Fuzz;
 /// </summary>
 // See ADR-1667 decision 2. The configuration loader reads only the public key of a remote key, so every other
 // operation throws.
-internal sealed class ConfigurationRemoteKeyProvider : IRemoteKeyProvider
+internal sealed class ConfigurationRemoteKeyProvider : IRemoteKeyProvider, IRemotePublicKeyReader
 {
     /// <summary>
     /// The provider's name, which <see cref="ConfigurationRemoteKeyDescriptors"/> and the configuration target's
@@ -39,6 +40,36 @@ internal sealed class ConfigurationRemoteKeyProvider : IRemoteKeyProvider
 
     /// <inheritdoc />
     public string Name => ProviderName;
+
+    /// <inheritdoc />
+    public bool TryValidateKeyId(string keyId, [NotNullWhen(false)] out string? failure)
+    {
+        ArgumentNullException.ThrowIfNull(keyId);
+        if (keyId.Length > 0)
+        {
+            failure = null;
+            return true;
+        }
+
+        failure = "The key identifier is empty.";
+        return false;
+    }
+
+    /// <inheritdoc />
+    public bool TryValidateIdentity(string identity, [NotNullWhen(false)] out string? failure)
+    {
+        ArgumentNullException.ThrowIfNull(identity);
+        failure = "The fuzz service takes on no identity.";
+        return false;
+    }
+
+    /// <inheritdoc />
+    public bool TryGetLocation(string keyId, [NotNullWhen(true)] out string? location)
+    {
+        ArgumentNullException.ThrowIfNull(keyId);
+        location = null;
+        return false;
+    }
 
     /// <inheritdoc />
     public ValueTask<RemoteKeyCreationResult> CreateKeyAsync(

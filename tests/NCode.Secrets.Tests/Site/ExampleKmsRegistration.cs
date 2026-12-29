@@ -40,6 +40,7 @@ public static class ExampleKmsRegistration
             // The client the provider calls through, which a test replaces by registering its own first.
             services.TryAddSingleton<ExampleKmsService>();
             services.TryAddEnumerableSingleton<IRemoteKeyProvider, ExampleKmsProvider>();
+            services.TryAddEnumerableSingleton<IRemoteKeyService, ExampleKmsProvider>();
             services.TryAddEnumerableSingleton<IRemoteKeyDescriptorSource, ExampleKmsDescriptors>();
             return builder;
         }

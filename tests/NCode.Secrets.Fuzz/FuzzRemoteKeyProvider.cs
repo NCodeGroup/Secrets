@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Buffers;
+using System.Diagnostics.CodeAnalysis;
 using NCode.Secrets.RemoteKeys;
 
 namespace NCode.Secrets.Fuzz;
@@ -11,7 +12,7 @@ namespace NCode.Secrets.Fuzz;
 /// reads its binding's mapping row and never calls its provider.
 /// </summary>
 // See ADR-1667 decision 2.
-internal sealed class FuzzRemoteKeyProvider : IRemoteKeyProvider
+internal sealed class FuzzRemoteKeyProvider : IRemoteKeyProvider, IRemotePublicKeyReader
 {
     /// <summary>
     /// The provider's name, which the remote target's mapping rows and references name.
@@ -27,17 +28,48 @@ internal sealed class FuzzRemoteKeyProvider : IRemoteKeyProvider
     public string Name => ProviderName;
 
     /// <inheritdoc />
+    public bool TryValidateKeyId(string keyId, [NotNullWhen(false)] out string? failure)
+    {
+        ArgumentNullException.ThrowIfNull(keyId);
+        if (keyId.Length > 0)
+        {
+            failure = null;
+            return true;
+        }
+
+        failure = "The key identifier is empty.";
+        return false;
+    }
+
+    /// <inheritdoc />
+    public bool TryValidateIdentity(string identity, [NotNullWhen(false)] out string? failure)
+    {
+        ArgumentNullException.ThrowIfNull(identity);
+        failure = "The fuzz service takes on no identity.";
+        return false;
+    }
+
+    /// <inheritdoc />
+    public bool TryGetLocation(string keyId, [NotNullWhen(true)] out string? location)
+    {
+        ArgumentNullException.ThrowIfNull(keyId);
+        location = null;
+        return false;
+    }
+
+    /// <inheritdoc />
     public ValueTask<RemoteKeyCreationResult> CreateKeyAsync(
         RemoteKeyCreationRequest request,
         CancellationToken cancellationToken
     ) => throw new NotSupportedException(NoService);
 
     /// <inheritdoc />
+    /// <exception cref="InvalidOperationException">Always; the fuzz harness never reads a public key.</exception>
     public ValueTask GetPublicKeyAsync(
         RemotePublicKeyRequest request,
         IBufferWriter<byte> subjectPublicKeyInfo,
         CancellationToken cancellationToken
-    ) => throw new NotSupportedException(NoService);
+    ) => throw new InvalidOperationException(NoService);
 
     /// <inheritdoc />
     public ValueTask<int> SignAsync(
