@@ -22,6 +22,8 @@ NCode.Secrets.AzureKeyVault.Options.AzureKeyVaultRemoteKeyProviderOptions
 NCode.Secrets.AzureKeyVault.Options.AzureKeyVaultRemoteKeyProviderOptions.AzureKeyVaultRemoteKeyProviderOptions() -> void
 NCode.Secrets.AzureKeyVault.Options.AzureKeyVaultRemoteKeyProviderOptions.HardwareProtected.get -> bool
 NCode.Secrets.AzureKeyVault.Options.AzureKeyVaultRemoteKeyProviderOptions.HardwareProtected.set -> void
+NCode.Secrets.AzureKeyVault.Options.AzureKeyVaultRemoteKeyProviderOptions.MaxKeyVersions.get -> int
+NCode.Secrets.AzureKeyVault.Options.AzureKeyVaultRemoteKeyProviderOptions.MaxKeyVersions.set -> void
 NCode.Secrets.AzureKeyVault.Options.AzureKeyVaultRemoteKeyProviderOptions.TagPrefix.get -> string?
 NCode.Secrets.AzureKeyVault.Options.AzureKeyVaultRemoteKeyProviderOptions.TagPrefix.set -> void
 NCode.Secrets.AzureKeyVault.Options.AzureKeyVaultRemoteKeyProviderOptions.VaultUri.get -> string?

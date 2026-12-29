@@ -62,8 +62,8 @@ PIN comes from `pin-source`, the module's own login or an opener of the host's o
   `SLH-DSA-SHA2-128s` and ML-KEM keys of `ML-KEM-768` and `ML-KEM-1024`, as software keys alone. Neither Azure Key
   Vault nor a key ring serves a post-quantum key.
 - **Destruction.** A destroyed key stays recoverable: AWS KMS schedules its deletion, Azure Key Vault disables its
-  version, and Google Cloud KMS schedules the destruction of its version. The key ring's provider destroys no key: the
-  operator who provisioned it removes it.
+  version and deletes the key under soft delete once no version is enabled, and Google Cloud KMS schedules the
+  destruction of its version. The key ring's provider destroys no key: the operator who provisioned it removes it.
 - **Location.** A provider creates and lists keys only where its options name a location: a region, a vault or a Cloud
   KMS key ring. The key ring's provider has no location, and creates and lists no key. Without a location, a provider
   still reads, signs with, decrypts with, agrees with and decapsulates with the keys that each identifier names, each as

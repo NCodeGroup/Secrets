@@ -69,14 +69,18 @@ Key Vault agrees no keys, so the provider holds no `ECDH-ES` key: encrypt to a K
 
 The host's identity needs only the key permissions of the calls it makes:
 
-- `create` to create a key;
+- `create` to create a key, and `list` to count the versions of the key it adds one to;
 - `get`, `sign` and `unwrapKey` to use a key;
 - `list` to list keys and their versions;
-- `update` to disable a key version, which is how the provider destroys it, and to retag it.
+- `update` to disable a key version, which is how the provider destroys it, and to retag it;
+- `list` and `delete` to delete a key, recoverably under the vault's soft delete, once destroying a version leaves it
+  no enabled version.
 
-No call deletes or purges a key. Grant `update` on a vault that holds only the application's keys: an access policy or
-a role assignment on a vault reaches every key in it, and a role assignment on a resource group or subscription every
-vault there, so the identity could otherwise disable or retag another application's keys.
+Without `list` or `delete`, the provider still creates and destroys keys, and leaves a key whose versions are all
+disabled in the vault. No call purges a key. Grant `update` and `delete` on a vault that holds only the application's
+keys: an access policy or a role assignment on a vault reaches every key in it, and a role assignment on a resource
+group or subscription every vault there, so the identity could otherwise disable, delete or retag another
+application's keys.
 
 ## Documentation
 

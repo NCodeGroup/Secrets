@@ -99,7 +99,8 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
     private AzureKeyVaultRemoteKeyProvider CreateProvider(
         string? vaultUri = VaultUri,
         string? tagPrefix = TagPrefix,
-        bool hardwareProtected = true
+        bool hardwareProtected = true,
+        int maxKeyVersions = 25
     ) =>
         new(
             ClientFactory.Object,
@@ -109,6 +110,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
                     VaultUri = vaultUri,
                     TagPrefix = tagPrefix,
                     HardwareProtected = hardwareProtected,
+                    MaxKeyVersions = maxKeyVersions,
                 }
             )
         );
@@ -302,6 +304,8 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         var request = CreateCreationRequest(Rs256);
         var keyId = GetKeyVersionId(request, "-h");
         CreateRsaKeyOptions? sent = null;
+        SetupKeyClient<int>(VaultUri);
+        SetupGetPropertiesOfKeyVersions($"{request.GroupName}-h");
         SetupKeyClientWithoutRetry<Response<KeyVaultKey>>(VaultUri);
         SetupCreateRsaKey(CreateKey(keyId, new JsonWebKey(rsa, false, null)), captured =>
             sent = captured
@@ -325,6 +329,8 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         var request = CreateCreationRequest(RsaOaep256);
         var keyId = GetKeyVersionId(request, "-h");
         CreateRsaKeyOptions? sent = null;
+        SetupKeyClient<int>(VaultUri);
+        SetupGetPropertiesOfKeyVersions($"{request.GroupName}-h");
         SetupKeyClientWithoutRetry<Response<KeyVaultKey>>(VaultUri);
         SetupCreateRsaKey(
             CreateKey(keyId, new JsonWebKey(rsa, false, UnwrapOperations)),
@@ -370,6 +376,8 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         var request = CreateCreationRequest(Rs256);
         var keyId = GetKeyVersionId(request, "-s");
         CreateRsaKeyOptions? sent = null;
+        SetupKeyClient<int>(VaultUri);
+        SetupGetPropertiesOfKeyVersions($"{request.GroupName}-s");
         SetupKeyClientWithoutRetry<Response<KeyVaultKey>>(VaultUri);
         SetupCreateRsaKey(CreateKey(keyId, new JsonWebKey(rsa, false, null)), captured =>
             sent = captured
@@ -391,6 +399,8 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         var request = CreateCreationRequest(Es256);
         var keyId = GetKeyVersionId(request, "-h");
         CreateEcKeyOptions? sent = null;
+        SetupKeyClient<int>(VaultUri);
+        SetupGetPropertiesOfKeyVersions($"{request.GroupName}-h");
         SetupKeyClientWithoutRetry<Response<KeyVaultKey>>(VaultUri);
         SetupCreateEcKey(CreateKey(keyId, new JsonWebKey(ecdsa, false, null)), captured =>
             sent = captured
@@ -412,6 +422,8 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
     {
         using var rsa = RSA.Create(2048);
         var request = CreateCreationRequest(Rs256);
+        SetupKeyClient<int>(VaultUri);
+        SetupGetPropertiesOfKeyVersions($"{request.GroupName}-h");
         SetupKeyClientWithoutRetry<Response<KeyVaultKey>>(VaultUri);
         SetupCreateRsaKey(
             CreateKey($"{VaultUri}/keys/{request.GroupName}-h", new JsonWebKey(rsa, false, null)),
@@ -421,6 +433,136 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
 
         await Assert.ThrowsAsync<CryptographicException>(() =>
             provider.CreateKeyAsync(request, CancellationToken.None).AsTask()
+        );
+    }
+
+    [Fact]
+    public async Task CreateKeyAsync_KeyHoldsTheMostVersions_CreatesUnderTheNextName()
+    {
+        using var rsa = RSA.Create(2048);
+        var request = CreateCreationRequest(Rs256);
+        var keyId = $"{VaultUri}/keys/{request.GroupName}-h-2/{Version}";
+        CreateRsaKeyOptions? sent = null;
+        SetupKeyClient<int>(VaultUri);
+        SetupGetPropertiesOfKeyVersions(
+            "group-1-h",
+            CreateVersion("group-1-h", enabled: true),
+            CreateVersion("group-1-h")
+        );
+        SetupGetPropertiesOfKeyVersions("group-1-h-2");
+        SetupKeyClientWithoutRetry<Response<KeyVaultKey>>(VaultUri);
+        SetupCreateRsaKey(CreateKey(keyId, new JsonWebKey(rsa, false, null)), captured =>
+            sent = captured
+        );
+        var provider = CreateProvider(maxKeyVersions: 2);
+
+        var result = await provider.CreateKeyAsync(request, CancellationToken.None);
+
+        Assert.Equal(keyId, result.KeyId);
+        var options = Assert.IsType<CreateRsaKeyOptions>(sent);
+        Assert.Equal("group-1-h-2", options.Name);
+        AssertOperationsAndTags(options, request, KeyOperation.Sign, KeyOperation.Verify);
+    }
+
+    [Fact]
+    public async Task CreateKeyAsync_NameHeldByDeletedKey_CreatesUnderTheNextName()
+    {
+        using var rsa = RSA.Create(2048);
+        var request = CreateCreationRequest(Rs256);
+        var keyId = $"{VaultUri}/keys/{request.GroupName}-h-2/{Version}";
+        SetupKeyClient<int>(VaultUri);
+        SetupGetPropertiesOfKeyVersions("group-1-h");
+        SetupGetPropertiesOfKeyVersions("group-1-h-2");
+        SetupKeyClientWithoutRetry<Response<KeyVaultKey>>(VaultUri);
+        SetupCreateRsaKey(CreateKey(keyId, new JsonWebKey(rsa, false, null)), _ => { });
+        KeyClient
+            .Setup(x =>
+                x.CreateRsaKeyAsync(
+                    It.Is<CreateRsaKeyOptions>(o => o.Name == "group-1-h"),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ThrowsAsync(new RequestFailedException(409, "Conflict."))
+            .Verifiable();
+        var provider = CreateProvider();
+
+        var result = await provider.CreateKeyAsync(request, CancellationToken.None);
+
+        Assert.Equal(keyId, result.KeyId);
+    }
+
+    [Fact]
+    public async Task CreateKeyAsync_KeyBelowTheMostVersions_CreatesUnderTheGroupName()
+    {
+        using var rsa = RSA.Create(2048);
+        var request = CreateCreationRequest(Rs256);
+        var keyId = GetKeyVersionId(request, "-h");
+        CreateRsaKeyOptions? sent = null;
+        SetupKeyClient<int>(VaultUri);
+        SetupGetPropertiesOfKeyVersions("group-1-h", CreateVersion("group-1-h", enabled: true));
+        SetupKeyClientWithoutRetry<Response<KeyVaultKey>>(VaultUri);
+        SetupCreateRsaKey(CreateKey(keyId, new JsonWebKey(rsa, false, null)), captured =>
+            sent = captured
+        );
+        var provider = CreateProvider(maxKeyVersions: 2);
+
+        var result = await provider.CreateKeyAsync(request, CancellationToken.None);
+
+        Assert.Equal(keyId, result.KeyId);
+        Assert.Equal("group-1-h", Assert.IsType<CreateRsaKeyOptions>(sent).Name);
+    }
+
+    [Theory]
+    [InlineData(403)]
+    [InlineData(404)]
+    public async Task CreateKeyAsync_VersionListingRefused_CreatesUnderTheGroupName(int status)
+    {
+        using var rsa = RSA.Create(2048);
+        var request = CreateCreationRequest(Rs256);
+        var keyId = GetKeyVersionId(request, "-h");
+        CreateRsaKeyOptions? sent = null;
+        SetupKeyClient<int>(VaultUri);
+        KeyClient
+            .Setup(x =>
+                x.GetPropertiesOfKeyVersionsAsync("group-1-h", It.IsAny<CancellationToken>())
+            )
+            .Throws(new RequestFailedException(status, "Refused."))
+            .Verifiable();
+        SetupKeyClientWithoutRetry<Response<KeyVaultKey>>(VaultUri);
+        SetupCreateRsaKey(CreateKey(keyId, new JsonWebKey(rsa, false, null)), captured =>
+            sent = captured
+        );
+        var provider = CreateProvider();
+
+        var result = await provider.CreateKeyAsync(request, CancellationToken.None);
+
+        Assert.Equal(keyId, result.KeyId);
+        Assert.Equal("group-1-h", Assert.IsType<CreateRsaKeyOptions>(sent).Name);
+    }
+
+    [Fact]
+    public async Task CreateKeyAsync_EveryNameHoldsTheMostVersions_Throws()
+    {
+        SetupKeyClient<int>(VaultUri);
+        KeyClient
+            .Setup(x =>
+                x.GetPropertiesOfKeyVersionsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())
+            )
+            .Returns(() => CreatePageable(CreateVersion(enabled: true)))
+            .Verifiable();
+        var provider = CreateProvider(maxKeyVersions: 1);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            provider.CreateKeyAsync(CreateCreationRequest(Rs256), CancellationToken.None).AsTask()
+        );
+
+        KeyClient.Verify(
+            x =>
+                x.GetPropertiesOfKeyVersionsAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Exactly(100)
         );
     }
 
@@ -1135,12 +1277,50 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         setup.ReturnsAsync(CreateResponse(CreateKey(KeyVersionId, null))).Verifiable();
     }
 
+    private static KeyProperties CreateVersion(
+        string name = "ncode-key",
+        bool? enabled = false,
+        string? recoveryLevel = "Recoverable+Purgeable"
+    )
+    {
+        var properties = KeyModelFactory.KeyProperties(
+            new Uri($"{VaultUri}/keys/{name}/{Version}"),
+            new Uri(VaultUri),
+            name,
+            Version,
+            false,
+            CreatedOn,
+            null,
+            recoveryLevel
+        );
+
+        properties.Enabled = enabled;
+        return properties;
+    }
+
+    private void SetupStartDeleteKey(Exception? exception = null)
+    {
+        var setup = KeyClient.Setup(x =>
+            x.StartDeleteKeyAsync("ncode-key", It.IsAny<CancellationToken>())
+        );
+
+        if (exception is not null)
+        {
+            setup.ThrowsAsync(exception).Verifiable();
+            return;
+        }
+
+        setup.ReturnsAsync(CreateLooseMock<DeleteKeyOperation>().Object).Verifiable();
+    }
+
     [Fact]
     public async Task DestroyKeyAsync_DisablesTheVersionInTheVaultOfTheKey()
     {
         KeyProperties? sent = null;
         SetupKeyClient<Response<KeyVaultKey>>(VaultUri);
         SetupUpdateKeyProperties(captured => sent = captured);
+        SetupKeyClient<bool>(VaultUri);
+        SetupGetPropertiesOfKeyVersions("ncode-key", CreateVersion(), CreateVersion(enabled: true));
         var provider = CreateProvider(vaultUri: "https://other.vault.azure.net");
 
         await provider.DestroyKeyAsync(KeyVersionId, CancellationToken.None);
@@ -1149,6 +1329,123 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         Assert.False(properties.Enabled);
         Assert.Equal("ncode-key", properties.Name);
         Assert.Equal(Version, properties.Version);
+    }
+
+    [Fact]
+    public async Task DestroyKeyAsync_LastVersionDisabled_DeletesTheKey()
+    {
+        SetupKeyClient<Response<KeyVaultKey>>(VaultUri);
+        SetupUpdateKeyProperties();
+        SetupKeyClient<bool>(VaultUri);
+        SetupGetPropertiesOfKeyVersions("ncode-key", CreateVersion(), CreateVersion());
+        SetupKeyClient<DeleteKeyOperation>(VaultUri);
+        SetupStartDeleteKey();
+        var provider = CreateProvider();
+
+        await provider.DestroyKeyAsync(KeyVersionId, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task DestroyKeyAsync_VersionStateUnknown_KeepsTheKey()
+    {
+        SetupKeyClient<Response<KeyVaultKey>>(VaultUri);
+        SetupUpdateKeyProperties();
+        SetupKeyClient<bool>(VaultUri);
+        SetupGetPropertiesOfKeyVersions("ncode-key", CreateVersion(enabled: null));
+        var provider = CreateProvider();
+
+        await provider.DestroyKeyAsync(KeyVersionId, CancellationToken.None);
+
+        KeyClient.Verify(
+            x => x.StartDeleteKeyAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()),
+            Times.Never()
+        );
+    }
+
+    [Fact]
+    public async Task DestroyKeyAsync_NoVersionListed_KeepsTheKey()
+    {
+        SetupKeyClient<Response<KeyVaultKey>>(VaultUri);
+        SetupUpdateKeyProperties();
+        SetupKeyClient<bool>(VaultUri);
+        SetupGetPropertiesOfKeyVersions("ncode-key");
+        var provider = CreateProvider();
+
+        await provider.DestroyKeyAsync(KeyVersionId, CancellationToken.None);
+
+        KeyClient.Verify(
+            x => x.StartDeleteKeyAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()),
+            Times.Never()
+        );
+    }
+
+    [Theory]
+    [InlineData("Purgeable")]
+    [InlineData(null)]
+    public async Task DestroyKeyAsync_VaultWithoutSoftDelete_KeepsTheKey(string? recoveryLevel)
+    {
+        SetupKeyClient<Response<KeyVaultKey>>(VaultUri);
+        SetupUpdateKeyProperties();
+        SetupKeyClient<bool>(VaultUri);
+        SetupGetPropertiesOfKeyVersions("ncode-key", CreateVersion(recoveryLevel: recoveryLevel));
+        var provider = CreateProvider();
+
+        await provider.DestroyKeyAsync(KeyVersionId, CancellationToken.None);
+    }
+
+    [Theory]
+    [InlineData(403)]
+    [InlineData(404)]
+    public async Task DestroyKeyAsync_VersionListingRefused_Completes(int status)
+    {
+        SetupKeyClient<Response<KeyVaultKey>>(VaultUri);
+        SetupUpdateKeyProperties();
+        SetupKeyClient<bool>(VaultUri);
+        KeyClient
+            .Setup(x =>
+                x.GetPropertiesOfKeyVersionsAsync("ncode-key", It.IsAny<CancellationToken>())
+            )
+            .Throws(new RequestFailedException(status, "Refused."))
+            .Verifiable();
+        var provider = CreateProvider();
+
+        await provider.DestroyKeyAsync(KeyVersionId, CancellationToken.None);
+    }
+
+    [Theory]
+    [InlineData(403)]
+    [InlineData(404)]
+    [InlineData(409)]
+    public async Task DestroyKeyAsync_DeletionRefused_Completes(int status)
+    {
+        SetupKeyClient<Response<KeyVaultKey>>(VaultUri);
+        SetupUpdateKeyProperties();
+        SetupKeyClient<bool>(VaultUri);
+        SetupGetPropertiesOfKeyVersions("ncode-key", CreateVersion());
+        SetupKeyClient<DeleteKeyOperation>(VaultUri);
+        SetupStartDeleteKey(new RequestFailedException(status, "Refused."));
+        var provider = CreateProvider();
+
+        await provider.DestroyKeyAsync(KeyVersionId, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task DestroyKeyAsync_DeletionFailure_Propagates()
+    {
+        var failure = new RequestFailedException(503, "Unavailable.");
+        SetupKeyClient<Response<KeyVaultKey>>(VaultUri);
+        SetupUpdateKeyProperties();
+        SetupKeyClient<bool>(VaultUri);
+        SetupGetPropertiesOfKeyVersions("ncode-key", CreateVersion());
+        SetupKeyClient<DeleteKeyOperation>(VaultUri);
+        SetupStartDeleteKey(failure);
+        var provider = CreateProvider();
+
+        var exception = await Assert.ThrowsAsync<RequestFailedException>(() =>
+            provider.DestroyKeyAsync(KeyVersionId, CancellationToken.None).AsTask()
+        );
+
+        Assert.Same(failure, exception);
     }
 
     [Fact]

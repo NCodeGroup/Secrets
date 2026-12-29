@@ -153,6 +153,50 @@ public class AzureKeyVaultRemoteKeyProviderOptionsValidatorTests
         Assert.Contains($"It is '{tagPrefix}'.", result.FailureMessage);
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(25)]
+    [InlineData(1000)]
+    public void Validate_MaxKeyVersionsInRange_Succeeds(int maxKeyVersions)
+    {
+        var validator = CreateValidator();
+
+        var result = validator.Validate(
+            null,
+            new AzureKeyVaultRemoteKeyProviderOptions
+            {
+                VaultUri = "https://contoso.vault.azure.net",
+                TagPrefix = "my-app",
+                MaxKeyVersions = maxKeyVersions,
+            }
+        );
+
+        Assert.True(result.Succeeded);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(1001)]
+    public void Validate_MaxKeyVersionsOutOfRange_Fails(int maxKeyVersions)
+    {
+        var validator = CreateValidator();
+
+        var result = validator.Validate(
+            null,
+            new AzureKeyVaultRemoteKeyProviderOptions
+            {
+                VaultUri = "https://contoso.vault.azure.net",
+                TagPrefix = "my-app",
+                MaxKeyVersions = maxKeyVersions,
+            }
+        );
+
+        Assert.True(result.Failed);
+        Assert.Contains("MaxKeyVersions must be from 1 to 1000.", result.FailureMessage);
+        Assert.Contains($"It is {maxKeyVersions}.", result.FailureMessage);
+    }
+
     [Fact]
     public void Validate_NullOptions_Throws()
     {

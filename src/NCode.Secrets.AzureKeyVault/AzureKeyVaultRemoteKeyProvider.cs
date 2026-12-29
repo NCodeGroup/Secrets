@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Buffers;
+using System.Globalization;
 using System.Net;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
@@ -26,8 +27,11 @@ namespace NCode.Secrets.AzureKeyVault;
 /// <para>
 /// Every key the provider creates is a version of the Key Vault key that is named after its group, with the suffix
 /// <c>-h</c> for a hardware-protected key and <c>-s</c> for a software-protected one, so an owner's successive keys for
-/// one algorithm are the versions of one key. The identifier of a key is the identifier of its version, and a result
-/// without a version is refused. Key Vault deletes whole keys only, so destroying a key disables its version.
+/// one algorithm are the versions of one key. Once that key holds <c>MaxKeyVersions</c> versions, or is deleted, the
+/// next key is a version of the key whose name adds <c>-2</c>, <c>-3</c> and so on. The identifier of a key is the
+/// identifier of its version, and a result without a version is refused. Key Vault deletes whole keys only, so
+/// destroying a key disables its version, and deletes the key, recoverably under the vault's soft delete, once none of
+/// its versions is enabled.
 /// </para>
 /// <para>
 /// A signing key is created for signing and verifying only and a decryption key for unwrapping a content key only,
@@ -54,6 +58,12 @@ internal class AzureKeyVaultRemoteKeyProvider(
     /// The suffix of the name of a software-protected key.
     /// </summary>
     internal const string SoftwareSuffix = "-s";
+
+    /// <summary>
+    /// The number of names that the provider tries for a group's next key before it gives up: the group's key and the
+    /// keys that follow it once each holds the most versions or is deleted.
+    /// </summary>
+    private const int MaxKeyGenerations = 100;
 
     /// <summary>
     /// The name of the tag that carries the identifier of the owner of a key.
@@ -145,43 +155,48 @@ internal class AzureKeyVaultRemoteKeyProvider(
         var tagPrefix = GetTagPrefix();
 
         var vaultUri = new Uri(providerOptions.VaultUri);
-        var name =
-            request.GroupName
-            + (providerOptions.HardwareProtected ? HardwareSuffix : SoftwareSuffix);
-        var row = request.Algorithm;
+        var hardwareProtected = providerOptions.HardwareProtected;
+        var baseName = request.GroupName + (hardwareProtected ? HardwareSuffix : SoftwareSuffix);
+        var maxKeyVersions = providerOptions.MaxKeyVersions;
 
-        KeyVaultKey key;
-        switch (row.SecretType)
+        // Refuse a secret type that Key Vault does not hold before any call.
+        _ = BuildKeyOptions(request, baseName, hardwareProtected, tagPrefix);
+
+        // See ADR-1733 decision 2.
+        KeyVaultKey? key = null;
+        for (var generation = 1; key is null; generation++)
         {
-            case SecretKeyTypes.Rsa:
+            if (generation > MaxKeyGenerations)
             {
-                var rsaOptions = CreateRsaOptions(
-                    request,
-                    name,
-                    providerOptions.HardwareProtected,
-                    tagPrefix
+                throw new InvalidOperationException(
+                    $"Azure Key Vault holds no free key name for the group '{request.GroupName}' among its first {MaxKeyGenerations} names."
                 );
-                key = await CreateRsaKeyAsync(vaultUri, rsaOptions, cancellationToken)
-                    .ConfigureAwait(false);
-                break;
             }
-            case SecretKeyTypes.Ecc:
+
+            var name = GetKeyName(baseName, generation);
+            var count = await CountKeyVersionsAsync(
+                    vaultUri,
+                    name,
+                    maxKeyVersions,
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
+            if (count >= maxKeyVersions)
             {
-                var ecOptions = CreateEcOptions(
-                    request,
-                    name,
-                    providerOptions.HardwareProtected,
-                    tagPrefix
-                );
-                key = await CreateEcKeyAsync(vaultUri, ecOptions, cancellationToken)
-                    .ConfigureAwait(false);
-                break;
+                continue;
             }
-            default:
-                throw new ArgumentException(
-                    $"The secret type '{row.SecretType}' is not one that Azure Key Vault holds.",
-                    nameof(request)
-                );
+
+            var createOptions = BuildKeyOptions(request, name, hardwareProtected, tagPrefix);
+            try
+            {
+                key = await CreateKeyVersionAsync(vaultUri, createOptions, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            catch (RequestFailedException exception)
+                when (exception.Status == (int)HttpStatusCode.Conflict)
+            {
+                // A deleted key that the vault still keeps holds the name.
+            }
         }
 
         var keyId = key.Id?.AbsoluteUri;
@@ -494,7 +509,12 @@ internal class AzureKeyVaultRemoteKeyProvider(
             when (exception.Status == (int)HttpStatusCode.NotFound)
         {
             // The key version is already deleted.
+            return;
         }
+
+        var name = new KeyVaultKeyIdentifier(keyUri).Name;
+        await DeleteKeyWithoutEnabledVersionAsync(vaultUri, name, cancellationToken)
+            .ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -860,6 +880,218 @@ internal class AzureKeyVaultRemoteKeyProvider(
         options.Tags[GetTagKey(tagPrefix, GroupTagName)] = request.GroupName;
         options.Tags[GetTagKey(tagPrefix, DeploymentTagName)] = request.Deployment;
     }
+
+    /// <summary>
+    /// Gets the name of a group's key of a generation: <paramref name="baseName"/> for the first, then such as
+    /// <c>group-1-h-2</c>.
+    /// </summary>
+    /// <param name="baseName">The name of the group's first key.</param>
+    /// <param name="generation">The generation of the key, from 1.</param>
+    /// <returns>The name of the key of the generation.</returns>
+    private static string GetKeyName(string baseName, int generation) =>
+        generation == 1
+            ? baseName
+            : string.Create(CultureInfo.InvariantCulture, $"{baseName}-{generation}");
+
+    /// <summary>
+    /// Counts a key's versions up to <paramref name="bound"/>; a key that is missing or can't be listed counts none.
+    /// </summary>
+    /// <param name="vaultUri">The URI of the vault.</param>
+    /// <param name="name">The name of the key.</param>
+    /// <param name="bound">The count at which to stop listing.</param>
+    /// <param name="cancellationToken">The token that cancels the call.</param>
+    /// <returns>
+    /// The number of versions, which stops at <paramref name="bound"/>; a 403 or a 404 from the vault counts 0.
+    /// </returns>
+    private async ValueTask<int> CountKeyVersionsAsync(
+        Uri vaultUri,
+        string name,
+        int bound,
+        CancellationToken cancellationToken
+    )
+    {
+        try
+        {
+            return await ClientFactory
+                .ExecuteKeyClientAsync(
+                    vaultUri,
+                    async (client, token) =>
+                    {
+                        var count = 0;
+                        await foreach (
+                            var _ in client
+                                .GetPropertiesOfKeyVersionsAsync(name, token)
+                                .ConfigureAwait(false)
+                        )
+                        {
+                            if (++count >= bound)
+                            {
+                                break;
+                            }
+                        }
+
+                        return count;
+                    },
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
+        }
+        catch (RequestFailedException exception)
+            when (exception.Status is (int)HttpStatusCode.NotFound or (int)HttpStatusCode.Forbidden)
+        {
+            // The key does not exist, or the identity may not list its versions.
+            return 0;
+        }
+    }
+
+    /// <summary>
+    /// Creates the options of a key of the request's secret type under a name.
+    /// </summary>
+    /// <param name="request">The key to create.</param>
+    /// <param name="name">The name of the key.</param>
+    /// <param name="hardwareProtected">Whether the key is hardware protected.</param>
+    /// <param name="tagPrefix">The configured tag prefix.</param>
+    /// <returns>The options of an RSA or an ECC key under <paramref name="name"/>.</returns>
+    /// <exception cref="ArgumentException">Thrown when Key Vault holds no key of the request's secret type.</exception>
+    private static CreateKeyOptions BuildKeyOptions(
+        RemoteKeyCreationRequest request,
+        string name,
+        bool hardwareProtected,
+        string tagPrefix
+    ) =>
+        request.Algorithm.SecretType switch
+        {
+            SecretKeyTypes.Rsa => CreateRsaOptions(request, name, hardwareProtected, tagPrefix),
+            SecretKeyTypes.Ecc => CreateEcOptions(request, name, hardwareProtected, tagPrefix),
+            _ => throw new ArgumentException(
+                $"The secret type '{request.Algorithm.SecretType}' is not one that Azure Key Vault holds.",
+                nameof(request)
+            ),
+        };
+
+    /// <summary>
+    /// Creates an RSA or an ECC key, or a new version of one, from the options <see cref="BuildKeyOptions"/> built.
+    /// </summary>
+    /// <param name="vaultUri">The URI of the vault.</param>
+    /// <param name="createOptions">The options <see cref="BuildKeyOptions"/> built.</param>
+    /// <param name="cancellationToken">The token that cancels the call.</param>
+    /// <returns>The created key.</returns>
+    private ValueTask<KeyVaultKey> CreateKeyVersionAsync(
+        Uri vaultUri,
+        CreateKeyOptions createOptions,
+        CancellationToken cancellationToken
+    ) =>
+        createOptions switch
+        {
+            CreateRsaKeyOptions rsaOptions => CreateRsaKeyAsync(
+                vaultUri,
+                rsaOptions,
+                cancellationToken
+            ),
+            CreateEcKeyOptions ecOptions => CreateEcKeyAsync(
+                vaultUri,
+                ecOptions,
+                cancellationToken
+            ),
+            _ => throw new ArgumentException(
+                "The options are not those of an RSA or an ECC key.",
+                nameof(createOptions)
+            ),
+        };
+
+    /// <summary>
+    /// Deletes a Key Vault key, recoverably under the vault's soft delete, when it has versions, none of them is
+    /// enabled, and each one's recovery level is recoverable. A key the identity may not list or delete is left as it is.
+    /// </summary>
+    /// <param name="vaultUri">The URI of the vault.</param>
+    /// <param name="name">The name of the key.</param>
+    /// <param name="cancellationToken">The token that cancels the call.</param>
+    // See ADR-1733 decision 1.
+    private async ValueTask DeleteKeyWithoutEnabledVersionAsync(
+        Uri vaultUri,
+        string name,
+        CancellationToken cancellationToken
+    )
+    {
+        bool deletable;
+        try
+        {
+            deletable = await ClientFactory
+                .ExecuteKeyClientAsync(
+                    vaultUri,
+                    async (client, token) =>
+                    {
+                        var any = false;
+                        await foreach (
+                            var properties in client
+                                .GetPropertiesOfKeyVersionsAsync(name, token)
+                                .ConfigureAwait(false)
+                        )
+                        {
+                            // A version whose state is unknown counts as enabled, and a vault without soft delete
+                            // would delete the key for good.
+                            if (
+                                properties.Enabled != false
+                                || !IsRecoverable(properties.RecoveryLevel)
+                            )
+                            {
+                                return false;
+                            }
+
+                            any = true;
+                        }
+
+                        return any;
+                    },
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
+        }
+        catch (RequestFailedException exception)
+            when (exception.Status is (int)HttpStatusCode.NotFound or (int)HttpStatusCode.Forbidden)
+        {
+            // The key is already deleted, or the identity may not list its versions.
+            return;
+        }
+
+        if (!deletable)
+        {
+            return;
+        }
+
+        try
+        {
+            await ClientFactory
+                .ExecuteKeyClientAsync(
+                    vaultUri,
+                    (client, token) =>
+                    {
+                        var deleteTask = client.StartDeleteKeyAsync(name, token);
+                        return new ValueTask<DeleteKeyOperation>(deleteTask);
+                    },
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
+        }
+        catch (RequestFailedException exception)
+            when (exception.Status
+                    is (int)HttpStatusCode.NotFound
+                        or (int)HttpStatusCode.Forbidden
+                        or (int)HttpStatusCode.Conflict
+            )
+        {
+            // The key is already deleted, the identity may not delete it, or another call is deleting it.
+        }
+    }
+
+    /// <summary>
+    /// Gets whether a recovery level, such as <c>Recoverable+Purgeable</c> but not <c>Purgeable</c>, is recoverable.
+    /// </summary>
+    /// <param name="recoveryLevel">The recovery level of a key version, or <see langword="null"/>.</param>
+    /// <returns><see langword="true"/> when the key may be deleted, and <see langword="false"/> otherwise.</returns>
+    private static bool IsRecoverable(string? recoveryLevel) =>
+        recoveryLevel is not null
+        && recoveryLevel.Contains("Recoverable", StringComparison.Ordinal);
 
     /// <summary>
     /// Creates an RSA key, or a new version of one, in the vault with the client that never retries, because a retried
