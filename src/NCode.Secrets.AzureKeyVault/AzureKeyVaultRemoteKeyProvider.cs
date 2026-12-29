@@ -27,8 +27,11 @@ namespace NCode.Secrets.AzureKeyVault;
 /// <para>
 /// Every key the provider creates is a version of the Key Vault key that is named after its group, with the suffix
 /// <c>-h</c> for a hardware-protected key and <c>-s</c> for a software-protected one, so an owner's successive keys for
-/// one algorithm are the versions of one key. The identifier of a key is the identifier of its version, and a result
-/// without a version is refused. Key Vault deletes whole keys only, so destroying a key disables its version.
+/// one algorithm are the versions of one key. Once that key holds <c>MaxKeyVersions</c> versions, or is deleted, the
+/// next key is a version of the key whose name adds <c>-2</c>, <c>-3</c> and so on. The identifier of a key is the
+/// identifier of its version, and a result without a version is refused. Key Vault deletes whole keys only, so
+/// destroying a key disables its version, and deletes the key, recoverably under the vault's soft delete, once none of
+/// its versions is enabled.
 /// </para>
 /// <para>
 /// A signing key is created for signing and verifying only and a decryption key for unwrapping a content key only,
