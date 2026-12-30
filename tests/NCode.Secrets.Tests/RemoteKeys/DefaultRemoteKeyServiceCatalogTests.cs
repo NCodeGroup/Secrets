@@ -204,7 +204,9 @@ public class DefaultRemoteKeyServiceCatalogTests : BaseTests
             CreateCatalog([], CreateDescriptorCatalog(), contract)
         );
 
-        Assert.Contains("is not valid", exception.Message);
+        var expected =
+            $"The operation '{operation}' of the remote key contract ITestRemoteKeyContract is not valid.";
+        Assert.Equal(expected, exception.Message);
     }
 
     [Fact]

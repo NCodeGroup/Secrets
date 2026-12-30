@@ -81,10 +81,8 @@ public class RemoteKeyContractAcceptanceTests : BaseTests
             );
     }
 
-    [Fact]
-    public async Task TryGet_WithAContractAPackageRegisters_FindsTheServiceAndRecordsEachCallOnce()
+    private static ServiceProvider BuildServiceProvider(Rotator rotator)
     {
-        var rotator = new Rotator();
         var serviceCollection = new ServiceCollection();
         serviceCollection.AddSecretsLibrary();
         var contract = new RemoteKeyContract<IRemoteKeyRotator>
@@ -95,7 +93,15 @@ public class RemoteKeyContractAcceptanceTests : BaseTests
         serviceCollection.TryAddRemoteKeyContract(contract);
         var descriptor = ServiceDescriptor.Singleton<IRemoteKeyService>(rotator);
         serviceCollection.TryAddEnumerable(descriptor);
-        await using var provider = serviceCollection.BuildServiceProvider();
+        var options = new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true };
+        return serviceCollection.BuildServiceProvider(options);
+    }
+
+    [Fact]
+    public async Task TryGet_WithAContractAPackageRegisters_FindsTheServiceAndRecordsEachCallOnce()
+    {
+        var rotator = new Rotator();
+        await using var provider = BuildServiceProvider(rotator);
         var catalog = provider.GetRequiredService<IRemoteKeyServiceCatalog>();
         using var telemetry = new RemoteKeyTelemetryRecorder(ServiceName);
 
@@ -104,10 +110,19 @@ public class RemoteKeyContractAcceptanceTests : BaseTests
 
         Assert.Equal(1, result);
         Assert.Equal(1, rotator.Calls);
+        var tags = telemetry.CreateTags(RotateOperation, algorithm: null, "success");
+        telemetry.AssertSingleCall(tags, ActivityStatusCode.Unset);
+    }
+
+    [Fact]
+    public async Task TryGetServices_WithAContractAPackageRegisters_ListsTheServiceAsNotDescribed()
+    {
+        var rotator = new Rotator();
+        await using var provider = BuildServiceProvider(rotator);
+        var catalog = provider.GetRequiredService<IRemoteKeyServiceCatalog>();
+
         Assert.Contains(ServiceName, catalog.Names);
         Assert.True(catalog.TryGetServices(ServiceName, out var services));
         Assert.False(services.IsDescribed);
-        var tags = telemetry.CreateTags(RotateOperation, algorithm: null, "success");
-        telemetry.AssertSingleCall(tags, ActivityStatusCode.Unset);
     }
 }

@@ -118,6 +118,21 @@ public sealed class DefaultRegistrationTests : BaseTests
         Assert.Equal(expected, contracts);
     }
 
+    // See ADR-1750 decision 2: a test that builds a catalog by hand declares the contracts that the library registers.
+    [Fact]
+    public void AddSecretsLibrary_Always_RegistersTheContractsThatAllLists()
+    {
+        var serviceCollection = new ServiceCollection();
+        serviceCollection.AddSecretsLibrary();
+
+        var contracts = serviceCollection
+            .Where(x => x.ServiceType == typeof(RemoteKeyContract))
+            .Select(x => Assert.IsAssignableFrom<RemoteKeyContract>(x.ImplementationInstance))
+            .ToList();
+
+        Assert.Equal(RemoteKeyContracts.All, contracts);
+    }
+
     [Fact]
     public void AddSecretsLibrary_WhenServiceCollectionIsNull_ThrowsArgumentNullException()
     {
