@@ -3,6 +3,7 @@
 
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using Amazon.KeyManagementService;
 using NCode.Secrets.RemoteKeys;
 
@@ -87,8 +88,9 @@ internal class DefaultAwsKmsClientFactory(TimeProvider timeProvider)
         ArgumentNullException.ThrowIfNull(access);
         ArgumentNullException.ThrowIfNull(operation);
 
+        var key = GetAssumedRoleKey(region, access);
         return AssumedRoleClients.UseAsync(
-            $"{region}|{access.Identity}|{access.Binding}|{access.SessionName}",
+            key,
             _ =>
             {
                 var assumedRole = CreateAssumedRoleClient(region, access);
@@ -96,6 +98,24 @@ internal class DefaultAwsKmsClientFactory(TimeProvider timeProvider)
             },
             (assumedRole, token) => operation(assumedRole.Client, token),
             cancellationToken
+        );
+    }
+
+    /// <summary>
+    /// Gets the key of the client of an access in a region, which puts each field's length before the field, so two
+    /// accesses whose fields join to the same text never share a client.
+    /// </summary>
+    /// <param name="region">The system name of the AWS region, such as <c>us-west-2</c>.</param>
+    /// <param name="access">The access that names the IAM role, the external ID and the role session's name.</param>
+    /// <returns>The key of the client.</returns>
+    private static string GetAssumedRoleKey(string region, RemoteKeyAccess access)
+    {
+        var identity = access.Identity;
+        var binding = access.Binding ?? string.Empty;
+        var sessionName = access.SessionName;
+        return string.Create(
+            CultureInfo.InvariantCulture,
+            $"{region.Length}:{region}{identity.Length}:{identity}{binding.Length}:{binding}{sessionName.Length}:{sessionName}"
         );
     }
 

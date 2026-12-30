@@ -5,6 +5,8 @@ using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
+using Amazon.KeyManagementService;
+using NCode.Secrets.AwsKms.Facades;
 using NCode.Secrets.RemoteKeys;
 
 namespace NCode.Secrets.AwsKms;
@@ -128,6 +130,29 @@ internal static partial class AwsKmsCalls
             throw new ArgumentException(NoBindingMessage, paramName);
         }
     }
+
+    /// <summary>
+    /// Runs an operation with the client for a region: through the IAM role that an access names, or with the
+    /// credentials of the deployment when there is no access.
+    /// </summary>
+    /// <typeparam name="TResult">The type of the result of the operation.</typeparam>
+    /// <param name="clientFactory">The factory that runs the operation with the client.</param>
+    /// <param name="region">The system name of the AWS region, such as <c>us-west-2</c>.</param>
+    /// <param name="access">The access of the request, or <see langword="null"/> for none.</param>
+    /// <param name="operation">The operation to run with the client.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The result of the operation.</returns>
+    // See ADR-1745 decision 4.
+    internal static ValueTask<TResult> ExecuteAsync<TResult>(
+        IAwsKmsClientFactory clientFactory,
+        string region,
+        RemoteKeyAccess? access,
+        Func<IAmazonKeyManagementService, CancellationToken, ValueTask<TResult>> operation,
+        CancellationToken cancellationToken
+    ) =>
+        access is null
+            ? clientFactory.ExecuteAsync(region, operation, cancellationToken)
+            : clientFactory.ExecuteAsync(region, access, operation, cancellationToken);
 
     /// <summary>
     /// Wraps bytes in a read-only stream for the SDK, without a copy when the bytes are backed by an array.

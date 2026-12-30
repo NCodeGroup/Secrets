@@ -21,9 +21,6 @@ namespace NCode.Secrets.AwsKms.Facades;
 /// <param name="client">The client that calls the KMS endpoint with the credentials of the role.</param>
 /// <param name="credentials">The credentials of the role that <paramref name="client"/> uses.</param>
 // See ADR-1745 decision 4.
-[ExcludeFromCodeCoverage(
-    Justification = "Creates AWS SDK clients and credentials; a passthrough to AWSSDK.Core."
-)]
 internal sealed class AssumedRoleKmsClient(
     AmazonKeyManagementServiceClient client,
     AssumeRoleAWSCredentials credentials
@@ -49,6 +46,9 @@ internal sealed class AssumedRoleKmsClient(
     /// <see cref="RemoteKeyAccess.SessionName"/>.
     /// </param>
     /// <returns>The client with the credentials of the role.</returns>
+    [ExcludeFromCodeCoverage(
+        Justification = "Creates AWS SDK clients and credentials; a passthrough to AWSSDK.Core."
+    )]
     public static AssumedRoleKmsClient Create(string region, RemoteKeyAccess access)
     {
         ArgumentNullException.ThrowIfNull(access);
@@ -56,16 +56,37 @@ internal sealed class AssumedRoleKmsClient(
         var config = AwsKmsClientConfiguration.Create(region);
 
         var credentialsResolver = DefaultAWSCredentialsIdentityResolver.GetCredentials(config);
+        var credentials = CreateCredentials(credentialsResolver, access);
+
+        var client = new AmazonKeyManagementServiceClient(credentials, config);
+        return new AssumedRoleKmsClient(client, credentials);
+    }
+
+    /// <summary>
+    /// Creates the credentials that assume the IAM role of an access, which the SDK caches and refreshes.
+    /// </summary>
+    /// <param name="sourceCredentials">The credentials that call STS AssumeRole.</param>
+    /// <param name="access">
+    /// The IAM role to assume, as its ARN in <see cref="RemoteKeyAccess.Identity"/>, the external ID to assume it with,
+    /// in <see cref="RemoteKeyAccess.Binding"/>, and the role session's name, in
+    /// <see cref="RemoteKeyAccess.SessionName"/>.
+    /// </param>
+    /// <returns>The credentials of the role.</returns>
+    public static AssumeRoleAWSCredentials CreateCredentials(
+        AWSCredentials sourceCredentials,
+        RemoteKeyAccess access
+    )
+    {
+        ArgumentNullException.ThrowIfNull(access);
+
+        // The binding is the external ID, which ties the role to the owner of the access.
         var assumeRoleOptions = new AssumeRoleAWSCredentialsOptions { ExternalId = access.Binding };
-        var credentials = new AssumeRoleAWSCredentials(
-            credentialsResolver,
+        return new AssumeRoleAWSCredentials(
+            sourceCredentials,
             access.Identity,
             access.SessionName,
             assumeRoleOptions
         );
-
-        var client = new AmazonKeyManagementServiceClient(credentials, config);
-        return new AssumedRoleKmsClient(client, credentials);
     }
 
     /// <inheritdoc />

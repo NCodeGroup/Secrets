@@ -146,27 +146,6 @@ internal partial class AwsKmsRemoteKeyProvider(
     public bool TryGetLocation(string keyId, [NotNullWhen(true)] out string? location) =>
         AwsKmsCalls.TryGetLocation(keyId, out location);
 
-    /// <summary>
-    /// Runs an operation with the client for a region: through the IAM role that an access names, or with the
-    /// credentials of the deployment when there is no access.
-    /// </summary>
-    /// <typeparam name="TResult">The type of the result of the operation.</typeparam>
-    /// <param name="region">The system name of the AWS region, such as <c>us-west-2</c>.</param>
-    /// <param name="access">The access of the request, or <see langword="null"/> for none.</param>
-    /// <param name="operation">The operation to run with the client.</param>
-    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    /// <returns>The result of the operation.</returns>
-    // See ADR-1745 decision 4.
-    private ValueTask<TResult> ExecuteAsync<TResult>(
-        string region,
-        RemoteKeyAccess? access,
-        Func<IAmazonKeyManagementService, CancellationToken, ValueTask<TResult>> operation,
-        CancellationToken cancellationToken
-    ) =>
-        access is null
-            ? ClientFactory.ExecuteAsync(region, operation, cancellationToken)
-            : ClientFactory.ExecuteAsync(region, access, operation, cancellationToken);
-
     /// <inheritdoc />
     /// <exception cref="InvalidOperationException">
     /// Thrown when the configured region or tag prefix is not set.
@@ -276,7 +255,9 @@ internal partial class AwsKmsRemoteKeyProvider(
         var region = AwsKmsKeyArn.GetRegion(keyId);
         var publicKeyRequest = new GetPublicKeyRequest { KeyId = keyId };
 
-        var publicKey = await ExecuteAsync(
+        var publicKey = await AwsKmsCalls
+            .ExecuteAsync(
+                ClientFactory,
                 region,
                 request.Access,
                 (client, token) =>
@@ -395,7 +376,9 @@ internal partial class AwsKmsRemoteKeyProvider(
             SigningAlgorithm = SigningAlgorithmSpec.FindValue(row.SigningAlgorithm),
         };
 
-        var response = await ExecuteAsync(
+        var response = await AwsKmsCalls
+            .ExecuteAsync(
+                ClientFactory,
                 region,
                 request.Access,
                 (client, token) =>
@@ -469,7 +452,9 @@ internal partial class AwsKmsRemoteKeyProvider(
         DecryptResponse response;
         try
         {
-            response = await ExecuteAsync(
+            response = await AwsKmsCalls
+                .ExecuteAsync(
+                    ClientFactory,
                     region,
                     request.Access,
                     (client, token) =>
@@ -555,7 +540,9 @@ internal partial class AwsKmsRemoteKeyProvider(
         DeriveSharedSecretResponse response;
         try
         {
-            response = await ExecuteAsync(
+            response = await AwsKmsCalls
+                .ExecuteAsync(
+                    ClientFactory,
                     region,
                     request.Access,
                     (client, token) =>
@@ -649,7 +636,9 @@ internal partial class AwsKmsRemoteKeyProvider(
         DecapsulateResponse response;
         try
         {
-            response = await ExecuteAsync(
+            response = await AwsKmsCalls
+                .ExecuteAsync(
+                    ClientFactory,
                     region,
                     request.Access,
                     (client, token) =>

@@ -11,7 +11,7 @@ using Xunit;
 
 namespace NCode.Secrets.AwsKms.Tests.Facades;
 
-public class DefaultAwsKmsClientFactoryTests
+public class DefaultAwsKmsClientFactoryTests : BaseTests
 {
     private const string Region = "us-west-2";
 
@@ -35,9 +35,14 @@ public class DefaultAwsKmsClientFactoryTests
             SessionName = sessionName,
         };
 
-    // A factory whose clients of an access are built by the test, without any network call.
-    private static Mock<DefaultAwsKmsClientFactory> CreatePartialFactory() =>
-        new(MockBehavior.Strict, TimeProvider.System) { CallBase = true };
+    // A factory whose clients of an access are built by the test, without any network call; the mocks of the test
+    // class verify its setups when the test ends.
+    private Mock<DefaultAwsKmsClientFactory> CreatePartialFactory()
+    {
+        var mock = CreateStrictMock<DefaultAwsKmsClientFactory>(TimeProvider.System);
+        mock.CallBase = true;
+        return mock;
+    }
 
     // Builds a client of an assumed role without any network call.
     private static AssumedRoleKmsClient CreateTestClient(string region)
@@ -137,7 +142,7 @@ public class DefaultAwsKmsClientFactoryTests
         var access = CreateAccess();
         var assumed = CreateTestClient(Region);
         var mock = CreatePartialFactory();
-        mock.Setup(x => x.CreateAssumedRoleClient(Region, access)).Returns(assumed);
+        mock.Setup(x => x.CreateAssumedRoleClient(Region, access)).Returns(assumed).Verifiable();
         using var factory = mock.Object;
 
         var first = await GetAccessClientAsync(factory, Region, access, CancellationToken.None);
@@ -158,7 +163,8 @@ public class DefaultAwsKmsClientFactoryTests
     {
         var mock = CreatePartialFactory();
         mock.Setup(x => x.CreateAssumedRoleClient(It.IsAny<string>(), It.IsAny<RemoteKeyAccess>()))
-            .Returns((string region, RemoteKeyAccess _) => CreateTestClient(region));
+            .Returns((string region, RemoteKeyAccess _) => CreateTestClient(region))
+            .Verifiable();
         using var factory = mock.Object;
 
         var clients = new[]
@@ -194,12 +200,38 @@ public class DefaultAwsKmsClientFactoryTests
     }
 
     [Fact]
+    public async Task ExecuteAsync_BindingAndSessionNameThatJoinToTheSameText_RunsOperationsWithAnotherClient()
+    {
+        var mock = CreatePartialFactory();
+        mock.Setup(x => x.CreateAssumedRoleClient(Region, It.IsAny<RemoteKeyAccess>()))
+            .Returns(() => CreateTestClient(Region))
+            .Verifiable();
+        using var factory = mock.Object;
+
+        var first = await GetAccessClientAsync(
+            factory,
+            Region,
+            CreateAccess(binding: "a|b", sessionName: "c"),
+            CancellationToken.None
+        );
+        var second = await GetAccessClientAsync(
+            factory,
+            Region,
+            CreateAccess(binding: "a", sessionName: "b|c"),
+            CancellationToken.None
+        );
+
+        Assert.NotSame(first, second);
+    }
+
+    [Fact]
     public async Task ExecuteAsync_FirstOperationOfAnAccessFails_CreatesAnotherClientOnTheNextCall()
     {
         var access = CreateAccess();
         var mock = CreatePartialFactory();
         mock.Setup(x => x.CreateAssumedRoleClient(Region, access))
-            .Returns(() => CreateTestClient(Region));
+            .Returns(() => CreateTestClient(Region))
+            .Verifiable();
         using var factory = mock.Object;
         var failure = new InvalidOperationException("The role cannot be assumed.");
 
