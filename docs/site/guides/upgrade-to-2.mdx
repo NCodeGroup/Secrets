@@ -31,7 +31,7 @@ holds `Name`. Each member keeps its 1.x signature
 | `IRemoteKeyProvider.DestroyKeyAsync` | `IRemoteKeyManager.DestroyKeyAsync` |
 | `IRemoteKeyProvider.IsInLocation` | `IRemoteKeyManager.IsInLocation` |
 | `IRemoteKeyProviderCatalog` | `IRemoteKeyServiceCatalog` |
-| `IRemoteKeyProviderCatalog.TryGetProvider` | `IRemoteKeyServiceCatalog.TryGet<TContract>` |
+| `IRemoteKeyProviderCatalog.TryGetProvider` | `TryGet<TContract>`, an extension of `IRemoteKeyServiceCatalog` in `RemoteKeyServiceCatalogExtensions`, or `IRemoteKeyServiceCatalog.TryGetServices` for every contract of a name |
 | `RemoteKeyBinding.Provider` | `RemoteKeyBinding.Services` |
 | `RemoteKeyResolution.Provider` | `RemoteKeyResolution.Services` |
 
@@ -50,24 +50,54 @@ holds `Name`. Each member keeps its 1.x signature
 The provider packages keep only their `DefaultRegistration` and options classes public
 ([ADR-1746](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1746-the-provider-packages-vendor-types-are-internal-and-each-service-has-one-configuration-section-for-every-role.md)).
 Each service answers what the identifier types did without a call: `TryValidateKeyId` checks a key's identifier,
-`TryValidateIdentity` an identity, and `TryGetLocation` gives the region or location a key's identifier names.
+`TryValidateIdentity` an identity, and `TryGetLocation` gives the region or location a key's identifier names. Every
+contract extends `IRemoteKeyService`, so each one has them, such as
+`catalog.TryGet<IRemoteKeySigner>("aws-kms", out var signer)` and then `signer.TryValidateKeyId(keyId, out var failure)`.
+A service's `IRemoteKeyWrapper` takes other identifiers than its other contracts where a row says so. A member whose
+row says none has no public replacement: code that needs it keeps a check of its own.
 
-| 1.x type | 2.0 |
+### AWS KMS
+
+| 1.x member | 2.0 |
 | --- | --- |
-| `AwsKmsKeyArn` | `TryValidateKeyId` and `TryGetLocation` of the `aws-kms` service |
-| `AzureKeyVaultKeyId` | `TryValidateKeyId` of the `azure-key-vault` service |
-| `GoogleCloudKmsKeyName` | `TryValidateKeyId` and `TryGetLocation` of the `google-cloud-kms` service |
-| `GoogleCloudKmsChecksum` | none: the service checks each CRC32C itself |
-| `AwsKmsClientConfiguration` | none: the service configures its clients |
-| `IAwsKmsClientFactory` | a contract, such as `IRemoteKeyWrapper` |
-| `DefaultAwsKmsClientFactory` | a contract, such as `IRemoteKeyWrapper` |
-| `IAzureKeyVaultClientFactory` | a contract, such as `IRemoteKeyWrapper` |
-| `DefaultAzureKeyVaultClientFactory` | a contract, such as `IRemoteKeyWrapper` |
-| `AzureDirectoryClients` | `RemoteKeyAccess.Identity` names the directory |
-| `IGoogleCloudKmsClientFactory` | a contract, such as `IRemoteKeyWrapper` |
-| `DefaultGoogleCloudKmsClientFactory` | a contract, such as `IRemoteKeyWrapper` |
-| `IKeyRingKeyOpener` | none: the key ring opens its keys itself |
-| `DefaultKeyRingKeyOpener` | none: the key ring opens its keys itself |
+| `AwsKmsKeyArn.IsValid` | `TryValidateKeyId` of any `aws-kms` contract |
+| `AwsKmsKeyArn.GetRegion` | `TryGetLocation` of any `aws-kms` contract |
+| `AwsKmsClientConfiguration.Create`, `AwsKmsClientConfiguration.CreateWithoutRetry`, `AwsKmsClientConfiguration.MaxErrorRetry` | none: the service configures its own clients, with the SDK's standard retry mode and three retries, and none for a call that creates a key |
+| `IAwsKmsClientFactory.ExecuteAsync`, `IAwsKmsClientFactory.ExecuteWithoutRetryAsync` | the contract of the operation, such as `IRemoteKeySigner.SignAsync` or `IRemoteKeyWrapper.WrapAsync`; a call no contract makes uses an `AmazonKeyManagementServiceClient` of your own |
+| `DefaultAwsKmsClientFactory` and its constructor, `DefaultAwsKmsClientFactory.ExecuteAsync`, `DefaultAwsKmsClientFactory.ExecuteWithoutRetryAsync`, `DefaultAwsKmsClientFactory.Dispose` | as for `IAwsKmsClientFactory`; the service creates and disposes its clients |
+
+### Azure Key Vault
+
+| 1.x member | 2.0 |
+| --- | --- |
+| `AzureKeyVaultKeyId.IsKeyVersionId` | `TryValidateKeyId` of the `azure-key-vault` service's `IRemotePublicKeyReader`, `IRemoteKeySigner`, `IRemoteKeyDecryptor` or `IRemoteKeyManager`, which take only a key version's identifier |
+| `AzureKeyVaultKeyId.IsKeyId` | `TryValidateKeyId` of the `azure-key-vault` service's `IRemoteKeyWrapper`, which takes a key's identifier with or without a version, on a host that ends in an allowed suffix |
+| `AzureKeyVaultKeyId.IsVersionOf`, `AzureKeyVaultKeyId.GetKeyIdWithoutVersion` | none |
+| `IAzureKeyVaultClientFactory.ExecuteAsync`, `IAzureKeyVaultClientFactory.ExecuteKeyClientAsync`, `IAzureKeyVaultClientFactory.ExecuteKeyClientWithoutRetryAsync` | the contract of the operation, such as `IRemoteKeySigner.SignAsync` or `IRemoteKeyWrapper.WrapAsync`; a call no contract makes uses a `CryptographyClient` or `KeyClient` of your own |
+| `DefaultAzureKeyVaultClientFactory` and its constructor, `DefaultAzureKeyVaultClientFactory.ExecuteAsync`, `DefaultAzureKeyVaultClientFactory.ExecuteKeyClientAsync`, `DefaultAzureKeyVaultClientFactory.ExecuteKeyClientWithoutRetryAsync` | as for `IAzureKeyVaultClientFactory` |
+| `AzureDirectoryClients.Create`, `AzureDirectoryClients.GetClient`, `AzureDirectoryClients.GetKeyClient`, `AzureDirectoryClients.GetKeyClientWithoutRetry` | a request's `RemoteKeyAccess.Identity` names the Microsoft Entra directory, by its identifier or its domain name, and the service builds that directory's clients |
+
+`TryGetLocation` of an `azure-key-vault` contract always returns `false`, since a key's identifier names a vault, not
+a region.
+
+### Google Cloud KMS
+
+| 1.x member | 2.0 |
+| --- | --- |
+| `GoogleCloudKmsKeyName.IsCryptoKeyVersionName` | `TryValidateKeyId` of the `google-cloud-kms` service's `IRemotePublicKeyReader`, `IRemoteKeySigner`, `IRemoteKeyDecryptor`, `IRemoteKeyDecapsulator` or `IRemoteKeyManager`, which take only a crypto key version's name |
+| `GoogleCloudKmsKeyName.IsCryptoKeyName` | none alone: `TryValidateKeyId` of the `google-cloud-kms` service's `IRemoteKeyWrapper` takes a crypto key's name or a crypto key version's |
+| `GoogleCloudKmsKeyName.GetLocation` | `TryGetLocation` of a `google-cloud-kms` contract, for a name its `TryValidateKeyId` takes |
+| `GoogleCloudKmsKeyName.IsKeyRingName`, `GoogleCloudKmsKeyName.GetCryptoKeyName` | none |
+| `GoogleCloudKmsChecksum.Compute` | none: the service checks each CRC32C itself |
+| `IGoogleCloudKmsClientFactory.ExecuteAsync` | the contract of the operation, such as `IRemoteKeySigner.SignAsync` or `IRemoteKeyWrapper.WrapAsync`; a call no contract makes uses a `KeyManagementServiceClient` of your own |
+| `DefaultGoogleCloudKmsClientFactory` and its constructor, `DefaultGoogleCloudKmsClientFactory.ExecuteAsync` | as for `IGoogleCloudKmsClientFactory` |
+
+### Key ring
+
+| 1.x member | 2.0 |
+| --- | --- |
+| `IKeyRingKeyOpener.OpenRsa`, `IKeyRingKeyOpener.OpenRsaPublicKey`, `IKeyRingKeyOpener.OpenEcdsa`, `IKeyRingKeyOpener.OpenEcdsaPublicKey`, `IKeyRingKeyOpener.OpenEcdh`, `IKeyRingKeyOpener.OpenEcdhPublicKey` | none: the `key-ring` service opens its keys itself; a test that replaced the opener mocks the contract it calls, such as `IRemoteKeySigner` |
+| `DefaultKeyRingKeyOpener` and its constructor, `DefaultKeyRingKeyOpener.OpenRsa`, `DefaultKeyRingKeyOpener.OpenRsaPublicKey`, `DefaultKeyRingKeyOpener.OpenEcdsa`, `DefaultKeyRingKeyOpener.OpenEcdsaPublicKey`, `DefaultKeyRingKeyOpener.OpenEcdh`, `DefaultKeyRingKeyOpener.OpenEcdhPublicKey` | as for `IKeyRingKeyOpener` |
 
 Code that called a key management service through a client to wrap a key of its own uses `IRemoteKeyWrapper`, as
 [Wrap a key](/guides/wrap-a-key/) shows, and reaches a key another identity holds through the request's
@@ -77,17 +107,17 @@ Code that called a key management service through a client to wrap a key of its 
 
 `NCode.Secrets` 1.x forwarded seven types to `NCode.Secrets.Abstractions`, where they keep their namespaces. Source
 that references `NCode.Secrets` compiles unchanged, since it references `NCode.Secrets.Abstractions`; rebuild an
-assembly compiled against 1.x, which looks for them in `NCode.Secrets`.
+assembly compiled against 1.x, which looks for them in `NCode.Secrets`. Each member keeps its name and its signature.
 
-| Type | Namespace |
-| --- | --- |
-| `SymmetricSecretKeyExtensions` | `NCode.Secrets.Keys` |
-| `MlDsaParameterSets` | `NCode.Secrets.KeyTypes` |
-| `MlKemParameterSets` | `NCode.Secrets.KeyTypes` |
-| `SlhDsaParameterSets` | `NCode.Secrets.KeyTypes` |
-| `SecretKeyMaterialProtectorExtensions` | `NCode.Secrets.KeyMaterial` |
-| `SecretKeyCriteriaExtensions` | `NCode.Secrets.Collections` |
-| `SecretKeyCollectionExtensions` | `NCode.Secrets.Collections` |
+| Type | Namespace | Members |
+| --- | --- | --- |
+| `SymmetricSecretKeyExtensions` | `NCode.Secrets.Keys` | `SymmetricSecretKeyExtensions.RentPrivateKey` |
+| `MlDsaParameterSets` | `NCode.Secrets.KeyTypes` | `MlDsaParameterSets.All`, `MlDsaParameterSets.TryGetByName`, `MlDsaParameterSets.TryGetByKeySizeBits` |
+| `MlKemParameterSets` | `NCode.Secrets.KeyTypes` | `MlKemParameterSets.All`, `MlKemParameterSets.TryGetByName`, `MlKemParameterSets.TryGetByKeySizeBits` |
+| `SlhDsaParameterSets` | `NCode.Secrets.KeyTypes` | `SlhDsaParameterSets.All`, `SlhDsaParameterSets.TryGetByName` |
+| `SecretKeyMaterialProtectorExtensions` | `NCode.Secrets.KeyMaterial` | `SecretKeyMaterialProtectorExtensions.Protect`, `SecretKeyMaterialProtectorExtensions.RentUnprotected`, `SecretKeyMaterialProtectorExtensions.Unprotect`, `SecretKeyMaterialProtectorExtensions.UnprotectPkcs8PrivateKey` |
+| `SecretKeyCriteriaExtensions` | `NCode.Secrets.Collections` | `SecretKeyCriteriaExtensions.Matches` |
+| `SecretKeyCollectionExtensions` | `NCode.Secrets.Collections` | `SecretKeyCollectionExtensions.GetActive`, `SecretKeyCollectionExtensions.GetValid`, `SecretKeyCollectionExtensions.Match`, `SecretKeyCollectionExtensions.TryGetCurrent` |
 
 ## Size checks
 
