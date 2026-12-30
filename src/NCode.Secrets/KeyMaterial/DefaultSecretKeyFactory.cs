@@ -480,6 +480,114 @@ internal class DefaultSecretKeyFactory(
     }
 
     /// <summary>
+    /// Creates the <see cref="CryptographicException"/> for an encrypted key whose ciphertext the BCL's block cipher
+    /// refused with an <see cref="ArgumentOutOfRangeException"/>, a malformed key like any other, which only
+    /// <see cref="CryptographicException"/> documents. See ADR-1667 decision 3.
+    /// </summary>
+    /// <param name="exception">The exception the BCL threw, which becomes the inner exception.</param>
+    /// <returns>The exception to throw.</returns>
+    private static CryptographicException CreateMalformedEncryptedKeyException(
+        ArgumentOutOfRangeException exception
+    ) => new("The encrypted private key is malformed.", exception);
+
+    // These post-quantum members are [Experimental] (SYSLIB5006) but spec-fixed. See NCodeGroup/Jose ADR-1118 and
+    // ADR-1590 decision 5. Each import maps the exception separately because its parameters are ref structs, which a
+    // generic wrapper can't take.
+#pragma warning disable SYSLIB5006
+    /// <summary>
+    /// Imports an encrypted <c>PKCS#8</c> ML-DSA private key, and reports a ciphertext the BCL's block cipher refuses as a
+    /// <see cref="CryptographicException"/>.
+    /// </summary>
+    /// <param name="bytes">The <c>PKCS#8</c> <c>EncryptedPrivateKeyInfo</c>.</param>
+    /// <param name="password">The password that decrypts the private key.</param>
+    /// <returns>The imported key, which the caller owns and disposes.</returns>
+    /// <exception cref="CryptographicException">The encrypted key is malformed or the password is wrong.</exception>
+    private static MLDsa ImportMLDsaEncryptedPkcs8(
+        ReadOnlySpan<byte> bytes,
+        ReadOnlySpan<char> password
+    )
+    {
+        try
+        {
+            return MLDsa.ImportEncryptedPkcs8PrivateKey(password, bytes);
+        }
+        catch (ArgumentOutOfRangeException exception)
+        {
+            throw CreateMalformedEncryptedKeyException(exception);
+        }
+    }
+
+    /// <summary>
+    /// Imports an encrypted <c>PKCS#8</c> ML-KEM private key, and reports a ciphertext the BCL's block cipher refuses as a
+    /// <see cref="CryptographicException"/>.
+    /// </summary>
+    /// <param name="bytes">The <c>PKCS#8</c> <c>EncryptedPrivateKeyInfo</c>.</param>
+    /// <param name="password">The password that decrypts the private key.</param>
+    /// <returns>The imported key, which the caller owns and disposes.</returns>
+    /// <exception cref="CryptographicException">The encrypted key is malformed or the password is wrong.</exception>
+    private static MLKem ImportMLKemEncryptedPkcs8(
+        ReadOnlySpan<byte> bytes,
+        ReadOnlySpan<char> password
+    )
+    {
+        try
+        {
+            return MLKem.ImportEncryptedPkcs8PrivateKey(password, bytes);
+        }
+        catch (ArgumentOutOfRangeException exception)
+        {
+            throw CreateMalformedEncryptedKeyException(exception);
+        }
+    }
+
+    /// <summary>
+    /// Imports an encrypted <c>PKCS#8</c> SLH-DSA private key, and reports a ciphertext the BCL's block cipher refuses as a
+    /// <see cref="CryptographicException"/>.
+    /// </summary>
+    /// <param name="bytes">The <c>PKCS#8</c> <c>EncryptedPrivateKeyInfo</c>.</param>
+    /// <param name="password">The password that decrypts the private key.</param>
+    /// <returns>The imported key, which the caller owns and disposes.</returns>
+    /// <exception cref="CryptographicException">The encrypted key is malformed or the password is wrong.</exception>
+    private static SlhDsa ImportSlhDsaEncryptedPkcs8(
+        ReadOnlySpan<byte> bytes,
+        ReadOnlySpan<char> password
+    )
+    {
+        try
+        {
+            return SlhDsa.ImportEncryptedPkcs8PrivateKey(password, bytes);
+        }
+        catch (ArgumentOutOfRangeException exception)
+        {
+            throw CreateMalformedEncryptedKeyException(exception);
+        }
+    }
+
+    /// <summary>
+    /// Imports an encrypted <c>PKCS#8</c> composite ML-DSA private key, and reports a ciphertext the BCL's block cipher refuses as a
+    /// <see cref="CryptographicException"/>.
+    /// </summary>
+    /// <param name="bytes">The <c>PKCS#8</c> <c>EncryptedPrivateKeyInfo</c>.</param>
+    /// <param name="password">The password that decrypts the private key.</param>
+    /// <returns>The imported key, which the caller owns and disposes.</returns>
+    /// <exception cref="CryptographicException">The encrypted key is malformed or the password is wrong.</exception>
+    private static CompositeMLDsa ImportCompositeMLDsaEncryptedPkcs8(
+        ReadOnlySpan<byte> bytes,
+        ReadOnlySpan<char> password
+    )
+    {
+        try
+        {
+            return CompositeMLDsa.ImportEncryptedPkcs8PrivateKey(password, bytes);
+        }
+        catch (ArgumentOutOfRangeException exception)
+        {
+            throw CreateMalformedEncryptedKeyException(exception);
+        }
+    }
+#pragma warning restore SYSLIB5006
+
+    /// <summary>
     /// Throws when an import read fewer bytes than its caller passed, so bytes that follow a key are rejected instead
     /// of dropped.
     /// </summary>
@@ -503,6 +611,7 @@ internal class DefaultSecretKeyFactory(
     /// <param name="chars">The encrypted private key using <c>PEM</c> encoding.</param>
     /// <param name="password">The password that decrypts the private key.</param>
     /// <exception cref="ArgumentException">The <c>PEM</c> holds no encrypted private key, or more than one.</exception>
+    /// <exception cref="CryptographicException">The private key's ciphertext is truncated.</exception>
     private static void ImportEncryptedPem(
         AsymmetricAlgorithm key,
         ReadOnlySpan<char> chars,
@@ -512,6 +621,10 @@ internal class DefaultSecretKeyFactory(
         try
         {
             key.ImportFromEncryptedPem(chars, password);
+        }
+        catch (ArgumentOutOfRangeException exception)
+        {
+            throw CreateMalformedEncryptedKeyException(exception);
         }
         catch (ArgumentException exception)
         {
@@ -623,7 +736,15 @@ internal class DefaultSecretKeyFactory(
     )
     {
         using var key = RSA.Create();
-        key.ImportEncryptedPkcs8PrivateKey(password, bytes, out var bytesRead);
+        int bytesRead;
+        try
+        {
+            key.ImportEncryptedPkcs8PrivateKey(password, bytes, out bytesRead);
+        }
+        catch (ArgumentOutOfRangeException exception)
+        {
+            throw CreateMalformedEncryptedKeyException(exception);
+        }
         ThrowIfBytesRemain(bytesRead, bytes.Length, "encrypted PKCS#8 private key");
 
         return CreateRsa(metadata, key, certificate);
@@ -839,6 +960,10 @@ internal class DefaultSecretKeyFactory(
         {
             throw CreateUnsupportedCurveException(exception);
         }
+        catch (ArgumentOutOfRangeException exception)
+        {
+            throw CreateMalformedEncryptedKeyException(exception);
+        }
 
         ThrowIfBytesRemain(bytesRead, bytes.Length, "encrypted PKCS#8 private key");
 
@@ -1021,6 +1146,7 @@ internal class DefaultSecretKeyFactory(
     /// <param name="password">The password that decrypts the private key.</param>
     /// <returns>The <c>ML-DSA</c> key.</returns>
     /// <exception cref="ArgumentException">The <c>PEM</c> holds no encrypted private key, or more than one.</exception>
+    /// <exception cref="CryptographicException">The private key's ciphertext is truncated.</exception>
     private static MLDsa ImportMLDsaEncryptedPem(
         ReadOnlySpan<char> chars,
         ReadOnlySpan<char> password
@@ -1029,6 +1155,10 @@ internal class DefaultSecretKeyFactory(
         try
         {
             return MLDsa.ImportFromEncryptedPem(chars, password);
+        }
+        catch (ArgumentOutOfRangeException exception)
+        {
+            throw CreateMalformedEncryptedKeyException(exception);
         }
         catch (ArgumentException exception)
         {
@@ -1044,7 +1174,7 @@ internal class DefaultSecretKeyFactory(
         X509Certificate2? certificate = null
     )
     {
-        using var key = MLDsa.ImportEncryptedPkcs8PrivateKey(password, bytes);
+        using var key = ImportMLDsaEncryptedPkcs8(bytes, password);
         return CreateAkp(metadata, key, certificate);
     }
 
@@ -1064,7 +1194,7 @@ internal class DefaultSecretKeyFactory(
     {
         try
         {
-            return MLDsa.ImportEncryptedPkcs8PrivateKey(password, bytes);
+            return ImportMLDsaEncryptedPkcs8(bytes, password);
         }
         catch (CryptographicException exception)
         {
@@ -1346,6 +1476,12 @@ internal class DefaultSecretKeyFactory(
             failures.Add(exception);
             return false;
         }
+        catch (ArgumentOutOfRangeException exception)
+        {
+            var malformed = CreateMalformedEncryptedKeyException(exception);
+            failures.Add(malformed);
+            return false;
+        }
         catch (PlatformNotSupportedException exception) when (key is ECAlgorithm)
         {
             // See ADR-1609.
@@ -1547,6 +1683,10 @@ internal class DefaultSecretKeyFactory(
         {
             key = MLKem.ImportFromEncryptedPem(chars, password);
         }
+        catch (ArgumentOutOfRangeException exception)
+        {
+            throw CreateMalformedEncryptedKeyException(exception);
+        }
         catch (ArgumentException exception)
         {
             throw new ArgumentException(NotOneEncryptedPrivateKeyMessage, nameof(chars), exception);
@@ -1564,7 +1704,7 @@ internal class DefaultSecretKeyFactory(
         X509Certificate2? certificate = null
     )
     {
-        using var key = MLKem.ImportEncryptedPkcs8PrivateKey(password, bytes);
+        using var key = ImportMLKemEncryptedPkcs8(bytes, password);
         return CreateMlKem(metadata, key, certificate);
     }
 
@@ -1589,7 +1729,7 @@ internal class DefaultSecretKeyFactory(
 
         try
         {
-            return MLKem.ImportEncryptedPkcs8PrivateKey(password, bytes);
+            return ImportMLKemEncryptedPkcs8(bytes, password);
         }
         catch (CryptographicException exception)
         {
@@ -1756,6 +1896,10 @@ internal class DefaultSecretKeyFactory(
         {
             key = SlhDsa.ImportFromEncryptedPem(chars, password);
         }
+        catch (ArgumentOutOfRangeException exception)
+        {
+            throw CreateMalformedEncryptedKeyException(exception);
+        }
         catch (ArgumentException exception)
         {
             throw new ArgumentException(NotOneEncryptedPrivateKeyMessage, nameof(chars), exception);
@@ -1773,7 +1917,7 @@ internal class DefaultSecretKeyFactory(
         X509Certificate2? certificate = null
     )
     {
-        using var key = SlhDsa.ImportEncryptedPkcs8PrivateKey(password, bytes);
+        using var key = ImportSlhDsaEncryptedPkcs8(bytes, password);
         return CreateSlhDsa(metadata, key, certificate);
     }
 
@@ -1798,7 +1942,7 @@ internal class DefaultSecretKeyFactory(
 
         try
         {
-            return SlhDsa.ImportEncryptedPkcs8PrivateKey(password, bytes);
+            return ImportSlhDsaEncryptedPkcs8(bytes, password);
         }
         catch (CryptographicException exception)
         {
@@ -1993,6 +2137,10 @@ internal class DefaultSecretKeyFactory(
         {
             key = CompositeMLDsa.ImportFromEncryptedPem(chars, password);
         }
+        catch (ArgumentOutOfRangeException exception)
+        {
+            throw CreateMalformedEncryptedKeyException(exception);
+        }
         catch (ArgumentException exception)
         {
             throw new ArgumentException(NotOneEncryptedPrivateKeyMessage, nameof(chars), exception);
@@ -2010,7 +2158,7 @@ internal class DefaultSecretKeyFactory(
         X509Certificate2? certificate = null
     )
     {
-        using var key = CompositeMLDsa.ImportEncryptedPkcs8PrivateKey(password, bytes);
+        using var key = ImportCompositeMLDsaEncryptedPkcs8(bytes, password);
         return CreateCompositeMlDsa(metadata, key, certificate);
     }
 
@@ -2035,7 +2183,7 @@ internal class DefaultSecretKeyFactory(
 
         try
         {
-            return CompositeMLDsa.ImportEncryptedPkcs8PrivateKey(password, bytes);
+            return ImportCompositeMLDsaEncryptedPkcs8(bytes, password);
         }
         catch (CryptographicException exception)
         {
