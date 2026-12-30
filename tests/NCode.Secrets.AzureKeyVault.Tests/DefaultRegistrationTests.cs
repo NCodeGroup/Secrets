@@ -88,7 +88,9 @@ public class DefaultRegistrationTests : BaseTests
         var catalog = provider.GetRequiredService<IRemoteKeyServiceCatalog>();
         var descriptorCatalog = provider.GetRequiredService<IRemoteKeyDescriptorCatalog>();
 
-        Assert.True(catalog.TryGetManager(RemoteKeyProviderNames.AzureKeyVault, out var manager));
+        Assert.True(
+            catalog.TryGet<IRemoteKeyManager>(RemoteKeyProviderNames.AzureKeyVault, out var manager)
+        );
         Assert.Equal(RemoteKeyProviderNames.AzureKeyVault, manager.Name);
         Assert.True(
             descriptorCatalog.TryGetAlgorithm(
@@ -124,12 +126,14 @@ public class DefaultRegistrationTests : BaseTests
 
         Assert.True(catalog.TryGetServices(RemoteKeyProviderNames.AzureKeyVault, out var services));
         Assert.Equal(RemoteKeyProviderNames.AzureKeyVault, services.Name);
-        Assert.IsType<AzureKeyVaultRemoteKeyProvider>(services.PublicKeyReader);
-        Assert.NotNull(services.Signer);
-        Assert.NotNull(services.Decryptor);
-        Assert.Null(services.KeyAgreement);
-        Assert.Null(services.Decapsulator);
-        Assert.NotNull(services.Manager);
+        Assert.IsType<AzureKeyVaultRemoteKeyProvider>(
+            services.GetRequired<IRemotePublicKeyReader>()
+        );
+        Assert.True(services.TryGet<IRemoteKeySigner>(out _));
+        Assert.True(services.TryGet<IRemoteKeyDecryptor>(out _));
+        Assert.False(services.TryGet<IRemoteKeyAgreement>(out _));
+        Assert.False(services.TryGet<IRemoteKeyDecapsulator>(out _));
+        Assert.True(services.TryGet<IRemoteKeyManager>(out _));
     }
 
     [Fact]
@@ -268,10 +272,14 @@ public class DefaultRegistrationTests : BaseTests
             .GetRequiredService<IOptions<AzureKeyVaultRemoteKeyProviderOptions>>()
             .Value;
 
-        Assert.True(catalog.TryGetWrapper(RemoteKeyProviderNames.AzureKeyVault, out var wrapper));
+        Assert.True(
+            catalog.TryGet<IRemoteKeyWrapper>(RemoteKeyProviderNames.AzureKeyVault, out var wrapper)
+        );
         Assert.Equal(RemoteKeyProviderNames.AzureKeyVault, wrapper.Name);
         Assert.False(wrapper.BindsContext);
-        Assert.False(catalog.TryGetManager(RemoteKeyProviderNames.AzureKeyVault, out _));
+        Assert.False(
+            catalog.TryGet<IRemoteKeyManager>(RemoteKeyProviderNames.AzureKeyVault, out _)
+        );
         Assert.Equal([".vault.azure.net"], options.AllowedHostSuffixes);
     }
 
@@ -302,8 +310,8 @@ public class DefaultRegistrationTests : BaseTests
             .Value;
 
         startupValidator.Validate();
-        Assert.True(catalog.TryGetWrapper(RemoteKeyProviderNames.AzureKeyVault, out _));
-        Assert.True(catalog.TryGetManager(RemoteKeyProviderNames.AzureKeyVault, out _));
+        Assert.True(catalog.TryGet<IRemoteKeyWrapper>(RemoteKeyProviderNames.AzureKeyVault, out _));
+        Assert.True(catalog.TryGet<IRemoteKeyManager>(RemoteKeyProviderNames.AzureKeyVault, out _));
         Assert.Equal([".vault.azure.net"], options.AllowedHostSuffixes);
     }
 
