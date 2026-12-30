@@ -1,7 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-namespace NCode.Secrets.AwsKms.Facades;
+namespace NCode.Secrets.Facades;
 
 /// <summary>
 /// Holds one client of a <see cref="KeyAccessClientCache{TClient}"/>: the lazily created client, the uses that are in

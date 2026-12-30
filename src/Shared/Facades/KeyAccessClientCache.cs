@@ -3,7 +3,7 @@
 
 using System.Collections.Concurrent;
 
-namespace NCode.Secrets.AzureKeyVault.Facades;
+namespace NCode.Secrets.Facades;
 
 /// <summary>
 /// Caches the clients that reach a key through the identity of an access, and runs each operation with such a client.
@@ -24,7 +24,8 @@ namespace NCode.Secrets.AzureKeyVault.Facades;
 /// longer than the idle timeout, with nothing in flight, is removed by the next use of the cache.
 /// </para>
 /// <para>
-/// Each provider package keeps its own copy of this class, since the packages share no internal code.
+/// The provider packages share no internal assembly, so each compiles this one source as an internal class of its
+/// own, in its own <c>Facades</c> namespace, as <c>src/Shared/KeyAccessClientCache.targets</c> writes it.
 /// </para>
 /// </remarks>
 /// <param name="timeProvider">The provider of the timestamps that measure how long an entry is idle.</param>
