@@ -109,27 +109,25 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
         );
     }
 
+    [Fact]
+    public void CreateRsaEncryptedPem_WithATruncatedCiphertext_ThrowsACryptographicException()
+    {
+        var factory = CreateSecretKeyFactory();
+        using var rsa = RSA.Create(2048);
+        var encrypted = rsa.ExportEncryptedPkcs8PrivateKey(Password, Pbe);
+        var truncated = TruncateCiphertext(encrypted);
+        var pem = PemEncoding.WriteString("ENCRYPTED PRIVATE KEY", truncated);
+
+        var exception = Assert.Throws<CryptographicException>(() =>
+            factory.CreateRsaEncryptedPem(new KeyMetadata(), pem, Password)
+        );
+
+        Assert.IsType<ArgumentOutOfRangeException>(exception.InnerException);
+    }
+
     #endregion
 
     #region CreateRsaEncryptedPkcs8 Tests
-
-    // A ciphertext of the length the platform's block cipher refuses, as a fuzzer finds it, which the BCL reports with
-    // ArgumentOutOfRangeException instead of CryptographicException.
-    private static byte[] TruncateCiphertext(byte[] encryptedPkcs8)
-    {
-        var reader = new AsnReader(encryptedPkcs8, AsnEncodingRules.DER).ReadSequence();
-        var algorithm = reader.ReadEncodedValue();
-        var ciphertext = reader.ReadOctetString();
-
-        var writer = new AsnWriter(AsnEncodingRules.DER);
-        using (writer.PushSequence())
-        {
-            writer.WriteEncodedValue(algorithm.Span);
-            writer.WriteOctetString(ciphertext.AsSpan(0, ciphertext.Length - 1));
-        }
-
-        return writer.Encode();
-    }
 
     [Fact]
     public void CreateRsaEncryptedPkcs8_WithATruncatedCiphertext_ThrowsACryptographicException()
@@ -138,51 +136,11 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
         using var rsa = RSA.Create(2048);
         var truncated = TruncateCiphertext(rsa.ExportEncryptedPkcs8PrivateKey(Password, Pbe));
 
-        var exception = Assert.ThrowsAny<CryptographicException>(() =>
+        var exception = Assert.Throws<CryptographicException>(() =>
             factory.CreateRsaEncryptedPkcs8(new KeyMetadata(), truncated, Password)
         );
 
         Assert.IsType<ArgumentOutOfRangeException>(exception.InnerException);
-    }
-
-    [Fact]
-    public void CreateEccEncryptedPkcs8_WithATruncatedCiphertext_ThrowsACryptographicException()
-    {
-        var factory = CreateSecretKeyFactory();
-        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        var truncated = TruncateCiphertext(ecdsa.ExportEncryptedPkcs8PrivateKey(Password, Pbe));
-
-        var exception = Assert.ThrowsAny<CryptographicException>(() =>
-            factory.CreateEccEncryptedPkcs8(new KeyMetadata(), truncated, Password)
-        );
-
-        Assert.IsType<ArgumentOutOfRangeException>(exception.InnerException);
-    }
-
-    [Fact]
-    public void CreateEncryptedPkcs8_WithATruncatedCiphertext_ThrowsACryptographicException()
-    {
-        var factory = CreateSecretKeyFactory();
-        using var rsa = RSA.Create(2048);
-        var truncated = TruncateCiphertext(rsa.ExportEncryptedPkcs8PrivateKey(Password, Pbe));
-
-        Assert.ThrowsAny<CryptographicException>(() =>
-            factory.CreateEncryptedPkcs8(new KeyMetadata(), truncated, Password)
-        );
-    }
-
-    [Fact]
-    public void CreateAkpEncryptedPkcs8_WithATruncatedCiphertext_ThrowsACryptographicException()
-    {
-        Assert.SkipUnless(MLDsa.IsSupported, PostQuantumSkipReasons.MLDsaMissing);
-
-        var factory = CreateSecretKeyFactory();
-        using var mlDsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa65);
-        var truncated = TruncateCiphertext(mlDsa.ExportEncryptedPkcs8PrivateKey(Password, Pbe));
-
-        Assert.ThrowsAny<CryptographicException>(() =>
-            factory.CreateAkpEncryptedPkcs8(new KeyMetadata(), truncated, Password)
-        );
     }
 
     [Fact]
@@ -297,6 +255,20 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
         );
     }
 
+    [Fact]
+    public void CreateEccEncryptedPkcs8_WithATruncatedCiphertext_ThrowsACryptographicException()
+    {
+        var factory = CreateSecretKeyFactory();
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var truncated = TruncateCiphertext(ecdsa.ExportEncryptedPkcs8PrivateKey(Password, Pbe));
+
+        var exception = Assert.Throws<CryptographicException>(() =>
+            factory.CreateEccEncryptedPkcs8(new KeyMetadata(), truncated, Password)
+        );
+
+        Assert.IsType<ArgumentOutOfRangeException>(exception.InnerException);
+    }
+
     #endregion
 
     #region CreateAkpEncryptedPem Tests
@@ -381,6 +353,110 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
         Assert.ThrowsAny<CryptographicException>(() =>
             factory.CreateAkpEncryptedPkcs8(new KeyMetadata(), encrypted, "wrong password")
         );
+    }
+
+    [Fact]
+    public void CreateAkpEncryptedPkcs8_WithATruncatedCiphertext_ThrowsACryptographicException()
+    {
+        Assert.SkipUnless(MLDsa.IsSupported, PostQuantumSkipReasons.MLDsaMissing);
+
+        var factory = CreateSecretKeyFactory();
+        using var mlDsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa65);
+        var truncated = TruncateCiphertext(mlDsa.ExportEncryptedPkcs8PrivateKey(Password, Pbe));
+
+        var exception = Assert.Throws<CryptographicException>(() =>
+            factory.CreateAkpEncryptedPkcs8(new KeyMetadata(), truncated, Password)
+        );
+
+        Assert.IsType<ArgumentOutOfRangeException>(exception.InnerException);
+    }
+
+    #endregion
+
+    #region CreateMlKemEncryptedPkcs8 Tests
+
+    [Fact]
+    public void CreateMlKemEncryptedPkcs8_WithATruncatedCiphertext_ThrowsACryptographicException()
+    {
+        Assert.SkipUnless(MLKem.IsSupported, PostQuantumSkipReasons.MLKemMissing);
+
+        var factory = CreateSecretKeyFactory();
+        using var key = MLKem.GenerateKey(MLKemAlgorithm.MLKem768);
+        var encrypted = key.ExportEncryptedPkcs8PrivateKey(Password, Pbe);
+        var truncated = TruncateCiphertext(encrypted);
+
+        var exception = Assert.Throws<CryptographicException>(() =>
+            factory.CreateMlKemEncryptedPkcs8(new KeyMetadata(), truncated, Password)
+        );
+
+        Assert.IsType<ArgumentOutOfRangeException>(exception.InnerException);
+    }
+
+    #endregion
+
+    #region CreateSlhDsaEncryptedPkcs8 Tests
+
+    [Fact]
+    public void CreateSlhDsaEncryptedPkcs8_WithATruncatedCiphertext_ThrowsACryptographicException()
+    {
+        Assert.SkipUnless(SlhDsa.IsSupported, PostQuantumSkipReasons.SlhDsaMissing);
+
+        var factory = CreateSecretKeyFactory();
+        using var key = SlhDsa.GenerateKey(SlhDsaAlgorithm.SlhDsaSha2_128s);
+        var encrypted = key.ExportEncryptedPkcs8PrivateKey(Password, Pbe);
+        var truncated = TruncateCiphertext(encrypted);
+
+        var exception = Assert.Throws<CryptographicException>(() =>
+            factory.CreateSlhDsaEncryptedPkcs8(new KeyMetadata(), truncated, Password)
+        );
+
+        Assert.IsType<ArgumentOutOfRangeException>(exception.InnerException);
+    }
+
+    #endregion
+
+    #region CreateCompositeMlDsaEncryptedPkcs8 Tests
+
+    [Fact]
+    public void CreateCompositeMlDsaEncryptedPkcs8_WithATruncatedCiphertext_ThrowsACryptographicException()
+    {
+        Assert.SkipUnless(
+            CompositeMLDsa.IsAlgorithmSupported(CompositeMLDsaAlgorithm.MLDsa65WithECDsaP256),
+            PostQuantumSkipReasons.CompositeMLDsaCombinationMissing
+        );
+
+        var factory = CreateSecretKeyFactory();
+        using var key = CompositeMLDsa.GenerateKey(CompositeMLDsaAlgorithm.MLDsa65WithECDsaP256);
+        var encrypted = key.ExportEncryptedPkcs8PrivateKey(Password, Pbe);
+        var truncated = TruncateCiphertext(encrypted);
+
+        var exception = Assert.Throws<CryptographicException>(() =>
+            factory.CreateCompositeMlDsaEncryptedPkcs8(new KeyMetadata(), truncated, Password)
+        );
+
+        Assert.IsType<ArgumentOutOfRangeException>(exception.InnerException);
+    }
+
+    #endregion
+
+    #region Scaffolding
+
+    // A ciphertext of the length the platform's block cipher refuses, as a fuzzer finds it, which the BCL reports with
+    // ArgumentOutOfRangeException instead of CryptographicException.
+    private static byte[] TruncateCiphertext(byte[] encryptedPkcs8)
+    {
+        var reader = new AsnReader(encryptedPkcs8, AsnEncodingRules.DER).ReadSequence();
+        var algorithm = reader.ReadEncodedValue();
+        var ciphertext = reader.ReadOctetString();
+
+        var writer = new AsnWriter(AsnEncodingRules.DER);
+        using (writer.PushSequence())
+        {
+            writer.WriteEncodedValue(algorithm.Span);
+            writer.WriteOctetString(ciphertext.AsSpan(0, ciphertext.Length - 1));
+        }
+
+        return writer.Encode();
     }
 
     #endregion
@@ -1102,6 +1178,18 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
 
         Assert.ThrowsAny<CryptographicException>(() =>
             factory.CreateEncryptedPkcs8(new KeyMetadata(), Ed25519EncryptedPkcs8, Password)
+        );
+    }
+
+    [Fact]
+    public void CreateEncryptedPkcs8_WithATruncatedCiphertext_ThrowsACryptographicException()
+    {
+        var factory = CreateSecretKeyFactory();
+        using var rsa = RSA.Create(2048);
+        var truncated = TruncateCiphertext(rsa.ExportEncryptedPkcs8PrivateKey(Password, Pbe));
+
+        Assert.Throws<CryptographicException>(() =>
+            factory.CreateEncryptedPkcs8(new KeyMetadata(), truncated, Password)
         );
     }
 

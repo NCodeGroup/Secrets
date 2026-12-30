@@ -174,6 +174,11 @@ internal static class SeedCorpus
         );
         WriteFile(folder, "pem", $"{kind.Kind}.pem", kind.Pem);
         WriteFile(folder, "pem", $"{kind.Kind}-encrypted.pem", kind.EncryptedPem);
+        var truncatedPem = PemEncoding.WriteString(
+            "ENCRYPTED PRIVATE KEY",
+            TruncateCiphertext(kind.EncryptedPkcs8)
+        );
+        WriteFile(folder, "pem", $"{kind.Kind}-encrypted-truncated.pem", truncatedPem);
         WriteFile(folder, "spki", $"{kind.Kind}.der", kind.Spki);
         WriteFile(folder, "spki", $"{kind.Kind}.pem", kind.PublicPem);
         WriteFile(folder, "public-key-pem", $"{kind.Kind}.pem", kind.PublicPem);
