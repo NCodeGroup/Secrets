@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Formats.Asn1;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using NCode.Buffers;
@@ -111,6 +112,78 @@ public class DefaultSecretKeyFactoryImportTests : BaseTests
     #endregion
 
     #region CreateRsaEncryptedPkcs8 Tests
+
+    // A ciphertext of the length the platform's block cipher refuses, as a fuzzer finds it, which the BCL reports with
+    // ArgumentOutOfRangeException instead of CryptographicException.
+    private static byte[] TruncateCiphertext(byte[] encryptedPkcs8)
+    {
+        var reader = new AsnReader(encryptedPkcs8, AsnEncodingRules.DER).ReadSequence();
+        var algorithm = reader.ReadEncodedValue();
+        var ciphertext = reader.ReadOctetString();
+
+        var writer = new AsnWriter(AsnEncodingRules.DER);
+        using (writer.PushSequence())
+        {
+            writer.WriteEncodedValue(algorithm.Span);
+            writer.WriteOctetString(ciphertext.AsSpan(0, ciphertext.Length - 1));
+        }
+
+        return writer.Encode();
+    }
+
+    [Fact]
+    public void CreateRsaEncryptedPkcs8_WithATruncatedCiphertext_ThrowsACryptographicException()
+    {
+        var factory = CreateSecretKeyFactory();
+        using var rsa = RSA.Create(2048);
+        var truncated = TruncateCiphertext(rsa.ExportEncryptedPkcs8PrivateKey(Password, Pbe));
+
+        var exception = Assert.ThrowsAny<CryptographicException>(() =>
+            factory.CreateRsaEncryptedPkcs8(new KeyMetadata(), truncated, Password)
+        );
+
+        Assert.IsType<ArgumentOutOfRangeException>(exception.InnerException);
+    }
+
+    [Fact]
+    public void CreateEccEncryptedPkcs8_WithATruncatedCiphertext_ThrowsACryptographicException()
+    {
+        var factory = CreateSecretKeyFactory();
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var truncated = TruncateCiphertext(ecdsa.ExportEncryptedPkcs8PrivateKey(Password, Pbe));
+
+        var exception = Assert.ThrowsAny<CryptographicException>(() =>
+            factory.CreateEccEncryptedPkcs8(new KeyMetadata(), truncated, Password)
+        );
+
+        Assert.IsType<ArgumentOutOfRangeException>(exception.InnerException);
+    }
+
+    [Fact]
+    public void CreateEncryptedPkcs8_WithATruncatedCiphertext_ThrowsACryptographicException()
+    {
+        var factory = CreateSecretKeyFactory();
+        using var rsa = RSA.Create(2048);
+        var truncated = TruncateCiphertext(rsa.ExportEncryptedPkcs8PrivateKey(Password, Pbe));
+
+        Assert.ThrowsAny<CryptographicException>(() =>
+            factory.CreateEncryptedPkcs8(new KeyMetadata(), truncated, Password)
+        );
+    }
+
+    [Fact]
+    public void CreateAkpEncryptedPkcs8_WithATruncatedCiphertext_ThrowsACryptographicException()
+    {
+        Assert.SkipUnless(MLDsa.IsSupported, PostQuantumSkipReasons.MLDsaMissing);
+
+        var factory = CreateSecretKeyFactory();
+        using var mlDsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa65);
+        var truncated = TruncateCiphertext(mlDsa.ExportEncryptedPkcs8PrivateKey(Password, Pbe));
+
+        Assert.ThrowsAny<CryptographicException>(() =>
+            factory.CreateAkpEncryptedPkcs8(new KeyMetadata(), truncated, Password)
+        );
+    }
 
     [Fact]
     public void CreateRsaEncryptedPkcs8_RoundTripsTheKey()
