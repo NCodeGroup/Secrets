@@ -57,9 +57,12 @@ read the region or location that an identifier names, without a call to the serv
 
 ## Failures
 
-- An `ArgumentException`: the request names a key or an access that the service doesn't accept, and no call is made.
+- An `ArgumentException`: the request names a key or an access that the service doesn't accept, and no call is made,
+  except for an Azure Key Vault RSA key under 3072 bits, which a wrap learns of only from the service's answer, so it
+  refuses the key after the call and before writing anything.
 - A `CryptographicException`: the service refuses the wrapped key or the context, such as a ciphertext wrapped under
-  another key or with another context.
+  another key or with another context. Azure Key Vault refuses a wrapped key shorter than an RSA key of 3072 bits
+  writes before any call.
 - An `IOException`: a response fails an integrity check, or names another key than the request.
 - Any other exception, such as an outage, propagates unchanged, so it is never read as a wrong key.
 

@@ -110,7 +110,7 @@ public class AzureKeyVaultRemoteKeyWrapperTests : BaseTests
             .ReturnsAsync(result)
             .Verifiable();
 
-    private void SetupUnwrapKey(UnwrapResult result) =>
+    private void SetupUnwrapKey(UnwrapResult result, Action<byte[]>? capture = null) =>
         CryptographyClient
             .Setup(x =>
                 x.UnwrapKeyAsync(
@@ -118,6 +118,10 @@ public class AzureKeyVaultRemoteKeyWrapperTests : BaseTests
                     It.IsAny<byte[]>(),
                     It.IsAny<CancellationToken>()
                 )
+            )
+            .Callback(
+                (KeyWrapAlgorithm _, byte[] encryptedKey, CancellationToken _) =>
+                    capture?.Invoke(encryptedKey)
             )
             .ReturnsAsync(result)
             .Verifiable();
@@ -350,6 +354,7 @@ public class AzureKeyVaultRemoteKeyWrapperTests : BaseTests
                 TestContext.Current.CancellationToken
             )
         );
+        Assert.Equal("request", exception.ParamName);
         Assert.Contains("3072", exception.Message);
         Assert.Equal(0, ciphertext.WrittenCount);
     }
@@ -505,15 +510,84 @@ public class AzureKeyVaultRemoteKeyWrapperTests : BaseTests
             .ThrowsAsync(new RequestFailedException(400, "Bad Request"))
             .Verifiable();
         var wrapper = CreateWrapper();
+        var buffer = new ArrayBufferWriter<byte>();
 
         await Assert.ThrowsAsync<CryptographicException>(async () =>
             await wrapper.UnwrapAsync(
                 CreateRequest(KeyVersionId),
                 RandomNumberGenerator.GetBytes(384),
-                new ArrayBufferWriter<byte>(),
+                buffer,
                 TestContext.Current.CancellationToken
             )
         );
+        Assert.Equal(0, buffer.WrittenCount);
+    }
+
+    [Fact]
+    public async Task UnwrapAsync_WrappedKeyUnder3072Bits_ThrowsCryptographicExceptionWithoutACall()
+    {
+        // The strict client factory has no setup, so a call would throw a MockException instead.
+        var wrapper = CreateWrapper();
+        var buffer = new ArrayBufferWriter<byte>();
+
+        var exception = await Assert.ThrowsAsync<CryptographicException>(async () =>
+            await wrapper.UnwrapAsync(
+                CreateRequest(KeyVersionId),
+                RandomNumberGenerator.GetBytes(256),
+                buffer,
+                TestContext.Current.CancellationToken
+            )
+        );
+        Assert.Contains("3072", exception.Message);
+        Assert.Equal(0, buffer.WrittenCount);
+    }
+
+    [Fact]
+    public async Task UnwrapAsync_WrappedKeyThatFillsItsArray_IsPassedWithoutACopy()
+    {
+        var wrapped = RandomNumberGenerator.GetBytes(384);
+        var contentKey = RandomNumberGenerator.GetBytes(32);
+        byte[]? sent = null;
+        SetupCryptographyClient<UnwrapResult>(KeyVersionId);
+        SetupUnwrapKey(
+            CryptographyModelFactory.UnwrapResult(KeyVersionId, contentKey, Algorithm),
+            encryptedKey => sent = encryptedKey
+        );
+        var wrapper = CreateWrapper();
+
+        await wrapper.UnwrapAsync(
+            CreateRequest(KeyVersionId),
+            wrapped,
+            new ArrayBufferWriter<byte>(),
+            TestContext.Current.CancellationToken
+        );
+
+        Assert.Same(wrapped, sent);
+    }
+
+    [Fact]
+    public async Task UnwrapAsync_WrappedKeyInPartOfAnArray_IsPassedAsACopy()
+    {
+        var array = RandomNumberGenerator.GetBytes(385);
+        var wrapped = array.AsMemory(1);
+        var contentKey = RandomNumberGenerator.GetBytes(32);
+        byte[]? sent = null;
+        SetupCryptographyClient<UnwrapResult>(KeyVersionId);
+        SetupUnwrapKey(
+            CryptographyModelFactory.UnwrapResult(KeyVersionId, contentKey, Algorithm),
+            encryptedKey => sent = encryptedKey
+        );
+        var wrapper = CreateWrapper();
+
+        await wrapper.UnwrapAsync(
+            CreateRequest(KeyVersionId),
+            wrapped,
+            new ArrayBufferWriter<byte>(),
+            TestContext.Current.CancellationToken
+        );
+
+        Assert.NotSame(array, sent);
+        Assert.Equal(wrapped.ToArray(), sent);
     }
 
     [Fact]

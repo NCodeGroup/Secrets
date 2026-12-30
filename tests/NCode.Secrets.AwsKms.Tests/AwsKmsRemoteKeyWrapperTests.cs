@@ -305,6 +305,7 @@ public class AwsKmsRemoteKeyWrapperTests : BaseTests
                     TestContext.Current.CancellationToken
                 )
         );
+        Assert.Equal("request", exception.ParamName);
         Assert.Contains("no binding", exception.Message, StringComparison.Ordinal);
     }
 

@@ -61,8 +61,7 @@ public static class DefaultRegistration
                 AwsKmsRemoteKeyProviderOptionsValidator
             >();
 
-            serviceCollection.TryAddSingleton(TimeProvider.System);
-            serviceCollection.TryAddSingleton<IAwsKmsClientFactory, DefaultAwsKmsClientFactory>();
+            AddClientFactory(serviceCollection);
 
             serviceCollection.TryAddEnumerableSingleton<
                 IRemoteKeyService,
@@ -94,8 +93,7 @@ public static class DefaultRegistration
 
             var serviceCollection = builder.ServiceCollection;
 
-            serviceCollection.TryAddSingleton(TimeProvider.System);
-            serviceCollection.TryAddSingleton<IAwsKmsClientFactory, DefaultAwsKmsClientFactory>();
+            AddClientFactory(serviceCollection);
 
             serviceCollection.TryAddEnumerableSingleton<
                 IRemoteKeyWrapper,
@@ -128,5 +126,16 @@ public static class DefaultRegistration
                 ? builder.AddAwsKmsRemoteKeyProvider(configuration)
                 : builder;
         }
+    }
+
+    /// <summary>
+    /// Registers what the provider and the wrapper share: the time provider and the factory of the clients, once
+    /// however many roles a host registers.
+    /// </summary>
+    /// <param name="serviceCollection">The service collection to register into.</param>
+    private static void AddClientFactory(IServiceCollection serviceCollection)
+    {
+        serviceCollection.TryAddSingleton(TimeProvider.System);
+        serviceCollection.TryAddSingleton<IAwsKmsClientFactory, DefaultAwsKmsClientFactory>();
     }
 }

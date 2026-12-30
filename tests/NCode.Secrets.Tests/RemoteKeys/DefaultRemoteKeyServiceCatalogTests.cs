@@ -363,5 +363,6 @@ public class DefaultRemoteKeyServiceCatalogTests : BaseTests
         );
         Assert.Null(recorder.Activities[0].GetTagItem("ncode.secrets.remote_key.algorithm"));
     }
+
     #endregion
 }

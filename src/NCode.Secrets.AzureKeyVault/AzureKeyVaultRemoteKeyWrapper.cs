@@ -3,6 +3,7 @@
 
 using System.Buffers;
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using Azure.Security.KeyVault.Keys.Cryptography;
 using Microsoft.Extensions.Options;
@@ -27,8 +28,9 @@ namespace NCode.Secrets.AzureKeyVault;
 /// <para>
 /// The wrapper refuses a key whose host doesn't end with a suffix of
 /// <see cref="AzureKeyVaultRemoteKeyProviderOptions.AllowedHostSuffixes"/>, and an RSA key under 3072 bits, whose
-/// wrapped key is shorter than <see cref="MinimumWrappedKeySizeBytes"/> bytes. For a request with an access, it
-/// requests tokens for the Microsoft Entra directory that the identity names.
+/// wrapped key is shorter than <see cref="MinimumWrappedKeySizeBytes"/> bytes: a wrap once the service answers, before
+/// it writes anything, and an unwrap before any call. For a request with an access, it requests tokens for the
+/// Microsoft Entra directory that the identity names.
 /// </para>
 /// </remarks>
 // See ADR-1745 decisions 2 to 6.
@@ -214,7 +216,7 @@ internal class AzureKeyVaultRemoteKeyWrapper(
     /// host, or its access names no Microsoft Entra directory.
     /// </exception>
     /// <exception cref="CryptographicException">
-    /// Thrown when the service refuses the wrapped key.
+    /// Thrown when the wrapped key is shorter than an RSA key of 3072 bits writes, or the service refuses it.
     /// </exception>
     /// <exception cref="IOException">
     /// Thrown when the service reports that another key version or another algorithm unwrapped the key.
@@ -234,9 +236,24 @@ internal class AzureKeyVaultRemoteKeyWrapper(
             throw new ArgumentException(NotKeyVersionIdMessage, nameof(request));
         }
 
-        // The SDK takes an array, so the wrapped key is copied. RSA-OAEP unwraps a key shorter than its wrapped key, so
-        // a buffer of the wrapped key's length holds it.
-        var encryptedKey = ciphertext.ToArray();
+        // A wrapped key is as long as the modulus of the RSA key that wrapped it, so one shorter than a key of 3072
+        // bits writes is refused before the call, as a wrap refuses the key itself.
+        if (ciphertext.Length < MinimumWrappedKeySizeBytes)
+        {
+            throw new CryptographicException(
+                $"Azure Key Vault key '{keyId}' can't unwrap a wrapped key shorter than an RSA key of 3072 bits writes."
+            );
+        }
+
+        // The SDK takes an array and only reads it, so the wrapped key is copied only when it doesn't fill an array of
+        // its own. A key that RSA-OAEP unwraps is shorter than its wrapped key, so a buffer of that length holds it.
+        var encryptedKey =
+            MemoryMarshal.TryGetArray(ciphertext, out var segment)
+            && segment.Array is { } array
+            && segment.Offset == 0
+            && segment.Count == array.Length
+                ? array
+                : ciphertext.ToArray();
         var destination = key.GetMemory(encryptedKey.Length);
 
         var length = await AzureKeyVaultCalls

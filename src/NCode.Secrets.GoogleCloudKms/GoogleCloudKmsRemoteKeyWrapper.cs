@@ -30,6 +30,11 @@ namespace NCode.Secrets.GoogleCloudKms;
 /// same status, so an unwrap is sent twice, and a second refusal is a <see cref="CryptographicException"/>. For a
 /// request with an access, the wrapper impersonates the service account that the access names.
 /// </para>
+/// <para>
+/// The wrapper sends the caller's key without a copy, and zeroes the unwrapped key that a response holds once it is
+/// copied to the caller. The copies of a key that the SDK, gRPC and TLS make in their own buffers, as they send a
+/// request or read a response, are beyond its reach and aren't zeroed.
+/// </para>
 /// </remarks>
 // See ADR-1745 decisions 2 to 6.
 internal class GoogleCloudKmsRemoteKeyWrapper(IGoogleCloudKmsClientFactory clientFactory)
