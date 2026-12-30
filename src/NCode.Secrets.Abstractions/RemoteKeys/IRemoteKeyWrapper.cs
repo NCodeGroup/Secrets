@@ -56,7 +56,9 @@ public interface IRemoteKeyWrapper : IRemoteKeyService
     /// </summary>
     /// <param name="request">The key that wrapped it, the access, the label and the context of its wrap.</param>
     /// <param name="ciphertext">The wrapped key.</param>
-    /// <param name="key">The writer that receives the key.</param>
+    /// <param name="key">The writer that receives the key; pass a sensitive one, such as
+    /// <c>BufferFactory.CreateContiguousBufferWriter(isSensitive: true)</c>, which rents from the secure pool and zeroes
+    /// the key when it is disposed.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>A task that completes when the key is written.</returns>
     /// <exception cref="ArgumentException">

@@ -64,6 +64,8 @@ internal class AzureKeyVaultRemoteKeyWrapper(
     /// Gets the hosts that the wrapper reaches when no suffix is configured: those of Key Vault and Managed HSM in the
     /// public, China and US government clouds.
     /// </summary>
+    // This list is internal, so the documentation of AzureKeyVaultRemoteKeyProviderOptions.AllowedHostSuffixes names
+    // its suffixes for the hosts that configure it; a change to one changes the other.
     internal static IReadOnlyList<string> DefaultAllowedHostSuffixes { get; } =
     [
         ".vault.azure.net",
@@ -153,8 +155,9 @@ internal class AzureKeyVaultRemoteKeyWrapper(
 
         var algorithm = new KeyWrapAlgorithm(AlgorithmName);
 
-        // The SDK demands an array of exactly the key's length, so the key is copied into a pinned array that is
-        // zeroed once the call returns.
+        // The SDK demands an array of exactly the key's length, which a sensitive rental isn't, since the secure pool
+        // hands out longer arrays, and the pinned array of BufferFactory.CreatePinnedArray is a ref struct that can't
+        // live across the await. So the key is copied into a pinned array of its own, zeroed once the call returns.
         var plaintext = GC.AllocateArray<byte>(key.Length, pinned: true);
         WrapResult result;
         try

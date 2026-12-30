@@ -26,6 +26,12 @@ internal static partial class GoogleCloudKmsCalls
         "The identity is not the e-mail address of a Google Cloud service account.";
 
     /// <summary>
+    /// The number of sends, the first included, that <see cref="RunRefusableAsync{TResult}"/> makes of a request the
+    /// service answers with <c>InvalidArgument</c> (ADR-1749 decision 1).
+    /// </summary>
+    private const int RefusableMaxSends = 2;
+
+    /// <summary>
     /// Gets the regular expression that a service account e-mail address must match: a local part of lowercase
     /// letters, digits, <c>.</c>, <c>_</c> and <c>-</c> that starts with a letter or digit, and a domain of lowercase
     /// labels that ends in <c>.gserviceaccount.com</c>.
@@ -93,12 +99,6 @@ internal static partial class GoogleCloudKmsCalls
         access is null
             ? clientFactory.ExecuteAsync(operation, cancellationToken)
             : clientFactory.ExecuteAsync(access, operation, cancellationToken);
-
-    /// <summary>
-    /// The number of sends, the first included, that <see cref="RunRefusableAsync{TResult}"/> makes of a request the
-    /// service answers with <c>InvalidArgument</c> (ADR-1749 decision 1).
-    /// </summary>
-    private const int RefusableMaxSends = 2;
 
     /// <summary>
     /// Merges the settings of a call with a cancellation token.

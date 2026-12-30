@@ -22,9 +22,9 @@ namespace NCode.Secrets.Facades;
 /// An entry creates its client once, and callers that race share the creation. A creation that fails is not cached. A
 /// removed entry disposes its client when the last operation in flight with it ends, so an operation never runs with a
 /// disposed client. A client whose creation failed or never completed is not disposed. An entry that is not used for
-/// longer than the idle timeout, with nothing in flight, is removed by the next sweep, which the first use of the
-/// cache runs once a tenth of the idle timeout has passed since the last sweep, so that other uses only look up their
-/// entry.
+/// longer than the idle timeout, with nothing in flight, is removed by the next sweep. A use of the cache runs a sweep
+/// when a tenth of the idle timeout has passed since the previous sweep, so sweeps recur for as long as the cache is
+/// used, and the uses in between only look up their entry.
 /// </para>
 /// <para>
 /// The provider packages share no internal assembly, so each compiles this one source as an internal class of its

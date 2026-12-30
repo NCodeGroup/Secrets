@@ -76,11 +76,7 @@ internal sealed class DefaultAzureKeyVaultClientFactory(TimeProvider timeProvide
 
         return DirectoryClients.UseAsync(
             access.Identity,
-            _ =>
-            {
-                var directoryClients = AzureDirectoryClients.Create(access.Identity);
-                return ValueTask.FromResult(directoryClients);
-            },
+            token => CreateDirectoryClientsAsync(access.Identity, token),
             (clients, token) =>
             {
                 var client = clients.GetClient(keyId);
@@ -104,11 +100,7 @@ internal sealed class DefaultAzureKeyVaultClientFactory(TimeProvider timeProvide
 
         return DirectoryClients.UseAsync(
             access.Identity,
-            _ =>
-            {
-                var directoryClients = AzureDirectoryClients.Create(access.Identity);
-                return ValueTask.FromResult(directoryClients);
-            },
+            token => CreateDirectoryClientsAsync(access.Identity, token),
             (clients, token) =>
             {
                 var keyClient = clients.GetKeyClient(vaultUri);
@@ -150,4 +142,20 @@ internal sealed class DefaultAzureKeyVaultClientFactory(TimeProvider timeProvide
     /// Drops the credentials and clients of the directories that accesses name.
     /// </summary>
     public void Dispose() => DirectoryClients.Dispose();
+
+    /// <summary>
+    /// Creates the credential and clients of the Microsoft Entra directory that an access names.
+    /// </summary>
+    /// <param name="directory">The directory that the access names.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The credential and clients of the directory.</returns>
+    private static ValueTask<AzureDirectoryClients> CreateDirectoryClientsAsync(
+        string directory,
+        CancellationToken cancellationToken
+    )
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var directoryClients = AzureDirectoryClients.Create(directory);
+        return ValueTask.FromResult(directoryClients);
+    }
 }

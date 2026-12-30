@@ -91,11 +91,6 @@ internal partial class AwsKmsRemoteKeyProvider(
     private const int ListResourceTagsPageSize = 50;
 
     /// <summary>
-    /// The message of the <see cref="ArgumentException"/> for a key identifier that is not the ARN of a KMS key.
-    /// </summary>
-    private const string NotKeyArnMessage = AwsKmsCalls.NotKeyArnMessage;
-
-    /// <summary>
     /// The message of the <see cref="InvalidOperationException"/> for a call that needs the configured region when it
     /// is not set.
     /// </summary>
@@ -248,7 +243,7 @@ internal partial class AwsKmsRemoteKeyProvider(
         var keyId = request.KeyId;
         if (!AwsKmsKeyArn.IsValid(keyId))
         {
-            throw new ArgumentException(NotKeyArnMessage, nameof(request));
+            throw new ArgumentException(AwsKmsCalls.NotKeyArnMessage, nameof(request));
         }
 
         var row = request.Algorithm;
@@ -352,7 +347,7 @@ internal partial class AwsKmsRemoteKeyProvider(
         var keyId = request.KeyId;
         if (!AwsKmsKeyArn.IsValid(keyId))
         {
-            throw new ArgumentException(NotKeyArnMessage, nameof(request));
+            throw new ArgumentException(AwsKmsCalls.NotKeyArnMessage, nameof(request));
         }
 
         var row = request.Algorithm;
@@ -435,7 +430,7 @@ internal partial class AwsKmsRemoteKeyProvider(
         var keyId = request.KeyId;
         if (!AwsKmsKeyArn.IsValid(keyId))
         {
-            throw new ArgumentException(NotKeyArnMessage, nameof(request));
+            throw new ArgumentException(AwsKmsCalls.NotKeyArnMessage, nameof(request));
         }
 
         var row = request.Algorithm;
@@ -521,7 +516,7 @@ internal partial class AwsKmsRemoteKeyProvider(
         var keyId = request.KeyId;
         if (!AwsKmsKeyArn.IsValid(keyId))
         {
-            throw new ArgumentException(NotKeyArnMessage, nameof(request));
+            throw new ArgumentException(AwsKmsCalls.NotKeyArnMessage, nameof(request));
         }
 
         var row = request.Algorithm;
@@ -617,7 +612,7 @@ internal partial class AwsKmsRemoteKeyProvider(
         var keyId = request.KeyId;
         if (!AwsKmsKeyArn.IsValid(keyId))
         {
-            throw new ArgumentException(NotKeyArnMessage, nameof(request));
+            throw new ArgumentException(AwsKmsCalls.NotKeyArnMessage, nameof(request));
         }
 
         var row = request.Algorithm;
@@ -731,7 +726,7 @@ internal partial class AwsKmsRemoteKeyProvider(
 
         if (!AwsKmsKeyArn.IsValid(keyId))
         {
-            throw new ArgumentException(NotKeyArnMessage, nameof(keyId));
+            throw new ArgumentException(AwsKmsCalls.NotKeyArnMessage, nameof(keyId));
         }
 
         var region = AwsKmsKeyArn.GetRegion(keyId);
@@ -820,7 +815,7 @@ internal partial class AwsKmsRemoteKeyProvider(
 
         if (!AwsKmsKeyArn.IsValid(keyId))
         {
-            throw new ArgumentException(NotKeyArnMessage, nameof(keyId));
+            throw new ArgumentException(AwsKmsCalls.NotKeyArnMessage, nameof(keyId));
         }
 
         var tagPrefix = GetTagPrefix();
