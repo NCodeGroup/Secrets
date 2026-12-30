@@ -2,24 +2,31 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Diagnostics.CodeAnalysis;
-using System.Runtime.CompilerServices;
 
 namespace NCode.Secrets.RemoteKeys;
 
 /// <summary>
 /// Forwards every member to a registered <see cref="IRemoteKeyManager"/> and records each call that creates, destroys
-/// or retags a key, and each listing of keys, as a span, a count and a duration tagged with the service's name, the
-/// operation and the outcome.
+/// or retags a key, and each listing of keys, through the recorder the catalog gives the manager's contract.
 /// </summary>
 /// <param name="inner">The registered manager that every member forwards to.</param>
+/// <param name="recorder">The recorder bound to the service's name and the manager's operations.</param>
 // See ADR-1656: no tag carries a key identifier, a deployment, a group, an owner or a secret identifier.
 // See ADR-1669: a listing is one call, from its first request to its end, and carries no algorithm tag.
-internal sealed class RecordingRemoteKeyManager(IRemoteKeyManager inner) : IRemoteKeyManager
+internal sealed class RecordingRemoteKeyManager(
+    IRemoteKeyManager inner,
+    IRemoteKeyCallRecorder recorder
+) : IRemoteKeyManager
 {
     /// <summary>
     /// Gets the registered manager that every member forwards to.
     /// </summary>
     public IRemoteKeyManager Inner { get; } = inner;
+
+    /// <summary>
+    /// Gets the recorder bound to the service's name and the manager's operations.
+    /// </summary>
+    public IRemoteKeyCallRecorder Recorder { get; } = recorder;
 
     /// <inheritdoc />
     public string Name => Inner.Name;
@@ -44,9 +51,8 @@ internal sealed class RecordingRemoteKeyManager(IRemoteKeyManager inner) : IRemo
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        return RemoteKeyOperation.RunAsync(
+        return Recorder.RecordAsync(
             RemoteKeyTelemetry.CreateKeyOperation,
-            Inner.Name,
             request.Algorithm.Algorithm,
             token => Inner.CreateKeyAsync(request, token),
             cancellationToken
@@ -58,9 +64,8 @@ internal sealed class RecordingRemoteKeyManager(IRemoteKeyManager inner) : IRemo
     {
         ArgumentNullException.ThrowIfNull(keyId);
 
-        return RemoteKeyOperation.RunAsync(
+        return Recorder.RecordAsync(
             RemoteKeyTelemetry.DestroyKeyOperation,
-            Inner.Name,
             algorithm: null,
             token => Inner.DestroyKeyAsync(keyId, token),
             cancellationToken
@@ -77,9 +82,8 @@ internal sealed class RecordingRemoteKeyManager(IRemoteKeyManager inner) : IRemo
         ArgumentNullException.ThrowIfNull(keyId);
         ArgumentNullException.ThrowIfNull(deployment);
 
-        return RemoteKeyOperation.RunAsync(
+        return Recorder.RecordAsync(
             RemoteKeyTelemetry.RetagKeyOperation,
-            Inner.Name,
             algorithm: null,
             token => Inner.RetagKeyAsync(keyId, deployment, token),
             cancellationToken
@@ -97,65 +101,11 @@ internal sealed class RecordingRemoteKeyManager(IRemoteKeyManager inner) : IRemo
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        return ListAndRecordAsync(request, cancellationToken);
-    }
-
-    /// <summary>
-    /// Lists the keys through the registered manager and records the whole listing as one call: from the request for
-    /// its first listing to its end, with the outcome of the exception that ends it, or <c>success</c> when it ends or
-    /// its caller stops reading it.
-    /// </summary>
-    /// <param name="request">The request that selects the keys to list.</param>
-    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    /// <returns>The listings of the registered manager, in its order.</returns>
-    private async IAsyncEnumerable<RemoteKeyListing> ListAndRecordAsync(
-        RemoteKeyListRequest request,
-        [EnumeratorCancellation] CancellationToken cancellationToken
-    )
-    {
-        var operation = RemoteKeyOperation.Start(
+        return Recorder.RecordStreamAsync(
             RemoteKeyTelemetry.ListKeysOperation,
-            Inner.Name,
-            algorithm: null
+            algorithm: null,
+            token => Inner.ListKeysAsync(request, token),
+            cancellationToken
         );
-        IAsyncEnumerator<RemoteKeyListing>? enumerator = null;
-        var failed = false;
-        try
-        {
-            while (true)
-            {
-                RemoteKeyListing listing;
-                try
-                {
-                    if (enumerator is null)
-                    {
-                        var listings = Inner.ListKeysAsync(request, cancellationToken);
-                        enumerator = listings.GetAsyncEnumerator(cancellationToken);
-                    }
-
-                    if (!await enumerator.MoveNextAsync().ConfigureAwait(false))
-                        break;
-
-                    listing = enumerator.Current;
-                }
-                catch (Exception exception)
-                {
-                    failed = true;
-                    operation.Fail(exception, cancellationToken);
-                    throw;
-                }
-
-                yield return listing;
-            }
-        }
-        finally
-        {
-            // A listing that ends, or that its caller stops reading, succeeded; one that threw is recorded already.
-            if (!failed)
-                operation.Complete();
-
-            if (enumerator is not null)
-                await enumerator.DisposeAsync().ConfigureAwait(false);
-        }
     }
 }

@@ -72,7 +72,8 @@ internal sealed class DefaultRemoteKeyServiceCatalog(
                 );
             }
 
-            IRemoteKeyWrapper recording = new RecordingRemoteKeyWrapper(wrapper);
+            var recorder = new RemoteKeyCallRecorder(name, ["wrap_key", "unwrap_key"]);
+            IRemoteKeyWrapper recording = new RecordingRemoteKeyWrapper(wrapper, recorder);
             if (!byName.TryAdd(name, recording))
             {
                 throw new InvalidOperationException(
@@ -188,7 +189,11 @@ internal sealed class DefaultRemoteKeyServiceCatalog(
 
             if (service is IRemoteKeyManager manager)
             {
-                IRemoteKeyManager recording = new RecordingRemoteKeyManager(manager);
+                var recorder = new RemoteKeyCallRecorder(
+                    name,
+                    ["create_key", "destroy_key", "retag_key", "list_keys"]
+                );
+                IRemoteKeyManager recording = new RecordingRemoteKeyManager(manager, recorder);
                 group.Manager = Take(group.Manager, recording, name, nameof(IRemoteKeyManager));
             }
 

@@ -8,16 +8,25 @@ namespace NCode.Secrets.RemoteKeys;
 
 /// <summary>
 /// Forwards every member to a registered <see cref="IRemoteKeyWrapper"/> and records each wrap and unwrap as a span, a
-/// count and a duration tagged with the service's name, the operation and the outcome.
+/// count and a duration through the recorder the catalog gives the wrapper's contract.
 /// </summary>
 /// <param name="inner">The registered wrapper that every member forwards to.</param>
+/// <param name="recorder">The recorder bound to the service's name and the wrapper's operations.</param>
 // See ADR-1745 decision 8: no tag carries a key identifier, a label, a context or an algorithm.
-internal sealed class RecordingRemoteKeyWrapper(IRemoteKeyWrapper inner) : IRemoteKeyWrapper
+internal sealed class RecordingRemoteKeyWrapper(
+    IRemoteKeyWrapper inner,
+    IRemoteKeyCallRecorder recorder
+) : IRemoteKeyWrapper
 {
     /// <summary>
     /// Gets the registered wrapper that every member forwards to.
     /// </summary>
     public IRemoteKeyWrapper Inner { get; } = inner;
+
+    /// <summary>
+    /// Gets the recorder bound to the service's name and the wrapper's operations.
+    /// </summary>
+    public IRemoteKeyCallRecorder Recorder { get; } = recorder;
 
     /// <inheritdoc />
     public string Name => Inner.Name;
@@ -48,9 +57,8 @@ internal sealed class RecordingRemoteKeyWrapper(IRemoteKeyWrapper inner) : IRemo
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(ciphertext);
 
-        return RemoteKeyOperation.RunAsync(
+        return Recorder.RecordAsync(
             RemoteKeyTelemetry.WrapKeyOperation,
-            Inner.Name,
             algorithm: null,
             token => Inner.WrapAsync(request, key, ciphertext, token),
             cancellationToken
@@ -68,9 +76,8 @@ internal sealed class RecordingRemoteKeyWrapper(IRemoteKeyWrapper inner) : IRemo
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(key);
 
-        return RemoteKeyOperation.RunAsync(
+        return Recorder.RecordAsync(
             RemoteKeyTelemetry.UnwrapKeyOperation,
-            Inner.Name,
             algorithm: null,
             token => Inner.UnwrapAsync(request, ciphertext, key, token),
             cancellationToken
