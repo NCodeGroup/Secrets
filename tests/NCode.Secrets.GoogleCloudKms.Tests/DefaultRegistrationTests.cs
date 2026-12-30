@@ -316,7 +316,7 @@ public class DefaultRegistrationTests : BaseTests
             .AddGoogleCloudKmsRemoteKeyWrapper();
 
         Assert.Single(serviceCollection, x =>
-            x.ServiceType == typeof(IRemoteKeyWrapper)
+            x.ServiceType == typeof(IRemoteKeyService)
             && x.ImplementationType == typeof(GoogleCloudKmsRemoteKeyWrapper)
             && x.Lifetime == ServiceLifetime.Singleton
         );

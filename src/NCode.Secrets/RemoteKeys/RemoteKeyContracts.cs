@@ -85,6 +85,12 @@ internal static class RemoteKeyContracts
         };
 
     /// <summary>
+    /// Gets the seven declarations, in the order <see cref="AddTo"/> registers them, as a test builds a catalog with.
+    /// </summary>
+    public static IReadOnlyList<RemoteKeyContract> All { get; } =
+    [PublicKeyReader, Signer, Decryptor, KeyAgreement, Decapsulator, Manager, Wrapper];
+
+    /// <summary>
     /// Registers the seven declarations, each unless it is registered already.
     /// </summary>
     /// <param name="serviceCollection">The <see cref="IServiceCollection"/> to add the declarations to.</param>

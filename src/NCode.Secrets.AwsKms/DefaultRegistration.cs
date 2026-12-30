@@ -95,8 +95,9 @@ public static class DefaultRegistration
 
             AddClientFactory(serviceCollection);
 
+            // The wrapper registers as a service, as every contract does (ADR-1750 decision 3).
             serviceCollection.TryAddEnumerableSingleton<
-                IRemoteKeyWrapper,
+                IRemoteKeyService,
                 AwsKmsRemoteKeyWrapper
             >();
 

@@ -295,7 +295,7 @@ public class DefaultRegistrationTests : BaseTests
             .AddAwsKmsRemoteKeyWrapper();
 
         Assert.Single(serviceCollection, x =>
-            x.ServiceType == typeof(IRemoteKeyWrapper)
+            x.ServiceType == typeof(IRemoteKeyService)
             && x.ImplementationType == typeof(AwsKmsRemoteKeyWrapper)
             && x.Lifetime == ServiceLifetime.Singleton
         );

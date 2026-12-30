@@ -41,6 +41,7 @@ NCode.Secrets.RemoteKeys.IRemoteKeyService.TryGetLocation(string! keyId, out str
 NCode.Secrets.RemoteKeys.IRemoteKeyService.TryValidateIdentity(string! identity, out string? failure) -> bool
 NCode.Secrets.RemoteKeys.IRemoteKeyService.TryValidateKeyId(string! keyId, out string? failure) -> bool
 NCode.Secrets.RemoteKeys.IRemoteKeyServiceCatalog
+NCode.Secrets.RemoteKeys.IRemoteKeyServiceCatalog.Names.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
 NCode.Secrets.RemoteKeys.IRemoteKeyServiceCatalog.TryGetServices(string! name, out NCode.Secrets.RemoteKeys.RemoteKeyServices? services) -> bool
 NCode.Secrets.RemoteKeys.IRemoteKeyServiceCatalog.TryGetWrapper(string! name, out NCode.Secrets.RemoteKeys.IRemoteKeyWrapper? wrapper) -> bool
 NCode.Secrets.RemoteKeys.IRemoteKeySigner

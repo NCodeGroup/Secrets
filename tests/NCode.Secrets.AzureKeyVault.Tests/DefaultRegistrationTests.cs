@@ -342,7 +342,7 @@ public class DefaultRegistrationTests : BaseTests
             .AddAzureKeyVaultRemoteKeyWrapper(configuration);
 
         Assert.Single(serviceCollection, x =>
-            x.ServiceType == typeof(IRemoteKeyWrapper)
+            x.ServiceType == typeof(IRemoteKeyService)
             && x.ImplementationType == typeof(AzureKeyVaultRemoteKeyWrapper)
             && x.Lifetime == ServiceLifetime.Singleton
         );

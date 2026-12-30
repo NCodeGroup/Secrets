@@ -7,19 +7,24 @@ using JetBrains.Annotations;
 namespace NCode.Secrets.RemoteKeys;
 
 /// <summary>
-/// Finds the contracts of the registered key management services by the service's name. The catalog that the
-/// library registers holds each registered <see cref="IRemoteKeyService"/> and the contracts it implements, and puts
-/// each <see cref="IRemoteKeyManager"/> behind a manager that records each call that creates, destroys or retags a
-/// key, and each listing of keys, as a span, a count and a duration, and each registered <see cref="IRemoteKeyWrapper"/>
-/// behind a wrapper that records each wrap and unwrap the same way; a catalog that a host registers in its place
-/// records them only if it does so itself. Code that only needs to know which services and rows exist reads
-/// <see cref="IRemoteKeyDescriptorCatalog"/> instead.
+/// Finds the contracts of the registered key management services by the service's name, each by its contract type
+/// with <c>TryGet&lt;TContract&gt;</c>. The catalog that the library registers binds each registered
+/// <see cref="IRemoteKeyService"/> to each registered <see cref="RemoteKeyContract"/> it implements, and puts the
+/// implementation of a contract that declares a recording decorator, such as <see cref="IRemoteKeyManager"/> and
+/// <see cref="IRemoteKeyWrapper"/>, behind it, so that each call is recorded as a span, a count and a duration; a
+/// catalog that a host registers in its place records them only if it does so itself. Code that only needs to know
+/// which services and rows exist reads <see cref="IRemoteKeyDescriptorCatalog"/> instead.
 /// </summary>
 /// <seealso href="/concepts/remote-keys/"/>
-// See ADR-1744 decision 2.
+// See ADR-1744 decision 2 and ADR-1750 decision 1.
 [PublicAPI]
 public interface IRemoteKeyServiceCatalog
 {
+    /// <summary>
+    /// Gets the name of each registered service, described or not.
+    /// </summary>
+    IReadOnlyCollection<string> Names { get; }
+
     /// <summary>
     /// Looks up the contracts of the service with the specified name.
     /// </summary>
