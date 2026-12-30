@@ -16,6 +16,13 @@ namespace NCode.Secrets.RemoteKeys;
 [PublicAPI]
 public sealed class RemoteKeyServices
 {
+    /// <summary>
+    /// Initializes a new instance of the <see cref="RemoteKeyServices"/> class from contracts that
+    /// <see cref="Create"/> has checked.
+    /// </summary>
+    /// <param name="name">The name of the service.</param>
+    /// <param name="isDescribed">Whether an <see cref="IRemoteKeyDescriptorSource"/> describes the service.</param>
+    /// <param name="contractMap">Each contract the service implements, keyed by its contract type.</param>
     private RemoteKeyServices(
         string name,
         bool isDescribed,
@@ -27,6 +34,9 @@ public sealed class RemoteKeyServices
         ContractMap = contractMap;
     }
 
+    /// <summary>
+    /// Gets each contract the service implements, keyed by its contract type.
+    /// </summary>
     private FrozenDictionary<Type, IRemoteKeyService> ContractMap { get; }
 
     /// <summary>
@@ -130,6 +140,11 @@ public sealed class RemoteKeyServices
             $"The remote key service '{Name}' does not implement {typeof(TContract).Name}."
         );
 
+    /// <summary>
+    /// Looks up the service's implementation of a contract.
+    /// </summary>
+    /// <typeparam name="TContract">The contract, an interface that extends <see cref="IRemoteKeyService"/>.</typeparam>
+    /// <returns>The service's implementation of the contract, or <see langword="null"/> when it has none.</returns>
     private TContract? Find<TContract>()
         where TContract : class, IRemoteKeyService =>
         ContractMap.TryGetValue(typeof(TContract), out var contract) ? (TContract)contract : null;

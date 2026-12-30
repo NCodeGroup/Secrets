@@ -11,6 +11,11 @@ namespace NCode.Secrets.RemoteKeys;
 /// <see cref="RemoteKeyContract{TContract}.Recording"/> a recorder bound to the service's name and the operations the
 /// contract declares, which refuses any other operation.
 /// </summary>
+/// <remarks>
+/// The recorder tags each call with the algorithm it is given, as given, so a caller passes the algorithm of a row that
+/// an <see cref="IRemoteKeyDescriptorSource"/> declares for the service, or <see langword="null"/>, and never a value
+/// that a request carries, such as a key identifier, a tenant or an access.
+/// </remarks>
 /// <seealso href="/guides/trace-remote-key-calls/"/>
 // See ADR-1750 decision 5: no tag carries a key identifier, an access, key material or an exception's message.
 [PublicAPI]
