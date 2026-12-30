@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Immutable;
 using JetBrains.Annotations;
 
 namespace NCode.Secrets.RemoteKeys;
@@ -29,9 +30,13 @@ public abstract class RemoteKeyContract
 
     /// <summary>
     /// Gets the operations that the contract's calls record, each in lowercase letters, digits and underscores, such as
-    /// <c>wrap_key</c>, and none declared by another contract.
+    /// <c>wrap_key</c>, and none declared by another contract; a default array declares none.
     /// </summary>
-    public IReadOnlyList<string> Operations { get; init; } = [];
+    public ImmutableArray<string> Operations
+    {
+        get;
+        init => field = value.IsDefault ? [] : value;
+    } = [];
 
     /// <summary>
     /// Gets a value indicating whether a service that has the contract must be described by an

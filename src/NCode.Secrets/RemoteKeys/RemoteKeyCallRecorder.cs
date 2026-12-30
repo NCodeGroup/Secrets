@@ -1,6 +1,8 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Frozen;
+using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
 
 namespace NCode.Secrets.RemoteKeys;
@@ -13,7 +15,7 @@ namespace NCode.Secrets.RemoteKeys;
 /// <param name="service">The name of the service, which tags each call.</param>
 /// <param name="operations">The operations the contract declares, the only ones this recorder records.</param>
 // See ADR-1750 decision 5 and ADR-1599.
-internal sealed class RemoteKeyCallRecorder(string service, IReadOnlyList<string> operations)
+internal sealed class RemoteKeyCallRecorder(string service, ImmutableArray<string> operations)
     : IRemoteKeyCallRecorder
 {
     /// <summary>
@@ -22,9 +24,9 @@ internal sealed class RemoteKeyCallRecorder(string service, IReadOnlyList<string
     public string Service { get; } = service;
 
     /// <summary>
-    /// Gets the operations the contract declares.
+    /// Gets the operations the contract declares, which each call is checked against.
     /// </summary>
-    public IReadOnlyList<string> Operations { get; } = operations;
+    public FrozenSet<string> Operations { get; } = operations.ToFrozenSet(StringComparer.Ordinal);
 
     /// <inheritdoc />
     public ValueTask<T> RecordAsync<T>(
@@ -82,16 +84,17 @@ internal sealed class RemoteKeyCallRecorder(string service, IReadOnlyList<string
 
     /// <summary>
     /// Fails for an operation that the contract doesn't declare, so that no call is recorded under an operation that
-    /// <c>docs/metrics.md</c> doesn't list.
+    /// the metrics catalog doesn't list.
     /// </summary>
     /// <param name="operation">The operation of the call.</param>
     /// <exception cref="InvalidOperationException">The contract doesn't declare
     /// <paramref name="operation"/>.</exception>
+    // The metrics catalog is docs/metrics.md.
     private void CheckOperation(string operation)
     {
         ArgumentNullException.ThrowIfNull(operation);
 
-        if (!Operations.Contains(operation, StringComparer.Ordinal))
+        if (!Operations.Contains(operation))
         {
             throw new InvalidOperationException(
                 $"The operation '{operation}' is not declared by the contract that records calls of the remote key service '{Service}'."

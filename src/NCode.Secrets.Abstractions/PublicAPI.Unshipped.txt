@@ -70,7 +70,7 @@ NCode.Secrets.RemoteKeys.RemoteKeyBinding.Access.init -> void
 NCode.Secrets.RemoteKeys.RemoteKeyBinding.Services.get -> NCode.Secrets.RemoteKeys.RemoteKeyServices!
 NCode.Secrets.RemoteKeys.RemoteKeyBinding.Services.init -> void
 NCode.Secrets.RemoteKeys.RemoteKeyContract
-NCode.Secrets.RemoteKeys.RemoteKeyContract.Operations.get -> System.Collections.Generic.IReadOnlyList<string!>!
+NCode.Secrets.RemoteKeys.RemoteKeyContract.Operations.get -> System.Collections.Immutable.ImmutableArray<string!>
 NCode.Secrets.RemoteKeys.RemoteKeyContract.Operations.init -> void
 NCode.Secrets.RemoteKeys.RemoteKeyContract.RequiredWhenDescribed.get -> bool
 NCode.Secrets.RemoteKeys.RemoteKeyContract.RequiredWhenDescribed.init -> void

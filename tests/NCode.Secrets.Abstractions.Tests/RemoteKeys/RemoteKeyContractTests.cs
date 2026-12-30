@@ -82,4 +82,16 @@ public class RemoteKeyContractTests : BaseTests
     }
 
     #endregion
+
+    #region Operations Tests
+
+    [Fact]
+    public void Operations_WhenSetToADefaultArray_IsEmpty()
+    {
+        var contract = new RemoteKeyContract<IRemoteKeySigner> { Operations = default };
+
+        Assert.Empty(contract.Operations);
+    }
+
+    #endregion
 }
