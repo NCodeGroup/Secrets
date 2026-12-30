@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Buffers.Binary;
+using System.Formats.Asn1;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using NCode.Buffers;
@@ -165,6 +166,12 @@ internal static class SeedCorpus
         WriteFile(folder, kind.Kind, "encrypted.pem", kind.EncryptedPem);
         WriteFile(folder, "pkcs8", $"{kind.Kind}.der", kind.Pkcs8);
         WriteFile(folder, "pkcs8", $"{kind.Kind}-encrypted.der", kind.EncryptedPkcs8);
+        WriteFile(
+            folder,
+            "pkcs8",
+            $"{kind.Kind}-encrypted-truncated.der",
+            TruncateCiphertext(kind.EncryptedPkcs8)
+        );
         WriteFile(folder, "pem", $"{kind.Kind}.pem", kind.Pem);
         WriteFile(folder, "pem", $"{kind.Kind}-encrypted.pem", kind.EncryptedPem);
         WriteFile(folder, "spki", $"{kind.Kind}.der", kind.Spki);
@@ -172,6 +179,28 @@ internal static class SeedCorpus
         WriteFile(folder, "public-key-pem", $"{kind.Kind}.pem", kind.PublicPem);
         if (!string.Equals(kind.Kind, "composite-ml-dsa", StringComparison.Ordinal))
             WriteFile(folder, "remote", $"{kind.Kind}.der", kind.Spki);
+    }
+
+    /// <summary>
+    /// Drops the last byte of an encrypted PKCS#8 key's ciphertext, so its length isn't a whole number of cipher blocks,
+    /// which the platform's block cipher refuses with an exception the key factory must report as a
+    /// <see cref="CryptographicException"/>.
+    /// </summary>
+    /// <param name="encryptedPkcs8">The DER of an EncryptedPrivateKeyInfo.</param>
+    private static byte[] TruncateCiphertext(byte[] encryptedPkcs8)
+    {
+        var reader = new AsnReader(encryptedPkcs8, AsnEncodingRules.DER).ReadSequence();
+        var algorithm = reader.ReadEncodedValue();
+        var ciphertext = reader.ReadOctetString();
+
+        var writer = new AsnWriter(AsnEncodingRules.DER);
+        using (writer.PushSequence())
+        {
+            writer.WriteEncodedValue(algorithm.Span);
+            writer.WriteOctetString(ciphertext.AsSpan(0, ciphertext.Length - 1));
+        }
+
+        return writer.Encode();
     }
 
     /// <summary>
