@@ -21,7 +21,32 @@ public class RemoteKeyContractTests : BaseTests
         var bound = contract.Bind(signer.Object, recorder.Object);
 
         Assert.Same(signer.Object, bound);
-        Assert.Equal(typeof(IRemoteKeySigner), contract.ContractType);
+    }
+
+    [Fact]
+    public void Bind_WhenTheServiceIsNull_Throws()
+    {
+        var recorder = CreateStrictMock<IRemoteKeyCallRecorder>();
+        var contract = new RemoteKeyContract<IRemoteKeySigner>();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            contract.Bind(null!, recorder.Object)
+        );
+
+        Assert.Equal("service", exception.ParamName);
+    }
+
+    [Fact]
+    public void Bind_WhenTheRecorderIsNull_Throws()
+    {
+        var signer = CreateStrictMock<IRemoteKeySigner>();
+        var contract = new RemoteKeyContract<IRemoteKeySigner>();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            contract.Bind(signer.Object, null!)
+        );
+
+        Assert.Equal("recorder", exception.ParamName);
     }
 
     [Fact]
@@ -67,18 +92,55 @@ public class RemoteKeyContractTests : BaseTests
         var first = new RemoteKeyContract<IRemoteKeySigner> { Operations = ["sign"] };
         var second = new RemoteKeyContract<IRemoteKeySigner> { Operations = ["sign"] };
         var other = new RemoteKeyContract<IRemoteKeyWrapper> { Operations = ["wrap_key"] };
-        var services = new ServiceCollection();
+        var serviceCollection = new ServiceCollection();
 
-        services
+        serviceCollection
             .TryAddRemoteKeyContract(first)
             .TryAddRemoteKeyContract(second)
             .TryAddRemoteKeyContract(other);
 
-        var instances = services
+        var instances = serviceCollection
             .Where(x => x.ServiceType == typeof(RemoteKeyContract))
             .Select(x => x.ImplementationInstance)
             .ToList();
         Assert.Equal([first, other], instances);
+    }
+
+    [Fact]
+    public void TryAddRemoteKeyContract_WhenTheServiceCollectionIsNull_Throws()
+    {
+        var contract = new RemoteKeyContract<IRemoteKeySigner>();
+        IServiceCollection serviceCollection = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            serviceCollection.TryAddRemoteKeyContract(contract)
+        );
+
+        Assert.Equal("serviceCollection", exception.ParamName);
+    }
+
+    [Fact]
+    public void TryAddRemoteKeyContract_WhenTheContractIsNull_Throws()
+    {
+        var serviceCollection = new ServiceCollection();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            serviceCollection.TryAddRemoteKeyContract<IRemoteKeySigner>(null!)
+        );
+
+        Assert.Equal("contract", exception.ParamName);
+    }
+
+    #endregion
+
+    #region ContractType Tests
+
+    [Fact]
+    public void ContractType_Always_ReturnsTheContractInterface()
+    {
+        var contract = new RemoteKeyContract<IRemoteKeySigner>();
+
+        Assert.Equal(typeof(IRemoteKeySigner), contract.ContractType);
     }
 
     #endregion

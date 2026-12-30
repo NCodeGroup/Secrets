@@ -84,6 +84,40 @@ public class RemoteKeyServicesTests : BaseTests
         Assert.Equal("contracts", exception.ParamName);
     }
 
+    [Fact]
+    public void Create_WhenTheNameIsNull_Throws()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            RemoteKeyServices.Create(null!, isDescribed: true, [])
+        );
+
+        Assert.Equal("name", exception.ParamName);
+    }
+
+    [Fact]
+    public void Create_WhenTheContractsAreNull_Throws()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            RemoteKeyServices.Create(RemoteKeyProviderNames.AwsKms, isDescribed: true, null!)
+        );
+
+        Assert.Equal("contracts", exception.ParamName);
+    }
+
+    [Fact]
+    public void Create_WhenAValueIsNull_Throws()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            RemoteKeyServices.Create(
+                RemoteKeyProviderNames.AwsKms,
+                isDescribed: true,
+                [new(typeof(IRemoteKeySigner), null!)]
+            )
+        );
+
+        Assert.Equal("contracts", exception.ParamName);
+    }
+
     #endregion
 
     #region TryGet Tests
