@@ -11,7 +11,7 @@ namespace NCode.Secrets.RemoteKeys;
 /// registered service by the service's name.
 /// </summary>
 /// <seealso href="/concepts/remote-keys/"/>
-// See ADR-1744 decision 3.
+// See ADR-1744 decision 3 and ADR-1750 decision 1.
 [PublicAPI]
 public static class RemoteKeyServiceCatalogExtensions
 {
@@ -38,23 +38,6 @@ public static class RemoteKeyServiceCatalogExtensions
 
             contract = null;
             return catalog.TryGetServices(name, out var services) && services.TryGet(out contract);
-        }
-
-        /// <summary>
-        /// Looks up the manager of the service with the specified name, which a sweep or an import of keys calls. A
-        /// service that manages no keys, such as the key ring, has none.
-        /// </summary>
-        /// <param name="name">The service name, compared ordinally.</param>
-        /// <param name="manager">When this method returns <see langword="true"/>, the service's manager.</param>
-        /// <returns><see langword="true"/> when a service is registered with the name and manages keys; otherwise
-        /// <see langword="false"/>.</returns>
-        public bool TryGetManager(string name, [NotNullWhen(true)] out IRemoteKeyManager? manager)
-        {
-            ArgumentNullException.ThrowIfNull(catalog);
-            ArgumentNullException.ThrowIfNull(name);
-
-            manager = catalog.TryGetServices(name, out var services) ? services.Manager : null;
-            return manager is not null;
         }
     }
 }

@@ -34,15 +34,4 @@ public interface IRemoteKeyServiceCatalog
     /// <returns><see langword="true"/> when a service is registered with the name; otherwise
     /// <see langword="false"/>.</returns>
     bool TryGetServices(string name, [NotNullWhen(true)] out RemoteKeyServices? services);
-
-    /// <summary>
-    /// Looks up the wrapper of the service with the specified name, which a host registers apart from the service's
-    /// other contracts.
-    /// </summary>
-    /// <param name="name">The service name, compared ordinally. See <see cref="RemoteKeyProviderNames"/>.</param>
-    /// <param name="wrapper">When this method returns <see langword="true"/>, the service's wrapper.</param>
-    /// <returns><see langword="true"/> when a wrapper is registered with the name; otherwise
-    /// <see langword="false"/>.</returns>
-    // See ADR-1744 decision 2 and ADR-1745 decision 7.
-    bool TryGetWrapper(string name, [NotNullWhen(true)] out IRemoteKeyWrapper? wrapper);
 }

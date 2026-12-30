@@ -40,10 +40,6 @@ internal sealed class DefaultRemoteKeyServiceCatalog(
     public bool TryGetServices(string name, [NotNullWhen(true)] out RemoteKeyServices? services) =>
         ServicesByName.TryGetValue(name, out services);
 
-    /// <inheritdoc />
-    public bool TryGetWrapper(string name, [NotNullWhen(true)] out IRemoteKeyWrapper? wrapper) =>
-        this.TryGet(name, out wrapper);
-
     /// <summary>
     /// Checks the registered declarations: that each declares an interface once, and that each operation is written
     /// in lowercase letters, digits and underscores and is declared by one contract alone.

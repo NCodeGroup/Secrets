@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Frozen;
 using System.Diagnostics.CodeAnalysis;
 using JetBrains.Annotations;
 
@@ -15,80 +16,34 @@ namespace NCode.Secrets.RemoteKeys;
 [PublicAPI]
 public sealed class RemoteKeyServices
 {
-    private Dictionary<Type, IRemoteKeyService> ContractMap { get; } = [];
+    private RemoteKeyServices(
+        string name,
+        bool isDescribed,
+        FrozenDictionary<Type, IRemoteKeyService> contractMap
+    )
+    {
+        Name = name;
+        IsDescribed = isDescribed;
+        ContractMap = contractMap;
+    }
+
+    private FrozenDictionary<Type, IRemoteKeyService> ContractMap { get; }
 
     /// <summary>
     /// Gets the name of the service, which each of its contracts has as its <see cref="IRemoteKeyService.Name"/>.
     /// </summary>
-    public required string Name { get; init; }
+    public string Name { get; }
 
     /// <summary>
     /// Gets a value indicating whether an <see cref="IRemoteKeyDescriptorSource"/> describes the service, so that the
     /// resolver binds its keys.
     /// </summary>
-    public bool IsDescribed { get; private init; } = true;
+    public bool IsDescribed { get; }
 
     /// <summary>
     /// Gets the type of each contract the service implements.
     /// </summary>
     public IReadOnlyCollection<Type> Contracts => ContractMap.Keys;
-
-    /// <summary>
-    /// Gets the contract that reads the public half of a key.
-    /// </summary>
-    public IRemotePublicKeyReader PublicKeyReader
-    {
-        get => GetRequired<IRemotePublicKeyReader>();
-        init => Set(value);
-    }
-
-    /// <summary>
-    /// Gets the contract that signs, or <see langword="null"/> when the service has no signing operation.
-    /// </summary>
-    public IRemoteKeySigner? Signer
-    {
-        get => Find<IRemoteKeySigner>();
-        init => Set(value);
-    }
-
-    /// <summary>
-    /// Gets the contract that decrypts, or <see langword="null"/> when the service has no decryption operation.
-    /// </summary>
-    public IRemoteKeyDecryptor? Decryptor
-    {
-        get => Find<IRemoteKeyDecryptor>();
-        init => Set(value);
-    }
-
-    /// <summary>
-    /// Gets the contract that agrees a shared secret, or <see langword="null"/> when the service has no key
-    /// agreement operation.
-    /// </summary>
-    public IRemoteKeyAgreement? KeyAgreement
-    {
-        get => Find<IRemoteKeyAgreement>();
-        init => Set(value);
-    }
-
-    /// <summary>
-    /// Gets the contract that decapsulates, or <see langword="null"/> when the service has no decapsulation
-    /// operation.
-    /// </summary>
-    public IRemoteKeyDecapsulator? Decapsulator
-    {
-        get => Find<IRemoteKeyDecapsulator>();
-        init => Set(value);
-    }
-
-    /// <summary>
-    /// Gets the contract that creates, lists, retags and destroys keys, or <see langword="null"/> when the service
-    /// manages no keys, as the key ring doesn't.
-    /// </summary>
-    public IRemoteKeyManager? Manager
-    {
-        get => Find<IRemoteKeyManager>();
-        init => Set(value);
-    }
 
     /// <summary>
     /// Creates the contracts of one service, as a catalog or a test builds them.
@@ -108,7 +63,7 @@ public sealed class RemoteKeyServices
         ArgumentNullException.ThrowIfNull(name);
         ArgumentNullException.ThrowIfNull(contracts);
 
-        var services = new RemoteKeyServices { Name = name, IsDescribed = isDescribed };
+        var contractMap = new Dictionary<Type, IRemoteKeyService>();
         foreach (var (contractType, contract) in contracts)
         {
             ArgumentNullException.ThrowIfNull(contractType, nameof(contracts));
@@ -134,7 +89,7 @@ public sealed class RemoteKeyServices
                 );
             }
 
-            if (!services.ContractMap.TryAdd(contractType, contract))
+            if (!contractMap.TryAdd(contractType, contract))
             {
                 throw new ArgumentException(
                     $"The contract '{contractType}' is given more than once.",
@@ -143,7 +98,8 @@ public sealed class RemoteKeyServices
             }
         }
 
-        return services;
+        var frozen = contractMap.ToFrozenDictionary();
+        return new RemoteKeyServices(name, isDescribed, frozen);
     }
 
     /// <summary>
@@ -177,13 +133,4 @@ public sealed class RemoteKeyServices
     private TContract? Find<TContract>()
         where TContract : class, IRemoteKeyService =>
         ContractMap.TryGetValue(typeof(TContract), out var contract) ? (TContract)contract : null;
-
-    private void Set<TContract>(TContract? contract)
-        where TContract : class, IRemoteKeyService
-    {
-        if (contract is null)
-            ContractMap.Remove(typeof(TContract));
-        else
-            ContractMap[typeof(TContract)] = contract;
-    }
 }
