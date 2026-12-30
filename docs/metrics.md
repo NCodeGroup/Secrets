@@ -52,9 +52,8 @@ count, its duration and its span, and no other. The catalog records the four ope
 creates, destroys and retags a key and lists keys, through a manager that `TryGet<IRemoteKeyManager>` on
 `IRemoteKeyServiceCatalog` returns or a `RemoteKeyResolution` holds, and the two of `IRemoteKeyWrapper`, which wrap and
 unwrap a key, through a wrapper that `TryGet<IRemoteKeyWrapper>` returns, as it records the declared operations of a
-contract a package registers; the key model records the other five, which read a
-public key, sign, decrypt, agree keys and decapsulate. A listing is one call, from the request for its first listing to its end,
-whatever pages it reads
+contract a package registers; the key model records the other five, which read a public key, sign, decrypt, agree keys
+and decapsulate. A listing is one call, from the request for its first listing to its end, whatever pages it reads
 ([ADR-1599](decisions/1599-remote-key-calls-are-traced-and-measured-through-one-static-activity-source-and-meter-and-no-secret-reaches-telemetry.md),
 [ADR-1745](decisions/1745-a-key-is-wrapped-under-a-services-key-through-a-contract-of-its-own-that-says-whether-it-binds-a-context.md),
 [ADR-1656](decisions/1656-the-provider-catalogs-providers-record-key-creation-destruction-and-retagging-tagged-without-a-key-identifier.md),
