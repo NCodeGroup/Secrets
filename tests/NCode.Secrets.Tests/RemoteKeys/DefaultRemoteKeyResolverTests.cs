@@ -146,7 +146,11 @@ public class DefaultRemoteKeyResolverTests : BaseTests
     }
 
     private RemoteKeyServices CreateServices(string name) =>
-        new() { Name = name, PublicKeyReader = PublicKeyReader.Object };
+        RemoteKeyServices.Create(
+            name,
+            isDescribed: true,
+            [new(typeof(IRemotePublicKeyReader), PublicKeyReader.Object)]
+        );
 
     private RemoteKeyBinding CreateBinding(
         RemoteKeyAlgorithm row,
@@ -272,7 +276,10 @@ public class DefaultRemoteKeyResolverTests : BaseTests
         var resolution = Resolver.Resolve(selector);
 
         Assert.Equal(RemoteKeyProviderNames.AwsKms, resolution.Services.Name);
-        Assert.Same(PublicKeyReader.Object, resolution.Services.PublicKeyReader);
+        Assert.Same(
+            PublicKeyReader.Object,
+            resolution.Services.GetRequired<IRemotePublicKeyReader>()
+        );
         Assert.Same(EccRow, resolution.Algorithm);
     }
 

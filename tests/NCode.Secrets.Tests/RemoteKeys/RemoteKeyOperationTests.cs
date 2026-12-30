@@ -26,11 +26,16 @@ public class RemoteKeyOperationTests : BaseTests
     private RemoteKeyBinding CreateBinding(string providerName) =>
         new()
         {
-            Services = new RemoteKeyServices
-            {
-                Name = providerName,
-                PublicKeyReader = CreateStrictMock<IRemotePublicKeyReader>().Object,
-            },
+            Services = RemoteKeyServices.Create(
+                providerName,
+                isDescribed: true,
+                [
+                    new(
+                        typeof(IRemotePublicKeyReader),
+                        CreateStrictMock<IRemotePublicKeyReader>().Object
+                    ),
+                ]
+            ),
             Reference = new RemoteKeyReference(providerName, "key-1"),
             Algorithm = SigningRow,
         };

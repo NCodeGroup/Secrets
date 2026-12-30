@@ -82,18 +82,24 @@ public class RemoteKeyDecryptionTests : BaseTests
     }
 
     private RemoteKeyServices CreateServices() =>
-        new()
-        {
-            Name = RemoteKeyProviderNames.AwsKms,
-            PublicKeyReader = PublicKeyReader.Object,
-            Decryptor = Decryptor.Object,
-            KeyAgreement = KeyAgreement.Object,
-            Decapsulator = Decapsulator.Object,
-        };
+        RemoteKeyServices.Create(
+            RemoteKeyProviderNames.AwsKms,
+            isDescribed: true,
+            [
+                new(typeof(IRemotePublicKeyReader), PublicKeyReader.Object),
+                new(typeof(IRemoteKeyDecryptor), Decryptor.Object),
+                new(typeof(IRemoteKeyAgreement), KeyAgreement.Object),
+                new(typeof(IRemoteKeyDecapsulator), Decapsulator.Object),
+            ]
+        );
 
     // A service that has only the public-key reader.
     private RemoteKeyServices CreateReaderOnlyServices() =>
-        new() { Name = RemoteKeyProviderNames.AwsKms, PublicKeyReader = PublicKeyReader.Object };
+        RemoteKeyServices.Create(
+            RemoteKeyProviderNames.AwsKms,
+            isDescribed: true,
+            [new(typeof(IRemotePublicKeyReader), PublicKeyReader.Object)]
+        );
 
     private RemoteKeyBinding CreateBinding(
         RemoteKeyAlgorithm algorithm,

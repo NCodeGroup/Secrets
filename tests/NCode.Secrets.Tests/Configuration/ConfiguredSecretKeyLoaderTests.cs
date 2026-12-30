@@ -231,11 +231,11 @@ public class ConfiguredSecretKeyLoaderTests : BaseTests
     [Fact]
     public async Task LoadAsync_WithARemoteKey_ReadsItThroughTheResolver()
     {
-        var services = new RemoteKeyServices
-        {
-            Name = RemoteKeyProviderNames.AwsKms,
-            PublicKeyReader = CreateStrictMock<IRemotePublicKeyReader>().Object,
-        };
+        var services = RemoteKeyServices.Create(
+            RemoteKeyProviderNames.AwsKms,
+            isDescribed: true,
+            [new(typeof(IRemotePublicKeyReader), CreateStrictMock<IRemotePublicKeyReader>().Object)]
+        );
 
         var row = new RemoteSigningAlgorithm
         {

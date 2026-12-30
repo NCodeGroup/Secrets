@@ -55,12 +55,14 @@ public class RemoteSlhDsaSecretKeyTests : BaseTests
             SubjectPublicKeyInfo,
             new RemoteKeyBinding
             {
-                Services = new RemoteKeyServices
-                {
-                    Name = RemoteKeyProviderNames.GoogleCloudKms,
-                    PublicKeyReader = PublicKeyReader.Object,
-                    Signer = Signer.Object,
-                },
+                Services = RemoteKeyServices.Create(
+                    RemoteKeyProviderNames.GoogleCloudKms,
+                    isDescribed: true,
+                    [
+                        new(typeof(IRemotePublicKeyReader), PublicKeyReader.Object),
+                        new(typeof(IRemoteKeySigner), Signer.Object),
+                    ]
+                ),
                 Reference = new RemoteKeyReference(RemoteKeyProviderNames.GoogleCloudKms, KeyId),
                 Algorithm = Row,
             }
