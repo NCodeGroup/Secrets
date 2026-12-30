@@ -84,9 +84,38 @@ public sealed class DefaultRegistrationTests : BaseTests
         Assert.IsType<DefaultRemoteKeyDescriptorCatalog>(descriptorCatalog);
         Assert.IsType<DefaultRemoteKeyServiceCatalog>(serviceCatalog);
         Assert.IsType<DefaultRemoteKeyResolver>(resolver);
-        Assert.True(serviceCatalog.TryGetManager(RemoteKeyProviderNames.AwsKms, out var manager));
+        Assert.True(
+            serviceCatalog.TryGet<IRemoteKeyManager>(RemoteKeyProviderNames.AwsKms, out var manager)
+        );
         var recording = Assert.IsType<RecordingRemoteKeyManager>(manager);
         Assert.Same(managerMock.Object, recording.Inner);
+    }
+
+    // See ADR-1750 decision 2.
+    [Fact]
+    public void AddSecretsLibrary_Always_RegistersTheSevenContractsOnce()
+    {
+        var serviceCollection = new ServiceCollection();
+        serviceCollection.AddSecretsLibrary();
+        RemoteKeyContracts.AddTo(serviceCollection);
+
+        var contracts = serviceCollection
+            .Where(x => x.ServiceType == typeof(RemoteKeyContract))
+            .Select(x => Assert.IsAssignableFrom<RemoteKeyContract>(x.ImplementationInstance))
+            .Select(x => x.ContractType)
+            .ToList();
+
+        Type[] expected =
+        [
+            typeof(IRemotePublicKeyReader),
+            typeof(IRemoteKeySigner),
+            typeof(IRemoteKeyDecryptor),
+            typeof(IRemoteKeyAgreement),
+            typeof(IRemoteKeyDecapsulator),
+            typeof(IRemoteKeyManager),
+            typeof(IRemoteKeyWrapper),
+        ];
+        Assert.Equal(expected, contracts);
     }
 
     [Fact]
