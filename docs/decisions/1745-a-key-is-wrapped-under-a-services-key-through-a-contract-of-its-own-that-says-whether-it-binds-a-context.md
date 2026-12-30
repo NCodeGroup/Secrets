@@ -1,6 +1,6 @@
 # 1745. A key is wrapped under a service's key through a contract of its own that says whether it binds a context
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1750)
 - **Date:** 2026-12-29
 - **Deciders:** NCode Group
 - **Amends:** 1568, 1576, 1599
