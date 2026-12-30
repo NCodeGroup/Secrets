@@ -1,0 +1,103 @@
+---
+title: Upgrade from 1.x to 2.0
+description: Move code written against NCode.Secrets 1.x to 2.0, member by member, from the provider contract to the service contracts and from the forwarded and obsolete types to what replaces them.
+sidebar:
+  order: 13
+  label: Upgrade to 2.0
+---
+
+NCode.Secrets 2.0 splits the remote key provider into one contract per operation, makes the provider packages' vendor
+types internal, and drops the forwards and the obsolete size checks that 1.x kept for compatibility
+([ADR-1747](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1747-ncode-secrets-2-0-drops-the-forwarded-and-obsolete-types-and-lands-one-story-at-a-time-on-main.md)).
+Every package moves to 2.0.0 together. 1.16.0 stays on nuget.org, and no 1.x line takes further releases.
+
+## Remote key providers
+
+`IRemoteKeyProvider` is split into contracts in `NCode.Secrets.RemoteKeys`, each extending `IRemoteKeyService`, which
+holds `Name`. Each member keeps its 1.x signature
+([ADR-1744](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1744-one-contract-per-remote-key-operation-found-by-the-services-name-and-every-call-may-name-an-access.md)).
+
+| 1.x member | 2.0 |
+| --- | --- |
+| `IRemoteKeyProvider.Name` | `IRemoteKeyService.Name` |
+| `IRemoteKeyProvider.GetPublicKeyAsync` | `IRemotePublicKeyReader.GetPublicKeyAsync` |
+| `IRemoteKeyProvider.SignAsync` | `IRemoteKeySigner.SignAsync` |
+| `IRemoteKeyProvider.DecryptAsync` | `IRemoteKeyDecryptor.DecryptAsync` |
+| `IRemoteKeyProvider.DeriveSharedSecretAsync` | `IRemoteKeyAgreement.DeriveSharedSecretAsync` |
+| `IRemoteKeyProvider.DecapsulateAsync` | `IRemoteKeyDecapsulator.DecapsulateAsync` |
+| `IRemoteKeyProvider.CreateKeyAsync` | `IRemoteKeyManager.CreateKeyAsync` |
+| `IRemoteKeyProvider.ListKeysAsync` | `IRemoteKeyManager.ListKeysAsync` |
+| `IRemoteKeyProvider.RetagKeyAsync` | `IRemoteKeyManager.RetagKeyAsync` |
+| `IRemoteKeyProvider.DestroyKeyAsync` | `IRemoteKeyManager.DestroyKeyAsync` |
+| `IRemoteKeyProvider.IsInLocation` | `IRemoteKeyManager.IsInLocation` |
+| `IRemoteKeyProviderCatalog` | `IRemoteKeyServiceCatalog` |
+| `IRemoteKeyProviderCatalog.TryGetProvider` | `IRemoteKeyServiceCatalog.TryGet<TContract>` |
+| `RemoteKeyBinding.Provider` | `RemoteKeyBinding.Services` |
+| `RemoteKeyResolution.Provider` | `RemoteKeyResolution.Services` |
+
+- **Calling an operation.** Find it by its service's name and its contract, such as
+  `catalog.TryGet<IRemoteKeyManager>(name, out var manager)`, or from a binding's `Services`, such as
+  `binding.Services.GetRequired<IRemoteKeyManager>()`. A service that lacks an operation has no contract for it, where
+  1.x threw `NotSupportedException`: the key ring has no `IRemoteKeyManager`, Azure Key Vault no `IRemoteKeyAgreement`
+  or `IRemoteKeyDecapsulator`, and Google Cloud KMS no `IRemoteKeyAgreement`.
+- **A provider of your own.** Implement the contracts of the operations your service has, and register each class as
+  `IRemoteKeyService`, as [Write a remote key provider](/guides/write-a-remote-key-provider/) shows.
+- **A test that mocked `IRemoteKeyProvider`.** Mock each contract the test calls, and build a binding's `Services`
+  with `RemoteKeyServices.Create(name, isDescribed, contracts)`.
+
+## Vendor types
+
+The provider packages keep only their `DefaultRegistration` and options classes public
+([ADR-1746](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1746-the-provider-packages-vendor-types-are-internal-and-each-service-has-one-configuration-section-for-every-role.md)).
+Each service answers what the identifier types did without a call: `TryValidateKeyId` checks a key's identifier,
+`TryValidateIdentity` an identity, and `TryGetLocation` gives the region or location a key's identifier names.
+
+| 1.x type | 2.0 |
+| --- | --- |
+| `AwsKmsKeyArn` | `TryValidateKeyId` and `TryGetLocation` of the `aws-kms` service |
+| `AzureKeyVaultKeyId` | `TryValidateKeyId` of the `azure-key-vault` service |
+| `GoogleCloudKmsKeyName` | `TryValidateKeyId` and `TryGetLocation` of the `google-cloud-kms` service |
+| `GoogleCloudKmsChecksum` | none: the service checks each CRC32C itself |
+| `AwsKmsClientConfiguration` | none: the service configures its clients |
+| `IAwsKmsClientFactory` | a contract, such as `IRemoteKeyWrapper` |
+| `DefaultAwsKmsClientFactory` | a contract, such as `IRemoteKeyWrapper` |
+| `IAzureKeyVaultClientFactory` | a contract, such as `IRemoteKeyWrapper` |
+| `DefaultAzureKeyVaultClientFactory` | a contract, such as `IRemoteKeyWrapper` |
+| `AzureDirectoryClients` | `RemoteKeyAccess.Identity` names the directory |
+| `IGoogleCloudKmsClientFactory` | a contract, such as `IRemoteKeyWrapper` |
+| `DefaultGoogleCloudKmsClientFactory` | a contract, such as `IRemoteKeyWrapper` |
+| `IKeyRingKeyOpener` | none: the key ring opens its keys itself |
+| `DefaultKeyRingKeyOpener` | none: the key ring opens its keys itself |
+
+Code that called a key management service through a client to wrap a key of its own uses `IRemoteKeyWrapper`, as
+[Wrap a key](/guides/wrap-a-key/) shows, and reaches a key another identity holds through the request's
+`RemoteKeyAccess` instead of a client of its own.
+
+## Forwarded types
+
+`NCode.Secrets` 1.x forwarded seven types to `NCode.Secrets.Abstractions`, where they keep their namespaces. Source
+that references `NCode.Secrets` compiles unchanged, since it references `NCode.Secrets.Abstractions`; rebuild an
+assembly compiled against 1.x, which looks for them in `NCode.Secrets`.
+
+| Type | Namespace |
+| --- | --- |
+| `SymmetricSecretKeyExtensions` | `NCode.Secrets.Keys` |
+| `MlDsaParameterSets` | `NCode.Secrets.KeyTypes` |
+| `MlKemParameterSets` | `NCode.Secrets.KeyTypes` |
+| `SlhDsaParameterSets` | `NCode.Secrets.KeyTypes` |
+| `SecretKeyMaterialProtectorExtensions` | `NCode.Secrets.KeyMaterial` |
+| `SecretKeyCriteriaExtensions` | `NCode.Secrets.Collections` |
+| `SecretKeyCollectionExtensions` | `NCode.Secrets.Collections` |
+
+## Size checks
+
+`KeySizesUtility.IsLegalSize` and `SecretKeyExtensions.Validate<T>`, obsolete since 1.14.0, are gone
+([ADR-1719](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1719-the-key-material-protectors-helpers-live-with-the-protector-and-the-algorithm-size-checks-are-obsolete.md)).
+The library that implements an algorithm checks a key's size against it. Code that checks one itself compares the
+key's type and its `KeySizeBits` with the algorithm's `KeySizes`.
+
+## Related
+
+- [Use a key management service](/guides/use-a-key-management-service/)
+- [Write a remote key provider](/guides/write-a-remote-key-provider/)
+- [Wrap a key](/guides/wrap-a-key/)
