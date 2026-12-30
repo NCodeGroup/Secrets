@@ -157,6 +157,9 @@ public class DefaultRegistrationTests : BaseTests
             x.ServiceType == typeof(IValidateOptions<AzureKeyVaultRemoteKeyProviderOptions>)
             && x.ImplementationType == typeof(AzureKeyVaultRemoteKeyProviderOptionsValidator)
         );
+        Assert.Single(serviceCollection, x =>
+            x.ServiceType == typeof(IConfigureOptions<AzureKeyVaultRemoteKeyProviderOptions>)
+        );
         Assert.Single(serviceCollection, x => x.ServiceType == typeof(IAzureKeyVaultClientFactory));
     }
 
@@ -236,6 +239,142 @@ public class DefaultRegistrationTests : BaseTests
 
         var exception = Record.Exception(startupValidator.Validate);
         Assert.Null(exception);
+    }
+
+    #endregion
+
+    #region AddAzureKeyVaultRemoteKeyWrapper Tests
+
+    [Fact]
+    public async Task AddAzureKeyVaultRemoteKeyWrapper_Registered_ResolvesThroughTheCatalogWithoutCreatingClient()
+    {
+        var clientFactory = CreateStrictMock<IAzureKeyVaultClientFactory>();
+        var serviceCollection = new ServiceCollection();
+        serviceCollection.AddSingleton(clientFactory.Object);
+        serviceCollection
+            .AddSecretsLibrary()
+            .AddAzureKeyVaultRemoteKeyWrapper(
+                CreateConfiguration(
+                    (
+                        "SecretProtection:RemoteKeyProviders:AzureKeyVault:AllowedHostSuffixes:0",
+                        ".vault.azure.net"
+                    )
+                )
+            );
+
+        await using var provider = serviceCollection.BuildServiceProvider();
+        var catalog = provider.GetRequiredService<IRemoteKeyServiceCatalog>();
+        var options = provider
+            .GetRequiredService<IOptions<AzureKeyVaultRemoteKeyProviderOptions>>()
+            .Value;
+
+        Assert.True(catalog.TryGetWrapper(RemoteKeyProviderNames.AzureKeyVault, out var wrapper));
+        Assert.Equal(RemoteKeyProviderNames.AzureKeyVault, wrapper.Name);
+        Assert.False(wrapper.BindsContext);
+        Assert.False(catalog.TryGetManager(RemoteKeyProviderNames.AzureKeyVault, out _));
+        Assert.Equal([".vault.azure.net"], options.AllowedHostSuffixes);
+    }
+
+    [Fact]
+    public async Task AddAzureKeyVaultRemoteKeyWrapper_WithTheProvider_BindsTheSectionOnce()
+    {
+        var clientFactory = CreateStrictMock<IAzureKeyVaultClientFactory>();
+        var configuration = CreateConfiguration(
+            ("SecretProtection:RemoteKeyProviders:AzureKeyVault:VaultUri", VaultUri),
+            ("SecretProtection:RemoteKeyProviders:AzureKeyVault:TagPrefix", "my-app"),
+            (
+                "SecretProtection:RemoteKeyProviders:AzureKeyVault:AllowedHostSuffixes:0",
+                ".vault.azure.net"
+            )
+        );
+        var serviceCollection = new ServiceCollection();
+        serviceCollection.AddSingleton(clientFactory.Object);
+        serviceCollection
+            .AddSecretsLibrary()
+            .AddAzureKeyVaultRemoteKeyProvider(configuration)
+            .AddAzureKeyVaultRemoteKeyWrapper(configuration);
+
+        await using var provider = serviceCollection.BuildServiceProvider();
+        var catalog = provider.GetRequiredService<IRemoteKeyServiceCatalog>();
+        var startupValidator = provider.GetRequiredService<IStartupValidator>();
+        var options = provider
+            .GetRequiredService<IOptions<AzureKeyVaultRemoteKeyProviderOptions>>()
+            .Value;
+
+        startupValidator.Validate();
+        Assert.True(catalog.TryGetWrapper(RemoteKeyProviderNames.AzureKeyVault, out _));
+        Assert.True(catalog.TryGetManager(RemoteKeyProviderNames.AzureKeyVault, out _));
+        Assert.Equal([".vault.azure.net"], options.AllowedHostSuffixes);
+    }
+
+    [Fact]
+    public async Task AddAzureKeyVaultRemoteKeyWrapper_SuffixWithoutADot_FailsStartupValidation()
+    {
+        var clientFactory = CreateStrictMock<IAzureKeyVaultClientFactory>();
+        var serviceCollection = new ServiceCollection();
+        serviceCollection.AddSingleton(clientFactory.Object);
+        serviceCollection
+            .AddSecretsLibrary()
+            .AddAzureKeyVaultRemoteKeyWrapper(
+                CreateConfiguration(
+                    (
+                        "SecretProtection:RemoteKeyProviders:AzureKeyVault:AllowedHostSuffixes:0",
+                        "vault.azure.net"
+                    )
+                )
+            );
+
+        await using var provider = serviceCollection.BuildServiceProvider();
+        var startupValidator = provider.GetRequiredService<IStartupValidator>();
+
+        var exception = Assert.Throws<OptionsValidationException>(startupValidator.Validate);
+        Assert.Contains("AllowedHostSuffixes", exception.Message);
+    }
+
+    [Fact]
+    public void AddAzureKeyVaultRemoteKeyWrapper_CalledTwice_AddsEachServiceOnce()
+    {
+        var configuration = CreateConfiguration();
+        var serviceCollection = new ServiceCollection();
+        serviceCollection
+            .AddSecretsLibrary()
+            .AddAzureKeyVaultRemoteKeyWrapper(configuration)
+            .AddAzureKeyVaultRemoteKeyWrapper(configuration);
+
+        Assert.Single(serviceCollection, x =>
+            x.ServiceType == typeof(IRemoteKeyWrapper)
+            && x.ImplementationType == typeof(AzureKeyVaultRemoteKeyWrapper)
+            && x.Lifetime == ServiceLifetime.Singleton
+        );
+        Assert.Single(serviceCollection, x =>
+            x.ServiceType == typeof(IConfigureOptions<AzureKeyVaultRemoteKeyProviderOptions>)
+        );
+        Assert.Single(serviceCollection, x =>
+            x.ServiceType == typeof(IAzureKeyVaultClientFactory)
+            && x.Lifetime == ServiceLifetime.Singleton
+        );
+    }
+
+    [Fact]
+    public void AddAzureKeyVaultRemoteKeyWrapper_NullBuilder_Throws()
+    {
+        IServiceBuilder<SecretsLibrary> builder = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            builder.AddAzureKeyVaultRemoteKeyWrapper(CreateConfiguration())
+        );
+        Assert.Equal("builder", exception.ParamName);
+    }
+
+    [Fact]
+    public void AddAzureKeyVaultRemoteKeyWrapper_NullConfiguration_Throws()
+    {
+        var builder = new ServiceCollection().AddSecretsLibrary();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            builder.AddAzureKeyVaultRemoteKeyWrapper(null!)
+        );
+        Assert.Equal("configuration", exception.ParamName);
     }
 
     #endregion

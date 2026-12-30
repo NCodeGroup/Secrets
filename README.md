@@ -207,6 +207,8 @@ The [documentation site](https://secrets.ncode.io/) has a guide for each task:
   [Google Cloud KMS](https://secrets.ncode.io/guides/use-google-cloud-kms/).
 - [Use a key ring](https://secrets.ncode.io/guides/use-a-key-ring/): keys in a TPM or an HSM, through Windows CNG key
   storage providers and OpenSSL providers.
+- [Wrap a key](https://secrets.ncode.io/guides/wrap-a-key/) of your own under a key that AWS KMS, Azure Key Vault or
+  Google Cloud KMS holds.
 - [Extend the key model](https://secrets.ncode.io/guides/extend-the-model/) with a key type of your own.
 - [What it protects](https://secrets.ncode.io/security/what-it-protects/): what the encryption in memory guards
   against, and what it leaves to your application.

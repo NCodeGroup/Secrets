@@ -264,6 +264,81 @@ public class DefaultRegistrationTests : BaseTests
 
     #endregion
 
+    #region AddGoogleCloudKmsRemoteKeyWrapper Tests
+
+    [Fact]
+    public async Task AddGoogleCloudKmsRemoteKeyWrapper_Registered_ResolvesThroughTheCatalogWithoutCreatingClient()
+    {
+        var clientFactory = CreateStrictMock<IGoogleCloudKmsClientFactory>();
+        var serviceCollection = new ServiceCollection();
+        serviceCollection.AddSingleton(clientFactory.Object);
+        serviceCollection.AddSecretsLibrary().AddGoogleCloudKmsRemoteKeyWrapper();
+
+        await using var provider = serviceCollection.BuildServiceProvider();
+        var catalog = provider.GetRequiredService<IRemoteKeyServiceCatalog>();
+
+        Assert.True(catalog.TryGetWrapper(RemoteKeyProviderNames.GoogleCloudKms, out var wrapper));
+        Assert.Equal(RemoteKeyProviderNames.GoogleCloudKms, wrapper.Name);
+        Assert.True(wrapper.BindsContext);
+        Assert.False(catalog.TryGetManager(RemoteKeyProviderNames.GoogleCloudKms, out _));
+    }
+
+    [Fact]
+    public async Task AddGoogleCloudKmsRemoteKeyWrapper_WithTheProvider_ResolvesBothThroughTheCatalog()
+    {
+        var clientFactory = CreateStrictMock<IGoogleCloudKmsClientFactory>();
+        var serviceCollection = new ServiceCollection();
+        serviceCollection.AddSingleton(clientFactory.Object);
+        serviceCollection
+            .AddSecretsLibrary()
+            .AddGoogleCloudKmsRemoteKeyProvider(
+                CreateConfiguration(
+                    ("SecretProtection:RemoteKeyProviders:GoogleCloudKms:KeyRing", KeyRing),
+                    ("SecretProtection:RemoteKeyProviders:GoogleCloudKms:LabelPrefix", "my-app")
+                )
+            )
+            .AddGoogleCloudKmsRemoteKeyWrapper();
+
+        await using var provider = serviceCollection.BuildServiceProvider();
+        var catalog = provider.GetRequiredService<IRemoteKeyServiceCatalog>();
+
+        Assert.True(catalog.TryGetWrapper(RemoteKeyProviderNames.GoogleCloudKms, out _));
+        Assert.True(catalog.TryGetManager(RemoteKeyProviderNames.GoogleCloudKms, out _));
+    }
+
+    [Fact]
+    public void AddGoogleCloudKmsRemoteKeyWrapper_CalledTwice_AddsEachServiceOnce()
+    {
+        var serviceCollection = new ServiceCollection();
+        serviceCollection
+            .AddSecretsLibrary()
+            .AddGoogleCloudKmsRemoteKeyWrapper()
+            .AddGoogleCloudKmsRemoteKeyWrapper();
+
+        Assert.Single(serviceCollection, x =>
+            x.ServiceType == typeof(IRemoteKeyWrapper)
+            && x.ImplementationType == typeof(GoogleCloudKmsRemoteKeyWrapper)
+            && x.Lifetime == ServiceLifetime.Singleton
+        );
+        Assert.Single(serviceCollection, x =>
+            x.ServiceType == typeof(IGoogleCloudKmsClientFactory)
+            && x.Lifetime == ServiceLifetime.Singleton
+        );
+    }
+
+    [Fact]
+    public void AddGoogleCloudKmsRemoteKeyWrapper_NullBuilder_Throws()
+    {
+        IServiceBuilder<SecretsLibrary> builder = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            builder.AddGoogleCloudKmsRemoteKeyWrapper()
+        );
+        Assert.Equal("builder", exception.ParamName);
+    }
+
+    #endregion
+
     #region AddGoogleCloudKmsRemoteKeyProviderIfConfigured Tests
 
     [Fact]

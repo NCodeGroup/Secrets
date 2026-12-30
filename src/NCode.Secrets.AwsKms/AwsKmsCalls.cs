@@ -1,17 +1,159 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
+using System.Text.RegularExpressions;
+using Amazon.KeyManagementService;
+using NCode.Secrets.AwsKms.Facades;
+using NCode.Secrets.RemoteKeys;
 
 namespace NCode.Secrets.AwsKms;
 
 /// <summary>
-/// Provides the code that every call of the AWS KMS service shares: the streams that the SDK takes and returns, and
-/// the check of a response against the request.
+/// Provides the code that every call of the AWS KMS service shares: the checks of a key identifier, an identity and an
+/// access, the streams that the SDK takes and returns, and the check of a response against the request.
 /// </summary>
-internal static class AwsKmsCalls
+internal static partial class AwsKmsCalls
 {
+    /// <summary>
+    /// The message that says a key identifier is not the ARN of a KMS key.
+    /// </summary>
+    internal const string NotKeyArnMessage = "The key identifier is not the ARN of a KMS key.";
+
+    /// <summary>
+    /// The message that says an identity is not the ARN of an IAM role.
+    /// </summary>
+    internal const string NotIamRoleArnMessage = "The identity is not the ARN of an IAM role.";
+
+    /// <summary>
+    /// The message of the <see cref="ArgumentException"/> for an access without a binding, which AWS KMS needs as the
+    /// external ID of the role.
+    /// </summary>
+    internal const string NoBindingMessage =
+        "The access has no binding, which AWS KMS needs as the external ID of the IAM role.";
+
+    /// <summary>
+    /// Gets the regular expression that the ARN of an IAM role must match: the partition, the 12-digit account, and
+    /// then <c>role/</c> and the role's optional path and name.
+    /// </summary>
+    /// <returns>The generated <see cref="Regex"/> for the ARN of an IAM role.</returns>
+    [GeneratedRegex(@"^arn:aws(-[a-z-]+)?:iam::[0-9]{12}:role/[A-Za-z0-9+=,.@_/-]+\z")]
+    private static partial Regex IamRoleArnPattern();
+
+    /// <summary>
+    /// Determines whether a key identifier is the ARN of a KMS key or alias.
+    /// </summary>
+    /// <param name="keyId">The key identifier to check.</param>
+    /// <param name="failure">When this method returns <see langword="false"/>, why the key identifier is refused.</param>
+    /// <returns><see langword="true"/> when the key identifier is valid; otherwise, <see langword="false"/>.</returns>
+    internal static bool TryValidateKeyId(string keyId, [NotNullWhen(false)] out string? failure)
+    {
+        ArgumentNullException.ThrowIfNull(keyId);
+
+        if (AwsKmsKeyArn.IsValid(keyId))
+        {
+            failure = null;
+            return true;
+        }
+
+        failure = NotKeyArnMessage;
+        return false;
+    }
+
+    /// <summary>
+    /// Determines whether an identity is the ARN of an IAM role.
+    /// </summary>
+    /// <param name="identity">The identity to check.</param>
+    /// <param name="failure">When this method returns <see langword="false"/>, why the identity is refused.</param>
+    /// <returns><see langword="true"/> when the identity is valid; otherwise, <see langword="false"/>.</returns>
+    internal static bool TryValidateIdentity(
+        string identity,
+        [NotNullWhen(false)] out string? failure
+    )
+    {
+        ArgumentNullException.ThrowIfNull(identity);
+
+        if (IamRoleArnPattern().IsMatch(identity))
+        {
+            failure = null;
+            return true;
+        }
+
+        failure = NotIamRoleArnMessage;
+        return false;
+    }
+
+    /// <summary>
+    /// Gets the region that the ARN of a KMS key or alias names.
+    /// </summary>
+    /// <param name="keyId">The key identifier.</param>
+    /// <param name="location">When this method returns <see langword="true"/>, the region of the key.</param>
+    /// <returns><see langword="true"/> when the key identifier is valid; otherwise, <see langword="false"/>.</returns>
+    internal static bool TryGetLocation(string keyId, [NotNullWhen(true)] out string? location)
+    {
+        ArgumentNullException.ThrowIfNull(keyId);
+
+        if (AwsKmsKeyArn.IsValid(keyId))
+        {
+            location = AwsKmsKeyArn.GetRegion(keyId);
+            return true;
+        }
+
+        location = null;
+        return false;
+    }
+
+    /// <summary>
+    /// Throws when a request carries an access whose identity is not the ARN of an IAM role, or that has no binding,
+    /// so no role is assumed without the external ID that ties it to its owner.
+    /// </summary>
+    /// <param name="access">The access of the request, or <see langword="null"/> for none.</param>
+    /// <param name="paramName">The name of the request's parameter.</param>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="access"/> is not valid.</exception>
+    // See ADR-1745 decision 4.
+    internal static void ThrowIfAccessIsNotValid(RemoteKeyAccess? access, string paramName)
+    {
+        if (access is null)
+        {
+            return;
+        }
+
+        if (!TryValidateIdentity(access.Identity, out var failure))
+        {
+            throw new ArgumentException(failure, paramName);
+        }
+
+        if (string.IsNullOrEmpty(access.Binding))
+        {
+            throw new ArgumentException(NoBindingMessage, paramName);
+        }
+    }
+
+    /// <summary>
+    /// Runs an operation with the client for a region: through the IAM role that an access names, or with the
+    /// credentials of the deployment when there is no access.
+    /// </summary>
+    /// <typeparam name="TResult">The type of the result of the operation.</typeparam>
+    /// <param name="clientFactory">The factory that runs the operation with the client.</param>
+    /// <param name="region">The system name of the AWS region, such as <c>us-west-2</c>.</param>
+    /// <param name="access">The access of the request, or <see langword="null"/> for none.</param>
+    /// <param name="operation">The operation to run with the client.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The result of the operation.</returns>
+    // See ADR-1745 decision 4.
+    internal static ValueTask<TResult> ExecuteAsync<TResult>(
+        IAwsKmsClientFactory clientFactory,
+        string region,
+        RemoteKeyAccess? access,
+        Func<IAmazonKeyManagementService, CancellationToken, ValueTask<TResult>> operation,
+        CancellationToken cancellationToken
+    ) =>
+        access is null
+            ? clientFactory.ExecuteAsync(region, operation, cancellationToken)
+            : clientFactory.ExecuteAsync(region, access, operation, cancellationToken);
+
     /// <summary>
     /// Wraps bytes in a read-only stream for the SDK, without a copy when the bytes are backed by an array.
     /// </summary>

@@ -55,7 +55,14 @@ The host's identity needs only the permissions of the calls its provider makes, 
   `kms:Decapsulate`;
 - to destroy a key: `kms:ScheduleKeyDeletion` and `kms:DescribeKey`;
 - to list keys: `kms:ListKeys`, `kms:ListResourceTags` and `kms:DescribeKey`;
-- to retag a key: `kms:TagResource`.
+- to retag a key: `kms:TagResource`;
+- to wrap and unwrap a key through `AddAwsKmsRemoteKeyWrapper`: `kms:Encrypt` and `kms:Decrypt`
+  ([ADR-1745](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1745-a-key-is-wrapped-under-a-services-key-through-a-contract-of-its-own-that-says-whether-it-binds-a-context.md)).
+
+A call whose request names a `RemoteKeyAccess` assumes the IAM role that the access names, with its binding as the
+external ID, and the role needs these permissions in place of the host's identity. The host's identity then needs
+`sts:AssumeRole` on that role, whose trust policy names the host and requires the external ID. A request with an access
+and no binding throws an `ArgumentException` before any call. [Wrap a key](/guides/wrap-a-key/) shows a wrapper.
 
 Grant `kms:ScheduleKeyDeletion` with an IAM policy condition on the `<TagPrefix>:deployment` resource tag, so the
 identity destroys only its own deployment's keys, and limit `kms:TagResource` with conditions on the tags it may write,
@@ -130,6 +137,7 @@ already pending deletion completes without an error.
 - [Use a key management service](/guides/use-a-key-management-service/)
 - [Remote keys](/concepts/remote-keys/)
 - [Trace and measure remote key calls](/guides/trace-remote-key-calls/)
+- [Wrap a key](/guides/wrap-a-key/)
 - [ADR-1574](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1574-a-remote-key-provider-names-the-keys-it-creates-under-a-prefix-the-host-configures.md)
 - [ADR-1577](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1577-a-remote-key-provider-lists-only-its-configured-locations-keys-retags-a-key-by-its-identifier-and-destroys-keys-recoverably.md)
 - [ADR-1604](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1604-a-remote-key-is-also-an-ml-dsa-slh-dsa-or-ml-kem-key-and-an-ml-kem-key-decapsulates-through-an-operation-of-its-own.md)

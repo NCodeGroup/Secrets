@@ -243,6 +243,80 @@ public class DefaultRegistrationTests : BaseTests
 
     #endregion
 
+    #region AddAwsKmsRemoteKeyWrapper Tests
+
+    [Fact]
+    public async Task AddAwsKmsRemoteKeyWrapper_Registered_ResolvesThroughTheCatalogWithoutCreatingClient()
+    {
+        var clientFactory = CreateStrictMock<IAwsKmsClientFactory>();
+        var serviceCollection = new ServiceCollection();
+        serviceCollection.AddSingleton(clientFactory.Object);
+        serviceCollection.AddSecretsLibrary().AddAwsKmsRemoteKeyWrapper();
+
+        await using var provider = serviceCollection.BuildServiceProvider();
+        var catalog = provider.GetRequiredService<IRemoteKeyServiceCatalog>();
+
+        Assert.True(catalog.TryGetWrapper(RemoteKeyProviderNames.AwsKms, out var wrapper));
+        Assert.Equal(RemoteKeyProviderNames.AwsKms, wrapper.Name);
+        Assert.True(wrapper.BindsContext);
+        Assert.False(catalog.TryGetManager(RemoteKeyProviderNames.AwsKms, out _));
+    }
+
+    [Fact]
+    public async Task AddAwsKmsRemoteKeyWrapper_WithTheProvider_ResolvesBothThroughTheCatalog()
+    {
+        var clientFactory = CreateStrictMock<IAwsKmsClientFactory>();
+        var serviceCollection = new ServiceCollection();
+        serviceCollection.AddSingleton(clientFactory.Object);
+        serviceCollection
+            .AddSecretsLibrary()
+            .AddAwsKmsRemoteKeyProvider(
+                CreateConfiguration(
+                    ("SecretProtection:RemoteKeyProviders:AwsKms:Region", "us-west-2"),
+                    ("SecretProtection:RemoteKeyProviders:AwsKms:TagPrefix", "my-app")
+                )
+            )
+            .AddAwsKmsRemoteKeyWrapper();
+
+        await using var provider = serviceCollection.BuildServiceProvider();
+        var catalog = provider.GetRequiredService<IRemoteKeyServiceCatalog>();
+
+        Assert.True(catalog.TryGetWrapper(RemoteKeyProviderNames.AwsKms, out _));
+        Assert.True(catalog.TryGetManager(RemoteKeyProviderNames.AwsKms, out _));
+    }
+
+    [Fact]
+    public void AddAwsKmsRemoteKeyWrapper_CalledTwice_AddsEachServiceOnce()
+    {
+        var serviceCollection = new ServiceCollection();
+        serviceCollection
+            .AddSecretsLibrary()
+            .AddAwsKmsRemoteKeyWrapper()
+            .AddAwsKmsRemoteKeyWrapper();
+
+        Assert.Single(serviceCollection, x =>
+            x.ServiceType == typeof(IRemoteKeyWrapper)
+            && x.ImplementationType == typeof(AwsKmsRemoteKeyWrapper)
+            && x.Lifetime == ServiceLifetime.Singleton
+        );
+        Assert.Single(serviceCollection, x =>
+            x.ServiceType == typeof(IAwsKmsClientFactory) && x.Lifetime == ServiceLifetime.Singleton
+        );
+    }
+
+    [Fact]
+    public void AddAwsKmsRemoteKeyWrapper_NullBuilder_Throws()
+    {
+        IServiceBuilder<SecretsLibrary> builder = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            builder.AddAwsKmsRemoteKeyWrapper()
+        );
+        Assert.Equal("builder", exception.ParamName);
+    }
+
+    #endregion
+
     #region AddAwsKmsRemoteKeyProviderIfConfigured Tests
 
     [Fact]

@@ -74,7 +74,14 @@ The host's identity needs only the key permissions of the calls it makes:
 - `list` to list keys and their versions;
 - `update` to disable a key version, which is how the provider destroys it, and to retag it;
 - `list` and `delete` to delete a key, recoverably under the vault's soft delete, once destroying a version leaves it
-  no enabled version.
+  no enabled version;
+- `wrapKey` and `unwrapKey` to wrap and unwrap a key through `AddAzureKeyVaultRemoteKeyWrapper`, with an RSA key of
+  3072 bits or more, on a host that ends with a suffix of `AllowedHostSuffixes`: by default the Key Vault and Managed
+  HSM domains of the public, China and US government clouds.
+
+A call whose request names a `RemoteKeyAccess` requests its tokens for the Microsoft Entra directory that the access
+names, so the host's application registration must be multi-tenant and consented to in that directory, which grants
+it these permissions on the key.
 
 Without `list` or `delete`, the provider still creates and destroys keys, and leaves a key whose versions are all
 disabled in the vault. No call purges a key. Grant `update` and `delete` on a vault that holds only the application's

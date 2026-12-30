@@ -7,7 +7,6 @@ using System.Globalization;
 using System.Net;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
-using System.Text.RegularExpressions;
 using Azure;
 using Azure.Security.KeyVault.Keys;
 using Azure.Security.KeyVault.Keys.Cryptography;
@@ -25,7 +24,8 @@ namespace NCode.Secrets.AzureKeyVault;
 /// <see cref="IRemoteKeySigner"/>, <see cref="IRemoteKeyDecryptor"/> and <see cref="IRemoteKeyManager"/> that creates
 /// signing and decryption keys in Azure Key Vault or Managed HSM, signs and unwraps content keys with them, and
 /// disables them, so the private half of a key never leaves the service. The provider reaches the service with the
-/// credentials of the deployment.
+/// credentials of the deployment, or for a request with an access with a token of the Microsoft Entra directory that
+/// the access names.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -53,23 +53,6 @@ internal partial class AzureKeyVaultRemoteKeyProvider(
     IOptions<AzureKeyVaultRemoteKeyProviderOptions> options
 ) : IRemotePublicKeyReader, IRemoteKeySigner, IRemoteKeyDecryptor, IRemoteKeyManager
 {
-    /// <summary>
-    /// The most characters a domain name has.
-    /// </summary>
-    private const int MaxDomainNameLength = 253;
-
-    /// <summary>
-    /// The message of the <see cref="ArgumentException"/> for a request that carries an access, which the service
-    /// can't take on yet.
-    /// </summary>
-    private const string NoAccessMessage = "The Azure Key Vault service takes on no access yet.";
-
-    /// <summary>
-    /// The message that says an identity is not that of a Microsoft Entra directory.
-    /// </summary>
-    private const string NotDirectoryMessage =
-        "The identity is not the identifier or domain name of a Microsoft Entra directory.";
-
     /// <summary>
     /// The suffix of the name of a hardware-protected key.
     /// </summary>
@@ -126,28 +109,24 @@ internal partial class AzureKeyVaultRemoteKeyProvider(
     private const int SubjectPublicKeyInfoInitialSizeHint = 512;
 
     /// <summary>
-    /// Gets the regular expression that a domain name must match: at least two labels of ASCII letters, digits and
-    /// inner hyphens.
+    /// Runs an operation with the client for the keys of a vault: with the deployment's own identity when there is no
+    /// access, or with a token of the directory that the access names.
     /// </summary>
-    /// <returns>The generated <see cref="Regex"/> for a domain name.</returns>
-    [GeneratedRegex(
-        @"^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)+\z"
-    )]
-    private static partial Regex DomainNamePattern();
-
-    /// <summary>
-    /// Throws when a request carries an access, which the service can't take on yet.
-    /// </summary>
-    /// <param name="access">The access of the request.</param>
-    /// <param name="paramName">The name of the request's parameter.</param>
-    /// <exception cref="ArgumentException">Thrown when <paramref name="access"/> isn't <see langword="null"/>.</exception>
-    private static void ThrowIfAccess(RemoteKeyAccess? access, string paramName)
-    {
-        if (access is not null)
-        {
-            throw new ArgumentException(NoAccessMessage, paramName);
-        }
-    }
+    /// <typeparam name="TResult">The type of the result of the operation.</typeparam>
+    /// <param name="vaultUri">The URI of the vault.</param>
+    /// <param name="access">The access of the request, or <see langword="null"/> for none.</param>
+    /// <param name="operation">The operation to run with the client.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The result of the operation.</returns>
+    private ValueTask<TResult> ExecuteKeyClientAsync<TResult>(
+        Uri vaultUri,
+        RemoteKeyAccess? access,
+        Func<KeyClient, CancellationToken, ValueTask<TResult>> operation,
+        CancellationToken cancellationToken
+    ) =>
+        access is null
+            ? ClientFactory.ExecuteKeyClientAsync(vaultUri, operation, cancellationToken)
+            : ClientFactory.ExecuteKeyClientAsync(vaultUri, access, operation, cancellationToken);
 
     /// <summary>
     /// Gets the name of a tag: the configured tag prefix, a hyphen and the tag's own name, such as <c>my-app-owner</c>.
@@ -187,22 +166,8 @@ internal partial class AzureKeyVaultRemoteKeyProvider(
     }
 
     /// <inheritdoc />
-    public bool TryValidateIdentity(string identity, [NotNullWhen(false)] out string? failure)
-    {
-        ArgumentNullException.ThrowIfNull(identity);
-
-        if (
-            Guid.TryParseExact(identity, "D", out _)
-            || (identity.Length <= MaxDomainNameLength && DomainNamePattern().IsMatch(identity))
-        )
-        {
-            failure = null;
-            return true;
-        }
-
-        failure = NotDirectoryMessage;
-        return false;
-    }
+    public bool TryValidateIdentity(string identity, [NotNullWhen(false)] out string? failure) =>
+        AzureKeyVaultCalls.TryValidateIdentity(identity, out failure);
 
     /// <inheritdoc />
     public bool TryGetLocation(string keyId, [NotNullWhen(true)] out string? location)
@@ -316,7 +281,7 @@ internal partial class AzureKeyVaultRemoteKeyProvider(
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(subjectPublicKeyInfo);
-        ThrowIfAccess(request.Access, nameof(request));
+        AzureKeyVaultCalls.ThrowIfAccessIsNotValid(request.Access, nameof(request));
 
         var keyId = request.KeyId;
         if (!AzureKeyVaultKeyId.IsKeyVersionId(keyId))
@@ -327,9 +292,9 @@ internal partial class AzureKeyVaultRemoteKeyProvider(
         var keyUri = new Uri(keyId);
         var identifier = new KeyVaultKeyIdentifier(keyUri);
 
-        var response = await ClientFactory
-            .ExecuteKeyClientAsync(
+        var response = await ExecuteKeyClientAsync(
                 identifier.VaultUri,
+                request.Access,
                 (client, token) =>
                 {
                     var getKeyTask = client.GetKeyAsync(identifier.Name, identifier.Version, token);
@@ -381,7 +346,7 @@ internal partial class AzureKeyVaultRemoteKeyProvider(
     )
     {
         ArgumentNullException.ThrowIfNull(request);
-        ThrowIfAccess(request.Access, nameof(request));
+        AzureKeyVaultCalls.ThrowIfAccessIsNotValid(request.Access, nameof(request));
 
         var keyId = request.KeyId;
         if (!AzureKeyVaultKeyId.IsKeyVersionId(keyId))
@@ -403,9 +368,11 @@ internal partial class AzureKeyVaultRemoteKeyProvider(
         // The SDK takes an array of exactly the digest's length, so the digest is copied.
         var digest = request.Data.ToArray();
 
-        var result = await ClientFactory
+        var result = await AzureKeyVaultCalls
             .ExecuteAsync(
+                ClientFactory,
                 keyId,
+                request.Access,
                 (client, token) =>
                 {
                     var signTask = client.SignAsync(algorithm, digest, token);
@@ -461,7 +428,7 @@ internal partial class AzureKeyVaultRemoteKeyProvider(
     )
     {
         ArgumentNullException.ThrowIfNull(request);
-        ThrowIfAccess(request.Access, nameof(request));
+        AzureKeyVaultCalls.ThrowIfAccessIsNotValid(request.Access, nameof(request));
 
         var keyId = request.KeyId;
         if (!AzureKeyVaultKeyId.IsKeyVersionId(keyId))
@@ -478,6 +445,7 @@ internal partial class AzureKeyVaultRemoteKeyProvider(
             .UnwrapKeyAsync(
                 ClientFactory,
                 keyId,
+                request.Access,
                 row.EncryptionAlgorithm,
                 encryptedKey,
                 plaintext,

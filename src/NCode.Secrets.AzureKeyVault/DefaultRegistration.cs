@@ -5,6 +5,7 @@ using JetBrains.Annotations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 using NCode.Registration;
 using NCode.Secrets.AzureKeyVault.Facades;
 using NCode.Secrets.AzureKeyVault.Options;
@@ -48,22 +49,7 @@ public static class DefaultRegistration
 
             var serviceCollection = builder.ServiceCollection;
 
-            serviceCollection
-                .AddOptions<AzureKeyVaultRemoteKeyProviderOptions>()
-                .Configure(options =>
-                    AzureKeyVaultRemoteKeyProviderOptionsBinder.Bind(configuration, options)
-                )
-                .ValidateOnStart();
-
-            serviceCollection.AddOptionsValidator<
-                AzureKeyVaultRemoteKeyProviderOptions,
-                AzureKeyVaultRemoteKeyProviderOptionsValidator
-            >();
-
-            serviceCollection.TryAddSingleton<
-                IAzureKeyVaultClientFactory,
-                DefaultAzureKeyVaultClientFactory
-            >();
+            AddOptionsAndClientFactory(serviceCollection, configuration);
 
             serviceCollection.TryAddEnumerableSingleton<
                 IRemoteKeyService,
@@ -73,6 +59,40 @@ public static class DefaultRegistration
             serviceCollection.TryAddEnumerableSingleton<
                 IRemoteKeyDescriptorSource,
                 AzureKeyVaultRemoteKeyDescriptors
+            >();
+
+            return builder;
+        }
+
+        /// <summary>
+        /// Registers the Azure Key Vault <see cref="IRemoteKeyWrapper"/>, which wraps and unwraps keys with an RSA key
+        /// of 3072 bits or more in Azure Key Vault or Managed HSM that the request names, with <c>RSA-OAEP-256</c>,
+        /// and binds no context. The <c>SecretProtection:RemoteKeyProviders:AzureKeyVault</c> section binds
+        /// <see cref="AzureKeyVaultRemoteKeyProviderOptions"/> strictly, once for the provider and the wrapper, and is
+        /// validated when the host starts; the wrapper reads its <c>AllowedHostSuffixes</c> only. No client is created
+        /// before the first wrap or unwrap. A host that only signs doesn't call it. Credentials come from
+        /// <c>DefaultAzureCredential</c>, for the deployment's own directory or the one that a request's access names.
+        /// </summary>
+        /// <param name="configuration">The <see cref="IConfiguration"/> that may hold the
+        /// <c>SecretProtection:RemoteKeyProviders:AzureKeyVault</c> section.</param>
+        /// <returns>The same <c>IServiceBuilder&lt;T&gt;</c> so that calls can be chained.</returns>
+        /// <seealso href="/guides/wrap-a-key/"/>
+        // See ADR-1745 decision 7.
+        [PublicAPI]
+        public IServiceBuilder<SecretsLibrary> AddAzureKeyVaultRemoteKeyWrapper(
+            IConfiguration configuration
+        )
+        {
+            ArgumentNullException.ThrowIfNull(builder);
+            ArgumentNullException.ThrowIfNull(configuration);
+
+            var serviceCollection = builder.ServiceCollection;
+
+            AddOptionsAndClientFactory(serviceCollection, configuration);
+
+            serviceCollection.TryAddEnumerableSingleton<
+                IRemoteKeyWrapper,
+                AzureKeyVaultRemoteKeyWrapper
             >();
 
             return builder;
@@ -101,5 +121,37 @@ public static class DefaultRegistration
                 ? builder.AddAzureKeyVaultRemoteKeyProvider(configuration)
                 : builder;
         }
+    }
+
+    /// <summary>
+    /// Registers what the provider and the wrapper share: the binding of the section, once however many roles a host
+    /// registers, its validation when the host starts, and the factory of the clients.
+    /// </summary>
+    /// <param name="serviceCollection">The service collection to register into.</param>
+    /// <param name="configuration">The configuration that holds the section.</param>
+    // See ADR-1746 decision 3: the section binds once, so a list in it isn't bound twice.
+    private static void AddOptionsAndClientFactory(
+        IServiceCollection serviceCollection,
+        IConfiguration configuration
+    )
+    {
+        var setup = new AzureKeyVaultRemoteKeyProviderOptionsSetup(configuration);
+        var setupDescriptor = ServiceDescriptor.Singleton<
+            IConfigureOptions<AzureKeyVaultRemoteKeyProviderOptions>
+        >(setup);
+        serviceCollection.TryAddEnumerable(setupDescriptor);
+
+        serviceCollection.AddOptions<AzureKeyVaultRemoteKeyProviderOptions>().ValidateOnStart();
+
+        serviceCollection.AddOptionsValidator<
+            AzureKeyVaultRemoteKeyProviderOptions,
+            AzureKeyVaultRemoteKeyProviderOptionsValidator
+        >();
+
+        serviceCollection.TryAddSingleton(TimeProvider.System);
+        serviceCollection.TryAddSingleton<
+            IAzureKeyVaultClientFactory,
+            DefaultAzureKeyVaultClientFactory
+        >();
     }
 }

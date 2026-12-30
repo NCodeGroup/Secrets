@@ -198,6 +198,60 @@ public class AzureKeyVaultRemoteKeyProviderOptionsValidatorTests
     }
 
     [Fact]
+    public void Validate_AllowedHostSuffixes_Succeeds()
+    {
+        var validator = CreateValidator();
+
+        var result = validator.Validate(
+            null,
+            new AzureKeyVaultRemoteKeyProviderOptions
+            {
+                AllowedHostSuffixes = [".vault.azure.net", ".managedhsm.azure.net"],
+            }
+        );
+
+        Assert.True(result.Succeeded);
+    }
+
+    [Theory]
+    [InlineData("", "must not contain a blank entry.")]
+    [InlineData(" ", "must not contain a blank entry.")]
+    [InlineData("vault.azure.net", "entry 'vault.azure.net' must start with a dot")]
+    [InlineData(".VAULT.azure.net", "entry '.VAULT.azure.net' is listed more than once.")]
+    public void Validate_InvalidAllowedHostSuffix_Fails(string suffix, string expected)
+    {
+        var validator = CreateValidator();
+
+        var result = validator.Validate(
+            null,
+            new AzureKeyVaultRemoteKeyProviderOptions
+            {
+                AllowedHostSuffixes = [".vault.azure.net", suffix],
+            }
+        );
+
+        Assert.True(result.Failed);
+        Assert.Contains(
+            $"SecretProtection:RemoteKeyProviders:AzureKeyVault:AllowedHostSuffixes {expected}",
+            result.FailureMessage
+        );
+    }
+
+    [Fact]
+    public void Validate_NullAllowedHostSuffixes_Fails()
+    {
+        var validator = CreateValidator();
+
+        var result = validator.Validate(
+            null,
+            new AzureKeyVaultRemoteKeyProviderOptions { AllowedHostSuffixes = null! }
+        );
+
+        Assert.True(result.Failed);
+        Assert.Contains("AllowedHostSuffixes must not be null.", result.FailureMessage);
+    }
+
+    [Fact]
     public void Validate_NullOptions_Throws()
     {
         var validator = CreateValidator();

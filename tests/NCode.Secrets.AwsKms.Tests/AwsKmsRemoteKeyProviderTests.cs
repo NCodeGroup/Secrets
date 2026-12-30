@@ -267,7 +267,40 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
     ) => new() { KeyId = keyId, Algorithm = row };
 
     private static RemoteKeyAccess CreateAccess() =>
-        new() { Identity = "arn:aws:iam::111122223333:role/my-role", SessionName = "session-1" };
+        new()
+        {
+            Identity = "arn:aws:iam::111122223333:role/my-role",
+            Binding = "tenant-1",
+            SessionName = "session-1",
+        };
+
+    // The factory runs the operation of the provider with the client mock, as it runs it with the client of the IAM
+    // role that the access names.
+    private void SetupAccessClient<TResult>(string region, RemoteKeyAccess access) =>
+        ClientFactory
+            .Setup(x =>
+                x.ExecuteAsync(
+                    region,
+                    access,
+                    It.IsAny<
+                        Func<IAmazonKeyManagementService, CancellationToken, ValueTask<TResult>>
+                    >(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .Returns(
+                (
+                    string _,
+                    RemoteKeyAccess _,
+                    Func<
+                        IAmazonKeyManagementService,
+                        CancellationToken,
+                        ValueTask<TResult>
+                    > operation,
+                    CancellationToken token
+                ) => operation(Client.Object, token)
+            )
+            .Verifiable();
 
     #region Contracts Tests
 
@@ -776,14 +809,39 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
     }
 
     [Fact]
-    public async Task GetPublicKeyAsync_WithAnAccess_ThrowsArgumentException()
+    public async Task GetPublicKeyAsync_WithAnAccess_UsesTheClientOfTheAccess()
+    {
+        var spki = RandomNumberGenerator.GetBytes(91);
+        var access = CreateAccess();
+        SetupAccessClient<GetPublicKeyResponse>("us-west-2", access);
+        SetupGetPublicKey(CreatePublicKey(Es256, spki), KeyArn);
+        IRemotePublicKeyReader reader = CreateProvider();
+        var request = new RemotePublicKeyRequest
+        {
+            KeyId = KeyArn,
+            Algorithm = Es256,
+            Access = access,
+        };
+        var writer = new ArrayBufferWriter<byte>();
+
+        await reader.GetPublicKeyAsync(request, writer, CancellationToken.None);
+
+        Assert.Equal(spki, writer.WrittenSpan.ToArray());
+    }
+
+    [Fact]
+    public async Task GetPublicKeyAsync_WithAnAccessWithoutABinding_ThrowsArgumentException()
     {
         IRemotePublicKeyReader reader = CreateProvider();
         var request = new RemotePublicKeyRequest
         {
             KeyId = KeyArn,
             Algorithm = Rs256,
-            Access = CreateAccess(),
+            Access = new RemoteKeyAccess
+            {
+                Identity = "arn:aws:iam::111122223333:role/my-role",
+                SessionName = "session-1",
+            },
         };
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
@@ -794,7 +852,34 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
             )
         );
         Assert.Equal("request", exception.ParamName);
-        Assert.Contains("no access", exception.Message);
+        Assert.Contains("no binding", exception.Message);
+    }
+
+    [Fact]
+    public async Task GetPublicKeyAsync_WithAnAccessWhoseIdentityIsNotARole_ThrowsArgumentException()
+    {
+        IRemotePublicKeyReader reader = CreateProvider();
+        var request = new RemotePublicKeyRequest
+        {
+            KeyId = KeyArn,
+            Algorithm = Rs256,
+            Access = new RemoteKeyAccess
+            {
+                Identity = "arn:aws:iam::111122223333:user/my-user",
+                Binding = "tenant-1",
+                SessionName = "session-1",
+            },
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await reader.GetPublicKeyAsync(
+                request,
+                new ArrayBufferWriter<byte>(),
+                CancellationToken.None
+            )
+        );
+        Assert.Equal("request", exception.ParamName);
+        Assert.Contains("IAM role", exception.Message);
     }
 
     #endregion
@@ -1107,22 +1192,35 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
     }
 
     [Fact]
-    public async Task SignAsync_WithAnAccess_ThrowsArgumentException()
+    public async Task SignAsync_WithAnAccess_UsesTheClientOfTheAccess()
     {
+        var signature = RandomNumberGenerator.GetBytes(384);
+        var access = CreateAccess();
+        SetupAccessClient<SignResponse>("us-west-2", access);
+        Client
+            .Setup(x => x.SignAsync(It.IsAny<SignRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+                new SignResponse
+                {
+                    KeyId = KeyArn,
+                    SigningAlgorithm = SigningAlgorithmSpec.RSASSA_PKCS1_V1_5_SHA_256,
+                    Signature = new MemoryStream(signature),
+                }
+            )
+            .Verifiable();
         IRemoteKeySigner signer = CreateProvider();
         var request = new RemoteSignatureRequest
         {
             KeyId = KeyArn,
             Algorithm = Rs256,
             Data = new byte[32],
-            Access = CreateAccess(),
+            Access = access,
         };
+        var buffer = new byte[512];
 
-        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
-            await signer.SignAsync(request, new byte[512], CancellationToken.None)
-        );
-        Assert.Equal("request", exception.ParamName);
-        Assert.Contains("no access", exception.Message);
+        var written = await signer.SignAsync(request, buffer, CancellationToken.None);
+
+        Assert.Equal(signature, buffer[..written]);
     }
 
     #endregion
@@ -1400,22 +1498,32 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
     }
 
     [Fact]
-    public async Task DecryptAsync_WithAnAccess_ThrowsArgumentException()
+    public async Task DecryptAsync_WithAnAccess_UsesTheClientOfTheAccess()
     {
+        var plaintext = RandomNumberGenerator.GetBytes(32);
+        var access = CreateAccess();
+        SetupAccessClient<DecryptResponse>("us-west-2", access);
+        SetupDecrypt(
+            new DecryptResponse
+            {
+                KeyId = KeyArn,
+                EncryptionAlgorithm = EncryptionAlgorithmSpec.RSAES_OAEP_SHA_256,
+                Plaintext = new MemoryStream(plaintext),
+            }
+        );
         IRemoteKeyDecryptor decryptor = CreateProvider();
         var request = new RemoteDecryptionRequest
         {
             KeyId = KeyArn,
             Algorithm = RsaOaep256,
             Ciphertext = new byte[256],
-            Access = CreateAccess(),
+            Access = access,
         };
+        var buffer = new byte[64];
 
-        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
-            await decryptor.DecryptAsync(request, new byte[32], CancellationToken.None)
-        );
-        Assert.Equal("request", exception.ParamName);
-        Assert.Contains("no access", exception.Message);
+        var written = await decryptor.DecryptAsync(request, buffer, CancellationToken.None);
+
+        Assert.Equal(plaintext, buffer[..written]);
     }
 
     #endregion
@@ -1675,22 +1783,36 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
     }
 
     [Fact]
-    public async Task DeriveSharedSecretAsync_WithAnAccess_ThrowsArgumentException()
+    public async Task DeriveSharedSecretAsync_WithAnAccess_UsesTheClientOfTheAccess()
     {
+        var secret = RandomNumberGenerator.GetBytes(32);
+        var access = CreateAccess();
+        SetupAccessClient<DeriveSharedSecretResponse>("us-west-2", access);
+        SetupDeriveSharedSecret(
+            new DeriveSharedSecretResponse
+            {
+                KeyId = KeyArn,
+                KeyAgreementAlgorithm = KeyAgreementAlgorithmSpec.ECDH,
+                SharedSecret = new MemoryStream(secret),
+            }
+        );
         IRemoteKeyAgreement agreement = CreateProvider();
         var request = new RemoteKeyAgreementRequest
         {
             KeyId = KeyArn,
             Algorithm = EcdhEs,
             PeerSubjectPublicKeyInfo = new byte[91],
-            Access = CreateAccess(),
+            Access = access,
         };
+        var buffer = new byte[64];
 
-        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
-            await agreement.DeriveSharedSecretAsync(request, new byte[32], CancellationToken.None)
+        var written = await agreement.DeriveSharedSecretAsync(
+            request,
+            buffer,
+            CancellationToken.None
         );
-        Assert.Equal("request", exception.ParamName);
-        Assert.Contains("no access", exception.Message);
+
+        Assert.Equal(secret, buffer[..written]);
     }
 
     #endregion
@@ -1944,22 +2066,32 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
     }
 
     [Fact]
-    public async Task DecapsulateAsync_WithAnAccess_ThrowsArgumentException()
+    public async Task DecapsulateAsync_WithAnAccess_UsesTheClientOfTheAccess()
     {
+        var secret = RandomNumberGenerator.GetBytes(32);
+        var access = CreateAccess();
+        SetupAccessClient<DecapsulateResponse>("us-west-2", access);
+        SetupDecapsulate(
+            new DecapsulateResponse
+            {
+                KeyId = KeyArn,
+                EncapsulationAlgorithm = EncapsulationAlgorithmSpec.ML_KEM,
+                SharedSecret = new MemoryStream(secret),
+            }
+        );
         IRemoteKeyDecapsulator decapsulator = CreateProvider();
         var request = new RemoteDecapsulationRequest
         {
             KeyId = KeyArn,
             Algorithm = MlKem768,
             Ciphertext = new byte[1088],
-            Access = CreateAccess(),
+            Access = access,
         };
+        var buffer = new byte[64];
 
-        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
-            await decapsulator.DecapsulateAsync(request, new byte[32], CancellationToken.None)
-        );
-        Assert.Equal("request", exception.ParamName);
-        Assert.Contains("no access", exception.Message);
+        var written = await decapsulator.DecapsulateAsync(request, buffer, CancellationToken.None);
+
+        Assert.Equal(secret, buffer[..written]);
     }
 
     #endregion

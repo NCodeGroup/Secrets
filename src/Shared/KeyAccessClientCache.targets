@@ -1,0 +1,37 @@
+<Project>
+  <!-- The key access client cache has one source, Facades/KeyAccessClientCache.cs and Facades/KeyAccessClientEntry.cs
+       beside this file, which each provider package that honours a request's access imports this file to compile
+       (ADR-1745 decision 4). The packages share no internal assembly, and every namespace a package declares starts
+       with its name (ADR-1594), so each package compiles a copy written into its intermediate folder, in which the
+       source's namespace, NCode.Secrets.Facades, becomes the package's own Facades namespace. -->
+  <Target
+    Name="WriteKeyAccessClientCache"
+    BeforeTargets="CoreCompile"
+    DependsOnTargets="PrepareForBuild"
+  >
+    <PropertyGroup>
+      <_KeyAccessClientSourceNamespace>namespace NCode.Secrets.Facades;</_KeyAccessClientSourceNamespace>
+      <_KeyAccessClientNamespace>namespace $(RootNamespace).Facades;</_KeyAccessClientNamespace>
+      <_KeyAccessClientCacheSource>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)Facades/KeyAccessClientCache.cs'))</_KeyAccessClientCacheSource>
+      <_KeyAccessClientCacheText>$([MSBuild]::Escape($(_KeyAccessClientCacheSource.Replace($(_KeyAccessClientSourceNamespace), $(_KeyAccessClientNamespace)).TrimEnd())))</_KeyAccessClientCacheText>
+      <_KeyAccessClientEntrySource>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)Facades/KeyAccessClientEntry.cs'))</_KeyAccessClientEntrySource>
+      <_KeyAccessClientEntryText>$([MSBuild]::Escape($(_KeyAccessClientEntrySource.Replace($(_KeyAccessClientSourceNamespace), $(_KeyAccessClientNamespace)).TrimEnd())))</_KeyAccessClientEntryText>
+    </PropertyGroup>
+    <WriteLinesToFile
+      File="$(IntermediateOutputPath)KeyAccessClientCache.cs"
+      Lines="$(_KeyAccessClientCacheText)"
+      Overwrite="true"
+      WriteOnlyWhenDifferent="true"
+    />
+    <WriteLinesToFile
+      File="$(IntermediateOutputPath)KeyAccessClientEntry.cs"
+      Lines="$(_KeyAccessClientEntryText)"
+      Overwrite="true"
+      WriteOnlyWhenDifferent="true"
+    />
+    <ItemGroup>
+      <Compile Include="$(IntermediateOutputPath)KeyAccessClientCache.cs;$(IntermediateOutputPath)KeyAccessClientEntry.cs" />
+      <FileWrites Include="$(IntermediateOutputPath)KeyAccessClientCache.cs;$(IntermediateOutputPath)KeyAccessClientEntry.cs" />
+    </ItemGroup>
+  </Target>
+</Project>

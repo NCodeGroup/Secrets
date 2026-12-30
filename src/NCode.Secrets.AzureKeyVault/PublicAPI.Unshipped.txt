@@ -18,3 +18,7 @@
 *REMOVED*static NCode.Secrets.AzureKeyVault.AzureKeyVaultKeyId.IsKeyVersionId(string? value) -> bool
 *REMOVED*static NCode.Secrets.AzureKeyVault.AzureKeyVaultKeyId.IsVersionOf(string! keyVersionId, string! keyReference) -> bool
 *REMOVED*static NCode.Secrets.AzureKeyVault.Facades.AzureDirectoryClients.Create(string? directory) -> NCode.Secrets.AzureKeyVault.Facades.AzureDirectoryClients!
+NCode.Secrets.AzureKeyVault.DefaultRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!).AddAzureKeyVaultRemoteKeyWrapper(Microsoft.Extensions.Configuration.IConfiguration! configuration) -> NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!
+NCode.Secrets.AzureKeyVault.Options.AzureKeyVaultRemoteKeyProviderOptions.AllowedHostSuffixes.get -> System.Collections.Generic.List<string!>!
+NCode.Secrets.AzureKeyVault.Options.AzureKeyVaultRemoteKeyProviderOptions.AllowedHostSuffixes.set -> void
+static NCode.Secrets.AzureKeyVault.DefaultRegistration.AddAzureKeyVaultRemoteKeyWrapper(this NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>! builder, Microsoft.Extensions.Configuration.IConfiguration! configuration) -> NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!

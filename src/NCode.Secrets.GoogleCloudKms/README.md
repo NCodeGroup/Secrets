@@ -81,7 +81,13 @@ The host's identity needs only the permissions of the calls it makes:
   `cloudkms.cryptoKeyVersions.useToDecapsulate`;
 - to destroy a key: `cloudkms.cryptoKeyVersions.destroy`;
 - to list keys: `cloudkms.cryptoKeys.list` and `cloudkms.cryptoKeyVersions.list`;
-- to retag a key: `cloudkms.cryptoKeys.get` and `cloudkms.cryptoKeys.update`.
+- to retag a key: `cloudkms.cryptoKeys.get` and `cloudkms.cryptoKeys.update`;
+- to wrap and unwrap a key through `AddGoogleCloudKmsRemoteKeyWrapper`: `cloudkms.cryptoKeyVersions.useToEncrypt` and
+  `cloudkms.cryptoKeyVersions.useToDecrypt`.
+
+A call whose request names a `RemoteKeyAccess` impersonates the service account that the access names, and that
+account needs these permissions in place of the host's identity. The host's identity then needs the Service Account
+Token Creator role, or `iam.serviceAccounts.getAccessToken`, on that account.
 
 Grant `cloudkms.cryptoKeyVersions.destroy` and `cloudkms.cryptoKeys.update` on a key ring that holds only the
 application's keys: a grant on a key ring reaches every crypto key in it, and one on a project every key in the

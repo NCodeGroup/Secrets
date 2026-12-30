@@ -9,7 +9,6 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
-using System.Text.RegularExpressions;
 using Google.Cloud.Kms.V1;
 using Google.Protobuf;
 using Google.Protobuf.Reflection;
@@ -29,7 +28,8 @@ namespace NCode.Secrets.GoogleCloudKms;
 /// <see cref="IRemoteKeySigner"/>, <see cref="IRemoteKeyDecryptor"/>, <see cref="IRemoteKeyDecapsulator"/> and
 /// <see cref="IRemoteKeyManager"/> that creates signing, decryption and key encapsulation keys in Google Cloud Key
 /// Management Service, signs, decrypts and decapsulates with them, and destroys them, so the private half of a key
-/// never leaves the service. The provider reaches the service with the credentials of the deployment.
+/// never leaves the service. The provider reaches the service with the credentials of the deployment, or, for a
+/// request with an access, as the service account that the access names, impersonated with those credentials.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -57,7 +57,7 @@ namespace NCode.Secrets.GoogleCloudKms;
 /// </para>
 /// </remarks>
 // See ADR-1576 and ADR-1655.
-internal partial class GoogleCloudKmsRemoteKeyProvider(
+internal class GoogleCloudKmsRemoteKeyProvider(
     IGoogleCloudKmsClientFactory clientFactory,
     IOptions<GoogleCloudKmsRemoteKeyProviderOptions> options,
     TimeProvider timeProvider
@@ -68,18 +68,6 @@ internal partial class GoogleCloudKmsRemoteKeyProvider(
         IRemoteKeyDecapsulator,
         IRemoteKeyManager
 {
-    /// <summary>
-    /// The message of the <see cref="ArgumentException"/> for a request that carries an access, which the service
-    /// can't take on yet.
-    /// </summary>
-    private const string NoAccessMessage = "The Google Cloud KMS service takes on no access yet.";
-
-    /// <summary>
-    /// The message that says an identity is not that of a Google Cloud service account.
-    /// </summary>
-    private const string NotServiceAccountMessage =
-        "The identity is not the e-mail address of a Google Cloud service account.";
-
     /// <summary>
     /// The name of the label that carries the group of a crypto key.
     /// </summary>
@@ -101,31 +89,6 @@ internal partial class GoogleCloudKmsRemoteKeyProvider(
     /// </summary>
     private const string NotCryptoKeyVersionNameMessage =
         "The key identifier is not the name of a Cloud KMS crypto key version.";
-
-    /// <summary>
-    /// Gets the regular expression that a service account e-mail address must match: a local part of lowercase
-    /// letters, digits, <c>.</c>, <c>_</c> and <c>-</c> that starts with a letter or digit, and a domain of lowercase
-    /// labels that ends in <c>.gserviceaccount.com</c>.
-    /// </summary>
-    /// <returns>The generated <see cref="Regex"/> for a service account e-mail address.</returns>
-    [GeneratedRegex(
-        @"^[a-z0-9][a-z0-9._-]*@[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*\.gserviceaccount\.com\z"
-    )]
-    private static partial Regex ServiceAccountPattern();
-
-    /// <summary>
-    /// Throws when a request carries an access, which the service can't take on yet.
-    /// </summary>
-    /// <param name="access">The access of the request.</param>
-    /// <param name="paramName">The name of the request's parameter.</param>
-    /// <exception cref="ArgumentException">Thrown when <paramref name="access"/> isn't <see langword="null"/>.</exception>
-    private static void ThrowIfAccess(RemoteKeyAccess? access, string paramName)
-    {
-        if (access is not null)
-        {
-            throw new ArgumentException(NoAccessMessage, paramName);
-        }
-    }
 
     /// <summary>
     /// Gets the key of a label: the configured label prefix, a hyphen and the label's name, such as
@@ -289,7 +252,7 @@ internal partial class GoogleCloudKmsRemoteKeyProvider(
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(subjectPublicKeyInfo);
-        ThrowIfAccess(request.Access, nameof(request));
+        GoogleCloudKmsCalls.ThrowIfAccessIsNotValid(request.Access, nameof(request));
 
         var keyId = request.KeyId;
         ThrowIfNotCryptoKeyVersionName(keyId, nameof(request));
@@ -303,12 +266,13 @@ internal partial class GoogleCloudKmsRemoteKeyProvider(
             );
         }
 
-        await WaitUntilEnabledAsync(keyId, cancellationToken).ConfigureAwait(false);
+        await WaitUntilEnabledAsync(keyId, request.Access, cancellationToken).ConfigureAwait(false);
 
         if (GetPostQuantumOid(algorithm) is { } oid)
         {
             await ReadPostQuantumPublicKeyAsync(
                     keyId,
+                    request.Access,
                     algorithm,
                     oid,
                     subjectPublicKeyInfo,
@@ -318,7 +282,13 @@ internal partial class GoogleCloudKmsRemoteKeyProvider(
             return;
         }
 
-        await ReadPublicKeyAsync(keyId, algorithm, subjectPublicKeyInfo, cancellationToken)
+        await ReadPublicKeyAsync(
+                keyId,
+                request.Access,
+                algorithm,
+                subjectPublicKeyInfo,
+                cancellationToken
+            )
             .ConfigureAwait(false);
     }
 
@@ -341,7 +311,7 @@ internal partial class GoogleCloudKmsRemoteKeyProvider(
     )
     {
         ArgumentNullException.ThrowIfNull(request);
-        ThrowIfAccess(request.Access, nameof(request));
+        GoogleCloudKmsCalls.ThrowIfAccessIsNotValid(request.Access, nameof(request));
 
         var keyId = request.KeyId;
         ThrowIfNotCryptoKeyVersionName(keyId, nameof(request));
@@ -378,8 +348,10 @@ internal partial class GoogleCloudKmsRemoteKeyProvider(
             cancellationToken
         );
 
-        var response = await ClientFactory
+        var response = await GoogleCloudKmsCalls
             .ExecuteAsync(
+                ClientFactory,
+                request.Access,
                 (client, _) =>
                 {
                     var signTask = client.AsymmetricSignAsync(signRequest, callSettings);
@@ -439,7 +411,7 @@ internal partial class GoogleCloudKmsRemoteKeyProvider(
     )
     {
         ArgumentNullException.ThrowIfNull(request);
-        ThrowIfAccess(request.Access, nameof(request));
+        GoogleCloudKmsCalls.ThrowIfAccessIsNotValid(request.Access, nameof(request));
 
         var keyId = request.KeyId;
         ThrowIfNotCryptoKeyVersionName(keyId, nameof(request));
@@ -460,6 +432,7 @@ internal partial class GoogleCloudKmsRemoteKeyProvider(
         var response = await GoogleCloudKmsCalls
             .RunRefusableAsync(
                 ClientFactory,
+                request.Access,
                 (client, _) =>
                 {
                     var decryptTask = client.AsymmetricDecryptAsync(decryptRequest, callSettings);
@@ -502,7 +475,7 @@ internal partial class GoogleCloudKmsRemoteKeyProvider(
     )
     {
         ArgumentNullException.ThrowIfNull(request);
-        ThrowIfAccess(request.Access, nameof(request));
+        GoogleCloudKmsCalls.ThrowIfAccessIsNotValid(request.Access, nameof(request));
 
         var keyId = request.KeyId;
         ThrowIfNotCryptoKeyVersionName(keyId, nameof(request));
@@ -523,6 +496,7 @@ internal partial class GoogleCloudKmsRemoteKeyProvider(
         var response = await GoogleCloudKmsCalls
             .RunRefusableAsync(
                 ClientFactory,
+                request.Access,
                 (client, _) =>
                 {
                     var decapsulateTask = client.DecapsulateAsync(decapsulateRequest, callSettings);
@@ -662,19 +636,8 @@ internal partial class GoogleCloudKmsRemoteKeyProvider(
     }
 
     /// <inheritdoc />
-    public bool TryValidateIdentity(string identity, [NotNullWhen(false)] out string? failure)
-    {
-        ArgumentNullException.ThrowIfNull(identity);
-
-        if (ServiceAccountPattern().IsMatch(identity))
-        {
-            failure = null;
-            return true;
-        }
-
-        failure = NotServiceAccountMessage;
-        return false;
-    }
+    public bool TryValidateIdentity(string identity, [NotNullWhen(false)] out string? failure) =>
+        GoogleCloudKmsCalls.TryValidateIdentity(identity, out failure);
 
     /// <inheritdoc />
     public bool TryGetLocation(string keyId, [NotNullWhen(true)] out string? location)
@@ -1020,6 +983,7 @@ internal partial class GoogleCloudKmsRemoteKeyProvider(
     /// the longest delay.
     /// </summary>
     /// <param name="versionName">The resource name of the crypto key version.</param>
+    /// <param name="access">The access of the request, or <see langword="null"/> for the deployment's client.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>
     /// A task that completes when the key version is enabled.
@@ -1029,6 +993,7 @@ internal partial class GoogleCloudKmsRemoteKeyProvider(
     /// </exception>
     private async ValueTask WaitUntilEnabledAsync(
         string versionName,
+        RemoteKeyAccess? access,
         CancellationToken cancellationToken
     )
     {
@@ -1043,8 +1008,10 @@ internal partial class GoogleCloudKmsRemoteKeyProvider(
 
         while (true)
         {
-            var version = await ClientFactory
+            var version = await GoogleCloudKmsCalls
                 .ExecuteAsync(
+                    ClientFactory,
+                    access,
                     (client, _) =>
                     {
                         var versionTask = client.GetCryptoKeyVersionAsync(
@@ -1090,6 +1057,7 @@ internal partial class GoogleCloudKmsRemoteKeyProvider(
     /// expected algorithm, and writes its <c>SubjectPublicKeyInfo</c> to a writer.
     /// </summary>
     /// <param name="versionName">The resource name of the crypto key version.</param>
+    /// <param name="access">The access of the request, or <see langword="null"/> for the deployment's client.</param>
     /// <param name="algorithm">The algorithm that the key version must have.</param>
     /// <param name="subjectPublicKeyInfo">The writer that receives the DER-encoded <c>SubjectPublicKeyInfo</c>.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
@@ -1105,6 +1073,7 @@ internal partial class GoogleCloudKmsRemoteKeyProvider(
     /// </exception>
     private async ValueTask ReadPublicKeyAsync(
         string versionName,
+        RemoteKeyAccess? access,
         CryptoKeyVersion.Types.CryptoKeyVersionAlgorithm algorithm,
         IBufferWriter<byte> subjectPublicKeyInfo,
         CancellationToken cancellationToken
@@ -1116,8 +1085,10 @@ internal partial class GoogleCloudKmsRemoteKeyProvider(
             cancellationToken
         );
 
-        var publicKey = await ClientFactory
+        var publicKey = await GoogleCloudKmsCalls
             .ExecuteAsync(
+                ClientFactory,
+                access,
                 (client, _) =>
                 {
                     var publicKeyTask = client.GetPublicKeyAsync(publicKeyRequest, callSettings);
@@ -1173,6 +1144,7 @@ internal partial class GoogleCloudKmsRemoteKeyProvider(
     /// <c>SubjectPublicKeyInfo</c> that RFC 9881, RFC 9909 or RFC 9935 gives it.
     /// </summary>
     /// <param name="versionName">The resource name of the crypto key version.</param>
+    /// <param name="access">The access of the request, or <see langword="null"/> for the deployment's client.</param>
     /// <param name="algorithm">The algorithm that the key version must have.</param>
     /// <param name="oid">The algorithm identifier of the key's parameter set.</param>
     /// <param name="subjectPublicKeyInfo">The writer that receives the DER-encoded <c>SubjectPublicKeyInfo</c>.</param>
@@ -1184,6 +1156,7 @@ internal partial class GoogleCloudKmsRemoteKeyProvider(
     // See ADR-1604 decision 9.
     private async ValueTask ReadPostQuantumPublicKeyAsync(
         string versionName,
+        RemoteKeyAccess? access,
         CryptoKeyVersion.Types.CryptoKeyVersionAlgorithm algorithm,
         string oid,
         IBufferWriter<byte> subjectPublicKeyInfo,
@@ -1200,8 +1173,10 @@ internal partial class GoogleCloudKmsRemoteKeyProvider(
             cancellationToken
         );
 
-        var publicKey = await ClientFactory
+        var publicKey = await GoogleCloudKmsCalls
             .ExecuteAsync(
+                ClientFactory,
+                access,
                 (client, _) =>
                 {
                     var publicKeyTask = client.GetPublicKeyAsync(publicKeyRequest, callSettings);

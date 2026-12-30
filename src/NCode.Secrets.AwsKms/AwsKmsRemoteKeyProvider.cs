@@ -5,7 +5,6 @@ using System.Buffers;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
-using System.Text.RegularExpressions;
 using Amazon.KeyManagementService;
 using Amazon.KeyManagementService.Model;
 using Microsoft.Extensions.Options;
@@ -21,7 +20,7 @@ namespace NCode.Secrets.AwsKms;
 /// <see cref="IRemoteKeyDecapsulator"/> and <see cref="IRemoteKeyManager"/> that creates signing, decryption, key
 /// agreement and key encapsulation keys in AWS Key Management Service, signs, decrypts, agrees and decapsulates with
 /// them, and schedules them for deletion, so the private half of a key never leaves the service. The provider reaches
-/// the service with the credentials of the deployment.
+/// the service with the credentials of the deployment, or through the IAM role that a request's access names.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -54,17 +53,6 @@ internal partial class AwsKmsRemoteKeyProvider(
         IRemoteKeyDecapsulator,
         IRemoteKeyManager
 {
-    /// <summary>
-    /// The message of the <see cref="ArgumentException"/> for a request that carries an access, which the service
-    /// can't take on yet.
-    /// </summary>
-    private const string NoAccessMessage = "The AWS KMS service takes on no access yet.";
-
-    /// <summary>
-    /// The message that says an identity is not the ARN of an IAM role.
-    /// </summary>
-    private const string NotIamRoleArnMessage = "The identity is not the ARN of an IAM role.";
-
     /// <summary>
     /// The name of the tag that carries the identifier of the owner of a key.
     /// </summary>
@@ -103,11 +91,6 @@ internal partial class AwsKmsRemoteKeyProvider(
     private const int ListResourceTagsPageSize = 50;
 
     /// <summary>
-    /// The message of the <see cref="ArgumentException"/> for a key identifier that is not the ARN of a KMS key.
-    /// </summary>
-    private const string NotKeyArnMessage = "The key identifier is not the ARN of a KMS key.";
-
-    /// <summary>
     /// The message of the <see cref="InvalidOperationException"/> for a call that needs the configured region when it
     /// is not set.
     /// </summary>
@@ -124,28 +107,6 @@ internal partial class AwsKmsRemoteKeyProvider(
     /// The error code of the service's refusal of a call that the deployment's credentials may not make.
     /// </summary>
     private const string AccessDeniedErrorCode = "AccessDeniedException";
-
-    /// <summary>
-    /// Gets the regular expression that the ARN of an IAM role must match: the partition, the 12-digit account, and
-    /// then <c>role/</c> and the role's optional path and name.
-    /// </summary>
-    /// <returns>The generated <see cref="Regex"/> for the ARN of an IAM role.</returns>
-    [GeneratedRegex(@"^arn:aws(-[a-z-]+)?:iam::[0-9]{12}:role/[A-Za-z0-9+=,.@_/-]+\z")]
-    private static partial Regex IamRoleArnPattern();
-
-    /// <summary>
-    /// Throws when a request carries an access, which the service can't take on yet.
-    /// </summary>
-    /// <param name="access">The access of the request.</param>
-    /// <param name="paramName">The name of the request's parameter.</param>
-    /// <exception cref="ArgumentException">Thrown when <paramref name="access"/> isn't <see langword="null"/>.</exception>
-    private static void ThrowIfAccess(RemoteKeyAccess? access, string paramName)
-    {
-        if (access is not null)
-        {
-            throw new ArgumentException(NoAccessMessage, paramName);
-        }
-    }
 
     /// <summary>
     /// Gets the key of a tag: the configured tag prefix, a colon and the tag's name, such as <c>my-app:owner</c>.
@@ -169,49 +130,16 @@ internal partial class AwsKmsRemoteKeyProvider(
     public string Name => RemoteKeyProviderNames.AwsKms;
 
     /// <inheritdoc />
-    public bool TryValidateKeyId(string keyId, [NotNullWhen(false)] out string? failure)
-    {
-        ArgumentNullException.ThrowIfNull(keyId);
-
-        if (AwsKmsKeyArn.IsValid(keyId))
-        {
-            failure = null;
-            return true;
-        }
-
-        failure = NotKeyArnMessage;
-        return false;
-    }
+    public bool TryValidateKeyId(string keyId, [NotNullWhen(false)] out string? failure) =>
+        AwsKmsCalls.TryValidateKeyId(keyId, out failure);
 
     /// <inheritdoc />
-    public bool TryValidateIdentity(string identity, [NotNullWhen(false)] out string? failure)
-    {
-        ArgumentNullException.ThrowIfNull(identity);
-
-        if (IamRoleArnPattern().IsMatch(identity))
-        {
-            failure = null;
-            return true;
-        }
-
-        failure = NotIamRoleArnMessage;
-        return false;
-    }
+    public bool TryValidateIdentity(string identity, [NotNullWhen(false)] out string? failure) =>
+        AwsKmsCalls.TryValidateIdentity(identity, out failure);
 
     /// <inheritdoc />
-    public bool TryGetLocation(string keyId, [NotNullWhen(true)] out string? location)
-    {
-        ArgumentNullException.ThrowIfNull(keyId);
-
-        if (AwsKmsKeyArn.IsValid(keyId))
-        {
-            location = AwsKmsKeyArn.GetRegion(keyId);
-            return true;
-        }
-
-        location = null;
-        return false;
-    }
+    public bool TryGetLocation(string keyId, [NotNullWhen(true)] out string? location) =>
+        AwsKmsCalls.TryGetLocation(keyId, out location);
 
     /// <inheritdoc />
     /// <exception cref="InvalidOperationException">
@@ -310,21 +238,23 @@ internal partial class AwsKmsRemoteKeyProvider(
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(subjectPublicKeyInfo);
-        ThrowIfAccess(request.Access, nameof(request));
+        AwsKmsCalls.ThrowIfAccessIsNotValid(request.Access, nameof(request));
 
         var keyId = request.KeyId;
         if (!AwsKmsKeyArn.IsValid(keyId))
         {
-            throw new ArgumentException(NotKeyArnMessage, nameof(request));
+            throw new ArgumentException(AwsKmsCalls.NotKeyArnMessage, nameof(request));
         }
 
         var row = request.Algorithm;
         var region = AwsKmsKeyArn.GetRegion(keyId);
         var publicKeyRequest = new GetPublicKeyRequest { KeyId = keyId };
 
-        var publicKey = await ClientFactory
+        var publicKey = await AwsKmsCalls
             .ExecuteAsync(
+                ClientFactory,
                 region,
+                request.Access,
                 (client, token) =>
                 {
                     var publicKeyTask = client.GetPublicKeyAsync(publicKeyRequest, token);
@@ -412,12 +342,12 @@ internal partial class AwsKmsRemoteKeyProvider(
     )
     {
         ArgumentNullException.ThrowIfNull(request);
-        ThrowIfAccess(request.Access, nameof(request));
+        AwsKmsCalls.ThrowIfAccessIsNotValid(request.Access, nameof(request));
 
         var keyId = request.KeyId;
         if (!AwsKmsKeyArn.IsValid(keyId))
         {
-            throw new ArgumentException(NotKeyArnMessage, nameof(request));
+            throw new ArgumentException(AwsKmsCalls.NotKeyArnMessage, nameof(request));
         }
 
         var row = request.Algorithm;
@@ -441,9 +371,11 @@ internal partial class AwsKmsRemoteKeyProvider(
             SigningAlgorithm = SigningAlgorithmSpec.FindValue(row.SigningAlgorithm),
         };
 
-        var response = await ClientFactory
+        var response = await AwsKmsCalls
             .ExecuteAsync(
+                ClientFactory,
                 region,
+                request.Access,
                 (client, token) =>
                 {
                     var signTask = client.SignAsync(signRequest, token);
@@ -493,12 +425,12 @@ internal partial class AwsKmsRemoteKeyProvider(
     )
     {
         ArgumentNullException.ThrowIfNull(request);
-        ThrowIfAccess(request.Access, nameof(request));
+        AwsKmsCalls.ThrowIfAccessIsNotValid(request.Access, nameof(request));
 
         var keyId = request.KeyId;
         if (!AwsKmsKeyArn.IsValid(keyId))
         {
-            throw new ArgumentException(NotKeyArnMessage, nameof(request));
+            throw new ArgumentException(AwsKmsCalls.NotKeyArnMessage, nameof(request));
         }
 
         var row = request.Algorithm;
@@ -515,9 +447,11 @@ internal partial class AwsKmsRemoteKeyProvider(
         DecryptResponse response;
         try
         {
-            response = await ClientFactory
+            response = await AwsKmsCalls
                 .ExecuteAsync(
+                    ClientFactory,
                     region,
+                    request.Access,
                     (client, token) =>
                     {
                         var decryptTask = client.DecryptAsync(decryptRequest, token);
@@ -577,12 +511,12 @@ internal partial class AwsKmsRemoteKeyProvider(
     )
     {
         ArgumentNullException.ThrowIfNull(request);
-        ThrowIfAccess(request.Access, nameof(request));
+        AwsKmsCalls.ThrowIfAccessIsNotValid(request.Access, nameof(request));
 
         var keyId = request.KeyId;
         if (!AwsKmsKeyArn.IsValid(keyId))
         {
-            throw new ArgumentException(NotKeyArnMessage, nameof(request));
+            throw new ArgumentException(AwsKmsCalls.NotKeyArnMessage, nameof(request));
         }
 
         var row = request.Algorithm;
@@ -601,9 +535,11 @@ internal partial class AwsKmsRemoteKeyProvider(
         DeriveSharedSecretResponse response;
         try
         {
-            response = await ClientFactory
+            response = await AwsKmsCalls
                 .ExecuteAsync(
+                    ClientFactory,
                     region,
+                    request.Access,
                     (client, token) =>
                     {
                         var deriveTask = client.DeriveSharedSecretAsync(deriveRequest, token);
@@ -671,12 +607,12 @@ internal partial class AwsKmsRemoteKeyProvider(
     )
     {
         ArgumentNullException.ThrowIfNull(request);
-        ThrowIfAccess(request.Access, nameof(request));
+        AwsKmsCalls.ThrowIfAccessIsNotValid(request.Access, nameof(request));
 
         var keyId = request.KeyId;
         if (!AwsKmsKeyArn.IsValid(keyId))
         {
-            throw new ArgumentException(NotKeyArnMessage, nameof(request));
+            throw new ArgumentException(AwsKmsCalls.NotKeyArnMessage, nameof(request));
         }
 
         var row = request.Algorithm;
@@ -695,9 +631,11 @@ internal partial class AwsKmsRemoteKeyProvider(
         DecapsulateResponse response;
         try
         {
-            response = await ClientFactory
+            response = await AwsKmsCalls
                 .ExecuteAsync(
+                    ClientFactory,
                     region,
+                    request.Access,
                     (client, token) =>
                     {
                         var decapsulateTask = client.DecapsulateAsync(decapsulateRequest, token);
@@ -788,7 +726,7 @@ internal partial class AwsKmsRemoteKeyProvider(
 
         if (!AwsKmsKeyArn.IsValid(keyId))
         {
-            throw new ArgumentException(NotKeyArnMessage, nameof(keyId));
+            throw new ArgumentException(AwsKmsCalls.NotKeyArnMessage, nameof(keyId));
         }
 
         var region = AwsKmsKeyArn.GetRegion(keyId);
@@ -877,7 +815,7 @@ internal partial class AwsKmsRemoteKeyProvider(
 
         if (!AwsKmsKeyArn.IsValid(keyId))
         {
-            throw new ArgumentException(NotKeyArnMessage, nameof(keyId));
+            throw new ArgumentException(AwsKmsCalls.NotKeyArnMessage, nameof(keyId));
         }
 
         var tagPrefix = GetTagPrefix();

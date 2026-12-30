@@ -89,6 +89,7 @@ public class AzureKeyVaultCallsTests : BaseTests
                 .UnwrapKeyAsync(
                     ClientFactory.Object,
                     KeyVersionId,
+                    null,
                     AlgorithmName,
                     new byte[384],
                     new byte[64],
@@ -115,6 +116,7 @@ public class AzureKeyVaultCallsTests : BaseTests
                 .UnwrapKeyAsync(
                     ClientFactory.Object,
                     KeyVersionId,
+                    null,
                     AlgorithmName,
                     new byte[384],
                     new byte[64],
@@ -145,6 +147,7 @@ public class AzureKeyVaultCallsTests : BaseTests
                 .UnwrapKeyAsync(
                     ClientFactory.Object,
                     KeyVersionId,
+                    null,
                     AlgorithmName,
                     new byte[384],
                     new byte[64],
@@ -169,6 +172,7 @@ public class AzureKeyVaultCallsTests : BaseTests
                 .UnwrapKeyAsync(
                     ClientFactory.Object,
                     KeyVersionId,
+                    null,
                     AlgorithmName,
                     new byte[384],
                     new byte[31],
@@ -193,6 +197,7 @@ public class AzureKeyVaultCallsTests : BaseTests
         var written = await AzureKeyVaultCalls.UnwrapKeyAsync(
             ClientFactory.Object,
             KeyVersionId,
+            null,
             AlgorithmName,
             new byte[384],
             buffer,
@@ -224,6 +229,7 @@ public class AzureKeyVaultCallsTests : BaseTests
                 .UnwrapKeyAsync(
                     ClientFactory.Object,
                     KeyVersionId,
+                    null,
                     AlgorithmName,
                     new byte[384],
                     new byte[64],

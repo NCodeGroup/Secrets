@@ -36,8 +36,13 @@ NCode.Secrets.RemoteKeys.IRemoteKeyService.TryValidateIdentity(string! identity,
 NCode.Secrets.RemoteKeys.IRemoteKeyService.TryValidateKeyId(string! keyId, out string? failure) -> bool
 NCode.Secrets.RemoteKeys.IRemoteKeyServiceCatalog
 NCode.Secrets.RemoteKeys.IRemoteKeyServiceCatalog.TryGetServices(string! name, out NCode.Secrets.RemoteKeys.RemoteKeyServices? services) -> bool
+NCode.Secrets.RemoteKeys.IRemoteKeyServiceCatalog.TryGetWrapper(string! name, out NCode.Secrets.RemoteKeys.IRemoteKeyWrapper? wrapper) -> bool
 NCode.Secrets.RemoteKeys.IRemoteKeySigner
 NCode.Secrets.RemoteKeys.IRemoteKeySigner.SignAsync(NCode.Secrets.RemoteKeys.RemoteSignatureRequest! request, System.Memory<byte> signature, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<int>
+NCode.Secrets.RemoteKeys.IRemoteKeyWrapper
+NCode.Secrets.RemoteKeys.IRemoteKeyWrapper.BindsContext.get -> bool
+NCode.Secrets.RemoteKeys.IRemoteKeyWrapper.UnwrapAsync(NCode.Secrets.RemoteKeys.RemoteKeyWrapRequest! request, System.ReadOnlyMemory<byte> ciphertext, System.Buffers.IBufferWriter<byte>! key, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+NCode.Secrets.RemoteKeys.IRemoteKeyWrapper.WrapAsync(NCode.Secrets.RemoteKeys.RemoteKeyWrapRequest! request, System.ReadOnlyMemory<byte> key, System.Buffers.IBufferWriter<byte>! ciphertext, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<NCode.Secrets.RemoteKeys.RemoteKeyWrapResult!>
 NCode.Secrets.RemoteKeys.IRemotePublicKeyReader
 NCode.Secrets.RemoteKeys.IRemotePublicKeyReader.GetPublicKeyAsync(NCode.Secrets.RemoteKeys.RemotePublicKeyRequest! request, System.Buffers.IBufferWriter<byte>! subjectPublicKeyInfo, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
 NCode.Secrets.RemoteKeys.RemoteDecapsulationRequest.Access.get -> NCode.Secrets.RemoteKeys.RemoteKeyAccess?
@@ -79,6 +84,20 @@ NCode.Secrets.RemoteKeys.RemoteKeyServices.PublicKeyReader.init -> void
 NCode.Secrets.RemoteKeys.RemoteKeyServices.RemoteKeyServices() -> void
 NCode.Secrets.RemoteKeys.RemoteKeyServices.Signer.get -> NCode.Secrets.RemoteKeys.IRemoteKeySigner?
 NCode.Secrets.RemoteKeys.RemoteKeyServices.Signer.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyWrapRequest
+NCode.Secrets.RemoteKeys.RemoteKeyWrapRequest.Access.get -> NCode.Secrets.RemoteKeys.RemoteKeyAccess?
+NCode.Secrets.RemoteKeys.RemoteKeyWrapRequest.Access.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyWrapRequest.Context.get -> System.ReadOnlyMemory<byte>
+NCode.Secrets.RemoteKeys.RemoteKeyWrapRequest.Context.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyWrapRequest.KeyId.get -> string!
+NCode.Secrets.RemoteKeys.RemoteKeyWrapRequest.KeyId.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyWrapRequest.Label.get -> string!
+NCode.Secrets.RemoteKeys.RemoteKeyWrapRequest.Label.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyWrapRequest.RemoteKeyWrapRequest() -> void
+NCode.Secrets.RemoteKeys.RemoteKeyWrapResult
+NCode.Secrets.RemoteKeys.RemoteKeyWrapResult.KeyId.get -> string!
+NCode.Secrets.RemoteKeys.RemoteKeyWrapResult.KeyId.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyWrapResult.RemoteKeyWrapResult() -> void
 NCode.Secrets.RemoteKeys.RemotePublicKeyRequest.Access.get -> NCode.Secrets.RemoteKeys.RemoteKeyAccess?
 NCode.Secrets.RemoteKeys.RemotePublicKeyRequest.Access.init -> void
 NCode.Secrets.RemoteKeys.RemoteSignatureRequest.Access.get -> NCode.Secrets.RemoteKeys.RemoteKeyAccess?

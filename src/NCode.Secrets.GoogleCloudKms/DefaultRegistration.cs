@@ -62,11 +62,7 @@ public static class DefaultRegistration
                 GoogleCloudKmsRemoteKeyProviderOptionsValidator
             >();
 
-            serviceCollection.TryAddSingleton(TimeProvider.System);
-            serviceCollection.TryAddSingleton<
-                IGoogleCloudKmsClientFactory,
-                DefaultGoogleCloudKmsClientFactory
-            >();
+            AddClientFactory(serviceCollection);
 
             serviceCollection.TryAddEnumerableSingleton<
                 IRemoteKeyService,
@@ -76,6 +72,33 @@ public static class DefaultRegistration
             serviceCollection.TryAddEnumerableSingleton<
                 IRemoteKeyDescriptorSource,
                 GoogleCloudKmsRemoteKeyDescriptors
+            >();
+
+            return builder;
+        }
+
+        /// <summary>
+        /// Registers the Google Cloud Key Management Service <see cref="IRemoteKeyWrapper"/>, which wraps and unwraps
+        /// keys with a symmetric crypto key that the request names, and binds the request's context to the wrapped key
+        /// as additional authenticated data. It needs no configuration, as every request names its key, and no client
+        /// is created before the first wrap or unwrap. A host that only signs doesn't call it. Credentials come from
+        /// Application Default Credentials, which impersonate the service account that a request's access names.
+        /// </summary>
+        /// <returns>The same <c>IServiceBuilder&lt;T&gt;</c> so that calls can be chained.</returns>
+        /// <seealso href="/guides/wrap-a-key/"/>
+        // See ADR-1745 decision 7.
+        [PublicAPI]
+        public IServiceBuilder<SecretsLibrary> AddGoogleCloudKmsRemoteKeyWrapper()
+        {
+            ArgumentNullException.ThrowIfNull(builder);
+
+            var serviceCollection = builder.ServiceCollection;
+
+            AddClientFactory(serviceCollection);
+
+            serviceCollection.TryAddEnumerableSingleton<
+                IRemoteKeyWrapper,
+                GoogleCloudKmsRemoteKeyWrapper
             >();
 
             return builder;
@@ -104,5 +127,19 @@ public static class DefaultRegistration
                 ? builder.AddGoogleCloudKmsRemoteKeyProvider(configuration)
                 : builder;
         }
+    }
+
+    /// <summary>
+    /// Registers what the provider and the wrapper share: the time provider and the factory of the clients, once
+    /// however many roles a host registers.
+    /// </summary>
+    /// <param name="serviceCollection">The service collection to register into.</param>
+    private static void AddClientFactory(IServiceCollection serviceCollection)
+    {
+        serviceCollection.TryAddSingleton(TimeProvider.System);
+        serviceCollection.TryAddSingleton<
+            IGoogleCloudKmsClientFactory,
+            DefaultGoogleCloudKmsClientFactory
+        >();
     }
 }
