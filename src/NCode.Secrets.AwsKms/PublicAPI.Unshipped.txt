@@ -1,18 +1,1 @@
 #nullable enable
-*REMOVED*const NCode.Secrets.AwsKms.Facades.AwsKmsClientConfiguration.MaxErrorRetry = 3 -> int
-*REMOVED*NCode.Secrets.AwsKms.AwsKmsKeyArn
-*REMOVED*NCode.Secrets.AwsKms.Facades.AwsKmsClientConfiguration
-*REMOVED*NCode.Secrets.AwsKms.Facades.DefaultAwsKmsClientFactory
-*REMOVED*NCode.Secrets.AwsKms.Facades.DefaultAwsKmsClientFactory.DefaultAwsKmsClientFactory() -> void
-*REMOVED*NCode.Secrets.AwsKms.Facades.DefaultAwsKmsClientFactory.Dispose() -> void
-*REMOVED*NCode.Secrets.AwsKms.Facades.DefaultAwsKmsClientFactory.ExecuteAsync<TResult>(string! region, System.Func<Amazon.KeyManagementService.IAmazonKeyManagementService!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<TResult>>! operation, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResult>
-*REMOVED*NCode.Secrets.AwsKms.Facades.DefaultAwsKmsClientFactory.ExecuteWithoutRetryAsync<TResult>(string! region, System.Func<Amazon.KeyManagementService.IAmazonKeyManagementService!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<TResult>>! operation, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResult>
-*REMOVED*NCode.Secrets.AwsKms.Facades.IAwsKmsClientFactory
-*REMOVED*NCode.Secrets.AwsKms.Facades.IAwsKmsClientFactory.ExecuteAsync<TResult>(string! region, System.Func<Amazon.KeyManagementService.IAmazonKeyManagementService!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<TResult>>! operation, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResult>
-*REMOVED*NCode.Secrets.AwsKms.Facades.IAwsKmsClientFactory.ExecuteWithoutRetryAsync<TResult>(string! region, System.Func<Amazon.KeyManagementService.IAmazonKeyManagementService!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<TResult>>! operation, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResult>
-*REMOVED*static NCode.Secrets.AwsKms.AwsKmsKeyArn.GetRegion(string! keyArn) -> string!
-*REMOVED*static NCode.Secrets.AwsKms.AwsKmsKeyArn.IsValid(string? value) -> bool
-*REMOVED*static NCode.Secrets.AwsKms.Facades.AwsKmsClientConfiguration.Create(string! region) -> Amazon.KeyManagementService.AmazonKeyManagementServiceConfig!
-*REMOVED*static NCode.Secrets.AwsKms.Facades.AwsKmsClientConfiguration.CreateWithoutRetry(string! region) -> Amazon.KeyManagementService.AmazonKeyManagementServiceConfig!
-NCode.Secrets.AwsKms.DefaultRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!).AddAwsKmsRemoteKeyWrapper() -> NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!
-static NCode.Secrets.AwsKms.DefaultRegistration.AddAwsKmsRemoteKeyWrapper(this NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>! builder) -> NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!

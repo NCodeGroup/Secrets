@@ -1,16 +1,1 @@
 #nullable enable
-*REMOVED*NCode.Secrets.GoogleCloudKms.Facades.DefaultGoogleCloudKmsClientFactory
-*REMOVED*NCode.Secrets.GoogleCloudKms.Facades.DefaultGoogleCloudKmsClientFactory.DefaultGoogleCloudKmsClientFactory() -> void
-*REMOVED*NCode.Secrets.GoogleCloudKms.Facades.DefaultGoogleCloudKmsClientFactory.ExecuteAsync<TResult>(System.Func<Google.Cloud.Kms.V1.KeyManagementServiceClient!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<TResult>>! operation, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResult>
-*REMOVED*NCode.Secrets.GoogleCloudKms.Facades.IGoogleCloudKmsClientFactory
-*REMOVED*NCode.Secrets.GoogleCloudKms.Facades.IGoogleCloudKmsClientFactory.ExecuteAsync<TResult>(System.Func<Google.Cloud.Kms.V1.KeyManagementServiceClient!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<TResult>>! operation, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResult>
-*REMOVED*NCode.Secrets.GoogleCloudKms.GoogleCloudKmsChecksum
-*REMOVED*NCode.Secrets.GoogleCloudKms.GoogleCloudKmsKeyName
-*REMOVED*static NCode.Secrets.GoogleCloudKms.GoogleCloudKmsChecksum.Compute(System.ReadOnlySpan<byte> data) -> long
-*REMOVED*static NCode.Secrets.GoogleCloudKms.GoogleCloudKmsKeyName.GetCryptoKeyName(string! cryptoKeyVersionName) -> string!
-*REMOVED*static NCode.Secrets.GoogleCloudKms.GoogleCloudKmsKeyName.GetLocation(string! name) -> string!
-*REMOVED*static NCode.Secrets.GoogleCloudKms.GoogleCloudKmsKeyName.IsCryptoKeyName(string? value) -> bool
-*REMOVED*static NCode.Secrets.GoogleCloudKms.GoogleCloudKmsKeyName.IsCryptoKeyVersionName(string? value) -> bool
-*REMOVED*static NCode.Secrets.GoogleCloudKms.GoogleCloudKmsKeyName.IsKeyRingName(string? value) -> bool
-NCode.Secrets.GoogleCloudKms.DefaultRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!).AddGoogleCloudKmsRemoteKeyWrapper() -> NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!
-static NCode.Secrets.GoogleCloudKms.DefaultRegistration.AddGoogleCloudKmsRemoteKeyWrapper(this NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>! builder) -> NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!
