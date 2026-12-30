@@ -49,9 +49,10 @@ One row per span; an empty table means NCode.Secrets starts none.
 
 Each call that a remote key or `IRemoteKeyResolver` makes to a key management service carries these attributes on its
 count, its duration and its span, and no other. The catalog records the four operations of `IRemoteKeyManager`, which
-creates, destroys and retags a key and lists keys, through a manager that `IRemoteKeyServiceCatalog.TryGetManager`
-returns or a `RemoteKeyResolution` holds, and the two of `IRemoteKeyWrapper`, which wrap and unwrap a key, through a
-wrapper that `IRemoteKeyServiceCatalog.TryGetWrapper` returns; the key model records the other five, which read a
+creates, destroys and retags a key and lists keys, through a manager that `TryGet<IRemoteKeyManager>` on
+`IRemoteKeyServiceCatalog` returns or a `RemoteKeyResolution` holds, and the two of `IRemoteKeyWrapper`, which wrap and
+unwrap a key, through a wrapper that `TryGet<IRemoteKeyWrapper>` returns, as it records the declared operations of a
+contract a package registers; the key model records the other five, which read a
 public key, sign, decrypt, agree keys and decapsulate. A listing is one call, from the request for its first listing to its end,
 whatever pages it reads
 ([ADR-1599](decisions/1599-remote-key-calls-are-traced-and-measured-through-one-static-activity-source-and-meter-and-no-secret-reaches-telemetry.md),

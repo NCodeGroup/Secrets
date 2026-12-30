@@ -11,8 +11,8 @@ import { Pitfalls } from '@ncodegroup/docs/components';
 You have keys in a key management service and want to see how its calls behave: how many there are, how long they take
 and which ones fail. Each call a remote key or `IRemoteKeyResolver` makes to the service is one span, one count and one
 duration, and so is each call that creates, destroys or retags a key, and each listing of keys, through a manager that
-`IRemoteKeyServiceCatalog.TryGetManager` returns or a `RemoteKeyResolution` holds, and each call that wraps or unwraps a
-key through a wrapper that `IRemoteKeyServiceCatalog.TryGetWrapper` returns. A listing is one call, from the
+`TryGet<IRemoteKeyManager>` on `IRemoteKeyServiceCatalog` returns or a `RemoteKeyResolution` holds, and each call that
+wraps or unwraps a key through a wrapper that `TryGet<IRemoteKeyWrapper>` returns. A listing is one call, from the
 request for its first listing to its end, however many pages it reads, and its duration includes the time your code
 spends between listings. They are recorded through one static `ActivitySource` and one static `Meter`, both named
 `NCode.Secrets`. You need to subscribe to them in the host. A local key makes no call and records nothing.
@@ -76,9 +76,9 @@ subscribe to the same names. The full catalog, with every attribute value, is in
   - *You write* a job that takes `IEnumerable<IRemoteKeyService>` and destroys keys through one that is an
     `IRemoteKeyManager`.
   - *What happens:* no `destroy_key` call is recorded, because only a manager that the library's catalog returns from
-    `TryGetManager`, or a `RemoteKeyResolution` holds from it, records the calls that create, destroy, retag and list
-    keys, and a catalog that a host registers in its place records them only if it does so itself.
-  - *Write instead:* take `IRemoteKeyServiceCatalog` and call `TryGetManager` with the service's name.
+    `TryGet<IRemoteKeyManager>`, or a `RemoteKeyResolution` holds from it, records the calls that create, destroy,
+    retag and list keys, and a catalog that a host registers in its place records them only if it does so itself.
+  - *Write instead:* take `IRemoteKeyServiceCatalog` and call `TryGet<IRemoteKeyManager>` with the service's name.
 
 </Pitfalls>
 

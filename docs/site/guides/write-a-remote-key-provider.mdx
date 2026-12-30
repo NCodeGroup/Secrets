@@ -142,8 +142,19 @@ The registration test beside it gives an `http` endpoint and checks that reading
 A provider gets the library's traces and metrics with no code of its own: each call a remote key or the resolver makes
 through it is a span, a count and a duration, tagged with the provider's name, and so is each call a host makes to
 create, destroy or retag a key, and each listing of keys a host reads, through a manager that
-`IRemoteKeyServiceCatalog.TryGetManager` returns or a `RemoteKeyResolution` holds, as
+`TryGet<IRemoteKeyManager>` on `IRemoteKeyServiceCatalog` returns or a `RemoteKeyResolution` holds, as
 [Trace and measure remote key calls](/guides/trace-remote-key-calls/) describes.
+
+## Declare a contract of your own
+
+A package that offers an operation the library has no contract for declares one: an interface that extends
+`IRemoteKeyService`, and a `RemoteKeyContract<TContract>` that names the operations its calls record, such as
+`rotate_key`, and puts a registered implementation behind a decorator that records each call once through the
+`IRemoteKeyCallRecorder` it receives. The package registers the declaration with `TryAddRemoteKeyContract` and its
+service as an `IRemoteKeyService`, and a host finds the service with `TryGet<TContract>` on `IRemoteKeyServiceCatalog`
+([ADR-1750](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1750-a-remote-key-capability-is-found-by-its-contract-type-from-registered-contracts.md)).
+The catalog refuses, when it is first resolved, an operation another contract declares, and a recorder refuses a call
+under an operation its contract doesn't declare.
 
 ## Pitfalls
 
@@ -174,7 +185,7 @@ create, destroy or retag a key, and each listing of keys a host reads, through a
   - *Write instead:* turn on the generator in the provider's project and call `Bind` with
     `ErrorOnUnknownConfiguration`, as the registration above does.
 - **Testing the type of the manager the catalog returns.**
-  - *You write* `manager is MyKmsProvider` on the manager that `TryGetManager` returns.
+  - *You write* `manager is MyKmsProvider` on the manager that `TryGet<IRemoteKeyManager>` returns.
   - *What happens:* it is `false`: the catalog holds your manager behind one that records each call that creates,
     destroys or retags a key, and each listing of keys, and forwards every call to yours.
   - *Write instead:* call the members of `IRemoteKeyManager` on the manager the catalog returns, which reach yours.

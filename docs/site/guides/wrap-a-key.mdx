@@ -32,8 +32,8 @@ reads. No wrapper creates a client before its first call, and the key ring has n
 
 ## Wrap and unwrap
 
-`IRemoteKeyServiceCatalog.TryGetWrapper` finds a wrapper by its service's name. The sample wraps a root key under an AWS
-KMS key, then unwraps it:
+`TryGet<IRemoteKeyWrapper>` on `IRemoteKeyServiceCatalog` finds a wrapper by its service's name. The sample wraps a root
+key under an AWS KMS key, then unwraps it:
 
 ```cs snippet=SiteWrapAKey
 ```
