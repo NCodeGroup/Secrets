@@ -201,9 +201,9 @@ Why SoftHSM2 fails the OAEP and agreement rows isn't established, so another tok
     or the container's environment.
 - **Destroying a key through the key ring.**
   - *You write* a `DestroyKeyAsync` call for a key of the key ring.
-  - *What happens:* there is none to call: the key-ring service has no `IRemoteKeyManager`, so `TryGetManager` returns
-    `false`. It destroys no keys, and the operator who provisioned a key removes it. A removal at the device is final,
-    and the keys are the operator's.
+  - *What happens:* there is none to call: the key-ring service has no `IRemoteKeyManager`, so
+    `TryGet<IRemoteKeyManager>` returns `false`. It destroys no keys, and the operator who provisioned a key removes
+    it. A removal at the device is final, and the keys are the operator's.
   - *Write instead:* let the operator remove the key in the device, and rotate by provisioning a key under another
     name.
 - **Reading an elliptic-curve key from an HSM without a `PublicKeyUriTemplate`.**

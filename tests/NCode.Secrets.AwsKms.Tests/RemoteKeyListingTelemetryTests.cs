@@ -64,7 +64,9 @@ public class RemoteKeyListingTelemetryTests : BaseTests
     private static IRemoteKeyManager GetProvider(ServiceProvider services)
     {
         var catalog = services.GetRequiredService<IRemoteKeyServiceCatalog>();
-        Assert.True(catalog.TryGetManager(RemoteKeyProviderNames.AwsKms, out var provider));
+        Assert.True(
+            catalog.TryGet<IRemoteKeyManager>(RemoteKeyProviderNames.AwsKms, out var provider)
+        );
         return provider;
     }
 

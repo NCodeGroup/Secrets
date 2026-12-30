@@ -172,8 +172,7 @@ public class GoogleCloudKmsPostQuantumKeyTests : BaseTests
             )
             .ReturnsAsync(publicKey)
             .Verifiable();
-        var manager = resolution.Services.Manager;
-        Assert.NotNull(manager);
+        Assert.True(resolution.Services.TryGet<IRemoteKeyManager>(out var manager));
 
         var created = await manager.CreateKeyAsync(
             new RemoteKeyCreationRequest

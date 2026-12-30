@@ -29,7 +29,10 @@ public class WrapAKeySamples : BaseTests
 
         await using var provider = services.BuildServiceProvider();
         var catalog = provider.GetRequiredService<IRemoteKeyServiceCatalog>();
-        var found = catalog.TryGetWrapper(RemoteKeyProviderNames.AwsKms, out var wrapper);
+        var found = catalog.TryGet<IRemoteKeyWrapper>(
+            RemoteKeyProviderNames.AwsKms,
+            out var wrapper
+        );
         Assert.True(found);
         Assert.NotNull(wrapper);
         Assert.True(wrapper.BindsContext);
@@ -122,7 +125,7 @@ public class WrapAKeySamples : BaseTests
         var cancellationToken = TestContext.Current.CancellationToken;
 
         // begin-snippet: SiteWrapAKey
-        if (!catalog.TryGetWrapper(RemoteKeyProviderNames.AwsKms, out var wrapper))
+        if (!catalog.TryGet<IRemoteKeyWrapper>(RemoteKeyProviderNames.AwsKms, out var wrapper))
         {
             throw new InvalidOperationException("No AWS KMS wrapper is registered.");
         }

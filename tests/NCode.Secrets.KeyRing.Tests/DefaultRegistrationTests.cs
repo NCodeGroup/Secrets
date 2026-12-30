@@ -95,7 +95,7 @@ public class DefaultRegistrationTests
         var catalog = provider.GetRequiredService<IRemoteKeyServiceCatalog>();
         var descriptorCatalog = provider.GetRequiredService<IRemoteKeyDescriptorCatalog>();
 
-        Assert.False(catalog.TryGetManager(RemoteKeyProviderNames.KeyRing, out _));
+        Assert.False(catalog.TryGet<IRemoteKeyManager>(RemoteKeyProviderNames.KeyRing, out _));
         Assert.True(catalog.TryGetServices(RemoteKeyProviderNames.KeyRing, out var services));
         Assert.Equal(RemoteKeyProviderNames.KeyRing, services.Name);
         var descriptor = Assert.Single(descriptorCatalog.Providers);
@@ -112,12 +112,12 @@ public class DefaultRegistrationTests
 
         Assert.True(catalog.TryGetServices(RemoteKeyProviderNames.KeyRing, out var services));
         Assert.Equal(RemoteKeyProviderNames.KeyRing, services.Name);
-        Assert.IsType<KeyRingRemoteKeyProvider>(services.PublicKeyReader);
-        Assert.NotNull(services.Signer);
-        Assert.NotNull(services.Decryptor);
-        Assert.NotNull(services.KeyAgreement);
-        Assert.Null(services.Decapsulator);
-        Assert.Null(services.Manager);
+        Assert.IsType<KeyRingRemoteKeyProvider>(services.GetRequired<IRemotePublicKeyReader>());
+        Assert.True(services.TryGet<IRemoteKeySigner>(out _));
+        Assert.True(services.TryGet<IRemoteKeyDecryptor>(out _));
+        Assert.True(services.TryGet<IRemoteKeyAgreement>(out _));
+        Assert.False(services.TryGet<IRemoteKeyDecapsulator>(out _));
+        Assert.False(services.TryGet<IRemoteKeyManager>(out _));
     }
 
     [Fact]

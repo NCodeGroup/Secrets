@@ -272,14 +272,16 @@ internal static class RemoteResultTarget
     private static RemoteKeyBinding CreateBinding(RemoteKeyAlgorithm row) =>
         new()
         {
-            Services = new RemoteKeyServices
-            {
-                Name = FuzzResultProvider.ProviderName,
-                PublicKeyReader = KeyProvider,
-                Signer = KeyProvider,
-                Decryptor = KeyProvider,
-                Decapsulator = KeyProvider,
-            },
+            Services = RemoteKeyServices.Create(
+                FuzzResultProvider.ProviderName,
+                isDescribed: true,
+                [
+                    new(typeof(IRemotePublicKeyReader), KeyProvider),
+                    new(typeof(IRemoteKeySigner), KeyProvider),
+                    new(typeof(IRemoteKeyDecryptor), KeyProvider),
+                    new(typeof(IRemoteKeyDecapsulator), KeyProvider),
+                ]
+            ),
             Reference = new RemoteKeyReference(FuzzResultProvider.ProviderName, FuzzImport.KeyId),
             Algorithm = row,
         };

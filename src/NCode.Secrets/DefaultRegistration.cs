@@ -129,6 +129,10 @@ public static class DefaultRegistration
                 DefaultRemoteKeyServiceCatalog
             >();
 
+            // The catalog finds each contract of a service by its type, from the declarations that packages register;
+            // these are the seven of NCode.Secrets.Abstractions (ADR-1750 decision 2).
+            RemoteKeyContracts.AddTo(serviceCollection);
+
             // The remote key resolver is the one path that resolves, reads and creates a remote key, for every caller
             // that creates, binds, reads or loads one (ADR-1578 decision 1).
             serviceCollection.TryAddSingleton<IRemoteKeyResolver, DefaultRemoteKeyResolver>();

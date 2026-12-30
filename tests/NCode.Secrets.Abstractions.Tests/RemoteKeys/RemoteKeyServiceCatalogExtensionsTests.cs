@@ -6,7 +6,7 @@ using NCode.Secrets.RemoteKeys;
 
 namespace NCode.Secrets.Tests.RemoteKeys;
 
-// See ADR-1744 decision 3.
+// See ADR-1750 decision 1.
 public class RemoteKeyServiceCatalogExtensionsTests : BaseTests
 {
     private Mock<IRemoteKeyServiceCatalog> CreateCatalog(RemoteKeyServices? services)
@@ -19,48 +19,62 @@ public class RemoteKeyServiceCatalogExtensionsTests : BaseTests
         return catalog;
     }
 
-    #region TryGetManager Tests
+    #region TryGet Tests
 
     [Fact]
-    public void TryGetManager_WhenTheServiceManagesKeys_ReturnsItsManager()
+    public void TryGet_WhenTheServiceHasTheContract_ReturnsIt()
     {
         var manager = CreateStrictMock<IRemoteKeyManager>();
-        var services = new RemoteKeyServices
-        {
-            Name = RemoteKeyProviderNames.AwsKms,
-            PublicKeyReader = CreateStrictMock<IRemotePublicKeyReader>().Object,
-            Manager = manager.Object,
-        };
+        var services = RemoteKeyServices.Create(
+            RemoteKeyProviderNames.AwsKms,
+            isDescribed: true,
+            [
+                new(
+                    typeof(IRemotePublicKeyReader),
+                    CreateStrictMock<IRemotePublicKeyReader>().Object
+                ),
+                new(typeof(IRemoteKeyManager), manager.Object),
+            ]
+        );
         var catalog = CreateCatalog(services);
 
-        var found = catalog.Object.TryGetManager(RemoteKeyProviderNames.AwsKms, out var result);
+        var found = catalog.Object.TryGet<IRemoteKeyManager>(
+            RemoteKeyProviderNames.AwsKms,
+            out var result
+        );
 
         Assert.True(found);
         Assert.Same(manager.Object, result);
     }
 
     [Fact]
-    public void TryGetManager_WhenTheServiceManagesNoKeys_ReturnsFalse()
+    public void TryGet_WhenTheServiceLacksTheContract_ReturnsFalse()
     {
-        var services = new RemoteKeyServices
-        {
-            Name = RemoteKeyProviderNames.AwsKms,
-            PublicKeyReader = CreateStrictMock<IRemotePublicKeyReader>().Object,
-        };
+        var services = RemoteKeyServices.Create(
+            RemoteKeyProviderNames.AwsKms,
+            isDescribed: true,
+            [new(typeof(IRemotePublicKeyReader), CreateStrictMock<IRemotePublicKeyReader>().Object)]
+        );
         var catalog = CreateCatalog(services);
 
-        var found = catalog.Object.TryGetManager(RemoteKeyProviderNames.AwsKms, out var result);
+        var found = catalog.Object.TryGet<IRemoteKeyManager>(
+            RemoteKeyProviderNames.AwsKms,
+            out var result
+        );
 
         Assert.False(found);
         Assert.Null(result);
     }
 
     [Fact]
-    public void TryGetManager_WhenNoServiceHasTheName_ReturnsFalse()
+    public void TryGet_WhenNoServiceHasTheName_ReturnsFalse()
     {
         var catalog = CreateCatalog(services: null);
 
-        var found = catalog.Object.TryGetManager(RemoteKeyProviderNames.AwsKms, out var result);
+        var found = catalog.Object.TryGet<IRemoteKeyWrapper>(
+            RemoteKeyProviderNames.AwsKms,
+            out var result
+        );
 
         Assert.False(found);
         Assert.Null(result);

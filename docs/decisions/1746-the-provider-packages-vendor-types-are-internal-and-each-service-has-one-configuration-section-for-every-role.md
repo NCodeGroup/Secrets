@@ -1,6 +1,6 @@
 # 1746. The provider packages' vendor types are internal, and each service has one configuration section for every role
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1750)
 - **Date:** 2026-12-29
 - **Deciders:** NCode Group
 - **Amends:** 1569, 1710

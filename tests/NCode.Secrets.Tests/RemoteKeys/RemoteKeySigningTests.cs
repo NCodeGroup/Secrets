@@ -50,13 +50,22 @@ public class RemoteKeySigningTests : BaseTests
             IsDerEncodedSignature = true,
         };
 
-    private RemoteKeyServices CreateServices(bool withSigner = true) =>
-        new()
-        {
-            Name = RemoteKeyProviderNames.AwsKms,
-            PublicKeyReader = CreateStrictMock<IRemotePublicKeyReader>().Object,
-            Signer = withSigner ? Signer.Object : null,
-        };
+    private RemoteKeyServices CreateServices(bool withSigner = true)
+    {
+        var reader = CreateStrictMock<IRemotePublicKeyReader>();
+        KeyValuePair<Type, IRemoteKeyService>[] contracts = withSigner
+            ?
+            [
+                new(typeof(IRemotePublicKeyReader), reader.Object),
+                new(typeof(IRemoteKeySigner), Signer.Object),
+            ]
+            : [new(typeof(IRemotePublicKeyReader), reader.Object)];
+        return RemoteKeyServices.Create(
+            RemoteKeyProviderNames.AwsKms,
+            isDescribed: true,
+            contracts
+        );
+    }
 
     private RemoteKeyBinding CreateBinding(
         RemoteKeyAlgorithm algorithm,

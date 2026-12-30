@@ -88,7 +88,12 @@ public class DefaultRegistrationTests : BaseTests
         var catalog = provider.GetRequiredService<IRemoteKeyServiceCatalog>();
         var descriptorCatalog = provider.GetRequiredService<IRemoteKeyDescriptorCatalog>();
 
-        Assert.True(catalog.TryGetManager(RemoteKeyProviderNames.GoogleCloudKms, out var manager));
+        Assert.True(
+            catalog.TryGet<IRemoteKeyManager>(
+                RemoteKeyProviderNames.GoogleCloudKms,
+                out var manager
+            )
+        );
         Assert.Equal(RemoteKeyProviderNames.GoogleCloudKms, manager.Name);
         Assert.True(
             descriptorCatalog.TryGetAlgorithm(
@@ -126,12 +131,14 @@ public class DefaultRegistrationTests : BaseTests
             catalog.TryGetServices(RemoteKeyProviderNames.GoogleCloudKms, out var services)
         );
         Assert.Equal(RemoteKeyProviderNames.GoogleCloudKms, services.Name);
-        Assert.IsType<GoogleCloudKmsRemoteKeyProvider>(services.PublicKeyReader);
-        Assert.NotNull(services.Signer);
-        Assert.NotNull(services.Decryptor);
-        Assert.Null(services.KeyAgreement);
-        Assert.NotNull(services.Decapsulator);
-        Assert.NotNull(services.Manager);
+        Assert.IsType<GoogleCloudKmsRemoteKeyProvider>(
+            services.GetRequired<IRemotePublicKeyReader>()
+        );
+        Assert.True(services.TryGet<IRemoteKeySigner>(out _));
+        Assert.True(services.TryGet<IRemoteKeyDecryptor>(out _));
+        Assert.False(services.TryGet<IRemoteKeyAgreement>(out _));
+        Assert.True(services.TryGet<IRemoteKeyDecapsulator>(out _));
+        Assert.True(services.TryGet<IRemoteKeyManager>(out _));
     }
 
     [Fact]
@@ -277,10 +284,17 @@ public class DefaultRegistrationTests : BaseTests
         await using var provider = serviceCollection.BuildServiceProvider();
         var catalog = provider.GetRequiredService<IRemoteKeyServiceCatalog>();
 
-        Assert.True(catalog.TryGetWrapper(RemoteKeyProviderNames.GoogleCloudKms, out var wrapper));
+        Assert.True(
+            catalog.TryGet<IRemoteKeyWrapper>(
+                RemoteKeyProviderNames.GoogleCloudKms,
+                out var wrapper
+            )
+        );
         Assert.Equal(RemoteKeyProviderNames.GoogleCloudKms, wrapper.Name);
         Assert.True(wrapper.BindsContext);
-        Assert.False(catalog.TryGetManager(RemoteKeyProviderNames.GoogleCloudKms, out _));
+        Assert.False(
+            catalog.TryGet<IRemoteKeyManager>(RemoteKeyProviderNames.GoogleCloudKms, out _)
+        );
     }
 
     [Fact]
@@ -302,8 +316,12 @@ public class DefaultRegistrationTests : BaseTests
         await using var provider = serviceCollection.BuildServiceProvider();
         var catalog = provider.GetRequiredService<IRemoteKeyServiceCatalog>();
 
-        Assert.True(catalog.TryGetWrapper(RemoteKeyProviderNames.GoogleCloudKms, out _));
-        Assert.True(catalog.TryGetManager(RemoteKeyProviderNames.GoogleCloudKms, out _));
+        Assert.True(
+            catalog.TryGet<IRemoteKeyWrapper>(RemoteKeyProviderNames.GoogleCloudKms, out _)
+        );
+        Assert.True(
+            catalog.TryGet<IRemoteKeyManager>(RemoteKeyProviderNames.GoogleCloudKms, out _)
+        );
     }
 
     [Fact]
@@ -316,7 +334,7 @@ public class DefaultRegistrationTests : BaseTests
             .AddGoogleCloudKmsRemoteKeyWrapper();
 
         Assert.Single(serviceCollection, x =>
-            x.ServiceType == typeof(IRemoteKeyWrapper)
+            x.ServiceType == typeof(IRemoteKeyService)
             && x.ImplementationType == typeof(GoogleCloudKmsRemoteKeyWrapper)
             && x.Lifetime == ServiceLifetime.Singleton
         );

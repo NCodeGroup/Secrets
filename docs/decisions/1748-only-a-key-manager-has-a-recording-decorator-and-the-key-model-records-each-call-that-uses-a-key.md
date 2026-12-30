@@ -1,6 +1,6 @@
 # 1748. Only a key manager has a recording decorator, and the key model records each call that uses a key
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1750)
 - **Date:** 2026-12-29
 - **Deciders:** NCode Group
 - **Amends:** 1744

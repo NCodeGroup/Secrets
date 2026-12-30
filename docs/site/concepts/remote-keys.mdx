@@ -70,10 +70,26 @@ exists never constructs a provider:
   `RemoteKeyAgreementAlgorithm` agrees a shared secret, and a `RemoteKeyEncapsulationAlgorithm` decapsulates one.
 
 `IRemoteKeyDescriptorCatalog` holds every described provider and row, and `IRemoteKeyServiceCatalog` holds the
-registered services: `TryGetServices` gives the `RemoteKeyServices` of a name, with each contract the service
-implements, `TryGetManager` gives its manager and `TryGetWrapper` gives the wrapper that a host registers for a name
-apart from any provider. Each registered provider has a source that describes it, and each
-described provider is registered, or the catalogs throw an `InvalidOperationException` when they are first resolved.
+registered services: `TryGetServices` gives the `RemoteKeyServices` of a name, and `TryGet<TContract>` gives the
+implementation of one contract by its type, such as `TryGet<IRemoteKeyManager>` for a service's manager or
+`TryGet<IRemoteKeyWrapper>` for the wrapper that a host registers for a name apart from any provider
+([ADR-1750](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1750-a-remote-key-capability-is-found-by-its-contract-type-from-registered-contracts.md)).
+Each registered provider has a source that describes it, and each described provider is registered, or the catalogs
+throw an `InvalidOperationException` when they are first resolved.
+
+Each contract is a `RemoteKeyContract` that a package registers with `TryAddRemoteKeyContract`, and
+`AddSecretsLibrary()` registers the seven that come with the library. A package can declare a contract of its own the
+same way, and the catalog finds it and records its calls as it does the seven. Each provider implements these:
+
+| Contract                 | AWS KMS | Azure Key Vault | Google Cloud KMS | Key ring |
+| ------------------------ | ------- | --------------- | ---------------- | -------- |
+| `IRemotePublicKeyReader` | Yes     | Yes             | Yes              | Yes      |
+| `IRemoteKeySigner`       | Yes     | Yes             | Yes              | Yes      |
+| `IRemoteKeyDecryptor`    | Yes     | Yes             | Yes              | Yes      |
+| `IRemoteKeyAgreement`    | Yes     | No              | No               | Yes      |
+| `IRemoteKeyDecapsulator` | Yes     | No              | Yes              | No       |
+| `IRemoteKeyManager`      | Yes     | Yes             | Yes              | No       |
+| `IRemoteKeyWrapper`      | Yes     | Yes             | Yes              | No       |
 
 ## Resolve, bind and read
 
@@ -127,9 +143,9 @@ caller as they are, and an `IOException` says the call can be retried.
 
 Each call that a remote key or the resolver makes to the service is a span, a count and a duration, under the
 activity source and meter named `NCode.Secrets`, and so is each call that creates, destroys or retags a key, and each
-listing of keys, through a manager that `IRemoteKeyServiceCatalog.TryGetManager` returns or a `RemoteKeyResolution`
-holds, and each call that wraps or unwraps a key through a wrapper that `IRemoteKeyServiceCatalog.TryGetWrapper`
-returns. No secret, key identifier or deployment reaches them
+listing of keys, through a manager that `TryGet<IRemoteKeyManager>` returns or a `RemoteKeyResolution` holds, and each
+call that wraps or unwraps a key through a wrapper that `TryGet<IRemoteKeyWrapper>` returns. No secret, key
+identifier or deployment reaches them
 ([ADR-1599](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1599-remote-key-calls-are-traced-and-measured-through-one-static-activity-source-and-meter-and-no-secret-reaches-telemetry.md),
 [ADR-1656](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1656-the-provider-catalogs-providers-record-key-creation-destruction-and-retagging-tagged-without-a-key-identifier.md),
 [ADR-1669](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1669-the-provider-catalogs-providers-record-each-key-listing-as-one-call-without-an-algorithm.md)).

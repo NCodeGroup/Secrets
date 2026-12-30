@@ -83,7 +83,9 @@ public class DefaultRegistrationTests : BaseTests
         var catalog = provider.GetRequiredService<IRemoteKeyServiceCatalog>();
         var descriptorCatalog = provider.GetRequiredService<IRemoteKeyDescriptorCatalog>();
 
-        Assert.True(catalog.TryGetManager(RemoteKeyProviderNames.AwsKms, out var manager));
+        Assert.True(
+            catalog.TryGet<IRemoteKeyManager>(RemoteKeyProviderNames.AwsKms, out var manager)
+        );
         Assert.Equal(RemoteKeyProviderNames.AwsKms, manager.Name);
         Assert.True(
             descriptorCatalog.TryGetAlgorithm(
@@ -119,12 +121,12 @@ public class DefaultRegistrationTests : BaseTests
 
         Assert.True(catalog.TryGetServices(RemoteKeyProviderNames.AwsKms, out var services));
         Assert.Equal(RemoteKeyProviderNames.AwsKms, services.Name);
-        Assert.IsType<AwsKmsRemoteKeyProvider>(services.PublicKeyReader);
-        Assert.NotNull(services.Signer);
-        Assert.NotNull(services.Decryptor);
-        Assert.NotNull(services.KeyAgreement);
-        Assert.NotNull(services.Decapsulator);
-        Assert.NotNull(services.Manager);
+        Assert.IsType<AwsKmsRemoteKeyProvider>(services.GetRequired<IRemotePublicKeyReader>());
+        Assert.True(services.TryGet<IRemoteKeySigner>(out _));
+        Assert.True(services.TryGet<IRemoteKeyDecryptor>(out _));
+        Assert.True(services.TryGet<IRemoteKeyAgreement>(out _));
+        Assert.True(services.TryGet<IRemoteKeyDecapsulator>(out _));
+        Assert.True(services.TryGet<IRemoteKeyManager>(out _));
     }
 
     [Fact]
@@ -256,10 +258,12 @@ public class DefaultRegistrationTests : BaseTests
         await using var provider = serviceCollection.BuildServiceProvider();
         var catalog = provider.GetRequiredService<IRemoteKeyServiceCatalog>();
 
-        Assert.True(catalog.TryGetWrapper(RemoteKeyProviderNames.AwsKms, out var wrapper));
+        Assert.True(
+            catalog.TryGet<IRemoteKeyWrapper>(RemoteKeyProviderNames.AwsKms, out var wrapper)
+        );
         Assert.Equal(RemoteKeyProviderNames.AwsKms, wrapper.Name);
         Assert.True(wrapper.BindsContext);
-        Assert.False(catalog.TryGetManager(RemoteKeyProviderNames.AwsKms, out _));
+        Assert.False(catalog.TryGet<IRemoteKeyManager>(RemoteKeyProviderNames.AwsKms, out _));
     }
 
     [Fact]
@@ -281,8 +285,8 @@ public class DefaultRegistrationTests : BaseTests
         await using var provider = serviceCollection.BuildServiceProvider();
         var catalog = provider.GetRequiredService<IRemoteKeyServiceCatalog>();
 
-        Assert.True(catalog.TryGetWrapper(RemoteKeyProviderNames.AwsKms, out _));
-        Assert.True(catalog.TryGetManager(RemoteKeyProviderNames.AwsKms, out _));
+        Assert.True(catalog.TryGet<IRemoteKeyWrapper>(RemoteKeyProviderNames.AwsKms, out _));
+        Assert.True(catalog.TryGet<IRemoteKeyManager>(RemoteKeyProviderNames.AwsKms, out _));
     }
 
     [Fact]
@@ -295,7 +299,7 @@ public class DefaultRegistrationTests : BaseTests
             .AddAwsKmsRemoteKeyWrapper();
 
         Assert.Single(serviceCollection, x =>
-            x.ServiceType == typeof(IRemoteKeyWrapper)
+            x.ServiceType == typeof(IRemoteKeyService)
             && x.ImplementationType == typeof(AwsKmsRemoteKeyWrapper)
             && x.Lifetime == ServiceLifetime.Singleton
         );

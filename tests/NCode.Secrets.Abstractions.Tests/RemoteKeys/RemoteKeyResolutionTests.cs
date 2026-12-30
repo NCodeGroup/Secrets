@@ -19,11 +19,11 @@ public class RemoteKeyResolutionTests : BaseTests
         };
 
     private RemoteKeyServices CreateServices() =>
-        new()
-        {
-            Name = RemoteKeyProviderNames.AwsKms,
-            PublicKeyReader = CreateStrictMock<IRemotePublicKeyReader>().Object,
-        };
+        RemoteKeyServices.Create(
+            RemoteKeyProviderNames.AwsKms,
+            isDescribed: true,
+            [new(typeof(IRemotePublicKeyReader), CreateStrictMock<IRemotePublicKeyReader>().Object)]
+        );
 
     #region Bind Tests
 

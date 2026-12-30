@@ -51,12 +51,14 @@ public class RemoteMlKemSecretKeyTests : BaseTests
             SubjectPublicKeyInfo,
             new RemoteKeyBinding
             {
-                Services = new RemoteKeyServices
-                {
-                    Name = RemoteKeyProviderNames.AwsKms,
-                    PublicKeyReader = PublicKeyReader.Object,
-                    Decapsulator = Decapsulator.Object,
-                },
+                Services = RemoteKeyServices.Create(
+                    RemoteKeyProviderNames.AwsKms,
+                    isDescribed: true,
+                    [
+                        new(typeof(IRemotePublicKeyReader), PublicKeyReader.Object),
+                        new(typeof(IRemoteKeyDecapsulator), Decapsulator.Object),
+                    ]
+                ),
                 Reference = new RemoteKeyReference(RemoteKeyProviderNames.AwsKms, KeyId),
                 Algorithm = Row,
             }

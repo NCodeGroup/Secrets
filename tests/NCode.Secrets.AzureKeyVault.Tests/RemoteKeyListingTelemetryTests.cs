@@ -58,7 +58,12 @@ public class RemoteKeyListingTelemetryTests : BaseTests
     private static IRemoteKeyManager GetProvider(ServiceProvider services)
     {
         var catalog = services.GetRequiredService<IRemoteKeyServiceCatalog>();
-        Assert.True(catalog.TryGetManager(RemoteKeyProviderNames.AzureKeyVault, out var provider));
+        Assert.True(
+            catalog.TryGet<IRemoteKeyManager>(
+                RemoteKeyProviderNames.AzureKeyVault,
+                out var provider
+            )
+        );
         return provider;
     }
 

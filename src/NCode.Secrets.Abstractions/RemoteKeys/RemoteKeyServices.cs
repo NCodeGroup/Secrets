@@ -1,54 +1,151 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Frozen;
+using System.Diagnostics.CodeAnalysis;
 using JetBrains.Annotations;
 
 namespace NCode.Secrets.RemoteKeys;
 
 /// <summary>
 /// The contracts that one key management service implements, as <see cref="IRemoteKeyServiceCatalog"/> finds them by
-/// the service's name: a public-key reader always, and each other contract when the service has its operation.
+/// the service's name, each found by its contract type with <see cref="TryGet{TContract}"/>.
 /// </summary>
 /// <seealso href="/concepts/remote-keys/"/>
-// See ADR-1744 decision 2.
+// See ADR-1744 decision 2 and ADR-1750 decision 1.
 [PublicAPI]
 public sealed class RemoteKeyServices
 {
     /// <summary>
+    /// Initializes a new instance of the <see cref="RemoteKeyServices"/> class from contracts that
+    /// <see cref="Create"/> has checked.
+    /// </summary>
+    /// <param name="name">The name of the service.</param>
+    /// <param name="isDescribed">Whether an <see cref="IRemoteKeyDescriptorSource"/> describes the service.</param>
+    /// <param name="contractMap">Each contract the service implements, keyed by its contract type.</param>
+    private RemoteKeyServices(
+        string name,
+        bool isDescribed,
+        FrozenDictionary<Type, IRemoteKeyService> contractMap
+    )
+    {
+        Name = name;
+        IsDescribed = isDescribed;
+        ContractMap = contractMap;
+    }
+
+    /// <summary>
+    /// Gets each contract the service implements, keyed by its contract type.
+    /// </summary>
+    private FrozenDictionary<Type, IRemoteKeyService> ContractMap { get; }
+
+    /// <summary>
     /// Gets the name of the service, which each of its contracts has as its <see cref="IRemoteKeyService.Name"/>.
     /// </summary>
-    public required string Name { get; init; }
+    public string Name { get; }
 
     /// <summary>
-    /// Gets the contract that reads the public half of a key.
+    /// Gets a value indicating whether an <see cref="IRemoteKeyDescriptorSource"/> describes the service, so that the
+    /// resolver binds its keys.
     /// </summary>
-    public required IRemotePublicKeyReader PublicKeyReader { get; init; }
+    public bool IsDescribed { get; }
 
     /// <summary>
-    /// Gets the contract that signs, or <see langword="null"/> when the service has no signing operation.
+    /// Gets the type of each contract the service implements.
     /// </summary>
-    public IRemoteKeySigner? Signer { get; init; }
+    public IReadOnlyCollection<Type> Contracts => ContractMap.Keys;
 
     /// <summary>
-    /// Gets the contract that decrypts, or <see langword="null"/> when the service has no decryption operation.
+    /// Creates the contracts of one service, as a catalog or a test builds them.
     /// </summary>
-    public IRemoteKeyDecryptor? Decryptor { get; init; }
+    /// <param name="name">The name of the service.</param>
+    /// <param name="isDescribed">Whether an <see cref="IRemoteKeyDescriptorSource"/> describes the service.</param>
+    /// <param name="contracts">Each contract the service implements, keyed by its contract type.</param>
+    /// <returns>The contracts of the service.</returns>
+    /// <exception cref="ArgumentException">A key isn't an interface that extends <see cref="IRemoteKeyService"/>, a
+    /// value doesn't implement its key, or a key is given twice.</exception>
+    public static RemoteKeyServices Create(
+        string name,
+        bool isDescribed,
+        IEnumerable<KeyValuePair<Type, IRemoteKeyService>> contracts
+    )
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        ArgumentNullException.ThrowIfNull(contracts);
+
+        var contractMap = new Dictionary<Type, IRemoteKeyService>();
+        foreach (var (contractType, contract) in contracts)
+        {
+            ArgumentNullException.ThrowIfNull(contractType, nameof(contracts));
+            ArgumentNullException.ThrowIfNull(contract, nameof(contracts));
+
+            if (
+                !contractType.IsInterface
+                || contractType == typeof(IRemoteKeyService)
+                || !typeof(IRemoteKeyService).IsAssignableFrom(contractType)
+            )
+            {
+                throw new ArgumentException(
+                    $"The type '{contractType}' is not an interface that extends IRemoteKeyService.",
+                    nameof(contracts)
+                );
+            }
+
+            if (!contractType.IsInstanceOfType(contract))
+            {
+                throw new ArgumentException(
+                    $"The contract given for '{contractType}' does not implement it.",
+                    nameof(contracts)
+                );
+            }
+
+            if (!contractMap.TryAdd(contractType, contract))
+            {
+                throw new ArgumentException(
+                    $"The contract '{contractType}' is given more than once.",
+                    nameof(contracts)
+                );
+            }
+        }
+
+        var frozen = contractMap.ToFrozenDictionary();
+        return new RemoteKeyServices(name, isDescribed, frozen);
+    }
 
     /// <summary>
-    /// Gets the contract that agrees a shared secret, or <see langword="null"/> when the service has no key
-    /// agreement operation.
+    /// Looks up the service's implementation of a contract.
     /// </summary>
-    public IRemoteKeyAgreement? KeyAgreement { get; init; }
+    /// <typeparam name="TContract">The contract, an interface that extends <see cref="IRemoteKeyService"/>.</typeparam>
+    /// <param name="contract">When this method returns <see langword="true"/>, the service's implementation of the
+    /// contract.</param>
+    /// <returns><see langword="true"/> when the service implements the contract; otherwise
+    /// <see langword="false"/>.</returns>
+    public bool TryGet<TContract>([NotNullWhen(true)] out TContract? contract)
+        where TContract : class, IRemoteKeyService
+    {
+        contract = Find<TContract>();
+        return contract is not null;
+    }
 
     /// <summary>
-    /// Gets the contract that decapsulates, or <see langword="null"/> when the service has no decapsulation
-    /// operation.
+    /// Gets the service's implementation of a contract that it must have.
     /// </summary>
-    public IRemoteKeyDecapsulator? Decapsulator { get; init; }
+    /// <typeparam name="TContract">The contract, an interface that extends <see cref="IRemoteKeyService"/>.</typeparam>
+    /// <returns>The service's implementation of the contract.</returns>
+    /// <exception cref="NotSupportedException">The service doesn't implement the contract.</exception>
+    public TContract GetRequired<TContract>()
+        where TContract : class, IRemoteKeyService =>
+        Find<TContract>()
+        ?? throw new NotSupportedException(
+            $"The remote key service '{Name}' does not implement {typeof(TContract).Name}."
+        );
 
     /// <summary>
-    /// Gets the contract that creates, lists, retags and destroys keys, or <see langword="null"/> when the service
-    /// manages no keys, as the key ring doesn't.
+    /// Looks up the service's implementation of a contract.
     /// </summary>
-    public IRemoteKeyManager? Manager { get; init; }
+    /// <typeparam name="TContract">The contract, an interface that extends <see cref="IRemoteKeyService"/>.</typeparam>
+    /// <returns>The service's implementation of the contract, or <see langword="null"/> when it has none.</returns>
+    private TContract? Find<TContract>()
+        where TContract : class, IRemoteKeyService =>
+        ContractMap.TryGetValue(typeof(TContract), out var contract) ? (TContract)contract : null;
 }

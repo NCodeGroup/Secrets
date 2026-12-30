@@ -42,13 +42,17 @@ public class RecordingRemoteKeyManagerTests : BaseTests
 
     private static RemoteKeyListRequest ListRequest { get; } = new() { Deployment = Deployment };
 
-    // A registered manager whose name the recorded calls carry.
-    private Mock<IRemoteKeyManager> CreateInner()
-    {
-        var inner = CreateStrictMock<IRemoteKeyManager>();
-        inner.Setup(x => x.Name).Returns(ServiceName).Verifiable();
-        return inner;
-    }
+    // A registered manager; the recorded calls carry the name the catalog gives the recorder.
+    private Mock<IRemoteKeyManager> CreateInner() => CreateStrictMock<IRemoteKeyManager>();
+
+    private static RecordingRemoteKeyManager CreateManager(IRemoteKeyManager inner) =>
+        new(
+            inner,
+            new RemoteKeyCallRecorder(
+                ServiceName,
+                ["create_key", "destroy_key", "retag_key", "list_keys"]
+            )
+        );
 
     #region CreateKeyAsync Tests
 
@@ -61,7 +65,7 @@ public class RecordingRemoteKeyManagerTests : BaseTests
             .Setup(x => x.CreateKeyAsync(CreationRequest, CancellationToken.None))
             .ReturnsAsync(created)
             .Verifiable();
-        var manager = new RecordingRemoteKeyManager(inner.Object);
+        var manager = CreateManager(inner.Object);
         using var recorder = new RemoteKeyTelemetryRecorder(ServiceName);
 
         var result = await manager.CreateKeyAsync(CreationRequest, CancellationToken.None);
@@ -80,7 +84,7 @@ public class RecordingRemoteKeyManagerTests : BaseTests
             .Setup(x => x.CreateKeyAsync(CreationRequest, CancellationToken.None))
             .ThrowsAsync(exception)
             .Verifiable();
-        var manager = new RecordingRemoteKeyManager(inner.Object);
+        var manager = CreateManager(inner.Object);
         using var recorder = new RemoteKeyTelemetryRecorder(ServiceName);
 
         var thrown = await Assert.ThrowsAsync<CryptographicException>(async () =>
@@ -102,7 +106,7 @@ public class RecordingRemoteKeyManagerTests : BaseTests
             .Setup(x => x.CreateKeyAsync(CreationRequest, canceled))
             .ThrowsAsync(new OperationCanceledException(canceled))
             .Verifiable();
-        var manager = new RecordingRemoteKeyManager(inner.Object);
+        var manager = CreateManager(inner.Object);
         using var recorder = new RemoteKeyTelemetryRecorder(ServiceName);
 
         await Assert.ThrowsAsync<OperationCanceledException>(async () =>
@@ -118,7 +122,7 @@ public class RecordingRemoteKeyManagerTests : BaseTests
     public async Task CreateKeyAsync_WhenTheRequestIsNull_ThrowsAndRecordsNothing()
     {
         var inner = CreateStrictMock<IRemoteKeyManager>();
-        var manager = new RecordingRemoteKeyManager(inner.Object);
+        var manager = CreateManager(inner.Object);
         using var recorder = new RemoteKeyTelemetryRecorder(ServiceName);
 
         var exception = await Assert.ThrowsAsync<ArgumentNullException>(async () =>
@@ -142,7 +146,7 @@ public class RecordingRemoteKeyManagerTests : BaseTests
             .Setup(x => x.DestroyKeyAsync(KeyId, CancellationToken.None))
             .Returns(ValueTask.CompletedTask)
             .Verifiable();
-        var manager = new RecordingRemoteKeyManager(inner.Object);
+        var manager = CreateManager(inner.Object);
         using var recorder = new RemoteKeyTelemetryRecorder(ServiceName);
 
         await manager.DestroyKeyAsync(KeyId, CancellationToken.None);
@@ -160,7 +164,7 @@ public class RecordingRemoteKeyManagerTests : BaseTests
             .Setup(x => x.DestroyKeyAsync(KeyId, CancellationToken.None))
             .ThrowsAsync(exception)
             .Verifiable();
-        var manager = new RecordingRemoteKeyManager(inner.Object);
+        var manager = CreateManager(inner.Object);
         using var recorder = new RemoteKeyTelemetryRecorder(ServiceName);
 
         var thrown = await Assert.ThrowsAsync<IOException>(async () =>
@@ -177,7 +181,7 @@ public class RecordingRemoteKeyManagerTests : BaseTests
     public async Task DestroyKeyAsync_WhenTheKeyIdIsNull_ThrowsAndRecordsNothing()
     {
         var inner = CreateStrictMock<IRemoteKeyManager>();
-        var manager = new RecordingRemoteKeyManager(inner.Object);
+        var manager = CreateManager(inner.Object);
         using var recorder = new RemoteKeyTelemetryRecorder(ServiceName);
 
         var exception = await Assert.ThrowsAsync<ArgumentNullException>(async () =>
@@ -201,7 +205,7 @@ public class RecordingRemoteKeyManagerTests : BaseTests
             .Setup(x => x.RetagKeyAsync(KeyId, Deployment, CancellationToken.None))
             .Returns(ValueTask.CompletedTask)
             .Verifiable();
-        var manager = new RecordingRemoteKeyManager(inner.Object);
+        var manager = CreateManager(inner.Object);
         using var recorder = new RemoteKeyTelemetryRecorder(ServiceName);
 
         await manager.RetagKeyAsync(KeyId, Deployment, CancellationToken.None);
@@ -219,7 +223,7 @@ public class RecordingRemoteKeyManagerTests : BaseTests
             .Setup(x => x.RetagKeyAsync(KeyId, Deployment, canceled))
             .ThrowsAsync(new TaskCanceledException())
             .Verifiable();
-        var manager = new RecordingRemoteKeyManager(inner.Object);
+        var manager = CreateManager(inner.Object);
         using var recorder = new RemoteKeyTelemetryRecorder(ServiceName);
 
         await Assert.ThrowsAsync<TaskCanceledException>(async () =>
@@ -235,7 +239,7 @@ public class RecordingRemoteKeyManagerTests : BaseTests
     public async Task RetagKeyAsync_WhenTheDeploymentIsNull_ThrowsAndRecordsNothing()
     {
         var inner = CreateStrictMock<IRemoteKeyManager>();
-        var manager = new RecordingRemoteKeyManager(inner.Object);
+        var manager = CreateManager(inner.Object);
         using var recorder = new RemoteKeyTelemetryRecorder(ServiceName);
 
         var exception = await Assert.ThrowsAsync<ArgumentNullException>(async () =>
@@ -251,7 +255,7 @@ public class RecordingRemoteKeyManagerTests : BaseTests
     public async Task RetagKeyAsync_WhenTheKeyIdIsNull_ThrowsAndRecordsNothing()
     {
         var inner = CreateStrictMock<IRemoteKeyManager>();
-        var manager = new RecordingRemoteKeyManager(inner.Object);
+        var manager = CreateManager(inner.Object);
         using var recorder = new RemoteKeyTelemetryRecorder(ServiceName);
 
         var exception = await Assert.ThrowsAsync<ArgumentNullException>(async () =>
@@ -272,7 +276,7 @@ public class RecordingRemoteKeyManagerTests : BaseTests
     {
         var inner = CreateStrictMock<IRemoteKeyManager>();
         inner.Setup(x => x.IsInLocation(KeyId)).Returns(true).Verifiable();
-        var manager = new RecordingRemoteKeyManager(inner.Object);
+        var manager = CreateManager(inner.Object);
         using var recorder = new RemoteKeyTelemetryRecorder(ServiceName);
 
         var inLocation = manager.IsInLocation(KeyId);
@@ -292,7 +296,7 @@ public class RecordingRemoteKeyManagerTests : BaseTests
         var inner = CreateStrictMock<IRemoteKeyManager>();
         string? failure = "not valid";
         inner.Setup(x => x.TryValidateKeyId(KeyId, out failure)).Returns(false).Verifiable();
-        var manager = new RecordingRemoteKeyManager(inner.Object);
+        var manager = CreateManager(inner.Object);
 
         var valid = manager.TryValidateKeyId(KeyId, out var actual);
 
@@ -313,7 +317,7 @@ public class RecordingRemoteKeyManagerTests : BaseTests
             .Setup(x => x.TryValidateIdentity("identity-1", out failure))
             .Returns(false)
             .Verifiable();
-        var manager = new RecordingRemoteKeyManager(inner.Object);
+        var manager = CreateManager(inner.Object);
 
         var valid = manager.TryValidateIdentity("identity-1", out var actual);
 
@@ -331,7 +335,7 @@ public class RecordingRemoteKeyManagerTests : BaseTests
         var inner = CreateStrictMock<IRemoteKeyManager>();
         string? location = "us-east-1";
         inner.Setup(x => x.TryGetLocation(KeyId, out location)).Returns(true).Verifiable();
-        var manager = new RecordingRemoteKeyManager(inner.Object);
+        var manager = CreateManager(inner.Object);
 
         var found = manager.TryGetLocation(KeyId, out var actual);
 
@@ -414,7 +418,7 @@ public class RecordingRemoteKeyManagerTests : BaseTests
         var first = CreateListing("key-1");
         var second = CreateListing("key-2");
         var inner = CreateListingInner([first, second]);
-        var manager = new RecordingRemoteKeyManager(inner.Object);
+        var manager = CreateManager(inner.Object);
         using var recorder = new RemoteKeyTelemetryRecorder(ServiceName);
 
         var listings = await manager
@@ -431,7 +435,7 @@ public class RecordingRemoteKeyManagerTests : BaseTests
     {
         var exception = new IOException("The service quoted key-1.");
         var inner = CreateListingInner([CreateListing("key-1")], exception);
-        var manager = new RecordingRemoteKeyManager(inner.Object);
+        var manager = CreateManager(inner.Object);
         using var recorder = new RemoteKeyTelemetryRecorder(ServiceName);
 
         var thrown = await Assert.ThrowsAsync<IOException>(async () =>
@@ -451,7 +455,7 @@ public class RecordingRemoteKeyManagerTests : BaseTests
     {
         var exception = new RemoteKeyRefusedException();
         var inner = CreateListingInner([CreateListing("key-1")], exception);
-        var manager = new RecordingRemoteKeyManager(inner.Object);
+        var manager = CreateManager(inner.Object);
         using var recorder = new RemoteKeyTelemetryRecorder(ServiceName);
 
         var thrown = await Assert.ThrowsAsync<RemoteKeyRefusedException>(async () =>
@@ -470,7 +474,7 @@ public class RecordingRemoteKeyManagerTests : BaseTests
     public async Task ListKeysAsync_WhenTheCallerCancels_RecordsTheCancellation()
     {
         var inner = CreateListingInner([CreateListing("key-1"), CreateListing("key-2")]);
-        var manager = new RecordingRemoteKeyManager(inner.Object);
+        var manager = CreateManager(inner.Object);
         using var recorder = new RemoteKeyTelemetryRecorder(ServiceName);
         using var cancellation = new CancellationTokenSource();
 
@@ -489,7 +493,7 @@ public class RecordingRemoteKeyManagerTests : BaseTests
     public async Task ListKeysAsync_WhenTheCallerStopsReading_RecordsTheSuccess()
     {
         var inner = CreateListingInner([CreateListing("key-1"), CreateListing("key-2")]);
-        var manager = new RecordingRemoteKeyManager(inner.Object);
+        var manager = CreateManager(inner.Object);
         using var recorder = new RemoteKeyTelemetryRecorder(ServiceName);
 
         await foreach (var _ in manager.ListKeysAsync(ListRequest, CancellationToken.None))
@@ -515,7 +519,7 @@ public class RecordingRemoteKeyManagerTests : BaseTests
                     )
             )
             .Verifiable();
-        var manager = new RecordingRemoteKeyManager(inner.Object);
+        var manager = CreateManager(inner.Object);
 
         await foreach (var _ in manager.ListKeysAsync(ListRequest, CancellationToken.None))
             break;
@@ -527,7 +531,7 @@ public class RecordingRemoteKeyManagerTests : BaseTests
     public void ListKeysAsync_WhenTheListingIsNotRead_RecordsNothing()
     {
         var inner = CreateStrictMock<IRemoteKeyManager>();
-        var manager = new RecordingRemoteKeyManager(inner.Object);
+        var manager = CreateManager(inner.Object);
         using var recorder = new RemoteKeyTelemetryRecorder(ServiceName);
 
         _ = manager.ListKeysAsync(ListRequest, CancellationToken.None);
@@ -540,7 +544,7 @@ public class RecordingRemoteKeyManagerTests : BaseTests
     public void ListKeysAsync_WhenTheRequestIsNull_ThrowsAndRecordsNothing()
     {
         var inner = CreateStrictMock<IRemoteKeyManager>();
-        var manager = new RecordingRemoteKeyManager(inner.Object);
+        var manager = CreateManager(inner.Object);
         using var recorder = new RemoteKeyTelemetryRecorder(ServiceName);
 
         var exception = Assert.Throws<ArgumentNullException>(() =>
@@ -560,7 +564,8 @@ public class RecordingRemoteKeyManagerTests : BaseTests
     public void Name_Always_IsTheRegisteredManagersName()
     {
         var inner = CreateInner();
-        var manager = new RecordingRemoteKeyManager(inner.Object);
+        inner.Setup(x => x.Name).Returns(ServiceName).Verifiable();
+        var manager = CreateManager(inner.Object);
 
         Assert.Equal(ServiceName, manager.Name);
     }

@@ -7,24 +7,23 @@ using System.Diagnostics.CodeAnalysis;
 namespace NCode.Secrets.RemoteKeys;
 
 /// <summary>
-/// Provides the default implementation of <see cref="IRemoteKeyServiceCatalog"/>. It holds the contracts of the
-/// registered <see cref="IRemoteKeyService"/> instances by name, each manager behind a
-/// <see cref="RecordingRemoteKeyManager"/> that records each call that creates, destroys or retags a key, and each
-/// listing of keys, and the registered services are exactly the services that
-/// <see cref="IRemoteKeyDescriptorCatalog"/> describes. It also holds the registered <see cref="IRemoteKeyWrapper"/>
-/// instances by name, each behind a <see cref="RecordingRemoteKeyWrapper"/>, which need no descriptor.
+/// Provides the default implementation of <see cref="IRemoteKeyServiceCatalog"/>. It binds each registered
+/// <see cref="IRemoteKeyService"/> to each registered <see cref="RemoteKeyContract"/> it implements, behind the
+/// contract's recording decorator when it has one, and holds the bound contracts by the service's name. It checks
+/// every declaration and registration when it is built.
 /// </summary>
 /// <param name="services">The registered remote key services.</param>
+/// <param name="contracts">The registered declarations of remote key contracts.</param>
 /// <param name="descriptorCatalog">The catalog of described remote key providers.</param>
-/// <param name="wrappers">The registered remote key wrappers.</param>
-/// <exception cref="InvalidOperationException">A service name is invalid, two services of one name implement one
-/// contract, a name has no public key reader or no descriptor, a descriptor has no service, a wrapper name is invalid,
-/// or two wrappers have one name.</exception>
-// See ADR-1744 decision 2 and ADR-1745 decision 7.
+/// <exception cref="InvalidOperationException">A contract is declared twice or isn't an interface, an operation is
+/// invalid or declared twice, a service name is invalid, a service implements no contract, two services of one name
+/// implement one contract, a name has a contract that requires a descriptor and no descriptor, a described name lacks a
+/// contract required when described, or a descriptor has no service.</exception>
+// See ADR-1744 decision 2 and ADR-1750 decision 4.
 internal sealed class DefaultRemoteKeyServiceCatalog(
     IEnumerable<IRemoteKeyService> services,
-    IRemoteKeyDescriptorCatalog descriptorCatalog,
-    IEnumerable<IRemoteKeyWrapper> wrappers
+    IEnumerable<RemoteKeyContract> contracts,
+    IRemoteKeyDescriptorCatalog descriptorCatalog
 ) : IRemoteKeyServiceCatalog
 {
     /// <summary>
@@ -32,101 +31,101 @@ internal sealed class DefaultRemoteKeyServiceCatalog(
     /// <see cref="TryGetServices"/> looks up.
     /// </summary>
     private FrozenDictionary<string, RemoteKeyServices> ServicesByName { get; } =
-        IndexServices(services, descriptorCatalog);
+        IndexServices(services, contracts, descriptorCatalog);
+
+    /// <inheritdoc />
+    public IReadOnlyCollection<string> Names => ServicesByName.Keys;
 
     /// <inheritdoc />
     public bool TryGetServices(string name, [NotNullWhen(true)] out RemoteKeyServices? services) =>
         ServicesByName.TryGetValue(name, out services);
 
     /// <summary>
-    /// Gets the registered wrappers by their names, each behind its recording wrapper, which
-    /// <see cref="TryGetWrapper"/> looks up.
+    /// Checks the registered declarations: that each declares an interface once, and that each operation is written
+    /// in lowercase letters, digits and underscores and is declared by one contract alone.
     /// </summary>
-    private FrozenDictionary<string, IRemoteKeyWrapper> WrappersByName { get; } =
-        IndexWrappers(wrappers);
-
-    /// <inheritdoc />
-    public bool TryGetWrapper(string name, [NotNullWhen(true)] out IRemoteKeyWrapper? wrapper) =>
-        WrappersByName.TryGetValue(name, out wrapper);
-
-    /// <summary>
-    /// Indexes the registered wrappers by name, each behind a <see cref="RecordingRemoteKeyWrapper"/>, after it checks
-    /// that each wrapper has a valid name and that no two wrappers have one name.
-    /// </summary>
-    /// <param name="wrappers">The registered remote key wrappers.</param>
-    /// <returns>The wrappers, each behind its recording wrapper, by their names.</returns>
-    /// <exception cref="InvalidOperationException">A wrapper name is invalid, or two wrappers have one
-    /// name.</exception>
-    private static FrozenDictionary<string, IRemoteKeyWrapper> IndexWrappers(
-        IEnumerable<IRemoteKeyWrapper> wrappers
-    )
+    /// <param name="contracts">The registered declarations of remote key contracts.</param>
+    /// <returns>The declarations, in their order.</returns>
+    /// <exception cref="InvalidOperationException">A declaration fails a check.</exception>
+    private static List<RemoteKeyContract> CheckContracts(IEnumerable<RemoteKeyContract> contracts)
     {
-        var byName = new Dictionary<string, IRemoteKeyWrapper>(StringComparer.Ordinal);
-        foreach (var wrapper in wrappers)
+        var declared = new List<RemoteKeyContract>();
+        var types = new HashSet<Type>();
+        var operations = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var contract in contracts)
         {
-            var name = wrapper.Name;
-            if (!RemoteKeyReference.IsValidProviderName(name))
+            var type = contract.ContractType;
+            if (!type.IsInterface || type == typeof(IRemoteKeyService))
             {
                 throw new InvalidOperationException(
-                    $"The remote key wrapper name '{name}' is not valid."
+                    $"The remote key contract '{type}' is not an interface that extends IRemoteKeyService."
                 );
             }
 
-            IRemoteKeyWrapper recording = new RecordingRemoteKeyWrapper(wrapper);
-            if (!byName.TryAdd(name, recording))
+            if (!types.Add(type))
             {
                 throw new InvalidOperationException(
-                    $"The remote key wrapper '{name}' is registered more than once."
+                    $"The remote key contract {type.Name} is declared more than once."
                 );
             }
+
+            foreach (var operation in contract.Operations)
+            {
+                if (!IsValidOperation(operation))
+                {
+                    throw new InvalidOperationException(
+                        $"The operation '{operation}' of the remote key contract {type.Name} is not valid."
+                    );
+                }
+
+                if (!operations.Add(operation))
+                {
+                    throw new InvalidOperationException(
+                        $"The operation '{operation}' is declared by more than one remote key contract."
+                    );
+                }
+            }
+
+            declared.Add(contract);
         }
 
-        return byName.ToFrozenDictionary(StringComparer.Ordinal);
+        return declared;
     }
 
     /// <summary>
-    /// Takes a contract slot of a name's group for a service, or throws when another service took it.
+    /// Determines whether an operation is a lowercase letter followed by lowercase letters, digits and underscores, as
+    /// the operations that tag a call are.
     /// </summary>
-    /// <typeparam name="T">The contract.</typeparam>
-    /// <param name="slot">The slot of the group.</param>
-    /// <param name="contract">The service's implementation of the contract.</param>
-    /// <param name="name">The service's name.</param>
-    /// <param name="contractName">The contract's name, for the message.</param>
-    /// <returns>The contract, to store in the slot.</returns>
-    /// <exception cref="InvalidOperationException">Another service took the slot.</exception>
-    private static T Take<T>(T? slot, T contract, string name, string contractName)
-        where T : class
-    {
-        if (slot is not null)
-        {
-            throw new InvalidOperationException(
-                $"The remote key service '{name}' is registered more than once for {contractName}."
-            );
-        }
-
-        return contract;
-    }
+    /// <param name="operation">The operation.</param>
+    /// <returns><see langword="true"/> when the operation is valid; otherwise <see langword="false"/>.</returns>
+    private static bool IsValidOperation(string? operation) =>
+        !string.IsNullOrEmpty(operation)
+        && char.IsAsciiLetterLower(operation[0])
+        && operation.All(x => char.IsAsciiLetterLower(x) || char.IsAsciiDigit(x) || x == '_');
 
     /// <summary>
-    /// Indexes the contracts of the registered services by name after it checks that each service has a valid name,
-    /// takes each contract once, that each name has a public key reader and is described by the descriptor catalog,
-    /// and that every described name has a service.
+    /// Binds each registered service to each contract it implements and indexes the contracts by the service's name,
+    /// after it checks the declarations and the registrations.
     /// </summary>
     /// <param name="services">The registered remote key services.</param>
+    /// <param name="contracts">The registered declarations of remote key contracts.</param>
     /// <param name="descriptorCatalog">The catalog of described remote key providers.</param>
-    /// <returns>The contracts of the services, each manager behind its recording manager, by their names.</returns>
-    /// <exception cref="InvalidOperationException">A service name is invalid, two services of one name implement one
-    /// contract, a name has no public key reader or no descriptor, or a descriptor has no service.</exception>
+    /// <returns>The contracts of the services by their names.</returns>
+    /// <exception cref="InvalidOperationException">A declaration or a registration fails a check.</exception>
     private static FrozenDictionary<string, RemoteKeyServices> IndexServices(
         IEnumerable<IRemoteKeyService> services,
+        IEnumerable<RemoteKeyContract> contracts,
         IRemoteKeyDescriptorCatalog descriptorCatalog
     )
     {
+        var declared = CheckContracts(contracts);
         var described = descriptorCatalog
             .Providers.Select(x => x.Name)
             .ToHashSet(StringComparer.Ordinal);
 
-        var groups = new Dictionary<string, RemoteKeyServiceGroup>(StringComparer.Ordinal);
+        var boundByName = new Dictionary<string, Dictionary<Type, IRemoteKeyService>>(
+            StringComparer.Ordinal
+        );
         foreach (var service in services)
         {
             var name = service.Name;
@@ -137,90 +136,64 @@ internal sealed class DefaultRemoteKeyServiceCatalog(
                 );
             }
 
-            if (!groups.TryGetValue(name, out var group))
+            if (!boundByName.TryGetValue(name, out var bound))
             {
-                group = new RemoteKeyServiceGroup();
-                groups.Add(name, group);
+                bound = [];
+                boundByName.Add(name, bound);
             }
 
-            if (service is IRemotePublicKeyReader reader)
+            var matched = false;
+            foreach (var contract in declared)
             {
-                group.PublicKeyReader = Take(
-                    group.PublicKeyReader,
-                    reader,
-                    name,
-                    nameof(IRemotePublicKeyReader)
-                );
+                var recorder = new RemoteKeyCallRecorder(name, contract.Operations);
+                var instance = contract.Bind(service, recorder);
+                if (instance is null)
+                    continue;
+
+                matched = true;
+                if (!bound.TryAdd(contract.ContractType, instance))
+                {
+                    throw new InvalidOperationException(
+                        $"The remote key service '{name}' is registered more than once for {contract.ContractType.Name}."
+                    );
+                }
+
+                if (contract.RequiresDescriptor && !described.Contains(name))
+                {
+                    throw new InvalidOperationException(
+                        $"The remote key service '{name}' is not described by any IRemoteKeyDescriptorSource."
+                    );
+                }
             }
 
-            if (service is IRemoteKeySigner signer)
-                group.Signer = Take(group.Signer, signer, name, nameof(IRemoteKeySigner));
-
-            if (service is IRemoteKeyDecryptor decryptor)
+            if (!matched)
             {
-                group.Decryptor = Take(
-                    group.Decryptor,
-                    decryptor,
-                    name,
-                    nameof(IRemoteKeyDecryptor)
-                );
-            }
-
-            if (service is IRemoteKeyAgreement agreement)
-            {
-                group.KeyAgreement = Take(
-                    group.KeyAgreement,
-                    agreement,
-                    name,
-                    nameof(IRemoteKeyAgreement)
-                );
-            }
-
-            if (service is IRemoteKeyDecapsulator decapsulator)
-            {
-                group.Decapsulator = Take(
-                    group.Decapsulator,
-                    decapsulator,
-                    name,
-                    nameof(IRemoteKeyDecapsulator)
-                );
-            }
-
-            if (service is IRemoteKeyManager manager)
-            {
-                IRemoteKeyManager recording = new RecordingRemoteKeyManager(manager);
-                group.Manager = Take(group.Manager, recording, name, nameof(IRemoteKeyManager));
-            }
-
-            if (!described.Contains(name))
-            {
+                var serviceType = service.GetType();
                 throw new InvalidOperationException(
-                    $"The remote key service '{name}' is not described by any IRemoteKeyDescriptorSource."
+                    $"The remote key service '{name}' of type '{serviceType}' implements no registered remote key contract."
                 );
             }
         }
 
         var byName = new Dictionary<string, RemoteKeyServices>(StringComparer.Ordinal);
-        foreach (var (name, group) in groups)
+        foreach (var (name, bound) in boundByName)
         {
-            if (group.PublicKeyReader is null)
+            var isDescribed = described.Contains(name);
+            if (isDescribed)
             {
-                throw new InvalidOperationException(
-                    $"The remote key service '{name}' has no public key reader."
-                );
+                foreach (var contract in declared)
+                {
+                    if (contract.RequiredWhenDescribed && !bound.ContainsKey(contract.ContractType))
+                    {
+                        throw new InvalidOperationException(
+                            $"The remote key service '{name}' has no {contract.ContractType.Name}, which every described service has."
+                        );
+                    }
+                }
             }
 
-            var contracts = new RemoteKeyServices
-            {
-                Name = name,
-                PublicKeyReader = group.PublicKeyReader,
-                Signer = group.Signer,
-                Decryptor = group.Decryptor,
-                KeyAgreement = group.KeyAgreement,
-                Decapsulator = group.Decapsulator,
-                Manager = group.Manager,
-            };
-            byName.Add(name, contracts);
+            var contractsOfName = RemoteKeyServices.Create(name, isDescribed, bound);
+            byName.Add(name, contractsOfName);
         }
 
         foreach (var name in described)

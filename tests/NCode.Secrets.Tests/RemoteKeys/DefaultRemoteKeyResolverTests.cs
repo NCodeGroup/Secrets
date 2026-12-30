@@ -69,6 +69,10 @@ public class DefaultRemoteKeyResolverTests : BaseTests
 
     private Mock<IRemotePublicKeyReader> PublicKeyReader { get; }
 
+    private DefaultSecretKeyTypeCatalog SecretKeyTypeCatalog { get; }
+
+    private DefaultRemoteKeyDescriptorCatalog DescriptorCatalog { get; }
+
     private DefaultRemoteKeyResolver Resolver { get; }
 
     public DefaultRemoteKeyResolverTests()
@@ -78,7 +82,7 @@ public class DefaultRemoteKeyResolverTests : BaseTests
             SecretKeyMaterialProtector,
             eccCurveCatalog
         );
-        var secretKeyTypeCatalog = new DefaultSecretKeyTypeCatalog([
+        SecretKeyTypeCatalog = new DefaultSecretKeyTypeCatalog([
             new SymmetricSecretKeyTypeDescriptor(
                 secretKeyFactory,
                 new DefaultRandomNumberGenerator()
@@ -99,17 +103,17 @@ public class DefaultRemoteKeyResolverTests : BaseTests
             .Setup(x => x.Algorithms)
             .Returns([RsaRow, LargeRsaRow, EccRow, OtherCurveEccRow, OaepRow])
             .Verifiable();
-        var descriptorCatalog = new DefaultRemoteKeyDescriptorCatalog([source.Object]);
+        DescriptorCatalog = new DefaultRemoteKeyDescriptorCatalog([source.Object]);
         var serviceCatalog = new DefaultRemoteKeyServiceCatalog(
             [PublicKeyReader.Object],
-            descriptorCatalog,
-            []
+            RemoteKeyContracts.All,
+            DescriptorCatalog
         );
 
         Resolver = new DefaultRemoteKeyResolver(
-            secretKeyTypeCatalog,
+            SecretKeyTypeCatalog,
             serviceCatalog,
-            descriptorCatalog
+            DescriptorCatalog
         );
     }
 
@@ -142,7 +146,11 @@ public class DefaultRemoteKeyResolverTests : BaseTests
     }
 
     private RemoteKeyServices CreateServices(string name) =>
-        new() { Name = name, PublicKeyReader = PublicKeyReader.Object };
+        RemoteKeyServices.Create(
+            name,
+            isDescribed: true,
+            [new(typeof(IRemotePublicKeyReader), PublicKeyReader.Object)]
+        );
 
     private RemoteKeyBinding CreateBinding(
         RemoteKeyAlgorithm row,
@@ -218,6 +226,36 @@ public class DefaultRemoteKeyResolverTests : BaseTests
     }
 
     [Fact]
+    public void Resolve_WhenTheServiceIsNotDescribed_Throws()
+    {
+        const string WrapOnly = "wrap-only-kms";
+        var wrapper = CreateStrictMock<IRemoteKeyWrapper>();
+        var services = RemoteKeyServices.Create(
+            WrapOnly,
+            isDescribed: false,
+            [new(typeof(IRemoteKeyWrapper), wrapper.Object)]
+        );
+        var serviceCatalog = CreateStrictMock<IRemoteKeyServiceCatalog>();
+        serviceCatalog
+            .Setup(x => x.TryGetServices(WrapOnly, out services))
+            .Returns(true)
+            .Verifiable();
+        var resolver = new DefaultRemoteKeyResolver(
+            SecretKeyTypeCatalog,
+            serviceCatalog.Object,
+            DescriptorCatalog
+        );
+        var selector = CreateSelector(provider: WrapOnly);
+
+        var exception = Assert.Throws<RemoteKeyRefusedException>(() => resolver.Resolve(selector));
+
+        Assert.Equal(
+            "The remote key provider 'wrap-only-kms' is not described, so it resolves no keys.",
+            exception.Message
+        );
+    }
+
+    [Fact]
     public void Resolve_WhenNoRowMatches_Throws()
     {
         var selector = CreateSelector(algorithm: "RS384");
@@ -238,7 +276,10 @@ public class DefaultRemoteKeyResolverTests : BaseTests
         var resolution = Resolver.Resolve(selector);
 
         Assert.Equal(RemoteKeyProviderNames.AwsKms, resolution.Services.Name);
-        Assert.Same(PublicKeyReader.Object, resolution.Services.PublicKeyReader);
+        Assert.Same(
+            PublicKeyReader.Object,
+            resolution.Services.GetRequired<IRemotePublicKeyReader>()
+        );
         Assert.Same(EccRow, resolution.Algorithm);
     }
 
