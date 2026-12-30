@@ -6,6 +6,120 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-30
+
+### Changed
+
+- Package validation compares each package with the published 2.0.0 package.
+- `AGENTS.md` says that a crash a scheduled fuzz run finds is a defect even when a re-run passes, filed with the run's
+  URL and its stack before work goes on, and that a crash that may be a vulnerability is reported as `SECURITY.md` says
+  instead. ([#275](https://github.com/NCodeGroup/Secrets/issues/275))
+
+### Fixed
+
+- Importing an encrypted PKCS#8 private key, as DER or as PEM, whose ciphertext isn't a whole number of cipher blocks throws a
+  `CryptographicException` for every key kind, as the other malformed keys do, instead of an
+  `ArgumentOutOfRangeException`; the fuzz seed corpus carries such keys
+  ([ADR-1667](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1667-key-material-imports-are-fuzzed-with-sharpfuzz-and-libfuzzer-and-only-a-documented-failure-refuses-an-input.md))
+
+## [2.0.0] - 2026-12-30
+
+### Added
+
+- Each remote-key provider package now registers its operations as service contracts, which a caller reaches through
+  `IRemoteKeyServiceCatalog` and `RemoteKeyServices`, and `TryGet<IRemoteKeyManager>` finds a service's manager. A
+  request and a `RemoteKeyBinding` carry the `Access` that `RemoteKeyAccess` describes, and three checks verify a
+  service's contracts ([#261](https://github.com/NCodeGroup/Secrets/issues/261)).
+- `IRemoteKeyWrapper` wraps and unwraps a key of your own under a key that AWS KMS, Azure Key Vault or Google Cloud KMS
+  holds, named on each `RemoteKeyWrapRequest`, and binds a context to it where the service can, as `BindsContext`
+  says. `AddAwsKmsRemoteKeyWrapper`, `AddAzureKeyVaultRemoteKeyWrapper` and `AddGoogleCloudKmsRemoteKeyWrapper`
+  register one apart from the provider, and `TryGet<IRemoteKeyWrapper>` on `IRemoteKeyServiceCatalog` finds it. Each
+  wrap and unwrap is recorded as the `wrap_key` or `unwrap_key` operation
+  ([#262](https://github.com/NCodeGroup/Secrets/issues/262)).
+- `AzureKeyVaultRemoteKeyProviderOptions.AllowedHostSuffixes` lists the hosts whose keys the Azure Key Vault wrapper
+  uses; empty by default, which allows the Key Vault and Managed HSM domains of the public, China and US government
+  clouds ([#262](https://github.com/NCodeGroup/Secrets/issues/262)).
+- A package declares a remote-key contract of its own with `RemoteKeyContract<TContract>`, which names the operations
+  its calls record and the decorator that records them through an `IRemoteKeyCallRecorder`, and registers it with
+  `TryAddRemoteKeyContract`; `AddSecretsLibrary` registers the seven of `NCode.Secrets.Abstractions` the same way. A
+  caller finds a service's implementation of any contract with `TryGet<TContract>` on `IRemoteKeyServiceCatalog` or on
+  `RemoteKeyServices`, or `GetRequired<TContract>` on `RemoteKeyServices`; `RemoteKeyServices.Contracts` lists them,
+  `RemoteKeyServices.IsDescribed` says whether a descriptor source describes the service,
+  `IRemoteKeyServiceCatalog.Names` lists every registered service, and `RemoteKeyServices.Create` builds one for a test
+  or a catalog of your own. The catalog refuses, when it is first resolved, a service that implements no registered
+  contract, a contract declared twice and an operation two contracts declare, and the resolver refuses a provider that
+  no descriptor source describes, such as one that only wraps keys
+  ([#270](https://github.com/NCodeGroup/Secrets/issues/270)).
+- [Upgrade from 1.x to 2.0](https://secrets.ncode.io/guides/upgrade-to-2/) says, member by member, what replaces each
+  public member 2.0 removes or changes ([#264](https://github.com/NCodeGroup/Secrets/issues/264)).
+
+### Changed
+
+- Package validation compares each package with the published 1.16.0 package.
+- The design of NCode.Secrets 2.0 is recorded in ADR-1744 to ADR-1747: one contract per remote-key operation, found
+  by the service's name, with an access on every request; a contract of its own for wrapping a key; internal vendor
+  types and one configuration section per service; and the members 2.0 removes
+  ([#263](https://github.com/NCodeGroup/Secrets/issues/263)).
+- The Google Cloud KMS service sends a decryption or decapsulation request a second time when the first answer is
+  `InvalidArgument` ([#261](https://github.com/NCodeGroup/Secrets/issues/261)).
+- The AWS KMS, Azure Key Vault and Google Cloud KMS services honour a request's `RemoteKeyAccess` on every operation
+  instead of throwing `ArgumentException`: AWS KMS assumes the IAM role it names, with its binding as the external ID,
+  Azure Key Vault requests tokens for the directory it names, and Google Cloud KMS impersonates the service account it
+  names. Each still throws `ArgumentException` for an access it can't use: an identity that isn't the ARN of an IAM
+  role, a Microsoft Entra directory or the e-mail address of a Google Cloud service account, as the service needs, and
+  an AWS KMS access with no binding ([#262](https://github.com/NCodeGroup/Secrets/issues/262)).
+
+### Removed
+
+- **Breaking:** `IRemoteKeyProvider` and `IRemoteKeyProviderCatalog` are gone; use the service contracts and
+  `IRemoteKeyServiceCatalog` instead ([#261](https://github.com/NCodeGroup/Secrets/issues/261)).
+- **Breaking:** `RemoteKeyBinding.Provider` and `RemoteKeyResolution.Provider` are gone; reach a remote key's operations
+  through its services with `RemoteKeyServices` ([#261](https://github.com/NCodeGroup/Secrets/issues/261)).
+- **Breaking:** The provider packages' vendor types, such as `AwsKmsKeyArn`, `AzureKeyVaultKeyId`,
+  `GoogleCloudKmsKeyName`, `GoogleCloudKmsChecksum` and the client factories, are now `internal`; a caller uses
+  `TryValidateKeyId`, `TryValidateIdentity` and `TryGetLocation` instead
+  ([#261](https://github.com/NCodeGroup/Secrets/issues/261)).
+- **Breaking:** A service that lacks an operation no longer offers it where the provider threw `NotSupportedException`
+  ([#261](https://github.com/NCodeGroup/Secrets/issues/261)).
+- **Breaking:** `NCode.Secrets` no longer forwards `SymmetricSecretKeyExtensions`, `MlDsaParameterSets`,
+  `MlKemParameterSets`, `SlhDsaParameterSets`, `SecretKeyMaterialProtectorExtensions`, `SecretKeyCriteriaExtensions`
+  and `SecretKeyCollectionExtensions` to `NCode.Secrets.Abstractions`, where they live in the same namespaces: source
+  compiles unchanged, and an assembly built against 1.x is rebuilt
+  ([#264](https://github.com/NCodeGroup/Secrets/issues/264), [ADR-1747](docs/decisions/1747-ncode-secrets-2-0-drops-the-forwarded-and-obsolete-types-and-lands-one-story-at-a-time-on-main.md)).
+- **Breaking:** `KeySizesUtility` and `SecretKeyExtensions.Validate<T>`, obsolete since 1.14.0, are gone; check a key's
+  size with the algorithm library that declares its sizes
+  ([#264](https://github.com/NCodeGroup/Secrets/issues/264), [ADR-1747](docs/decisions/1747-ncode-secrets-2-0-drops-the-forwarded-and-obsolete-types-and-lands-one-story-at-a-time-on-main.md)).
+
+### Fixed
+
+- An elliptic-curve certificate whose key usage is key agreement alone now works with the key model:
+  `ExportCertificateWithPrivateKey()` binds its key through `ECDiffieHellman`, and `ISecretKeyFactory.Create` and the
+  `ecc` key type's certificate import make an elliptic-curve public key from it without its private key, where each
+  refused it ([#265](https://github.com/NCodeGroup/Secrets/issues/265)).
+
+## [1.16.0] - 2026-12-29
+
+### Added
+
+- `AzureKeyVaultRemoteKeyProviderOptions.MaxKeyVersions`, from 1 to 1000 and 25 by default, bounds the versions of one
+  Key Vault key: past it, the provider creates a group's next key under a fresh name, such as `group-1-h-2`
+  ([#256](https://github.com/NCodeGroup/Secrets/issues/256)).
+
+### Changed
+
+- Package validation compares each package with the published 1.15.1 package.
+- Updated the project template from v0.238.0 to v0.245.0: its planning, review and landing commands and decision
+  records, the Claude Code commands split into parts, the pull request watcher and Copilot CLI's settings file
+  ([project-template v0.245.0](https://github.com/NCodeGroup/project-template/releases/tag/v0.245.0)).
+- The Azure Key Vault provider's `DestroyKeyAsync` deletes the key, recoverably under the vault's soft delete, once the
+  version it disables leaves the key no enabled version; it needs the `list` and `delete` key permissions for that, and
+  without them destroys a key as before. `DestroyKeyAsync` throws a listing or deletion failure other than 403, 404 or
+  409 after its disable succeeded ([#256](https://github.com/NCodeGroup/Secrets/issues/256)).
+- The Azure Key Vault provider's `CreateKeyAsync` counts a key's versions, so it needs the `list` key permission for
+  that, and without it stays on the group's first name. A group key already past the default bound of 25 versions moves
+  to a fresh name on the next creation, which a host delays by raising `MaxKeyVersions`
+  ([#256](https://github.com/NCodeGroup/Secrets/issues/256)).
+
 ## [1.15.1] - 2026-12-27
 
 ### Changed
@@ -874,7 +988,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   public half. ([#5](https://github.com/NCodeGroup/Secrets/issues/5),
   [ADR-1575](docs/decisions/1575-a-remote-key-is-an-rsa-or-ecc-key-that-holds-its-public-half-acts-only-as-its-rows-kind-and-has-every-result-checked-locally.md))
 
-[unreleased]: https://github.com/NCodeGroup/Secrets/compare/v1.15.1...HEAD
+[unreleased]: https://github.com/NCodeGroup/Secrets/compare/v2.0.1...HEAD
+[2.0.1]: https://github.com/NCodeGroup/Secrets/compare/v2.0.0...v2.0.1
+[2.0.0]: https://github.com/NCodeGroup/Secrets/compare/v1.16.0...v2.0.0
+[1.16.0]: https://github.com/NCodeGroup/Secrets/compare/v1.15.1...v1.16.0
 [1.15.1]: https://github.com/NCodeGroup/Secrets/compare/v1.15.0...v1.15.1
 [1.15.0]: https://github.com/NCodeGroup/Secrets/compare/v1.14.0...v1.15.0
 [1.14.0]: https://github.com/NCodeGroup/Secrets/compare/v1.13.0...v1.14.0
