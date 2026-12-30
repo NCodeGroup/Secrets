@@ -6,6 +6,7 @@ using Amazon.KeyManagementService;
 using Amazon.KeyManagementService.Model;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
+using NCode.Buffers;
 using NCode.Secrets.AwsKms.Facades;
 using NCode.Secrets.RemoteKeys;
 using Xunit;
@@ -13,7 +14,7 @@ using Xunit;
 namespace NCode.Secrets.AwsKms.Tests.Site;
 
 // The samples of docs/site/guides/wrap-a-key.mdx.
-public class WrapAKeySamples
+public class WrapAKeySamples : BaseTests
 {
     private const string KeyArn =
         "arn:aws:kms:us-west-2:111122223333:key/1234abcd-12ab-34cd-56ef-1234567890ab";
@@ -28,7 +29,9 @@ public class WrapAKeySamples
 
         await using var provider = services.BuildServiceProvider();
         var catalog = provider.GetRequiredService<IRemoteKeyServiceCatalog>();
-        Assert.True(catalog.TryGetWrapper(RemoteKeyProviderNames.AwsKms, out var wrapper));
+        var found = catalog.TryGetWrapper(RemoteKeyProviderNames.AwsKms, out var wrapper);
+        Assert.True(found);
+        Assert.NotNull(wrapper);
         Assert.True(wrapper.BindsContext);
     }
 
@@ -37,7 +40,7 @@ public class WrapAKeySamples
     {
         byte[] wrapped = [9, 8, 7, 6, 5, 4, 3, 2, 1];
         byte[] rootKey = [1, 2, 3, 4, 5, 6, 7, 8];
-        var client = new Mock<IAmazonKeyManagementService>();
+        var client = CreateStrictMock<IAmazonKeyManagementService>();
         client
             .Setup(x => x.EncryptAsync(It.IsAny<EncryptRequest>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(() =>
@@ -46,7 +49,8 @@ public class WrapAKeySamples
                     KeyId = KeyArn,
                     CiphertextBlob = new MemoryStream(wrapped.ToArray()),
                 }
-            );
+            )
+            .Verifiable();
         client
             .Setup(x => x.DecryptAsync(It.IsAny<DecryptRequest>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(() =>
@@ -55,8 +59,9 @@ public class WrapAKeySamples
                     KeyId = KeyArn,
                     Plaintext = new MemoryStream(rootKey.ToArray()),
                 }
-            );
-        var clientFactory = new Mock<IAwsKmsClientFactory>();
+            )
+            .Verifiable();
+        var clientFactory = CreateStrictMock<IAwsKmsClientFactory>();
         clientFactory
             .Setup(x =>
                 x.ExecuteAsync(
@@ -81,7 +86,8 @@ public class WrapAKeySamples
                     > operation,
                     CancellationToken token
                 ) => operation(client.Object, token)
-            );
+            )
+            .Verifiable();
         clientFactory
             .Setup(x =>
                 x.ExecuteAsync(
@@ -106,7 +112,8 @@ public class WrapAKeySamples
                     > operation,
                     CancellationToken token
                 ) => operation(client.Object, token)
-            );
+            )
+            .Verifiable();
         var services = new ServiceCollection();
         services.AddSingleton(clientFactory.Object);
         services.AddSecretsLibrary().AddAwsKmsRemoteKeyWrapper();
@@ -136,7 +143,7 @@ public class WrapAKeySamples
             Label = request.Label,
             Context = request.Context,
         };
-        var unwrapped = new ArrayBufferWriter<byte>();
+        using var unwrapped = BufferFactory.CreateContiguousBufferWriter(isSensitive: true);
         await wrapper.UnwrapAsync(
             unwrapRequest,
             ciphertext.WrittenMemory,
@@ -146,7 +153,9 @@ public class WrapAKeySamples
         // end-snippet
 
         Assert.Equal(KeyArn, result.KeyId);
-        Assert.Equal(wrapped, ciphertext.WrittenSpan.ToArray());
-        Assert.Equal(rootKey, unwrapped.WrittenSpan.ToArray());
+        var wrappedKey = ciphertext.WrittenSpan.ToArray();
+        Assert.Equal(wrapped, wrappedKey);
+        var unwrappedKey = unwrapped.WrittenSpan.ToArray();
+        Assert.Equal(rootKey, unwrappedKey);
     }
 }

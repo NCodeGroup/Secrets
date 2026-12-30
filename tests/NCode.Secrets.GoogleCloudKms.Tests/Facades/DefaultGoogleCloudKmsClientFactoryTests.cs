@@ -215,4 +215,34 @@ public class DefaultGoogleCloudKmsClientFactoryTests : BaseTests
     }
 
     #endregion
+
+    #region Dispose Tests
+
+    [Fact]
+    public async Task Dispose_CachedServiceAccountClient_DropsTheClient()
+    {
+        var createCount = 0;
+        var factory = CreateFactory(
+            _ =>
+                ValueTask.FromException<KeyManagementServiceClient>(
+                    new InvalidOperationException("No deployment client was expected.")
+                ),
+            (_, _) =>
+            {
+                createCount++;
+                var client = CreateStrictMock<KeyManagementServiceClient>().Object;
+                return ValueTask.FromResult(client);
+            }
+        );
+        var access = CreateAccess();
+
+        var first = await GetAccessClientAsync(factory, access, CancellationToken.None);
+        factory.Dispose();
+        var second = await GetAccessClientAsync(factory, access, CancellationToken.None);
+
+        Assert.NotSame(first, second);
+        Assert.Equal(2, createCount);
+    }
+
+    #endregion
 }

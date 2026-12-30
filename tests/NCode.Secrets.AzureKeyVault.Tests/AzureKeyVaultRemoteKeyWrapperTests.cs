@@ -129,7 +129,7 @@ public class AzureKeyVaultRemoteKeyWrapperTests : BaseTests
     #region Property Tests
 
     [Fact]
-    public void Name_IsAzureKeyVault()
+    public void Name_NewWrapper_IsAzureKeyVault()
     {
         var wrapper = CreateWrapper();
 
@@ -226,7 +226,7 @@ public class AzureKeyVaultRemoteKeyWrapperTests : BaseTests
     #region TryGetLocation Tests
 
     [Fact]
-    public void TryGetLocation_ReturnsFalse()
+    public void TryGetLocation_KeyId_ReturnsFalse()
     {
         var wrapper = CreateWrapper();
 
@@ -250,7 +250,7 @@ public class AzureKeyVaultRemoteKeyWrapperTests : BaseTests
     #region WrapAsync Tests
 
     [Fact]
-    public async Task WrapAsync_WrapsWithTheKeyAndReturnsItsVersion()
+    public async Task WrapAsync_KeyWithoutVersion_WrapsWithTheKeyAndReturnsItsVersion()
     {
         var key = RandomNumberGenerator.GetBytes(32);
         var wrapped = RandomNumberGenerator.GetBytes(384);
@@ -439,7 +439,7 @@ public class AzureKeyVaultRemoteKeyWrapperTests : BaseTests
     #region UnwrapAsync Tests
 
     [Fact]
-    public async Task UnwrapAsync_UnwrapsWithTheKeyVersion()
+    public async Task UnwrapAsync_KeyVersion_UnwrapsWithTheKeyVersion()
     {
         var contentKey = RandomNumberGenerator.GetBytes(32);
         SetupCryptographyClient<UnwrapResult>(KeyVersionId);

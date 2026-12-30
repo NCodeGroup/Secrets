@@ -162,7 +162,7 @@ public class GoogleCloudKmsRemoteKeyWrapperTests : BaseTests
     #region Property Tests
 
     [Fact]
-    public void Properties_NameTheServiceAndBindTheContext()
+    public void Properties_NewWrapper_NameTheServiceAndBindTheContext()
     {
         var wrapper = CreateWrapper();
 
@@ -520,7 +520,7 @@ public class GoogleCloudKmsRemoteKeyWrapperTests : BaseTests
     }
 
     [Fact]
-    public async Task UnwrapAsync_ZeroesThePlaintextOfTheResponse()
+    public async Task UnwrapAsync_AfterTheCopy_ZeroesThePlaintextOfTheResponse()
     {
         var response = CreateDecryptResponse(RandomNumberGenerator.GetBytes(32));
         SetupClient<DecryptResponse>();

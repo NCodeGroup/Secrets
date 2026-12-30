@@ -246,7 +246,7 @@ public class DefaultRegistrationTests : BaseTests
     #region AddAwsKmsRemoteKeyWrapper Tests
 
     [Fact]
-    public async Task AddAwsKmsRemoteKeyWrapper_ResolvesThroughTheCatalogWithoutCreatingClient()
+    public async Task AddAwsKmsRemoteKeyWrapper_Registered_ResolvesThroughTheCatalogWithoutCreatingClient()
     {
         var clientFactory = CreateStrictMock<IAwsKmsClientFactory>();
         var serviceCollection = new ServiceCollection();
@@ -297,8 +297,11 @@ public class DefaultRegistrationTests : BaseTests
         Assert.Single(serviceCollection, x =>
             x.ServiceType == typeof(IRemoteKeyWrapper)
             && x.ImplementationType == typeof(AwsKmsRemoteKeyWrapper)
+            && x.Lifetime == ServiceLifetime.Singleton
         );
-        Assert.Single(serviceCollection, x => x.ServiceType == typeof(IAwsKmsClientFactory));
+        Assert.Single(serviceCollection, x =>
+            x.ServiceType == typeof(IAwsKmsClientFactory) && x.Lifetime == ServiceLifetime.Singleton
+        );
     }
 
     [Fact]

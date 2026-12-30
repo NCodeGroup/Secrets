@@ -246,7 +246,7 @@ public class DefaultRegistrationTests : BaseTests
     #region AddAzureKeyVaultRemoteKeyWrapper Tests
 
     [Fact]
-    public async Task AddAzureKeyVaultRemoteKeyWrapper_ResolvesThroughTheCatalogWithoutCreatingClient()
+    public async Task AddAzureKeyVaultRemoteKeyWrapper_Registered_ResolvesThroughTheCatalogWithoutCreatingClient()
     {
         var clientFactory = CreateStrictMock<IAzureKeyVaultClientFactory>();
         var serviceCollection = new ServiceCollection();
@@ -344,11 +344,15 @@ public class DefaultRegistrationTests : BaseTests
         Assert.Single(serviceCollection, x =>
             x.ServiceType == typeof(IRemoteKeyWrapper)
             && x.ImplementationType == typeof(AzureKeyVaultRemoteKeyWrapper)
+            && x.Lifetime == ServiceLifetime.Singleton
         );
         Assert.Single(serviceCollection, x =>
             x.ServiceType == typeof(IConfigureOptions<AzureKeyVaultRemoteKeyProviderOptions>)
         );
-        Assert.Single(serviceCollection, x => x.ServiceType == typeof(IAzureKeyVaultClientFactory));
+        Assert.Single(serviceCollection, x =>
+            x.ServiceType == typeof(IAzureKeyVaultClientFactory)
+            && x.Lifetime == ServiceLifetime.Singleton
+        );
     }
 
     [Fact]

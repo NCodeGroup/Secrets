@@ -267,7 +267,7 @@ public class DefaultRegistrationTests : BaseTests
     #region AddGoogleCloudKmsRemoteKeyWrapper Tests
 
     [Fact]
-    public async Task AddGoogleCloudKmsRemoteKeyWrapper_ResolvesThroughTheCatalogWithoutCreatingClient()
+    public async Task AddGoogleCloudKmsRemoteKeyWrapper_Registered_ResolvesThroughTheCatalogWithoutCreatingClient()
     {
         var clientFactory = CreateStrictMock<IGoogleCloudKmsClientFactory>();
         var serviceCollection = new ServiceCollection();
@@ -318,9 +318,11 @@ public class DefaultRegistrationTests : BaseTests
         Assert.Single(serviceCollection, x =>
             x.ServiceType == typeof(IRemoteKeyWrapper)
             && x.ImplementationType == typeof(GoogleCloudKmsRemoteKeyWrapper)
+            && x.Lifetime == ServiceLifetime.Singleton
         );
         Assert.Single(serviceCollection, x =>
             x.ServiceType == typeof(IGoogleCloudKmsClientFactory)
+            && x.Lifetime == ServiceLifetime.Singleton
         );
     }
 

@@ -162,7 +162,7 @@ public class AwsKmsRemoteKeyWrapperTests : BaseTests
     #region Members Tests
 
     [Fact]
-    public void Members_DescribeTheService()
+    public void Members_NewWrapper_DescribeTheService()
     {
         var wrapper = CreateWrapper();
 
@@ -182,7 +182,7 @@ public class AwsKmsRemoteKeyWrapperTests : BaseTests
     #region WrapAsync Tests
 
     [Fact]
-    public async Task WrapAsync_SendsTheKeyAndContextAndWritesTheWrappedKey()
+    public async Task WrapAsync_KeyAndContext_SendsThemAndWritesTheWrappedKey()
     {
         SetupClient<EncryptResponse>();
         SetupEncrypt(
@@ -337,7 +337,7 @@ public class AwsKmsRemoteKeyWrapperTests : BaseTests
     #region UnwrapAsync Tests
 
     [Fact]
-    public async Task UnwrapAsync_SendsTheWrappedKeyAndContextAndWritesTheKey()
+    public async Task UnwrapAsync_WrappedKeyAndContext_SendsThemAndWritesTheKey()
     {
         var plaintextBytes = Key.ToArray();
         var plaintext = new MemoryStream(
