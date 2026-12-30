@@ -87,12 +87,16 @@ NCode.Secrets.RemoteKeys.RemoteKeyResolution.Services.get -> NCode.Secrets.Remot
 NCode.Secrets.RemoteKeys.RemoteKeyResolution.Services.init -> void
 NCode.Secrets.RemoteKeys.RemoteKeyServiceCatalogExtensions
 NCode.Secrets.RemoteKeys.RemoteKeyServiceCatalogExtensions.extension(NCode.Secrets.RemoteKeys.IRemoteKeyServiceCatalog!)
+NCode.Secrets.RemoteKeys.RemoteKeyServiceCatalogExtensions.extension(NCode.Secrets.RemoteKeys.IRemoteKeyServiceCatalog!).TryGet<TContract>(string! name, out TContract? contract) -> bool
 NCode.Secrets.RemoteKeys.RemoteKeyServiceCatalogExtensions.extension(NCode.Secrets.RemoteKeys.IRemoteKeyServiceCatalog!).TryGetManager(string! name, out NCode.Secrets.RemoteKeys.IRemoteKeyManager? manager) -> bool
 NCode.Secrets.RemoteKeys.RemoteKeyServices
+NCode.Secrets.RemoteKeys.RemoteKeyServices.Contracts.get -> System.Collections.Generic.IReadOnlyCollection<System.Type!>!
 NCode.Secrets.RemoteKeys.RemoteKeyServices.Decapsulator.get -> NCode.Secrets.RemoteKeys.IRemoteKeyDecapsulator?
 NCode.Secrets.RemoteKeys.RemoteKeyServices.Decapsulator.init -> void
 NCode.Secrets.RemoteKeys.RemoteKeyServices.Decryptor.get -> NCode.Secrets.RemoteKeys.IRemoteKeyDecryptor?
 NCode.Secrets.RemoteKeys.RemoteKeyServices.Decryptor.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyServices.GetRequired<TContract>() -> TContract!
+NCode.Secrets.RemoteKeys.RemoteKeyServices.IsDescribed.get -> bool
 NCode.Secrets.RemoteKeys.RemoteKeyServices.KeyAgreement.get -> NCode.Secrets.RemoteKeys.IRemoteKeyAgreement?
 NCode.Secrets.RemoteKeys.RemoteKeyServices.KeyAgreement.init -> void
 NCode.Secrets.RemoteKeys.RemoteKeyServices.Manager.get -> NCode.Secrets.RemoteKeys.IRemoteKeyManager?
@@ -104,6 +108,7 @@ NCode.Secrets.RemoteKeys.RemoteKeyServices.PublicKeyReader.init -> void
 NCode.Secrets.RemoteKeys.RemoteKeyServices.RemoteKeyServices() -> void
 NCode.Secrets.RemoteKeys.RemoteKeyServices.Signer.get -> NCode.Secrets.RemoteKeys.IRemoteKeySigner?
 NCode.Secrets.RemoteKeys.RemoteKeyServices.Signer.init -> void
+NCode.Secrets.RemoteKeys.RemoteKeyServices.TryGet<TContract>(out TContract? contract) -> bool
 NCode.Secrets.RemoteKeys.RemoteKeyWrapRequest
 NCode.Secrets.RemoteKeys.RemoteKeyWrapRequest.Access.get -> NCode.Secrets.RemoteKeys.RemoteKeyAccess?
 NCode.Secrets.RemoteKeys.RemoteKeyWrapRequest.Access.init -> void
@@ -125,4 +130,6 @@ NCode.Secrets.RemoteKeys.RemoteSignatureRequest.Access.init -> void
 override NCode.Secrets.RemoteKeys.RemoteKeyContract<TContract>.Bind(NCode.Secrets.RemoteKeys.IRemoteKeyService! service, NCode.Secrets.RemoteKeys.IRemoteKeyCallRecorder! recorder) -> NCode.Secrets.RemoteKeys.IRemoteKeyService?
 override NCode.Secrets.RemoteKeys.RemoteKeyContract<TContract>.ContractType.get -> System.Type!
 static NCode.Secrets.RemoteKeys.RemoteKeyContractRegistration.TryAddRemoteKeyContract<TContract>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection, NCode.Secrets.RemoteKeys.RemoteKeyContract<TContract!>! contract) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static NCode.Secrets.RemoteKeys.RemoteKeyServiceCatalogExtensions.TryGet<TContract>(this NCode.Secrets.RemoteKeys.IRemoteKeyServiceCatalog! catalog, string! name, out TContract? contract) -> bool
 static NCode.Secrets.RemoteKeys.RemoteKeyServiceCatalogExtensions.TryGetManager(this NCode.Secrets.RemoteKeys.IRemoteKeyServiceCatalog! catalog, string! name, out NCode.Secrets.RemoteKeys.IRemoteKeyManager? manager) -> bool
+static NCode.Secrets.RemoteKeys.RemoteKeyServices.Create(string! name, bool isDescribed, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<System.Type!, NCode.Secrets.RemoteKeys.IRemoteKeyService!>>! contracts) -> NCode.Secrets.RemoteKeys.RemoteKeyServices!
