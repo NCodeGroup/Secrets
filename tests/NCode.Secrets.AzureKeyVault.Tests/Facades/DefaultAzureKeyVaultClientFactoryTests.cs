@@ -322,7 +322,9 @@ public class DefaultAzureKeyVaultClientFactoryTests
                 (client, _) =>
                 {
                     failed = client;
-                    throw new InvalidOperationException("Unreachable directory.");
+                    return ValueTask.FromException<int>(
+                        new InvalidOperationException("Unreachable directory.")
+                    );
                 },
                 CancellationToken.None
             )

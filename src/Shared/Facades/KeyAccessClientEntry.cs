@@ -17,13 +17,44 @@ internal sealed class KeyAccessClientEntry<TClient>(
 )
     where TClient : class
 {
+    /// <summary>
+    /// The number of uses in flight, counting a use from its entry until it exits or is refused.
+    /// </summary>
     private int _inFlight;
+
+    /// <summary>
+    /// One once an operation has succeeded with the client, otherwise zero.
+    /// </summary>
     private int _confirmed;
+
+    /// <summary>
+    /// One once the entry is released, otherwise zero; a released entry registers no new use.
+    /// </summary>
     private int _released;
+
+    /// <summary>
+    /// One once the client is disposed, otherwise zero, so that the client is disposed once.
+    /// </summary>
     private int _disposed;
+
+    /// <summary>
+    /// The timestamp of the last time that a use entered or exited the entry.
+    /// </summary>
     private long _lastUse = timeProvider.GetTimestamp();
+
+    /// <summary>
+    /// The client once its creation has completed, published so that a release can dispose it.
+    /// </summary>
     private TClient? _client;
+
+    /// <summary>
+    /// The task that creates the client, started by the first read of <see cref="Creation"/>.
+    /// </summary>
     private Task<TClient>? _creation;
+
+    /// <summary>
+    /// The lock with which <see cref="Creation"/> starts the creation of the client once.
+    /// </summary>
     private object? _creationLock;
 
     /// <summary>

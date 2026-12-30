@@ -205,7 +205,12 @@ public class DefaultAwsKmsClientFactoryTests
 
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             factory
-                .ExecuteAsync<int>(Region, access, (_, _) => throw failure, CancellationToken.None)
+                .ExecuteAsync<int>(
+                    Region,
+                    access,
+                    (_, _) => ValueTask.FromException<int>(failure),
+                    CancellationToken.None
+                )
                 .AsTask()
         );
         await GetAccessClientAsync(factory, Region, access, CancellationToken.None);

@@ -38,12 +38,12 @@ public class KeyAccessClientCacheTests
     private static ValueTask<int> Fail(
         FakeDisposableClient client,
         CancellationToken cancellationToken
-    ) => throw new InvalidOperationException("The operation failed.");
+    ) => ValueTask.FromException<int>(new InvalidOperationException("The operation failed."));
 
     private static ValueTask<int> Cancel(
         FakeDisposableClient client,
         CancellationToken cancellationToken
-    ) => throw new OperationCanceledException();
+    ) => ValueTask.FromException<int>(new OperationCanceledException());
 
     #region UseAsync Tests
 
@@ -192,7 +192,9 @@ public class KeyAccessClientCacheTests
         {
             attempts++;
             if (attempts == 1)
-                throw new InvalidOperationException("The client cannot be created.");
+                return ValueTask.FromException<FakeDisposableClient>(
+                    new InvalidOperationException("The client cannot be created.")
+                );
 
             return CreateClient(cancellationToken);
         }
@@ -214,12 +216,22 @@ public class KeyAccessClientCacheTests
     }
 
     [Fact]
-    public async Task UseAsync_WhenTheOperationIsCanceled_ReleasesNothing()
+    public async Task UseAsync_WhenTheCallerCancelsTheOperation_ReleasesNothing()
     {
         using var cache = CreateCache();
+        using var cts = new CancellationTokenSource();
+
+        ValueTask<int> CancelCaller(
+            FakeDisposableClient client,
+            CancellationToken cancellationToken
+        )
+        {
+            cts.Cancel();
+            return ValueTask.FromException<int>(new OperationCanceledException(cancellationToken));
+        }
 
         await Assert.ThrowsAsync<OperationCanceledException>(async () =>
-            await cache.UseAsync("key", CreateClient, Cancel, CancellationToken.None)
+            await cache.UseAsync("key", CreateClient, CancelCaller, cts.Token)
         );
         await cache.UseAsync("key", CreateClient, Succeed, CancellationToken.None);
 
@@ -255,6 +267,41 @@ public class KeyAccessClientCacheTests
 
         Assert.Equal(1, CreateCount);
         Assert.Equal(0, Clients[0].DisposeCount);
+    }
+
+    [Fact]
+    public async Task UseAsync_WhenAnUnconfirmedEntryIsCanceledByAnotherToken_RemovesTheEntryAndDisposesTheClient()
+    {
+        using var cache = CreateCache();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(async () =>
+            await cache.UseAsync("key", CreateClient, Cancel, CancellationToken.None)
+        );
+        await cache.UseAsync("key", CreateClient, Succeed, CancellationToken.None);
+
+        Assert.Equal(2, CreateCount);
+        Assert.Equal(1, Clients[0].DisposeCount);
+        Assert.Equal(0, Clients[1].DisposeCount);
+    }
+
+    [Fact]
+    public async Task UseAsync_WhenTheLastSweepIsRecent_RemovesAnIdleEntryAtTheNextSweep()
+    {
+        using var cache = CreateCache();
+        await cache.UseAsync("idle", CreateClient, Succeed, CancellationToken.None);
+
+        TimeProvider.Advance(IdleTimeout - TimeSpan.FromSeconds(30));
+        await cache.UseAsync("other", CreateClient, Succeed, CancellationToken.None);
+        TimeProvider.Advance(TimeSpan.FromSeconds(31));
+        await cache.UseAsync("other", CreateClient, Succeed, CancellationToken.None);
+
+        Assert.Equal(0, Clients[0].DisposeCount);
+
+        TimeProvider.Advance(TimeSpan.FromSeconds(30));
+        await cache.UseAsync("other", CreateClient, Succeed, CancellationToken.None);
+
+        Assert.Equal(1, Clients[0].DisposeCount);
+        Assert.Equal(0, Clients[1].DisposeCount);
     }
 
     [Fact]
@@ -308,6 +355,21 @@ public class KeyAccessClientCacheTests
         cache.Dispose();
 
         Assert.Equal(1, Clients[0].DisposeCount);
+    }
+
+    #endregion
+
+    #region KeyAccessClientEntry.Enter Tests
+
+    [Fact]
+    public void Enter_WhenTheEntryIsReleased_RefusesTheUse()
+    {
+        var entry = new KeyAccessClientEntry<FakeDisposableClient>(TimeProvider, CreateClient);
+
+        entry.Release();
+
+        Assert.False(entry.Enter());
+        Assert.False(entry.IsInFlight);
     }
 
     #endregion

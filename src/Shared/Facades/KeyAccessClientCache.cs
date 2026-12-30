@@ -15,13 +15,16 @@ namespace NCode.Secrets.Facades;
 /// The identities come from the requests of the owners of the keys, so the cache keeps a client only while it works.
 /// An entry is confirmed by its first successful operation and is then kept until it is idle or the cache is disposed.
 /// An operation that fails on an entry that is not confirmed removes the entry, so an identity that does not work
-/// leaves nothing cached. A failure of a confirmed entry, such as a throttle, and a cancellation, remove nothing.
+/// leaves nothing cached. A failure of a confirmed entry, such as a throttle, and a cancellation of the caller's own
+/// token, remove nothing; any other cancellation, such as a timeout of the client, is a failure.
 /// </para>
 /// <para>
 /// An entry creates its client once, and callers that race share the creation. A creation that fails is not cached. A
 /// removed entry disposes its client when the last operation in flight with it ends, so an operation never runs with a
 /// disposed client. A client whose creation failed or never completed is not disposed. An entry that is not used for
-/// longer than the idle timeout, with nothing in flight, is removed by the next use of the cache.
+/// longer than the idle timeout, with nothing in flight, is removed by the next sweep, which the first use of the
+/// cache runs once a tenth of the idle timeout has passed since the last sweep, so that other uses only look up their
+/// entry.
 /// </para>
 /// <para>
 /// The provider packages share no internal assembly, so each compiles this one source as an internal class of its
@@ -35,8 +38,21 @@ internal sealed class KeyAccessClientCache<TClient>(TimeProvider timeProvider, T
     : IDisposable
     where TClient : class
 {
+    /// <summary>
+    /// The timestamp of the last sweep for idle entries, or of the creation of the cache before the first sweep.
+    /// </summary>
+    private long _lastSweep = timeProvider.GetTimestamp();
+
+    /// <summary>
+    /// Gets the entries, keyed by the ordinal key that identifies each client, such as one derived from an access.
+    /// </summary>
     private ConcurrentDictionary<string, KeyAccessClientEntry<TClient>> Entries { get; } =
         new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets the time that passes between two sweeps for idle entries, a tenth of the idle timeout.
+    /// </summary>
+    private TimeSpan SweepInterval { get; } = idleTimeout / 10;
 
     /// <summary>
     /// Runs an operation with the client for a key, creating and caching the client on its first use.
@@ -54,7 +70,7 @@ internal sealed class KeyAccessClientCache<TClient>(TimeProvider timeProvider, T
         CancellationToken cancellationToken
     )
     {
-        RemoveIdleEntries();
+        RemoveIdleEntriesWhenDue();
 
         var (entry, hasEntered) = EnterEntry(key, create);
         while (!hasEntered)
@@ -85,7 +101,12 @@ internal sealed class KeyAccessClientCache<TClient>(TimeProvider timeProvider, T
                 result = await operation(client, cancellationToken).ConfigureAwait(false);
             }
             catch (Exception exception)
-                when (exception is not OperationCanceledException && !entry.IsConfirmed)
+                when (!entry.IsConfirmed
+                    && !(
+                        exception is OperationCanceledException
+                        && cancellationToken.IsCancellationRequested
+                    )
+                )
             {
                 RemoveAndRelease(key, entry);
                 throw;
@@ -141,6 +162,23 @@ internal sealed class KeyAccessClientCache<TClient>(TimeProvider timeProvider, T
         var removedEntry = new KeyValuePair<string, KeyAccessClientEntry<TClient>>(key, entry);
         Entries.TryRemove(removedEntry);
         entry.Release();
+    }
+
+    /// <summary>
+    /// Sweeps for idle entries when the sweep interval has passed since the last sweep, and lets only one of the uses
+    /// that race run the sweep.
+    /// </summary>
+    private void RemoveIdleEntriesWhenDue()
+    {
+        var lastSweep = Volatile.Read(ref _lastSweep);
+        if (timeProvider.GetElapsedTime(lastSweep) < SweepInterval)
+            return;
+
+        var now = timeProvider.GetTimestamp();
+        if (Interlocked.CompareExchange(ref _lastSweep, now, lastSweep) != lastSweep)
+            return;
+
+        RemoveIdleEntries();
     }
 
     /// <summary>

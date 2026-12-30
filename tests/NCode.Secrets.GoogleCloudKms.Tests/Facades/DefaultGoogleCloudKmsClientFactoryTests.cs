@@ -31,7 +31,12 @@ public class DefaultGoogleCloudKmsClientFactoryTests : BaseTests
             timeProvider ?? TimeProvider.System,
             createClient,
             createImpersonatedClient
-                ?? ((_, _) => throw new InvalidOperationException("No access was expected."))
+                ?? (
+                    (_, _) =>
+                        ValueTask.FromException<KeyManagementServiceClient>(
+                            new InvalidOperationException("No access was expected.")
+                        )
+                )
         );
 
     // The client that the operation receives, which the factory hands out.
@@ -161,7 +166,10 @@ public class DefaultGoogleCloudKmsClientFactoryTests : BaseTests
         var timeProvider = new FakeTimeProvider();
         var createCount = 0;
         using var factory = CreateFactory(
-            _ => throw new InvalidOperationException("No deployment client was expected."),
+            _ =>
+                ValueTask.FromException<KeyManagementServiceClient>(
+                    new InvalidOperationException("No deployment client was expected.")
+                ),
             (_, _) =>
             {
                 createCount++;
