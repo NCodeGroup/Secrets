@@ -30,11 +30,16 @@ public class DefaultSecretKeyFactoryRemoteTests : BaseTests
     private RemoteKeyBinding CreateBinding(RemoteKeyAlgorithm row) =>
         new()
         {
-            Services = new RemoteKeyServices
-            {
-                Name = RemoteKeyProviderNames.AwsKms,
-                PublicKeyReader = CreateStrictMock<IRemotePublicKeyReader>().Object,
-            },
+            Services = RemoteKeyServices.Create(
+                RemoteKeyProviderNames.AwsKms,
+                isDescribed: true,
+                [
+                    new(
+                        typeof(IRemotePublicKeyReader),
+                        CreateStrictMock<IRemotePublicKeyReader>().Object
+                    ),
+                ]
+            ),
             Reference = new RemoteKeyReference(RemoteKeyProviderNames.AwsKms, "key-1"),
             Algorithm = row,
         };
