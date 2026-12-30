@@ -447,10 +447,10 @@ public class DefaultRemoteKeyServiceCatalogTests : BaseTests
     #endregion
 
     // A contract that no package declares, for the checks of a declaration.
-    public interface ITestRemoteKeyContract : IRemoteKeyService;
+    private interface ITestRemoteKeyContract : IRemoteKeyService;
 
     // A class that extends IRemoteKeyService, which no declaration may name.
-    public abstract class TestRemoteKeyService : IRemoteKeyService
+    private abstract class TestRemoteKeyService : IRemoteKeyService
     {
         public abstract string Name { get; }
 

@@ -20,7 +20,7 @@ public class RemoteKeyContractAcceptanceTests : BaseTests
     /// <summary>
     /// A contract that the library doesn't declare, as a package would declare it.
     /// </summary>
-    public interface IRemoteKeyRotator : IRemoteKeyService
+    private interface IRemoteKeyRotator : IRemoteKeyService
     {
         ValueTask<int> RotateAsync(string keyId, CancellationToken cancellationToken);
     }
