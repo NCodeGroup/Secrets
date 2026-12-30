@@ -57,10 +57,12 @@ internal static class RemoteKeyDecryption
                 binding,
                 async token =>
                 {
-                    var decryptor = binding.Services.Decryptor
-                        ?? throw new NotSupportedException(
+                    if (!binding.Services.TryGet<IRemoteKeyDecryptor>(out var decryptor))
+                    {
+                        throw new NotSupportedException(
                             $"The remote key service '{binding.Services.Name}' has no decryption operation."
                         );
+                    }
                     var written = await decryptor
                         .DecryptAsync(request, plaintext, token)
                         .ConfigureAwait(false);
@@ -113,10 +115,12 @@ internal static class RemoteKeyDecryption
                 binding,
                 async token =>
                 {
-                    var keyAgreement = binding.Services.KeyAgreement
-                        ?? throw new NotSupportedException(
+                    if (!binding.Services.TryGet<IRemoteKeyAgreement>(out var keyAgreement))
+                    {
+                        throw new NotSupportedException(
                             $"The remote key service '{binding.Services.Name}' has no key agreement operation."
                         );
+                    }
                     var written = await keyAgreement
                         .DeriveSharedSecretAsync(request, sharedSecret, token)
                         .ConfigureAwait(false);
@@ -170,10 +174,12 @@ internal static class RemoteKeyDecryption
                 binding,
                 async token =>
                 {
-                    var decapsulator = binding.Services.Decapsulator
-                        ?? throw new NotSupportedException(
+                    if (!binding.Services.TryGet<IRemoteKeyDecapsulator>(out var decapsulator))
+                    {
+                        throw new NotSupportedException(
                             $"The remote key service '{binding.Services.Name}' has no decapsulation operation."
                         );
+                    }
                     var written = await decapsulator
                         .DecapsulateAsync(request, sharedSecret, token)
                         .ConfigureAwait(false);

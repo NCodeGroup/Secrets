@@ -52,6 +52,14 @@ internal sealed class DefaultRemoteKeyResolver(
             );
         }
 
+        // A service no descriptor source describes, such as a wrap-only one, resolves no keys (ADR-1750 decision 1).
+        if (!services.IsDescribed)
+        {
+            throw new RemoteKeyRefusedException(
+                $"The remote key provider '{selector.Provider}' is not described, so it resolves no keys."
+            );
+        }
+
         if (!RemoteKeyDescriptorCatalog.TryGetAlgorithm(selector, out var algorithm))
         {
             throw new RemoteKeyRefusedException(
@@ -107,11 +115,8 @@ internal sealed class DefaultRemoteKeyResolver(
             Access = binding.Access,
         };
         await binding
-            .Services.PublicKeyReader.GetPublicKeyAsync(
-                publicKeyRequest,
-                publicKeyBuffer,
-                cancellationToken
-            )
+            .Services.GetRequired<IRemotePublicKeyReader>()
+            .GetPublicKeyAsync(publicKeyRequest, publicKeyBuffer, cancellationToken)
             .ConfigureAwait(false);
 
         // The written span is read after the last await.

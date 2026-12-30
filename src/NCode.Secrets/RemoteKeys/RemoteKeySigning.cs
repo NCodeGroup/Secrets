@@ -133,10 +133,12 @@ internal static class RemoteKeySigning
             Data = data,
             Access = binding.Access,
         };
-        var signer = binding.Services.Signer
-            ?? throw new NotSupportedException(
+        if (!binding.Services.TryGet<IRemoteKeySigner>(out var signer))
+        {
+            throw new NotSupportedException(
                 $"The remote key service '{binding.Services.Name}' has no signing operation."
             );
+        }
 
         if (!algorithm.IsDerEncodedSignature)
         {
