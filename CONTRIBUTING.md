@@ -12,7 +12,7 @@ A GitHub Codespace or a dev container has all of these: [.devcontainer/devcontai
 
 ## Set Up
 
-Once in each clone, run `git config core.hooksPath .githooks`. It turns on `.githooks/pre-push`, which refuses a push to the default branch when the Landing section of `AGENTS.md` says `protect: hook`. When the clone already runs another tool's hooks, such as pre-commit, leave its hooks path alone.
+Once in each clone, run `git config core.hooksPath .githooks`. It turns on `.githooks/commit-msg`, which checks each commit's first line, and `.githooks/pre-push`, which refuses a push to the default branch when the Landing section of `AGENTS.md` says `protect: hook`. When the clone already runs another tool's hooks, such as pre-commit, leave its hooks path alone.
 
 ## Build and Test
 
@@ -51,6 +51,10 @@ Every change is reviewed in its pull request before it merges. A reviewer checks
 
 A pull request is acceptable once CI passes, every discussion on it has been fixed or answered with why not and replied to ([the decision](docs/decisions/project-template/0014-every-pull-request-discussion-is-remediated-and-replied-to-before-it-merges.md)), NCode Review has approved it, and a maintainer has reviewed it. A maintainer merges it.
 
+## Commit Messages
+
+Write the first line of each commit, and the title of each pull request, as `type(scope): description`, as [Conventional Commits](https://www.conventionalcommits.org/) says: the type is one of `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`, `refactor`, `revert`, `style` and `test`, and the line has at most 100 characters. `.githooks/commit-msg`, which `git config core.hooksPath .githooks` turns on, refuses another first line, and `git commit --no-verify` skips it ([the decision](docs/decisions/project-template/0978-commit-subjects-and-pull-request-titles-follow-conventional-commits.md)).
+
 ## Commit Attribution
 
 Commits record the people who wrote them, so avoid AI agent attribution: don't add a `Co-authored-by:` trailer naming an AI agent (Copilot, Claude or any other), a `Claude-Session:` trailer or a "Generated with" line; say which tools helped in the pull request instead. Nothing checks for it or blocks a commit, push or pull request that has it, so one a tool adds anyway needs no fix. [The decision](docs/decisions/project-template/0018-agent-attribution-is-avoided-not-enforced.md) says why.
@@ -88,7 +92,7 @@ In Claude Code, plan in Accept edits mode and execute in Auto. For the rare plan
 
 Each plan gets its own git worktree under `.claude/worktrees/`, in every tool, so several sessions can work on different plans at once.
 
-The workflow files come from a Copier template, which owns them: never edit `.template/`, `.template-version`, `.githooks/pre-push`, `.github/instructions/project-template.instructions.md`, `.copier-answers.yml`, `CLAUDE.md` or the commands, agents and skills the template generates. To change how agents work here, edit `AGENTS.md` or a file it lists. To pull in template improvements, run `.\.template\Update-Project.ps1`: it updates itself, replaces the template's files, merges template changes into the shared settings files, and never touches `AGENTS.md`, and in `README.md` and the packages' readmes renders again only the blocks between `<!-- template:<name> -->` and `<!-- /template:<name> -->` markers, such as the header and the `## Project` list, from the answers: change them with `.\.template\Update-Project.ps1 -Data`, never by editing inside the markers. To plan the update first, with a trial run, the project files that need changing and the checks, run `/plan-template-update`. The weekly `template-update` workflow opens an issue, labeled `template-update`, when a newer template version is out, and closes it once the project has updated; `/plan-issue` plans it.
+The workflow files come from a Copier template, which owns them: never edit `.template/`, `.template-version`, `.githooks/commit-msg`, `.githooks/pre-push`, `.github/instructions/project-template.instructions.md`, `.copier-answers.yml`, `CLAUDE.md` or the commands, agents and skills the template generates. To change how agents work here, edit `AGENTS.md` or a file it lists. To pull in template improvements, run `.\.template\Update-Project.ps1`: it updates itself, replaces the template's files, merges template changes into the shared settings files, and never touches `AGENTS.md`, and in `README.md` and the packages' readmes renders again only the blocks between `<!-- template:<name> -->` and `<!-- /template:<name> -->` markers, such as the header and the `## Project` list, from the answers: change them with `.\.template\Update-Project.ps1 -Data`, never by editing inside the markers. To plan the update first, with a trial run, the project files that need changing and the checks, run `/plan-template-update`. The weekly `template-update` workflow opens an issue, labeled `template-update`, when a newer template version is out, and closes it once the project has updated; `/plan-issue` plans it.
 
 ## Maintainers and Scope
 
